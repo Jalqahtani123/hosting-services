@@ -176,7 +176,12 @@ export const pterodactylAdapter: ProvisionerAdapter = {
   },
 
   async telemetry(server): Promise<Telemetry> {
-    type R = { attributes: { current_state: string; resources: { memory_bytes: number; cpu_absolute: number; uptime: number } } };
+    type R = {
+      attributes: {
+        current_state: string;
+        resources: { memory_bytes: number; cpu_absolute: number; uptime: number; disk_bytes?: number; network_rx_bytes?: number; network_tx_bytes?: number };
+      };
+    };
     const r = await ptero<R>("client", `/servers/${identifier(server)}/resources`);
     return {
       status: mapState(r.attributes.current_state),
@@ -186,7 +191,11 @@ export const pterodactylAdapter: ProvisionerAdapter = {
       tps: null,
       players: 0,
       maxPlayers: 0,
+      playerNames: [],
       uptimeSec: Math.floor(r.attributes.resources.uptime / 1000),
+      diskMb: r.attributes.resources.disk_bytes != null ? Math.round(r.attributes.resources.disk_bytes / 1024 / 1024) : null,
+      netRxBytes: r.attributes.resources.network_rx_bytes ?? null,
+      netTxBytes: r.attributes.resources.network_tx_bytes ?? null,
       at: Date.now(),
     };
   },

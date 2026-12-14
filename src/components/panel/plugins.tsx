@@ -1,0 +1,157 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Download, Loader2, Puzzle, Search, Trash2, Upload } from "lucide-react";
+import { useAction } from "@/components/ui/use-action";
+import { useToast } from "@/components/ui/toast";
+import { EmptyState, Toggle } from "@/components/ui/primitives";
+import { installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } from "@/actions/tools";
+import { deleteFiles } from "@/actions/server";
+import { BUILTIN_LIBRARY } from "@/lib/catalog";
+import { formatBytes } from "@/lib/utils";
+import type { SearchHit } from "@/lib/modrinth";
+import { PanelCard, ToolHeader } from "./tool-header";
+
+export function PluginsTool({ serverId, software }: { serverId: string; software: string }) {
+  const { run, pending } = useAction();
+  const toast = useToast();
+  const modded = software === "FABRIC" || software === "FORGE" || software === "NEOFORGE";
+  const word = modded ? "mod" : "plugin";
+  const [data, setData] = useState<{ folder: string; files: AddonFile[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [installing, setInstalling] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(() => listAddons(serverId).then((r) => (r.ok ? (setData(r.data ?? null), setError(null)) : setError(r.error))), [serverId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function install(slug: string) {
+    setInstalling(slug);
+    const r = await run(() => installAddon(serverId, slug), { refresh: false });
+    setInstalling(null);
+    if (r.ok) void load();
+  }
+
+  async function uploadJars(files: File[]) {
+    if (!data || !files.length) return;
+    const form = new FormData();
+    form.append("dir", data.folder);
+    files.filter((f) => f.name.endsWith(".jar")).forEach((f) => form.append("files", f));
+    const res = await fetch(`/api/servers/${serverId}/files/upload`, { method: "POST", body: form });
+    if (res.ok) {
+      toast("success", `Uploaded — restart to load the ${word}(s)`);
+      void load();
+    } else toast("error", ((await res.json()) as { error?: string }).error ?? "Upload failed");
+  }
+
+  const picks = BUILTIN_LIBRARY.filter((i) => i.modrinth && i.kind === (modded ? "MOD" : "PLUGIN"));
+  const installed = new Set((data?.files ?? []).map((f) => f.name.toLowerCase()));
+
+  if (software === "VANILLA" || software === "BEDROCK")
+    return (
+      <div>
+        <ToolHeader icon={<Puzzle className="h-5 w-5" />} title="Plugins">Plugins add features like ranks, homes and minigames.</ToolHeader>
+        <EmptyState title={`${software === "VANILLA" ? "Vanilla" : "Bedrock"} servers can't run plugins`}>Switch to Paper or Purpur in <b>Versions</b> to use plugins (your world is kept).</EmptyState>
+      </div>
+    );
+
+  return (
+    <div className="space-y-5">
+      <ToolHeader icon={<Puzzle className="h-5 w-5" />} title={modded ? "Mods" : "Plugins"}>
+        {modded ? "Mods change the game for everyone on the server." : "Plugins add features like ranks, homes, economies and minigames."} Install from the
+        library below, search thousands on Modrinth, or drop your own .jar files. Changes apply after a restart.
+      </ToolHeader>
+      {error && <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
+      <PanelCard
+        className="space-y-3"
+      >
+        <div
+          className="flex items-center justify-between"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            void uploadJars(Array.from(e.dataTransfer.files));
+          }}
+        >
+          <h3 className="font-semibold text-white">Installed {word}s ({data?.files.length ?? 0})</h3>
+          <button className="btn-ghost btn-sm" onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar</button>
+          <input ref={input} type="file" accept=".jar" multiple hidden onChange={(e) => { void uploadJars(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+        </div>
+        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">No {word}s yet — drag .jar files here or install one below.</p>}
+        <ul className="divide-y divide-white/5">
+          {data?.files.map((f) => (
+            <li key={f.path} className="flex items-center gap-3 py-2">
+              <Puzzle className={`h-4 w-4 ${f.enabled ? "text-indigo-300" : "text-slate-600"}`} />
+              <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-slate-500 line-through"}`}>{f.name}</span>
+              <span className="text-xs text-slate-500">{formatBytes(f.size)}</span>
+              <Toggle checked={f.enabled} onChange={(v) => run(() => toggleAddon(serverId, f.path, v), { refresh: false }).then(() => load())} />
+              <button className="rounded p-1.5 text-slate-500 hover:text-red-400" title="Delete" onClick={async () => { if (confirm(`Delete ${f.name}?`)) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </PanelCard>
+      <PanelCard className="space-y-3">
+        <h3 className="font-semibold text-white">Popular picks</h3>
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {picks.map((p) => {
+            const done = [...installed].some((n) => n.includes(p.modrinth!.replace(/-/g, "")) || n.includes(p.modrinth!));
+            return (
+              <div key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium text-white">{p.name}</div>
+                  <div className="truncate text-xs text-slate-400">{p.description}</div>
+                </div>
+                <button className="btn-ghost btn-sm" disabled={!!installing || done} onClick={() => install(p.modrinth!)}>
+                  {installing === p.modrinth ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? "Installed" : <><Download className="h-3.5 w-3.5" /> Install</>}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </PanelCard>
+      <PanelCard className="space-y-3">
+        <h3 className="font-semibold text-white">Search Modrinth</h3>
+        <form
+          className="flex gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSearching(true);
+            const r = await searchAddons(serverId, query);
+            setSearching(false);
+            if (r.ok) setHits(r.data ?? []);
+            else toast("error", r.error);
+          }}
+        >
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+            <input className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${word}s, e.g. "homes" or "voice chat"`} aria-label="Search Modrinth" />
+          </div>
+          <button className="btn-primary" disabled={searching || pending}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}</button>
+        </form>
+        {hits && hits.length === 0 && <p className="text-sm text-slate-500">No compatible results for this server version.</p>}
+        <div className="grid gap-2 md:grid-cols-2">
+          {hits?.map((h) => (
+            <div key={h.slug} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {h.icon ? <img src={h.icon} alt="" className="h-10 w-10 rounded-lg" /> : <Puzzle className="h-10 w-10 text-slate-600" />}
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium text-white">{h.title}</div>
+                <div className="line-clamp-2 text-xs text-slate-400">{h.description}</div>
+              </div>
+              <button className="btn-ghost btn-sm" disabled={!!installing} onClick={() => install(h.slug)}>
+                {installing === h.slug ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Install"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </PanelCard>
+    </div>
+  );
+}

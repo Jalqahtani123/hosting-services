@@ -11,7 +11,8 @@ import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { createResetLink } from "@/lib/reset";
 import { sendMail } from "@/lib/mail";
 import { suspendServer } from "@/lib/servers";
-import { toMinor } from "@/lib/money";
+import { formatMoney, toMinor } from "@/lib/money";
+import { effectiveLimits } from "@/lib/limits";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 export type UserDetail = {
@@ -22,6 +23,8 @@ export type UserDetail = {
   role: Role;
   status: "ACTIVE" | "SUSPENDED";
   walletBalance: number;
+  maxOrderAmount: number | null;
+  maxWalletCap: number | null;
   discordUsername: string | null;
   providers: string[];
   hasPassword: boolean;
@@ -51,6 +54,8 @@ export async function getUserDetail(userId: string): Promise<ActionResult<UserDe
       role: u.role,
       status: u.status,
       walletBalance: u.walletBalance,
+      maxOrderAmount: u.maxOrderAmount,
+      maxWalletCap: u.maxWalletCap,
       discordUsername: u.discordUsername,
       providers: [...new Set([...u.accounts.map((a) => a.provider), ...(u.passwordHash ? ["email"] : [])])],
       hasPassword: !!u.passwordHash,
@@ -76,6 +81,13 @@ export async function adminAdjustWallet(userId: string, amountMajor: number, dir
     const amount = toMinor(Math.abs(amountMajor));
     if (!(amount > 0)) return fail("Enter an amount greater than zero");
     if (!note.trim()) return fail("A reason note is required for wallet adjustments");
+    if (direction === "credit") {
+      const [target, settings] = await Promise.all([prisma.user.findUniqueOrThrow({ where: { id: userId } }), prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } })]);
+      const { maxWalletCap } = effectiveLimits(target, settings);
+      if (maxWalletCap !== null && target.walletBalance + amount > maxWalletCap) {
+        return fail(`This would put the wallet above its cap of ${formatMoney(maxWalletCap, settings.currency)}. Raise this customer's wallet cap below first.`);
+      }
+    }
     try {
       await prisma.$transaction(async (tx) => {
         await adjustWallet(tx, {
@@ -164,5 +176,21 @@ export async function adminUpdateProfile(userId: string, input: z.input<typeof p
     });
     revalidatePath("/admin/users");
     return ok(undefined, "Profile saved");
+  });
+}
+
+/** Per-customer spend limits (major units; null = use the global limit). */
+export async function setUserLimits(userId: string, limits: { maxOrderAmount: number | null; maxWalletCap: number | null }): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    for (const v of [limits.maxOrderAmount, limits.maxWalletCap]) if (v !== null && (!Number.isFinite(v) || v < 0)) return fail("Limits must be 0 or more");
+    const data = {
+      maxOrderAmount: limits.maxOrderAmount === null ? null : toMinor(limits.maxOrderAmount),
+      maxWalletCap: limits.maxWalletCap === null ? null : toMinor(limits.maxWalletCap),
+    };
+    await prisma.user.update({ where: { id: userId }, data });
+    await audit(admin.id, "user.limits", { type: "user", id: userId }, data);
+    revalidatePath("/admin/users");
+    return ok(undefined, "Spend limits saved");
   });
 }

@@ -15,7 +15,11 @@ function sanitize(t: Telemetry): Telemetry {
     tps: typeof t.tps === "number" && Number.isFinite(t.tps) ? t.tps : null,
     players: num(t.players),
     maxPlayers: num(t.maxPlayers),
+    playerNames: Array.isArray(t.playerNames) ? t.playerNames.filter((n) => typeof n === "string") : [],
     uptimeSec: num(t.uptimeSec),
+    diskMb: typeof t.diskMb === "number" && Number.isFinite(t.diskMb) ? t.diskMb : null,
+    netRxBytes: typeof t.netRxBytes === "number" ? t.netRxBytes : null,
+    netTxBytes: typeof t.netTxBytes === "number" ? t.netTxBytes : null,
   };
 }
 
@@ -109,3 +113,10 @@ export const LEVEL_CLASS: Record<string, string> = {
   chat: "text-emerald-300",
   system: "text-violet-300",
 };
+
+/** KB/s between two cumulative network samples. */
+export function netRate(prev: Telemetry | undefined, cur: Telemetry | undefined): number {
+  if (!prev || !cur || prev.netRxBytes == null || cur.netRxBytes == null || cur.at <= prev.at) return 0;
+  const bytes = cur.netRxBytes - prev.netRxBytes + ((cur.netTxBytes ?? 0) - (prev.netTxBytes ?? 0));
+  return Math.max(0, bytes / 1024 / ((cur.at - prev.at) / 1000));
+}

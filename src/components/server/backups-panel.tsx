@@ -25,7 +25,7 @@ function BackupCard({ b }: { b: CtrlBackup }) {
   );
 }
 
-export function BackupsPanel({ server, backups, tasks, canBackups, canSettings }: { server: CtrlServer; backups: CtrlBackup[]; tasks: CtrlTask[]; canBackups: boolean; canSettings: boolean }) {
+export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, showSchedules = true }: { server: CtrlServer; backups: CtrlBackup[]; tasks: CtrlTask[]; canBackups: boolean; canSettings: boolean; showSchedules?: boolean }) {
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [dragId, setDragId] = useState<string | null>(null);
@@ -120,14 +120,14 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings }
           </button>
         </div>
       </Modal>
-      {canSettings && <Schedules serverId={server.id} tasks={tasks} />}
+      {canSettings && showSchedules && <Schedules serverId={server.id} tasks={tasks} />}
     </div>
   );
 }
 
 type Draft = { id?: string; name: string; cron: string; action: string; payload: string; enabled: boolean };
 
-function Schedules({ serverId, tasks }: { serverId: string; tasks: CtrlTask[] }) {
+export function Schedules({ serverId, tasks }: { serverId: string; tasks: CtrlTask[] }) {
   const { run, pending } = useAction();
   const [draft, setDraft] = useState<Draft | null>(null);
   return (

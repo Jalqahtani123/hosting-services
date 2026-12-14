@@ -24,6 +24,7 @@ export default async function AdminServersPage() {
         backupSlots: x.backupSlots, numericIp: x.numericIp, port: x.port, subdomain: x.subdomain, ownerId: x.ownerId, ownerLabel: x.owner.name ?? x.owner.email,
         nodeId: x.nodeId, nodeLabel: x.node ? `${x.node.flag} ${x.node.name}` : null, provisioner: x.provisioner, isExternal: x.isExternal,
         countsTowardPool: x.countsTowardPool, monthlyPrice: x.monthlyPrice, expiresAt: x.expiresAt?.toISOString() ?? null, suspendedReason: x.suspendedReason,
+        billingState: x.billingState, graceEndsAt: x.graceEndsAt?.toISOString() ?? null, staffOnly: x.staffOnly,
       }))}
       users={users}
       nodes={nodes.map((n) => ({ id: n.id, name: n.name, flag: n.flag, region: n.region, status: n.status, maxSlots: n.maxSlots, maxRamGb: n.maxRamGb, provisioner: n.provisioner }))}

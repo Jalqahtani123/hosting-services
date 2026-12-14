@@ -30,7 +30,18 @@ export type AuditAction =
   | "preset.update"
   | "node.update"
   | "promo.update"
-  | "ticket.update";
+  | "ticket.update"
+  | "ticket.world_backup"
+  | "billing.update"
+  | "user.limits"
+  | "server.grace"
+  | "server.delete_unpaid"
+  | "server.link_crafty"
+  | "server.staff_only"
+  | "server.tool"
+  | "crafty.power"
+  | "waitlist.update"
+  | "world.archive";
 
 export async function audit(
   actorId: string | null | undefined,

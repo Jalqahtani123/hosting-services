@@ -163,16 +163,62 @@ Buttons only appear when both variables of a provider are set.
 
 **Password resets** are emailed when `SMTP_*` is configured. Without SMTP, the link is printed in the container log, and admins can generate and copy a reset link (or set a password) from **Admin → Users & wallets**.
 
-## 8. Wallet top-ups (no card payments)
+## 8. Hosting spots, unpaid servers and the waitlist
+
+**Strict hosting spots.** In **Admin → Command center → Hosting spots & billing rules**, set **Max active customer spots** (0–100). If you only have room for one customer, set it to `1`. When every spot is taken:
+
+- the storefront shows **"0 Hosting Spots Available — Currently Full (1/1 Occupied)"**,
+- every Order / Deploy button is disabled, and checkout re-checks this inside a locked database transaction, so two buyers can't grab the last spot at the same time,
+- visitors can join the **waitlist**. When a spot frees up (a server is deleted or terminated, or you raise the limit), everyone waiting gets an email and your Discord gets a ping. You can also press **Notify now** in the waitlist card.
+
+Staff-only servers (internal or test worlds) never use a customer spot. Toggle the eye icon in **Admin → Servers**, or use **Mark Staff Only** in the Crafty monitor.
+
+**Spend limits.** You can also cap the **max order amount** and the **max wallet balance**, either globally (Command center) or per customer (**Users & wallets → user → Spend limits**). Top-up tickets, top-up approvals and manual credits that would exceed the cap are refused with a clear message.
+
+**Unpaid servers: 5-day grace period.** When a server's paid month ends and the wallet can't renew it:
+
+1. **Day 0:** the server is paused (`GRACE_PERIOD`). The customer gets a red dashboard banner, an in-app notice and an email: *"Payment overdue: You have 5 days remaining to renew or download your files before your server is permanently deleted."* Your Discord **Billing alerts** webhook is pinged. Server cards and the admin server board show a live countdown.
+2. **During the grace period:** the customer can still download the world (.zip), use **Files** and **Backups**, renew from their wallet (which reactivates the server immediately), or press **Message Owners to Hold My World Backup**. That opens an **URGENT** World Backup Hold ticket in the support desk, where staff can press **Archive world now**.
+3. **24 hours before the end:** a last-day reminder is sent.
+4. **When the countdown ends:** the server is deleted and its spot is released to the waitlist. If a hold ticket is open, the files are archived first to `/DATA/AppData/mc-hosting/backups/archives/` (staff can download archives from the ticket). Otherwise the backups are deleted too, to free disk space.
+
+The grace length is configurable (1–30 days). Admins can end a grace period early, for example after a cash payment, with **Unsuspend** in **Admin → Servers**. The lifecycle runs every 30 seconds inside the panel. You can also trigger it from outside:
+
+```bash
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://panel.driftpvp.fun/api/cron/lifecycle
+```
+
+## 9. Crafty Controller monitor (Admin & Staff)
+
+**Admin → Crafty monitor** shows every server on your Crafty Controller 4 install: running, stopped or crashed, live CPU and RAM, players, and Start / Stop / Restart / Kill controls. Customers never see this page; the route, the API and the actions all check for the STAFF or ADMIN role.
+
+1. In Crafty: **Panel Config → API Keys → create a key** with access to your servers.
+2. Set `CRAFTY_URL=https://<crafty-host>:8443` and `CRAFTY_API_TOKEN=<key>`. Crafty uses a self-signed certificate by default, so only on your own LAN also set `CRAFTY_INSECURE_TLS=true`.
+3. Without these variables the page shows a simulated fleet, so you can try it out first.
+
+**Migrating customers:** press **Link to customer** on a Crafty server to attach it to a customer's account with a monthly price. They then see it in their dashboard with power controls and the live console, and it's billed from their wallet like any other server. Internal servers can be marked **Staff Only** so they stay hidden from the storefront and never use a hosting spot. **Unlink** removes the panel record only; the server keeps running in Crafty.
+
+## 10. Server panel tools (for your customers)
+
+The server page is a 3-column game panel:
+
+- **Header:** server icon, a click-to-copy address, an uptime counter, a live status badge, power buttons and the **Java runtime** picker (Automatic, 25, 21, 17 or 8).
+- **Left:** a server quick-switcher, `Ctrl+K` tool search, and every tool.
+- **Center:** the live console (Terminal / Lite views, search, Warnings / Errors filters, quick-command pills) above live CPU, memory, disk, TPS and network graphs.
+- **Right:** players online, server info and shortcuts.
+
+The beginner-friendly tools are **World Manager** (size, .zip download/upload, safe reset), **MOTD Studio** (colors, gradients and a live server-list preview), **Player Manager** (online / whitelist / OPs / banned, with kick, ban and OP buttons, which also work while offline), **Server Icon**, **Plugins** (one-click installs from Modrinth), and **Enable Bedrock / PE**. That last one installs GeyserMC + Floodgate; on Docker nodes the Bedrock UDP port is opened automatically, using the same port number as the Java server.
+
+## 11. Wallet top-ups (no card payments)
 
 1. A customer clicks **Add Funds / Top Up**, sees your instructions and opens a **Top-Up Request Ticket**.
 2. You receive it in **Admin → Support desk** (and on Discord, if a webhook is set).
 3. After confirming payment, click **Approve & credit wallet**. The ledger entry and an audit log record are created, and the customer is notified in the ticket.
 4. Manual adjustments (cash, corrections) are made from **Admin → Users & wallets → user → + Add Credit / − Deduct Credit**, and a note is required.
 
-Renewals are charged from the wallet automatically every 30 days. If the balance is too low, the server is suspended (files are kept) until the customer tops up and clicks **Renew**.
+Renewals are charged from the wallet automatically every 30 days. If the balance is too low, the server enters the unpaid grace period described in section 8 (paused, then deleted when the countdown ends unless it's renewed).
 
-## 9. Updates and backups
+## 12. Updates and backups
 
 Push to `main` → GitHub Actions publishes a new `:latest` image (follow it in the repository's **Actions** tab; the arm64 half is emulated, so it takes a while). Then, on ZimaOS:
 
@@ -191,7 +237,7 @@ docker exec mc-host-db pg_dump -U mchost mchost | gzip > /DATA/AppData/mc-hostin
 
 Server files and backup archives are plain folders under `/DATA/AppData/mc-hosting/`, so include them in your ZimaOS backup job.
 
-## 10. Troubleshooting
+## 13. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
@@ -200,6 +246,8 @@ Server files and backup archives are plain folders under `/DATA/AppData/mc-hosti
 | "Docker Engine unreachable" | Mount `/var/run/docker.sock`, then check **Admin → Operations** (it shows whether Docker is reachable). |
 | Server stuck in *Crashed* | Open the console tab: itzg prints the reason (EULA, download, memory). Fix it, then press **Start**. |
 | Storefront says *Out of Stock* | Raise the slots / RAM in **Admin → Command center** or on the node, or set a node back to *Online*. |
+| Crafty monitor shows "Cannot reach Crafty Controller" | Check `CRAFTY_URL` (include `https://` and `:8443`), the API key, and `CRAFTY_INSECURE_TLS=true` for a self-signed LAN certificate. |
+| Bedrock players can't join | Restart the server after enabling Bedrock, and forward the same port number as **UDP** on your router. |
 | Players can't connect | Check router port forwarding for the server's port and that `PUBLIC_IP` / the node's public IP is right. |
 
 Logs: `docker logs -f mc-host-web` · Health check: `curl http://localhost:3080/api/health`

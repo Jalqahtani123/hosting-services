@@ -1,0 +1,57 @@
+import type { ServerPerms } from "@/lib/access";
+import type { CtrlServer } from "../server/types";
+
+export const TOOL_IDS = [
+  "console", "files", "versions", "world", "properties", "motd", "players", "icon", "plugins", "bedrock", "backups", "java", "schedules", "users", "billing",
+] as const;
+export type ToolId = (typeof TOOL_IDS)[number];
+
+export type ToolDef = { id: ToolId; label: string; icon: string; group: "SERVER" | "MANAGEMENT"; keywords: string };
+
+export const TOOLS: ToolDef[] = [
+  { id: "console", label: "Console", icon: "Terminal", group: "SERVER", keywords: "logs commands terminal" },
+  { id: "files", label: "Files", icon: "Folder", group: "SERVER", keywords: "file manager upload edit config" },
+  { id: "versions", label: "Versions", icon: "GitBranch", group: "SERVER", keywords: "software paper fabric forge update minecraft version" },
+  { id: "world", label: "World Manager", icon: "Map", group: "SERVER", keywords: "world map download upload reset seed" },
+  { id: "properties", label: "Properties", icon: "SlidersHorizontal", group: "SERVER", keywords: "server.properties gamemode difficulty pvp whitelist cracked" },
+  { id: "motd", label: "MOTD Studio", icon: "Palette", group: "SERVER", keywords: "motd colors message server list" },
+  { id: "players", label: "Player Manager", icon: "Users", group: "SERVER", keywords: "players whitelist op ban kick" },
+  { id: "icon", label: "Server Icon", icon: "ImageIcon", group: "SERVER", keywords: "icon picture logo" },
+  { id: "plugins", label: "Plugins", icon: "Puzzle", group: "SERVER", keywords: "plugins mods modrinth install jar" },
+  { id: "bedrock", label: "Enable Bedrock / PE", icon: "Smartphone", group: "SERVER", keywords: "bedrock pocket edition mobile geyser floodgate console xbox" },
+  { id: "backups", label: "Backups", icon: "Archive", group: "SERVER", keywords: "backup restore snapshot" },
+  { id: "java", label: "Java Runtime", icon: "Coffee", group: "SERVER", keywords: "java runtime jvm flags aikar zgc" },
+  { id: "schedules", label: "Schedules", icon: "CalendarClock", group: "MANAGEMENT", keywords: "schedule restart cron automatic tasks" },
+  { id: "users", label: "Sub-users", icon: "UserPlus", group: "MANAGEMENT", keywords: "sub users co-owner staff invite permissions" },
+  { id: "billing", label: "Billing & Renewal", icon: "CreditCard", group: "MANAGEMENT", keywords: "billing renew wallet subdomain rename" },
+];
+
+/** Returns null when the tool is usable, or a plain-English reason why it's locked. */
+export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): string | null {
+  const hasFiles = server.provisioner === "MOCK" || server.provisioner === "DOCKER" || server.provisioner === "PTERODACTYL";
+  const external = server.provisioner === "EXTERNAL";
+  const suspended = server.status === "SUSPENDED" && !perms.staff;
+  const grace = server.billingState === "GRACE_PERIOD";
+  const need: Record<ToolId, { perm: boolean; files: boolean; allowSuspended?: boolean }> = {
+    console: { perm: perms.console && !external, files: false },
+    files: { perm: perms.files, files: true, allowSuspended: grace },
+    world: { perm: perms.files, files: true, allowSuspended: grace },
+    versions: { perm: perms.settings, files: true },
+    properties: { perm: perms.settings, files: true },
+    motd: { perm: perms.settings, files: true },
+    players: { perm: perms.console, files: true },
+    icon: { perm: perms.settings, files: true },
+    plugins: { perm: perms.files, files: true },
+    bedrock: { perm: perms.settings, files: true },
+    backups: { perm: perms.backups, files: true, allowSuspended: grace },
+    java: { perm: perms.settings, files: true },
+    schedules: { perm: perms.settings && !external, files: false },
+    users: { perm: perms.subusers, files: false, allowSuspended: true },
+    billing: { perm: perms.billing || perms.settings, files: false, allowSuspended: true },
+  };
+  const n = need[id];
+  if (!n.perm) return "You don't have permission for this — ask the server owner.";
+  if (n.files && !hasFiles) return server.provisioner === "CRAFTY" ? "Managed in Crafty Controller until this server is migrated." : "Not available for externally managed servers.";
+  if (suspended && !n.allowSuspended) return grace ? "Locked while payment is overdue — renew to unlock." : "Unavailable while the server is suspended.";
+  return null;
+}

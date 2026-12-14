@@ -82,3 +82,15 @@ export const QUICK_COMMANDS = [
   { label: "/list", command: "list" },
   { label: "/say", command: "say ", needsArg: true },
 ];
+
+/** Parses "There are 2 of a max of 20 players online: Steve, Alex" (vanilla / Paper `list`). */
+export function parseListOutput(out: string): { online: number; max: number; names: string[] } | null {
+  const clean = out.replace(/§./g, "");
+  const m = clean.match(/There are (\d+) (?:of a max of|\/) ?(\d+) players online:?\s*(.*)/i);
+  if (!m) return null;
+  const names = m[3]
+    .split(/[,\n]/)
+    .map((n) => n.replace(/^.*?:\s*/, "").trim())
+    .filter((n) => /^[A-Za-z0-9_.]{2,16}$/.test(n));
+  return { online: Number(m[1]), max: Number(m[2]), names };
+}

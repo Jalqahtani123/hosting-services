@@ -3,7 +3,7 @@ import { requireStaff } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { getCapacity } from "@/lib/capacity";
-import { processRenewals } from "@/lib/scheduler";
+import { runLifecycle } from "@/lib/lifecycle";
 import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
 import { CommandCenter, type Kpi } from "@/components/admin/command-center";
@@ -12,10 +12,10 @@ export const metadata: Metadata = { title: "Admin" };
 
 export default async function AdminHome() {
   const user = await requireStaff();
-  await processRenewals().catch(() => undefined);
+  await runLifecycle().catch((err) => console.error("[admin] lifecycle", err));
   const since7 = new Date(Date.now() - 7 * 86_400_000);
   const since30 = new Date(Date.now() - 30 * 86_400_000);
-  const [s, cap, nodes, credits, purchases, servers, running, openTickets, topups, signups, recentUsers, audit] = await Promise.all([
+  const [s, cap, nodes, credits, purchases, servers, running, openTickets, topups, signups, recentUsers, audit, waitlist, inGrace] = await Promise.all([
     getSettings(),
     getCapacity(),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
@@ -28,6 +28,8 @@ export default async function AdminHome() {
     prisma.user.count({ where: { createdAt: { gte: since7 } } }),
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, createdAt: true } }),
     prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true, email: true } } } }),
+    prisma.waitlistEntry.findMany({ orderBy: { createdAt: "asc" }, take: 100 }),
+    prisma.server.count({ where: { billingState: "GRACE_PERIOD" } }),
   ]);
   const g = cap.global;
   const kpis: Record<string, Kpi> = {
@@ -42,6 +44,16 @@ export default async function AdminHome() {
     <CommandCenter
       isAdmin={user.role === "ADMIN"}
       capacity={{ ...g }}
+      spots={cap.spots}
+      currency={s.currency}
+      billing={{
+        maxCustomerSpots: s.maxCustomerSpots,
+        maxOrderAmount: s.maxOrderAmount,
+        maxWalletCap: s.maxWalletCap,
+        gracePeriodDays: s.gracePeriodDays,
+        inGrace,
+      }}
+      waitlist={waitlist.map((w) => ({ id: w.id, email: w.email, name: w.name, discord: w.discord, notifiedAt: w.notifiedAt?.toISOString() ?? null, createdAt: w.createdAt.toISOString() }))}
       nodes={nodes.map((n) => {
         const c = cap.nodes.find((x) => x.id === n.id)!;
         return {

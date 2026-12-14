@@ -64,7 +64,21 @@ enum ProvisionerKind {
   MOCK
   DOCKER
   PTERODACTYL
+  CRAFTY
   EXTERNAL
+}
+
+/// Billing lifecycle: ACTIVE → (unpaid) GRACE_PERIOD for N days → DELETED (spot released)
+enum BillingState {
+  ACTIVE
+  GRACE_PERIOD
+  DELETED
+}
+
+enum TicketPriority {
+  NORMAL
+  HIGH
+  URGENT
 }
 
 enum NodeStatus {
@@ -105,6 +119,7 @@ enum TicketCategory {
   TOPUP
   BILLING
   TECHNICAL
+  WORLD_BACKUP
 }
 
 enum TicketStatus {
@@ -135,6 +150,9 @@ model User {
   walletBalance   Int           @default(0)
   discordUsername String?
   /// Ordered widget ids for the client dashboard
+  /// Per-customer overrides of the global spend limits (minor units, null = use global)
+  maxOrderAmount  Int?
+  maxWalletCap    Int?
   dashboardLayout Json?
   /// Ordered KPI card ids for the admin command center
   adminLayout     Json?
@@ -154,6 +172,7 @@ model User {
   auditLogs          AuditLog[]           @relation("AuditActor")
   passwordResets     PasswordResetToken[]
   promoRedemptions   PromoRedemption[]
+  notifications      Notification[]
 }
 
 model Account {
@@ -272,43 +291,55 @@ model ServerGroup {
 }
 
 model Server {
-  id                 String          @id @default(cuid())
-  name               String
-  ownerId            String
-  nodeId             String?
-  groupId            String?
-  planId             String?
-  presetId           String?
-  status             ServerStatus    @default(INSTALLING)
-  edition            Edition         @default(JAVA)
-  software           Software        @default(PAPER)
-  version            String          @default("1.21.11")
-  ramGb              Int
-  cpuCores           Int             @default(2)
-  storageGb          Int             @default(20)
-  databases          Int             @default(0)
-  backupSlots        Int             @default(2)
-  numericIp          String?
-  port               Int?
-  subdomain          String?         @unique
-  provisioner        ProvisionerKind @default(MOCK)
-  containerId        String?
-  pterodactylId      String?
-  pterodactylUuid    String?
+  id               String          @id @default(cuid())
+  name             String
+  ownerId          String
+  nodeId           String?
+  groupId          String?
+  planId           String?
+  presetId         String?
+  status           ServerStatus    @default(INSTALLING)
+  edition          Edition         @default(JAVA)
+  software         Software        @default(PAPER)
+  version          String          @default("1.21.11")
+  ramGb            Int
+  cpuCores         Int             @default(2)
+  storageGb        Int             @default(20)
+  databases        Int             @default(0)
+  backupSlots      Int             @default(2)
+  numericIp        String?
+  port             Int?
+  subdomain        String?         @unique
+  provisioner      ProvisionerKind @default(MOCK)
+  containerId      String?
+  pterodactylId    String?
+  pterodactylUuid  String?
   /// External/imported servers can be excluded from the local capacity pool
-  countsTowardPool   Boolean         @default(true)
-  isExternal         Boolean         @default(false)
-  jvmPreset          JvmPreset       @default(AIKAR)
-  customJvmArgs      String?
-  startupDirty       Boolean         @default(false)
-  sortOrder          Int             @default(0)
-  monthlyPrice       Int             @default(0)
-  autoRenew          Boolean         @default(true)
-  expiresAt          DateTime?
-  suspendedReason    String?
-  lastStartedAt      DateTime?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  countsTowardPool Boolean         @default(true)
+  isExternal       Boolean         @default(false)
+  /// Java runtime major version (25, 21, 17, 8); null = automatic for the Minecraft version
+  javaVersion      Int?
+  /// GeyserMC + Floodgate installed so Bedrock / mobile players can join
+  bedrockEnabled   Boolean         @default(false)
+  /// Internal servers: never sold, never counted as a customer hosting spot
+  staffOnly        Boolean         @default(false)
+  /// Linked Crafty Controller server id (UUID)
+  craftyId         String?         @unique
+  billingState     BillingState    @default(ACTIVE)
+  graceEndsAt      DateTime?
+  graceNotifiedAt  DateTime?
+  deletedAt        DateTime?
+  jvmPreset        JvmPreset       @default(AIKAR)
+  customJvmArgs    String?
+  startupDirty     Boolean         @default(false)
+  sortOrder        Int             @default(0)
+  monthlyPrice     Int             @default(0)
+  autoRenew        Boolean         @default(true)
+  expiresAt        DateTime?
+  suspendedReason  String?
+  lastStartedAt    DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   owner        User                @relation("ServerOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   node         Node?               @relation(fields: [nodeId], references: [id], onDelete: SetNull)
@@ -321,33 +352,34 @@ model Server {
   transactions WalletTransaction[]
   tickets      Ticket[]
 
+  @@unique([nodeId, port])
   @@index([ownerId])
   @@index([nodeId])
-  @@unique([nodeId, port])
+  @@index([billingState, graceEndsAt])
 }
 
 // ─────────────────────────────── Catalog ───────────────────────────────
 
 model Plan {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  name         String
-  tagline      String?
-  badge        String?
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  tagline     String?
+  badge       String?
   /// Monthly price in minor units
-  price        Int
-  ramGb        Int
-  cpuCores     Int
-  storageGb    Int
-  databases    Int      @default(0)
-  backupSlots  Int      @default(2)
+  price       Int
+  ramGb       Int
+  cpuCores    Int
+  storageGb   Int
+  databases   Int      @default(0)
+  backupSlots Int      @default(2)
   /// Ordered list of feature strings (draggable in the Plan Studio)
-  features     Json     @default("[]")
-  highlight    Boolean  @default(false)
-  active       Boolean  @default(true)
-  sortOrder    Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  features    Json     @default("[]")
+  highlight   Boolean  @default(false)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   servers Server[]
 }
@@ -367,24 +399,24 @@ model PlanAddon {
 }
 
 model ServerPreset {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  description String?
-  icon        String   @default("⛏️")
-  edition     Edition  @default(JAVA)
-  software    Software @default(PAPER)
-  version     String   @default("1.21.11")
-  recommendedRamGb Int @default(4)
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  name             String
+  description      String?
+  icon             String   @default("⛏️")
+  edition          Edition  @default(JAVA)
+  software         Software @default(PAPER)
+  version          String   @default("1.21.11")
+  recommendedRamGb Int      @default(4)
   /// Bundle items: [{ id, kind: PLUGIN|MOD|CONFIG, name, modrinth?, url?, path?, content? }]
-  items       Json     @default("[]")
+  items            Json     @default("[]")
   /// server.properties overrides applied on install
-  properties  Json     @default("{}")
-  featured    Boolean  @default(true)
-  active      Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  properties       Json     @default("{}")
+  featured         Boolean  @default(true)
+  active           Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   servers Server[]
 }
@@ -429,17 +461,17 @@ model Backup {
 }
 
 model ScheduledTask {
-  id        String     @id @default(cuid())
-  serverId  String
-  name      String
+  id         String     @id @default(cuid())
+  serverId   String
+  name       String
   /// 5-field cron expression evaluated in UTC (minute hour dom month dow)
-  cron      String
-  action    TaskAction
-  payload   String?
-  enabled   Boolean    @default(true)
-  lastRunAt DateTime?
+  cron       String
+  action     TaskAction
+  payload    String?
+  enabled    Boolean    @default(true)
+  lastRunAt  DateTime?
   lastResult String?
-  createdAt DateTime   @default(now())
+  createdAt  DateTime   @default(now())
 
   server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
@@ -480,17 +512,18 @@ model PromoRedemption {
 // ─────────────────────────────── Support ───────────────────────────────
 
 model Ticket {
-  id             Int            @id @default(autoincrement())
-  userId         String
-  serverId       String?
-  subject        String
-  category       TicketCategory @default(SUPPORT)
-  status         TicketStatus   @default(OPEN)
+  id              Int            @id @default(autoincrement())
+  userId          String
+  serverId        String?
+  subject         String
+  category        TicketCategory @default(SUPPORT)
+  priority        TicketPriority @default(NORMAL)
+  status          TicketStatus   @default(OPEN)
   /// Requested top-up amount in minor units (TOPUP tickets)
-  topUpAmount    Int?
+  topUpAmount     Int?
   topUpCreditedAt DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   server   Server?         @relation(fields: [serverId], references: [id], onDelete: SetNull)
@@ -517,39 +550,47 @@ model TicketMessage {
 // ─────────────────────────────── Settings & Audit ───────────────────────────────
 
 model SiteSettings {
-  id                  String   @id @default("default")
-  brandName           String   @default("DriftPVP Hosting")
-  logoUrl             String?
-  faviconUrl          String?
-  primaryColor        String   @default("#22c55e")
-  accentColor         String   @default("#6366f1")
-  currency            String   @default("QAR")
-  domainSuffix        String   @default("driftpvp.fun")
-  discordInviteUrl    String?
-  topUpInstructions   String   @db.Text @default("Open a Top-Up ticket below, then transfer the amount to us via Discord ticket or direct bank transfer. Your wallet is credited as soon as staff confirm the payment.")
-  minTopUp            Int      @default(1000)
+  id                String   @id @default("default")
+  brandName         String   @default("DriftPVP Hosting")
+  logoUrl           String?
+  faviconUrl        String?
+  primaryColor      String   @default("#22c55e")
+  accentColor       String   @default("#6366f1")
+  currency          String   @default("QAR")
+  domainSuffix      String   @default("driftpvp.fun")
+  discordInviteUrl  String?
+  topUpInstructions String   @default("Open a Top-Up ticket below, then transfer the amount to us via Discord ticket or direct bank transfer. Your wallet is credited as soon as staff confirm the payment.") @db.Text
+  minTopUp          Int      @default(1000)
   /// Global capacity pool (local ZimaOS host)
-  maxSlots            Int      @default(10)
-  maxRamGb            Int      @default(24)
+  maxSlots          Int      @default(10)
+  maxRamGb          Int      @default(24)
+  /// Hosting spots that can be sold to customers (0–100). Staff-only servers never use a spot.
+  maxCustomerSpots  Int      @default(10)
+  /// Global spend caps in minor units (null = unlimited)
+  maxOrderAmount    Int?
+  maxWalletCap      Int?
+  /// Days an unpaid server stays suspended before permanent deletion
+  gracePeriodDays   Int      @default(5)
   /// Custom configurator pricing (minor units / month)
-  priceRamGb          Int      @default(800)
-  priceCpuCore        Int      @default(500)
-  priceStorage10Gb    Int      @default(200)
-  priceDatabase       Int      @default(150)
-  priceBackupSlot     Int      @default(100)
-  maxCpuCores         Int      @default(8)
-  maxStorageGb        Int      @default(200)
-  maxDatabases        Int      @default(5)
-  maxBackupSlots      Int      @default(10)
+  priceRamGb        Int      @default(800)
+  priceCpuCore      Int      @default(500)
+  priceStorage10Gb  Int      @default(200)
+  priceDatabase     Int      @default(150)
+  priceBackupSlot   Int      @default(100)
+  maxCpuCores       Int      @default(8)
+  maxStorageGb      Int      @default(200)
+  maxDatabases      Int      @default(5)
+  maxBackupSlots    Int      @default(10)
   /// Ordered homepage sections: [{ id, type, visible, props }]
-  homepageSections    Json     @default("[]")
+  homepageSections  Json     @default("[]")
   /// Admin-defined drag-and-drop library for preset builder
-  presetLibrary       Json     @default("[]")
-  webhookSignups      String?
-  webhookTopups       String?
-  webhookOrders       String?
-  webhookTickets      String?
-  updatedAt           DateTime @updatedAt
+  presetLibrary     Json     @default("[]")
+  webhookSignups    String?
+  webhookTopups     String?
+  webhookOrders     String?
+  webhookTickets    String?
+  webhookBilling    String?
+  updatedAt         DateTime @updatedAt
 }
 
 model AuditLog {
@@ -566,4 +607,36 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([targetType, targetId])
+}
+
+// ─────────────────────────────── Notices & waitlist ───────────────────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  serverId  String?
+  title     String
+  body      String    @db.Text
+  /// info | warning | danger | success
+  level     String    @default("info")
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model WaitlistEntry {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  name       String?
+  discord    String?
+  userId     String?
+  note       String?
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([notifiedAt, createdAt])
 }

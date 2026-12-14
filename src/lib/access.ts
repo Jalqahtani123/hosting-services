@@ -19,7 +19,7 @@ export type Permission = Exclude<keyof ServerPerms, "owner" | "staff">;
 
 export async function getServerAccess(serverId: string, user: User): Promise<{ server: Server; perms: ServerPerms } | null> {
   const server = await prisma.server.findUnique({ where: { id: serverId } });
-  if (!server || server.status === "TERMINATED") return null;
+  if (!server || server.status === "TERMINATED" || server.billingState === "DELETED") return null;
   if (server.ownerId === user.id || isStaff(user)) {
     const owner = server.ownerId === user.id;
     return {
@@ -47,12 +47,16 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
   };
 }
 
-/** Throws unless the user holds the permission. Suspended servers only allow staff. */
+/**
+ * Throws unless the user holds the permission. Suspended servers only allow staff — except during the
+ * unpaid grace period, when owners keep file and backup access so they can download their world.
+ */
 export async function assertServerPerm(serverId: string, user: User, perm: Permission) {
   const access = await getServerAccess(serverId, user);
   if (!access) throw new Error("Server not found");
   if (!access.perms[perm]) throw new Error("You do not have permission for this action");
-  if (access.server.status === "SUSPENDED" && !access.perms.staff && perm !== "billing") {
+  const graceAllowed = access.server.billingState === "GRACE_PERIOD" && (perm === "files" || perm === "backups");
+  if (access.server.status === "SUSPENDED" && !access.perms.staff && perm !== "billing" && !graceAllowed) {
     throw new Error(`This server is suspended${access.server.suspendedReason ? `: ${access.server.suspendedReason}` : ""}`);
   }
   return access;

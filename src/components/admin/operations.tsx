@@ -12,12 +12,12 @@ import { formatMoney } from "@/lib/money";
 import { cn, shortDate } from "@/lib/utils";
 
 type NodeRow = {
-  id?: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "EXTERNAL";
+  id?: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "CRAFTY" | "EXTERNAL";
   externalRef: string | null; maxSlots: number; maxRamGb: number; portRangeFrom: number; portRangeTo: number; status: "ONLINE" | "MAINTENANCE" | "OFFLINE";
   usedSlots?: number; usedRamGb?: number;
 };
 type Promo = { id?: string; code: string; type: "PERCENT" | "FIXED"; value: number; maxUses: number | null; uses?: number; expiresAt: string | null; active: boolean };
-type Webhooks = { webhookSignups: string; webhookTopups: string; webhookOrders: string; webhookTickets: string };
+type Webhooks = { webhookSignups: string; webhookTopups: string; webhookOrders: string; webhookTickets: string; webhookBilling: string };
 
 const FLAGS = ["🇶🇦", "🇸🇦", "🇦🇪", "🇰🇼", "🇧🇭", "🇴🇲", "🇩🇪", "🇫🇷", "🇬🇧", "🇺🇸", "🇸🇬", "🏠"];
 
@@ -195,6 +195,7 @@ const HOOKS: { key: keyof Webhooks; label: string; hint: string }[] = [
   { key: "webhookTopups", label: "Top-up requests", hint: "Wallet top-up tickets with the requested amount" },
   { key: "webhookOrders", label: "Server orders", hint: "Every checkout, with resources & address" },
   { key: "webhookTickets", label: "Support tickets", hint: "New tickets and customer replies" },
+  { key: "webhookBilling", label: "Billing alerts", hint: "Unpaid servers entering the grace period, deletions and world-backup hold requests (falls back to the tickets channel)" },
 ];
 
 function WebhookForm({ initial }: { initial: Webhooks }) {

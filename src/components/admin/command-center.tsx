@@ -13,11 +13,12 @@ import { StatusBadge } from "@/components/ui/status";
 import { saveAdminLayout, updateCapacity } from "@/actions/admin/core";
 import { saveNode } from "@/actions/admin/ops";
 import { cn } from "@/lib/utils";
+import { BillingRulesCard, type BillingRules, type WaitlistRow } from "./billing-rules";
 
 export type Kpi = { label: string; value: string; sub: string; tone: "brand" | "accent" | "warn"; href?: string };
 
 type NodeRow = {
-  id: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "EXTERNAL";
+  id: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "CRAFTY" | "EXTERNAL";
   externalRef: string | null; maxSlots: number; maxRamGb: number; portRangeFrom: number; portRangeTo: number; status: "ONLINE" | "MAINTENANCE" | "OFFLINE";
   usedSlots: number; usedRamGb: number;
 };
@@ -40,6 +41,10 @@ function Stepper({ label, value, onChange, min, max, unit, icon }: { label: stri
 export function CommandCenter({
   isAdmin,
   capacity,
+  spots,
+  currency,
+  billing,
+  waitlist,
   nodes,
   kpis,
   layout,
@@ -48,6 +53,10 @@ export function CommandCenter({
 }: {
   isAdmin: boolean;
   capacity: { maxSlots: number; maxRamGb: number; usedSlots: number; usedRamGb: number; remainingSlots: number; remainingRamGb: number };
+  spots: { max: number; used: number; remaining: number };
+  currency: string;
+  billing: BillingRules;
+  waitlist: WaitlistRow[];
   nodes: NodeRow[];
   kpis: Record<string, Kpi>;
   layout: string[];
@@ -163,6 +172,8 @@ export function CommandCenter({
         </div>
       </section>
 
+      <BillingRulesCard isAdmin={isAdmin} currency={currency} spots={spots} rules={billing} waitlist={waitlist} />
+
       <DndContext sensors={sensors} onDragEnd={onEnd}>
         <SortableContext items={order} strategy={rectSortingStrategy}>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -174,7 +185,7 @@ export function CommandCenter({
                   {(h) => (
                     <div className={cn("card relative h-full p-5", k.tone === "warn" && "border-amber-500/40")}>
                       <div className="flex items-start justify-between">
-                        <span className="text-xs font-medium uppercase tracking-wide text-zinc-400">{k.label}</span>
+                        <span data-testid="kpi-label" className="text-xs font-medium uppercase tracking-wide text-zinc-400">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
                       <div className={cn("mt-2 text-3xl font-black", k.tone === "brand" ? "text-brand" : k.tone === "accent" ? "text-accent" : "text-amber-300")}>{k.value}</div>

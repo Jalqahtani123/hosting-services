@@ -51,6 +51,16 @@ describe("docker container spec (itzg/minecraft-server)", () => {
   });
 });
 
+describe("java runtime & bedrock in the container spec", () => {
+  it("picks the itzg Java tag and maps Bedrock UDP to the same host port", () => {
+    const spec = buildContainerSpec(server({ javaVersion: 17, bedrockEnabled: true, port: 25580 }));
+    expect(spec.Image).toBe("itzg/minecraft-server:java17");
+    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostPort: "25580" }]);
+    expect(spec.ExposedPorts).toHaveProperty("19132/udp");
+    expect(buildContainerSpec(server()).HostConfig.PortBindings).not.toHaveProperty("19132/udp");
+  });
+});
+
 describe("docker log demux", () => {
   it("strips the 8-byte stream headers", () => {
     const frame = (type: number, text: string) => {

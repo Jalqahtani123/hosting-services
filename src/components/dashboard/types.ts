@@ -13,7 +13,11 @@ export type DashServer = {
   groupId: string | null;
   expiresAt: string | null;
   isExternal: boolean;
+  billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED";
+  graceEndsAt: string | null;
 };
+
+export type DashNotice = { id: string; title: string; body: string; level: string; link: string | null; createdAt: string };
 
 export type DashGroup = { id: string; name: string; color: string; collapsed: boolean };
 

@@ -29,7 +29,7 @@ export default async function OperationsPage() {
         };
       })}
       promos={promos.map((p) => ({ id: p.id, code: p.code, type: p.type, value: p.value, maxUses: p.maxUses, uses: p.uses, expiresAt: p.expiresAt?.toISOString() ?? null, active: p.active }))}
-      webhooks={{ webhookSignups: s.webhookSignups ?? "", webhookTopups: s.webhookTopups ?? "", webhookOrders: s.webhookOrders ?? "", webhookTickets: s.webhookTickets ?? "" }}
+      webhooks={{ webhookSignups: s.webhookSignups ?? "", webhookTopups: s.webhookTopups ?? "", webhookOrders: s.webhookOrders ?? "", webhookTickets: s.webhookTickets ?? "", webhookBilling: s.webhookBilling ?? "" }}
     />
   );
 }

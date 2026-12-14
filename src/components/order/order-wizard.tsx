@@ -10,7 +10,8 @@ import { formatMoney } from "@/lib/money";
 import { BEDROCK_SOFTWARE, JAVA_SOFTWARE, SOFTWARE_INFO, versionsFor } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
 import { PlanCard, ResourceSliders, type CustomSpec } from "@/components/storefront/sections";
-import { CapacityBadge } from "@/components/storefront/capacity-badge";
+import { CapacityBadge, capacityHeadline } from "@/components/storefront/capacity-badge";
+import { WaitlistForm } from "@/components/storefront/waitlist-form";
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
 import { checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
@@ -108,7 +109,8 @@ export function OrderWizard({
   }, [mode, plan, spec, settings, addressMode, subdomainAddon, optionalAddons, addons, promo]);
 
   const ram = mode === "plan" ? plan?.ramGb ?? 0 : spec.ramGb;
-  const capacityProblem = capacity.outOfStock ? "Out of stock — no server slots are free right now." : ram > capacity.remainingRamGb ? `Only ${capacity.remainingRamGb} GB RAM available.` : null;
+  const capacityProblem = capacity.outOfStock ? `${capacityHeadline(capacity)}.` : ram > capacity.remainingRamGb ? `Only ${capacity.remainingRamGb} GB RAM available.` : null;
+  const overCap = settings.maxOrderAmount !== null && quote.total > settings.maxOrderAmount;
   const insufficient = wallet !== null && wallet < quote.total;
   const formError =
     capacityProblem ??
@@ -160,12 +162,8 @@ export function OrderWizard({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} />
-          {capacity.outOfStock && settings.discordInviteUrl && (
-            <a className="btn-ghost btn-sm" href={settings.discordInviteUrl} target="_blank" rel="noreferrer">
-              Join the waitlist on Discord
-            </a>
-          )}
         </div>
+        {capacity.outOfStock && <WaitlistForm capacity={capacity} />}
 
         <Step n={1} title="Resources">
           <div className="mb-4 inline-flex rounded-xl border border-white/10 p-1">
@@ -381,12 +379,15 @@ export function OrderWizard({
                   Insufficient Balance — Open Top-Up Ticket
                 </button>
               ) : (
-                <button className="btn-primary w-full py-3" disabled={placing || !!capacityProblem} onClick={checkout}>
+                <button className="btn-primary w-full py-3" disabled={placing || !!capacityProblem || overCap} onClick={checkout}>
                   {placing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-                  {capacityProblem ? "Out of Stock / Waitlist" : `Pay ${formatMoney(quote.total, settings.currency)} & deploy`}
+                  {capacity.spotsRemaining === 0 ? "Currently full — join the waitlist" : capacityProblem ? "Out of Stock / Waitlist" : `Pay ${formatMoney(quote.total, settings.currency)} & deploy`}
                 </button>
               )}
               {formError && !capacityProblem && <p className="text-center text-xs text-amber-400">{formError}</p>}
+              {overCap && settings.maxOrderAmount !== null && (
+                <p className="text-center text-xs text-amber-400">Orders are limited to {formatMoney(settings.maxOrderAmount, settings.currency)} — pick a smaller plan or contact support.</p>
+              )}
             </>
           )}
           <p className="text-center text-[11px] text-zinc-500">Payment is taken from your account wallet only. No cards are accepted.</p>

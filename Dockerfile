@@ -31,7 +31,7 @@ RUN npm init -y >/dev/null && npm install --omit=dev --no-audit --no-fund prisma
 
 # 4) Runtime
 FROM node:${NODE_VERSION} AS runner
-RUN apk add --no-cache libc6-compat openssl su-exec tar unzip tzdata
+RUN apk add --no-cache libc6-compat openssl su-exec tar zip unzip tzdata
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

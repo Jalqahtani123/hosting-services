@@ -1,11 +1,12 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import type { ServerStatus } from "@prisma/client";
-import { SOFTWARE_INFO } from "../minecraft";
+import { SOFTWARE_INFO, parseListOutput } from "../minecraft";
+import { folderSizeMb } from "../disk";
 import { jvmFlags } from "../jvm";
-import { hostServerDir } from "../paths";
+import { hostServerDir, serverDir } from "../paths";
 import { prisma } from "../prisma";
-import { classifyLine, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
+import { classifyLine, emptyTelemetry, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
 /* ───────────── Docker Engine API client (unix socket or tcp) ───────────── */
 
@@ -77,6 +78,8 @@ export function demuxDockerStream(buf: Buffer): string {
 function imageFor(server: ServerWithNode): string {
   if (server.software === "BEDROCK") return process.env.DOCKER_BEDROCK_IMAGE ?? "itzg/minecraft-bedrock-server:latest";
   if (server.software === "VELOCITY") return process.env.DOCKER_PROXY_IMAGE ?? "itzg/mc-proxy:latest";
+  // Java runtime picker → itzg image tag (java25 / java21 / java17 / java8). Automatic = :latest.
+  if (server.javaVersion) return `${(process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server").split(":")[0]}:java${server.javaVersion}`;
   return process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server:latest";
 }
 
@@ -126,16 +129,24 @@ export function buildContainerSpec(server: ServerWithNode) {
 
   const port = containerPort(server);
   const memBytes = Math.round(server.ramGb * 1.25 * 1024 ** 3);
+  // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container; expose it on the same
+  // host port number as the Java server, so mobile players use the same address and port.
+  const bedrock = server.bedrockEnabled && info.kind === "server";
+  const exposed: Record<string, object> = { [port]: {}, ...(bedrock ? { "19132/udp": {} } : {}) };
+  const bindings: Record<string, { HostPort: string }[]> = {
+    [port]: [{ HostPort: String(server.port ?? 25565) }],
+    ...(bedrock ? { "19132/udp": [{ HostPort: String(server.port ?? 25565) }] } : {}),
+  };
   return {
     Image: imageFor(server),
     Env: env,
     Tty: false,
     OpenStdin: true,
     Labels: { "mc-hosting.server-id": server.id, "mc-hosting.owner": server.ownerId },
-    ExposedPorts: { [port]: {} },
+    ExposedPorts: exposed,
     HostConfig: {
       Binds: [`${hostServerDir(server.id)}:/data`],
-      PortBindings: { [port]: [{ HostPort: String(server.port ?? 25565) }] },
+      PortBindings: bindings,
       Memory: memBytes,
       MemorySwap: memBytes,
       NanoCpus: server.cpuCores * 1_000_000_000,
@@ -222,7 +233,7 @@ export const dockerAdapter: ProvisionerAdapter = {
     const id = idOf(server);
     const raw = await dockerRequest("GET", `/containers/${id}/json`);
     if (raw.status === 404) {
-      return { status: "STOPPED", cpuPercent: 0, memoryMb: 0, memoryLimitMb: server.ramGb * 1024, tps: null, players: 0, maxPlayers: 0, uptimeSec: 0, at: Date.now() };
+      return emptyTelemetry("STOPPED", server.ramGb);
     }
     const inspect = JSON.parse(raw.body.toString()) as Inspect;
     const status = mapState(inspect.State);
@@ -234,7 +245,11 @@ export const dockerAdapter: ProvisionerAdapter = {
       tps: null,
       players: 0,
       maxPlayers: 0,
+      playerNames: [],
       uptimeSec: inspect.State.Running ? Math.floor((Date.now() - new Date(inspect.State.StartedAt).getTime()) / 1000) : 0,
+      diskMb: await folderSizeMb(serverDir(server.id)),
+      netRxBytes: null,
+      netTxBytes: null,
       at: Date.now(),
     };
     if (!inspect.State.Running) return base;
@@ -242,6 +257,7 @@ export const dockerAdapter: ProvisionerAdapter = {
       cpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage: number; online_cpus: number };
       precpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage: number };
       memory_stats: { usage?: number; limit?: number; stats?: { inactive_file?: number } };
+      networks?: Record<string, { rx_bytes: number; tx_bytes: number }>;
     };
     const stats = await dockerJson<Stats>("GET", `/containers/${id}/stats?stream=false`, undefined, 15_000);
     const cpuDelta = (stats.cpu_stats?.cpu_usage?.total_usage ?? 0) - (stats.precpu_stats?.cpu_usage?.total_usage ?? 0);
@@ -249,16 +265,21 @@ export const dockerAdapter: ProvisionerAdapter = {
     base.cpuPercent = sysDelta > 0 ? Math.round((cpuDelta / sysDelta) * (stats.cpu_stats.online_cpus || 1) * 1000) / 10 : 0;
     const usage = stats.memory_stats?.usage ?? 0;
     base.memoryMb = Math.max(0, Math.round((usage - (stats.memory_stats?.stats?.inactive_file ?? 0)) / 1024 / 1024));
-    // itzg images ship mc-monitor for status pings: "localhost:25565 : version=1.21 online=3 max=20 motd='...'"
+    const nets = Object.values(stats.networks ?? {});
+    if (nets.length) {
+      base.netRxBytes = nets.reduce((a, n) => a + (n.rx_bytes ?? 0), 0);
+      base.netTxBytes = nets.reduce((a, n) => a + (n.tx_bytes ?? 0), 0);
+    }
+    // Player list + TPS over RCON (itzg images ship rcon-cli). Fails quietly while the server boots.
     if (server.software !== "BEDROCK" && server.software !== "VELOCITY") {
       try {
-        const out = await exec(id, ["mc-monitor", "status", "--host", "localhost", "--port", "25565"]);
-        const online = out.match(/online=(\d+)/);
-        const max = out.match(/max=(\d+)/);
-        if (online) base.players = Number(online[1]);
-        if (max) base.maxPlayers = Number(max[1]);
-        if (online) {
-          const tpsOut = await exec(id, ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id), "tps"]);
+        const rcon = ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id)];
+        const list = parseListOutput(await exec(id, [...rcon, "list"]));
+        if (list) {
+          base.players = list.online;
+          base.maxPlayers = list.max;
+          base.playerNames = list.names;
+          const tpsOut = await exec(id, [...rcon, "tps"]);
           const tps = tpsOut.replace(/§./g, "").match(/:\s*\*?([\d.]+)/);
           if (tps) base.tps = Math.min(20, Number(tps[1]));
         }

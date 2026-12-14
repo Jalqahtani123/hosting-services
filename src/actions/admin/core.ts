@@ -8,7 +8,8 @@ import { audit } from "@/lib/audit";
 import { sendDiscordEmbed } from "@/lib/discord";
 import { ADMIN_KPIS } from "@/lib/widgets";
 import { SECTION_TYPES, type HomepageSection } from "@/lib/sections";
-import { CURRENCIES } from "@/lib/money";
+import { CURRENCIES, toMinor } from "@/lib/money";
+import { notifyWaitlist } from "@/lib/lifecycle";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 export async function updateCapacity(maxSlots: number, maxRamGb: number): Promise<ActionResult> {
@@ -19,6 +20,7 @@ export async function updateCapacity(maxSlots: number, maxRamGb: number): Promis
     const before = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
     await prisma.siteSettings.update({ where: { id: "default" }, data: { maxSlots, maxRamGb } });
     await audit(admin.id, "capacity.update", { type: "settings", id: "default" }, { from: { maxSlots: before.maxSlots, maxRamGb: before.maxRamGb }, to: { maxSlots, maxRamGb } });
+    if (maxSlots > before.maxSlots || maxRamGb > before.maxRamGb) await notifyWaitlist();
     revalidatePath("/", "layout");
     return ok(undefined, "Capacity updated");
   });
@@ -102,6 +104,7 @@ const webhookSchema = z.object({
   webhookTopups: z.string().trim(),
   webhookOrders: z.string().trim(),
   webhookTickets: z.string().trim(),
+  webhookBilling: z.string().trim(),
 });
 
 export async function saveWebhooks(input: z.input<typeof webhookSchema>): Promise<ActionResult> {
@@ -130,5 +133,38 @@ export async function testWebhook(url: string): Promise<ActionResult> {
       fields: [{ name: "Sent at", value: new Date().toUTCString() }],
     });
     return sent ? ok(undefined, "Test embed delivered") : fail("Discord rejected the webhook — check the URL");
+  });
+}
+
+const billingSchema = z.object({
+  maxCustomerSpots: z.number().int().min(0, "Spots must be 0–100").max(100, "Spots must be 0–100"),
+  /** major units; null = unlimited */
+  maxOrderAmount: z.number().min(0).nullable(),
+  maxWalletCap: z.number().min(0).nullable(),
+  gracePeriodDays: z.number().int().min(1, "Grace period is 1–30 days").max(30, "Grace period is 1–30 days"),
+});
+
+/** Strict hosting-spot lock, spend caps and the unpaid grace period. */
+export async function updateBillingRules(input: z.input<typeof billingSchema>): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const parsed = billingSchema.safeParse(input);
+    if (!parsed.success) return fail(parsed.error.issues[0].message);
+    const d = parsed.data;
+    const before = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
+    const data = {
+      maxCustomerSpots: d.maxCustomerSpots,
+      maxOrderAmount: d.maxOrderAmount === null ? null : toMinor(d.maxOrderAmount),
+      maxWalletCap: d.maxWalletCap === null ? null : toMinor(d.maxWalletCap),
+      gracePeriodDays: d.gracePeriodDays,
+    };
+    await prisma.siteSettings.update({ where: { id: "default" }, data });
+    await audit(admin.id, "billing.update", { type: "settings", id: "default" }, {
+      from: { maxCustomerSpots: before.maxCustomerSpots, maxOrderAmount: before.maxOrderAmount, maxWalletCap: before.maxWalletCap, gracePeriodDays: before.gracePeriodDays },
+      to: data,
+    });
+    if (d.maxCustomerSpots > before.maxCustomerSpots) await notifyWaitlist();
+    revalidatePath("/", "layout");
+    return ok(undefined, "Hosting spots & billing rules updated");
   });
 }

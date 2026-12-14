@@ -7,7 +7,8 @@ import { KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck }
 import { useAction } from "@/components/ui/use-action";
 import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserRole, setUserStatus, type UserDetail } from "@/actions/admin/users";
+import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, setUserRole, setUserStatus, type UserDetail } from "@/actions/admin/users";
+import { toMajor } from "@/lib/money";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime, shortDate } from "@/lib/utils";
 
@@ -84,12 +85,17 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
   const [newPw, setNewPw] = useState("");
   const [resetLink, setResetLink] = useState<string | null>(null);
   const [suspendServers, setSuspendServers] = useState(true);
+  const [limits, setLimits] = useState({ maxOrderAmount: "", maxWalletCap: "" });
 
   async function load() {
     const r = await getUserDetail(userId);
     if (r.ok && r.data) {
       setU(r.data);
       setProfile({ name: r.data.name ?? "", email: r.data.email, discordUsername: r.data.discordUsername ?? "" });
+      setLimits({
+        maxOrderAmount: r.data.maxOrderAmount === null ? "" : String(toMajor(r.data.maxOrderAmount)),
+        maxWalletCap: r.data.maxWalletCap === null ? "" : String(toMajor(r.data.maxWalletCap)),
+      });
     } else if (!r.ok) setErr(r.error);
   }
   useEffect(() => {
@@ -138,6 +144,29 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
               </div>
             </div>
           )}
+          <form
+            className="space-y-2 rounded-xl border border-white/10 p-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const p = (v: string) => (v.trim() === "" ? null : Number(v));
+              const r = await run(() => setUserLimits(userId, { maxOrderAmount: p(limits.maxOrderAmount), maxWalletCap: p(limits.maxWalletCap) }));
+              if (r.ok) await load();
+            }}
+          >
+            <div className="text-sm font-semibold text-white">Spend limits for this customer</div>
+            <p className="text-xs text-zinc-500">Leave blank to use the global limits from the Command center.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="label">Max order ({currency})</span>
+                <input className="input font-mono" type="number" min={0} step="0.5" value={limits.maxOrderAmount} disabled={!isAdmin} onChange={(e) => setLimits({ ...limits, maxOrderAmount: e.target.value })} placeholder="global" aria-label="Max order amount" />
+              </label>
+              <label className="block">
+                <span className="label">Max wallet ({currency})</span>
+                <input className="input font-mono" type="number" min={0} step="0.5" value={limits.maxWalletCap} disabled={!isAdmin} onChange={(e) => setLimits({ ...limits, maxWalletCap: e.target.value })} placeholder="global" aria-label="Max wallet balance" />
+              </label>
+            </div>
+            {isAdmin && <button className="btn-ghost btn-sm" disabled={pending}>Save limits</button>}
+          </form>
           <div>
             <div className="mb-2 text-xs uppercase tracking-wide text-zinc-500">Transaction log</div>
             <ul className="divide-y divide-white/5 text-sm">

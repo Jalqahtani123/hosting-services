@@ -4,6 +4,7 @@ import { mockAdapter } from "./provisioner/mock";
 import { dockerAdapter } from "./provisioner/docker";
 import { pterodactylAdapter } from "./provisioner/pterodactyl";
 import { externalAdapter } from "./provisioner/external";
+import { craftyAdapter } from "./provisioner/crafty";
 import type { ProvisionerAdapter } from "./provisioner/types";
 
 export * from "./provisioner/types";
@@ -35,6 +36,8 @@ export function getProvisioner(kind: ProvisionerKind): ProvisionerAdapter {
       return pterodactylAdapter;
     case "EXTERNAL":
       return externalAdapter;
+    case "CRAFTY":
+      return craftyAdapter;
     default:
       return mockAdapter;
   }

@@ -11,5 +11,8 @@ export async function GET() {
     remainingSlots: cap.remainingSlots,
     remainingRamGb: cap.remainingRamGb,
     outOfStock: cap.outOfStock,
+    spotsMax: cap.spots.max,
+    spotsUsed: cap.spots.used,
+    spotsRemaining: cap.spots.remaining,
   });
 }

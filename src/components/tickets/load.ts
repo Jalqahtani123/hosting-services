@@ -5,7 +5,7 @@ import type { DeskMessage, DeskTicket } from "./ticket-desk";
 
 const include = {
   user: { select: { id: true, name: true, email: true, discordUsername: true, walletBalance: true } },
-  server: { select: { name: true } },
+  server: { select: { name: true, status: true, graceEndsAt: true } },
 } satisfies Prisma.TicketInclude;
 
 type Row = Prisma.TicketGetPayload<{ include: typeof include }>;
@@ -15,7 +15,11 @@ function toDesk(t: Row): DeskTicket {
     id: t.id,
     subject: t.subject,
     category: t.category,
+    priority: t.priority,
     status: t.status,
+    serverId: t.serverId,
+    serverStatus: t.server?.status ?? null,
+    graceEndsAt: t.server?.graceEndsAt?.toISOString() ?? null,
     topUpAmount: t.topUpAmount,
     topUpCreditedAt: t.topUpCreditedAt?.toISOString() ?? null,
     updatedAt: t.updatedAt.toISOString(),
@@ -25,7 +29,8 @@ function toDesk(t: Row): DeskTicket {
 }
 
 export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: number | null, guard: (t: Row) => boolean) {
-  const rows = await prisma.ticket.findMany({ where, include, orderBy: { updatedAt: "desc" }, take: 200 });
+  // URGENT world-backup holds float to the top, then newest activity.
+  const rows = await prisma.ticket.findMany({ where, include, orderBy: [{ priority: "desc" }, { updatedAt: "desc" }], take: 200 });
   let selected: Row | null = null;
   if (selectedId) {
     const row = await prisma.ticket.findUnique({ where: { id: selectedId }, include });

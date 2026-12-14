@@ -15,7 +15,7 @@ const nodeSchema = z
     flag: z.string().trim().max(8),
     publicIp: z.string().trim().min(1).max(64),
     internalHost: z.string().trim().max(128).nullable().optional(),
-    provisioner: z.enum(["MOCK", "DOCKER", "PTERODACTYL", "EXTERNAL"]),
+    provisioner: z.enum(["MOCK", "DOCKER", "PTERODACTYL", "CRAFTY", "EXTERNAL"]),
     externalRef: z.string().trim().max(64).nullable().optional(),
     maxSlots: z.number().int().min(0).max(10_000),
     maxRamGb: z.number().int().min(0).max(100_000),

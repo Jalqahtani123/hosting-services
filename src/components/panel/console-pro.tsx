@@ -1,0 +1,225 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Search, Send, Trash2, Zap } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/utils";
+import { groupLines, LINE_PREFIX as PREFIX } from "@/lib/console-groups";
+import { LEVEL_CLASS, useConsole } from "../server/hooks";
+
+const QUICK = [
+  { label: "/list", cmd: "list" },
+  { label: "/tps", cmd: "tps" },
+  { label: "/plugins", cmd: "plugins" },
+  { label: "/save-all", cmd: "save-all" },
+  { label: "whitelist list", cmd: "whitelist list" },
+  { label: "time set day", cmd: "time set day" },
+  { label: "weather clear", cmd: "weather clear" },
+  { label: "say ...", cmd: "say ", arg: true },
+];
+
+function hhmmss(ts: number) {
+  return new Date(ts + 3 * 3600_000).toISOString().slice(11, 19);
+}
+
+function Highlight({ text, q }: { text: string; q: string }) {
+  if (!q) return <>{text}</>;
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="rounded bg-amber-400/30 text-amber-100">{text.slice(i, i + q.length)}</mark>
+      <Highlight text={text.slice(i + q.length)} q={q} />
+    </>
+  );
+}
+
+export function ConsolePro({ serverId, canSend, tps, running }: { serverId: string; canSend: boolean; tps: number | null; running: boolean }) {
+  const { lines, error, send } = useConsole(serverId);
+  const toast = useToast();
+  const [mode, setMode] = useState<"terminal" | "lite">("lite");
+  const [filter, setFilter] = useState<"all" | "warn" | "error">("all");
+  const [showTime, setShowTime] = useState(false);
+  const [showFilters, setShowFilters] = useState(true);
+  const [query, setQuery] = useState("");
+  const [cleared, setCleared] = useState(0);
+  const [follow, setFollow] = useState(true);
+  const [full, setFull] = useState(false);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [cmd, setCmd] = useState("");
+  const [history, setHistory] = useState<string[]>([]);
+  const [hIndex, setHIndex] = useState(-1);
+  const box = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const groups = useMemo(() => groupLines(lines.filter((l) => l.ts > cleared)), [lines, cleared]);
+  const counts = useMemo(() => ({ warn: groups.filter((g) => g.level === "warn").length, error: groups.filter((g) => g.level === "error").length }), [groups]);
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return groups.filter(
+      (g) => (filter === "all" || g.level === filter) && (!q || g.head.text.toLowerCase().includes(q) || g.rest.some((r) => r.text.toLowerCase().includes(q))),
+    );
+  }, [groups, filter, query]);
+
+  useEffect(() => {
+    if (follow && box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [visible, follow]);
+
+  async function submit(command: string) {
+    const c = command.trim();
+    if (!c) return;
+    const r = await send(c);
+    if (!r.ok) toast("error", r.error ?? "Command failed");
+    setHistory((h) => [c, ...h.filter((x) => x !== c)].slice(0, 50));
+    setHIndex(-1);
+    setCmd("");
+  }
+
+  function download() {
+    const text = visible.flatMap((g) => [g.head, ...g.rest]).map((l) => (showTime ? `${hhmmss(l.ts)} ${l.text}` : l.text)).join("\n");
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `console-${new Date().toISOString().slice(0, 19)}.log` });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const iconBtn = "rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white";
+  return (
+    <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-indigo-400/10 bg-[#0d1024]", full && "fixed inset-3 z-50 shadow-2xl")}>
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-4 py-2.5">
+        <span className="font-mono text-xs font-bold tracking-wider text-white">&gt;_ LIVE CONSOLE</span>
+        <span className={cn("badge border", running ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-slate-500/30 bg-slate-500/10 text-slate-400")}>
+          <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse")} /> {running ? "Live" : "Offline"}
+        </span>
+        <span className="badge border border-white/10 bg-white/5 text-slate-200" title="Ticks per second — 20 is perfect, below 15 players feel lag">
+          <Zap className="h-3 w-3 text-amber-300" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <div className="mr-1 inline-flex rounded-lg border border-white/10 p-0.5 text-xs">
+            {(["terminal", "lite"] as const).map((m) => (
+              <button key={m} onClick={() => setMode(m)} className={cn("rounded-md px-2.5 py-1", mode === m ? "bg-white/10 text-white" : "text-slate-400")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
+                {m === "lite" ? "Lite" : "Terminal"}
+              </button>
+            ))}
+          </div>
+          <button className={cn(iconBtn, showFilters && "text-indigo-300")} onClick={() => setShowFilters((v) => !v)} title="Search & filters"><Filter className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, follow && "text-indigo-300")} onClick={() => setFollow((f) => !f)} title="Auto-scroll"><ArrowDownToLine className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={download} title="Download visible log"><Download className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)"><Trash2 className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+        </div>
+      </div>
+      {showFilters && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-4 py-2">
+          <div className="relative min-w-48 flex-1">
+            <Search className="absolute left-3 top-2 h-4 w-4 text-slate-500" />
+            <input className="input !py-1.5 pl-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
+          </div>
+          {([
+            ["all", "All", null],
+            ["warn", "Warnings", counts.warn],
+            ["error", "Errors", counts.error],
+          ] as const).map(([id, label, n]) => (
+            <button key={id} onClick={() => setFilter(id)} className={cn("rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400 hover:text-white")}>
+              {label} {n !== null && <span className={cn("ml-1 rounded px-1", id === "error" ? "bg-red-500/20 text-red-300" : "bg-amber-500/20 text-amber-300")}>{n}</span>}
+            </button>
+          ))}
+          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400")} title="Show the time of each line (Qatar time)">
+            <Clock className="h-3 w-3" /> Time
+          </button>
+        </div>
+      )}
+      <div
+        ref={box}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
+        }}
+        className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0a0c1c]")}
+        onClick={() => input.current?.focus()}
+      >
+        {visible.map((g) => {
+          const lite = mode === "lite";
+          const head = lite ? g.head.text.replace(PREFIX, "") : g.head.text;
+          const expanded = !lite || open.has(g.key);
+          return (
+            <div key={g.key} className={cn(lite && g.level === "error" && "border-l-2 border-red-500/60 pl-2", lite && g.level === "warn" && "border-l-2 border-amber-400/60 pl-2")}>
+              <div className={cn("whitespace-pre-wrap break-all", LEVEL_CLASS[g.head.level])}>
+                {showTime && <span className="mr-2 text-slate-600">{hhmmss(g.head.ts)}</span>}
+                <Highlight text={head} q={query} />
+              </div>
+              {g.rest.length > 0 &&
+                (expanded ? (
+                  g.rest.map((r, i) => (
+                    <div key={i} className={cn("whitespace-pre-wrap break-all pl-4", r.level === "error" ? "text-red-400/80" : "text-slate-500")}>
+                      <Highlight text={r.text} q={query} />
+                    </div>
+                  ))
+                ) : (
+                  <button className="pl-4 text-slate-500 hover:text-slate-300" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
+                    ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden — click to show
+                  </button>
+                ))}
+            </div>
+          );
+        })}
+        {error && <div className="text-red-400">[panel] {error}</div>}
+        {!visible.length && !error && <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet — start the server to see its console here."}</div>}
+      </div>
+      {canSend && (
+        <div className="space-y-2 border-t border-white/5 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">⚡ Quick</span>
+            {QUICK.map((q) => (
+              <button
+                key={q.label}
+                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-200 transition hover:border-indigo-400/60 hover:text-white"
+                onClick={() => {
+                  if (q.arg) {
+                    setCmd(q.cmd);
+                    input.current?.focus();
+                  } else void submit(q.cmd);
+                }}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit(cmd);
+            }}
+          >
+            <span className="flex items-center font-mono text-indigo-300">&gt;</span>
+            <input
+              ref={input}
+              className="input font-mono"
+              value={cmd}
+              onChange={(e) => setCmd(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowUp" && history.length) {
+                  e.preventDefault();
+                  const i = Math.min(history.length - 1, hIndex + 1);
+                  setHIndex(i);
+                  setCmd(history[i]);
+                } else if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  const i = hIndex - 1;
+                  setHIndex(Math.max(-1, i));
+                  setCmd(i >= 0 ? history[i] : "");
+                }
+              }}
+              placeholder={running ? "Type a command, e.g. say Hello everyone (↑ for history)" : "Start the server to send commands"}
+              aria-label="Console command"
+              autoComplete="off"
+            />
+            <button className="btn-primary" aria-label="Send command"><Send className="h-4 w-4" /></button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

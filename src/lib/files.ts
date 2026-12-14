@@ -180,5 +180,6 @@ class PterodactylFileStore implements FileStore {
 export function fileStore(server: Pick<Server, "id" | "provisioner" | "pterodactylUuid">): FileStore {
   if (usesLocalFiles(server.provisioner)) return new LocalFileStore(serverDir(server.id));
   if (server.provisioner === "PTERODACTYL" && server.pterodactylUuid) return new PterodactylFileStore(server.pterodactylUuid);
+  if (server.provisioner === "CRAFTY") throw new Error("Files for Crafty-linked servers are managed in Crafty Controller until the server is migrated to this panel.");
   throw new Error("Files are not available for externally managed servers");
 }

@@ -26,6 +26,7 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
     maxStorageGb: p.maxStorageGb,
     maxDatabases: p.maxDatabases,
     maxBackupSlots: p.maxBackupSlots,
+    maxOrderAmount: p.maxOrderAmount,
     homepageSections: p.homepageSections,
   };
 }
@@ -74,6 +75,9 @@ export async function getStoreData(): Promise<StoreData> {
       remainingSlots: cap.remainingSlots,
       remainingRamGb: cap.remainingRamGb,
       outOfStock: cap.outOfStock,
+      spotsMax: cap.spots.max,
+      spotsUsed: cap.spots.used,
+      spotsRemaining: cap.spots.remaining,
     },
   };
 }

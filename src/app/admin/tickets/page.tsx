@@ -11,7 +11,17 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
   const user = await requireStaff();
   const { ticket, filter = "OPEN" } = await searchParams;
   const where: Prisma.TicketWhereInput =
-    filter === "ALL" ? {} : filter === "TOPUP" ? { category: "TOPUP", topUpCreditedAt: null } : ["OPEN", "PENDING", "RESOLVED", "CLOSED"].includes(filter) ? { status: filter as "OPEN" } : {};
+    filter === "ALL"
+      ? {}
+      : filter === "TOPUP"
+        ? { category: "TOPUP", topUpCreditedAt: null }
+        : filter === "HOLDS"
+          ? { category: "WORLD_BACKUP", status: { in: ["OPEN", "PENDING"] } }
+          : filter === "URGENT"
+            ? { priority: { in: ["URGENT", "HIGH"] }, status: { in: ["OPEN", "PENDING"] } }
+            : ["OPEN", "PENDING", "RESOLVED", "CLOSED"].includes(filter)
+              ? { status: filter as "OPEN" }
+              : {};
   const [s, desk] = await Promise.all([getSettings(), loadDesk(where, ticket ? Number(ticket) : null, () => true)]);
   return <TicketDesk mode="staff" {...desk} currency={s.currency} isAdmin={user.role === "ADMIN"} basePath="/admin/tickets" filter={filter} />;
 }

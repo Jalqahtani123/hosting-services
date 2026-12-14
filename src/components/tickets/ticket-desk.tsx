@@ -4,11 +4,13 @@ import { TimeAgo } from "@/components/time-ago";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Coins, MessageSquarePlus, Send, Shield } from "lucide-react";
+import { Archive, CheckCircle2, Coins, Flame, MessageSquarePlus, Send, Shield } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { EmptyState, Modal } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { approveTopUp, closeOwnTicket, createTicket, replyTicket, setTicketStatus } from "@/actions/tickets";
+import { approveTopUp, closeOwnTicket, createTicket, replyTicket, setTicketPriority, setTicketStatus } from "@/actions/tickets";
+import { archiveWorldForTicket } from "@/actions/lifecycle";
+import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney, toMajor } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
 
@@ -16,7 +18,11 @@ export type DeskTicket = {
   id: number;
   subject: string;
   category: string;
+  priority: "NORMAL" | "HIGH" | "URGENT";
   status: string;
+  serverId: string | null;
+  serverStatus: string | null;
+  graceEndsAt: string | null;
   topUpAmount: number | null;
   topUpCreditedAt: string | null;
   updatedAt: string;
@@ -68,7 +74,7 @@ export function TicketDesk({
     return () => clearInterval(t);
   }, [router]);
 
-  const filters = ["ALL", "OPEN", "PENDING", "TOPUP", "RESOLVED", "CLOSED"];
+  const filters = ["ALL", "OPEN", "PENDING", "URGENT", "TOPUP", "HOLDS", "RESOLVED", "CLOSED"];
 
   return (
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
@@ -91,11 +97,16 @@ export function TicketDesk({
             <li key={t.id}>
               <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-brand/10")}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold text-white">#{t.id} {t.subject}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-white">
+                    {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Urgent" />}
+                    {t.priority === "HIGH" && <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-label="High priority" />}
+                    <span className="truncate">#{t.id} {t.subject}</span>
+                  </span>
                   <StatusBadge status={t.status} />
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
                   {t.category === "TOPUP" && <span className="badge bg-amber-500/15 text-amber-300"><Coins className="h-3 w-3" />{t.topUpAmount ? formatMoney(t.topUpAmount, currency) : "Top-up"}</span>}
+                  {t.category === "WORLD_BACKUP" && <span className="badge bg-red-500/15 text-red-300"><Archive className="h-3 w-3" />World hold</span>}
                   {mode === "staff" && <span className="truncate">{t.user.name ?? t.user.email}</span>}
                   <span className="ml-auto shrink-0"><TimeAgo date={t.updatedAt} /></span>
                 </div>
@@ -124,14 +135,38 @@ export function TicketDesk({
               <div className="flex items-center gap-2">
                 <StatusBadge status={selected.status} />
                 {mode === "staff" ? (
-                  <select className="input !w-auto !py-1 text-xs" value={selected.status} onChange={(e) => run(() => setTicketStatus(selected.id, e.target.value as "OPEN"))} aria-label="Status">
-                    {["OPEN", "PENDING", "RESOLVED", "CLOSED"].map((s) => <option key={s}>{s}</option>)}
-                  </select>
+                  <>
+                    <select className="input !w-auto !py-1 text-xs" value={selected.priority} onChange={(e) => run(() => setTicketPriority(selected.id, e.target.value as "NORMAL"))} aria-label="Priority">
+                      {["NORMAL", "HIGH", "URGENT"].map((s) => <option key={s}>{s}</option>)}
+                    </select>
+                    <select className="input !w-auto !py-1 text-xs" value={selected.status} onChange={(e) => run(() => setTicketStatus(selected.id, e.target.value as "OPEN"))} aria-label="Status">
+                      {["OPEN", "PENDING", "RESOLVED", "CLOSED"].map((s) => <option key={s}>{s}</option>)}
+                    </select>
+                  </>
                 ) : (
                   selected.status !== "CLOSED" && <button className="btn-ghost btn-sm" onClick={() => run(() => closeOwnTicket(selected.id))}>Close ticket</button>
                 )}
               </div>
             </div>
+            {mode === "staff" && selected.category === "WORLD_BACKUP" && (
+              <div className="flex flex-wrap items-center gap-3 border-b border-white/10 bg-red-500/5 p-4 text-sm">
+                <Archive className="h-5 w-5 text-red-300" />
+                <div className="min-w-0 flex-1 text-zinc-300">
+                  {selected.serverStatus === "TERMINATED" ? (
+                    "The server has already been deleted — the automatic archive (if any) is mentioned in the thread below."
+                  ) : selected.graceEndsAt ? (
+                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="font-mono font-bold text-red-200" />. Archive the world now so you can send it later — the archive is also made automatically at deletion while this ticket is open.</>
+                  ) : (
+                    "Archive the customer's world folder now so you can send it to them later."
+                  )}
+                </div>
+                {selected.serverStatus !== "TERMINATED" && selected.serverId && (
+                  <button className="btn-primary btn-sm" disabled={pending} onClick={() => run(() => archiveWorldForTicket(selected.id))}>
+                    <Archive className="h-3.5 w-3.5" /> Archive world now
+                  </button>
+                )}
+              </div>
+            )}
             {mode === "staff" && selected.category === "TOPUP" && isAdmin && (
               <div className="border-b border-white/10 bg-amber-500/5 p-4">
                 {selected.topUpCreditedAt ? (

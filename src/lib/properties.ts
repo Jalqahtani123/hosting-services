@@ -71,3 +71,21 @@ export const EDITABLE_PROPERTIES = [
   { key: "enable-command-block", label: "Command blocks", type: "toggle" },
   { key: "level-seed", label: "Level seed", type: "text" },
 ] as const;
+
+/** Plain-English explanations shown under each setting. */
+export const PROPERTY_HELP: Record<string, string> = {
+  motd: "The message under your server name in the multiplayer list. Use MOTD Studio for colors.",
+  gamemode: "What new players start in. Survival = normal play, Creative = unlimited blocks & flying.",
+  difficulty: "How dangerous mobs are. Peaceful has no hostile mobs at all.",
+  "max-players": "How many people can be online at the same time.",
+  "view-distance": "How far players can see (in chunks). Lower = less lag, higher = prettier.",
+  "simulation-distance": "How far from players mobs move and crops grow. Lower = less lag.",
+  "spawn-protection": "Blocks around spawn only operators can break. 0 turns it off (common on PvP servers).",
+  "white-list": "Only players on the whitelist can join — great for private servers with friends.",
+  pvp: "Lets players damage each other.",
+  "online-mode": "On = only real Minecraft accounts can join (safe). Off = cracked accounts can join too — use an auth plugin!",
+  "allow-flight": "Stops players being kicked for flying. Turn on if you use flying plugins or mods.",
+  hardcore: "Players are banned to spectator mode when they die.",
+  "enable-command-block": "Allows command blocks (used by map makers).",
+  "level-seed": "The seed used when a new world is generated. Changing it only affects new worlds.",
+};

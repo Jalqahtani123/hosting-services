@@ -11,6 +11,7 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/primitives";
 import { CapacityBadge } from "./capacity-badge";
+import { WaitlistForm } from "./waitlist-form";
 
 type Ctx = StoreData & { preview?: boolean };
 
@@ -46,6 +47,11 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <CapacityBadge capacity={ctx.capacity} className="mb-6" />
         <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight text-white sm:text-6xl">{p.title}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-300">{p.subtitle}</p>
+        {ctx.capacity.outOfStock ? (
+          <div className="mt-10">
+            <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} />
+          </div>
+        ) : (
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           {p.ctaText && (
             <Cta preview={ctx.preview} href={p.ctaHref || "#plans"} className="btn-primary px-6 py-3 text-base">
@@ -58,6 +64,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
             </Cta>
           )}
         </div>
+        )}
       </div>
     </section>
   );
@@ -93,7 +100,6 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
 
 function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const c = ctx.capacity;
-  const usedSlots = c.maxSlots - c.remainingSlots;
   const usedRam = c.maxRamGb - c.remainingRamGb;
   return (
     <section className="mx-auto max-w-6xl px-6 py-12">
@@ -103,7 +109,7 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           <p className="mt-1 text-sm text-zinc-400">{s.props.subtitle}</p>
         </div>
         {[
-          { label: "Server slots", used: usedSlots, max: c.maxSlots, unit: "", free: c.remainingSlots },
+          { label: "Hosting spots", used: c.spotsUsed, max: c.spotsMax, unit: "", free: c.spotsRemaining },
           { label: "RAM pool", used: usedRam, max: c.maxRamGb, unit: " GB", free: c.remainingRamGb },
         ].map((m) => (
           <div key={m.label}>
@@ -132,7 +138,7 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
 export function PlanCard({ plan, ctx, onSelect, selected }: { plan: StorePlan; ctx: Ctx; onSelect?: () => void; selected?: boolean }) {
   const c = ctx.capacity;
   const disabled = c.outOfStock || plan.ramGb > c.remainingRamGb;
-  const reason = c.outOfStock ? "Out of stock" : plan.ramGb > c.remainingRamGb ? `Only ${c.remainingRamGb} GB RAM left` : null;
+  const reason = c.spotsRemaining === 0 ? "Currently full" : c.outOfStock ? "Out of stock" : plan.ramGb > c.remainingRamGb ? `Only ${c.remainingRamGb} GB RAM left` : null;
   const action = disabled ? (
     <span className="btn-ghost w-full cursor-not-allowed opacity-60">{reason}</span>
   ) : onSelect ? (
@@ -182,6 +188,11 @@ function PlanCardsGrid({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
     <section id="plans" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
       <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
+      {ctx.capacity.outOfStock && (
+        <div className="mb-8">
+          <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} />
+        </div>
+      )}
       {ctx.plans.length === 0 ? (
         <p className="text-center text-zinc-500">No plans are available right now.</p>
       ) : (
@@ -237,7 +248,7 @@ function CustomSliderConfigurator({ s, ctx }: { s: HomepageSection; ctx: Ctx }) 
             </ul>
           </div>
           {ctx.capacity.outOfStock ? (
-            <span className="btn-ghost mt-6 cursor-not-allowed opacity-70">Out of Stock / Waitlist</span>
+            <span className="btn-ghost mt-6 cursor-not-allowed opacity-70">{ctx.capacity.spotsRemaining === 0 ? "Currently full — join the waitlist" : "Out of Stock / Waitlist"}</span>
           ) : (
             <Cta preview={ctx.preview} href={href} className="btn-primary mt-6">
               Configure & deploy

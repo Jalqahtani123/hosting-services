@@ -24,21 +24,31 @@ export function computeCapacity(maxSlots: number, maxRamGb: number, servers: { r
 
 export type NodeCapacity = CapacitySnapshot & { id: string; name: string; status: string };
 
+/** Customer hosting spots: how many servers may be sold at once (staff-only servers never use one). */
+export type SpotSnapshot = { max: number; used: number; remaining: number };
+
+export function computeSpots(maxSpots: number, usedSpots: number): SpotSnapshot {
+  const max = Math.max(0, Math.floor(maxSpots));
+  return { max, used: usedSpots, remaining: Math.max(0, max - usedSpots) };
+}
+
 export type EffectiveCapacity = {
   global: CapacitySnapshot;
+  spots: SpotSnapshot;
   /** What a customer can actually order right now (global pool ∩ best online node) */
   remainingSlots: number;
   remainingRamGb: number;
   outOfStock: boolean;
 };
 
-export function effectiveCapacity(global: CapacitySnapshot, nodes: NodeCapacity[]): EffectiveCapacity {
+export function effectiveCapacity(global: CapacitySnapshot, nodes: NodeCapacity[], spots?: SpotSnapshot): EffectiveCapacity {
   const online = nodes.filter((n) => n.status === "ONLINE" && n.remainingSlots > 0);
   const nodeSlots = online.reduce((s, n) => s + n.remainingSlots, 0);
   const nodeRam = online.reduce((m, n) => Math.max(m, n.remainingRamGb), 0);
-  const remainingSlots = Math.min(global.remainingSlots, nodeSlots);
+  const spotSnap = spots ?? computeSpots(global.maxSlots, global.usedSlots);
+  const remainingSlots = Math.min(global.remainingSlots, nodeSlots, spotSnap.remaining);
   const remainingRamGb = remainingSlots > 0 ? Math.min(global.remainingRamGb, nodeRam) : 0;
-  return { global, remainingSlots, remainingRamGb, outOfStock: remainingSlots === 0 || remainingRamGb < 1 };
+  return { global, spots: spotSnap, remainingSlots, remainingRamGb, outOfStock: remainingSlots === 0 || remainingRamGb < 1 };
 }
 
 /** Choose the online node with the most free RAM that fits the request. */

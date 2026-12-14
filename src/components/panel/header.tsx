@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Clock, Coffee, Play, RotateCw, Skull, Square } from "lucide-react";
+import { useAction } from "@/components/ui/use-action";
+import { CopyButton } from "@/components/ui/primitives";
+import { serverPower } from "@/actions/server";
+import { setJavaVersion } from "@/actions/tools";
+import { JAVA_VERSIONS, recommendedJava } from "@/lib/java";
+import type { PowerAction, Telemetry } from "@/lib/provisioner/types";
+import { cn } from "@/lib/utils";
+import type { CtrlServer } from "../server/types";
+import { useImageOk } from "./use-image-ok";
+
+const STATUS_STYLE: Record<string, string> = {
+  RUNNING: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
+  STARTING: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+  STOPPING: "border-amber-500/40 bg-amber-500/10 text-amber-300",
+  INSTALLING: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+  CRASHED: "border-red-500/40 bg-red-500/10 text-red-300",
+  SUSPENDED: "border-orange-500/40 bg-orange-500/10 text-orange-300",
+};
+const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "Starting…", STOPPING: "Stopping…", STOPPED: "Offline", INSTALLING: "Installing…", CRASHED: "Crashed", SUSPENDED: "Suspended" };
+
+function fmtUptime(s: number) {
+  if (s <= 0) return "—";
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : `${m}m ${s % 60}s`;
+}
+
+export function PanelHeader({
+  server,
+  status,
+  latest,
+  iconUrl,
+  domainSuffix,
+  canPower,
+  canSettings,
+}: {
+  server: CtrlServer;
+  status: string;
+  latest: Telemetry | null;
+  iconUrl: string;
+  domainSuffix: string;
+  canPower: boolean;
+  canSettings: boolean;
+}) {
+  const { run, pending } = useAction();
+  const [now, setNow] = useState<number | null>(null);
+  const icon = useImageOk(iconUrl);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const uptime = latest && latest.uptimeSec > 0 && now ? latest.uptimeSec + Math.max(0, Math.floor((now - latest.at) / 1000)) : 0;
+  const running = status === "RUNNING" || status === "STARTING";
+  const locked = status === "SUSPENDED" || status === "INSTALLING";
+  const address = server.numericIp ? `${server.numericIp}:${server.port ?? 25565}` : null;
+  const go = (a: PowerAction) => run(() => serverPower(server.id, a));
+  const auto = recommendedJava(server.version, server.software);
+  const canJava = canSettings && (server.provisioner === "DOCKER" || server.provisioner === "MOCK");
+
+  return (
+    <div className="flex flex-wrap items-center gap-4 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-4 py-4 backdrop-blur lg:px-6">
+      <div className="flex items-center gap-3">
+        {icon.ok ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img ref={icon.ref} src={iconUrl} alt="" className="h-14 w-14 rounded-xl bg-black/40 [image-rendering:pixelated]" onError={icon.onError} />
+        ) : (
+          <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-2xl font-black text-white">{server.name.charAt(0).toUpperCase()}</span>
+        )}
+        <div>
+          <h1 className="text-xl font-black text-white">{server.name}</h1>
+          <div className="text-xs text-slate-400">Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : "External")}</div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {address && (
+          <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Server IP</div>
+            <CopyButton value={server.subdomain ? `${server.subdomain}.${domainSuffix}` : address} />
+          </div>
+        )}
+        {server.subdomain && address && (
+          <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Numeric IP</div>
+            <CopyButton value={address} />
+          </div>
+        )}
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
+          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Uptime</div>
+          <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-white">
+            <Clock className="h-3.5 w-3.5 text-slate-500" /> {running ? fmtUptime(uptime) : "—"}
+          </div>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
+          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Status</div>
+          <span className={cn("badge border", STATUS_STYLE[status] ?? "border-slate-500/30 bg-slate-500/10 text-slate-300")}>
+            <span className={cn("h-2 w-2 rounded-full bg-current", (status === "RUNNING" || status === "STARTING") && "animate-pulse")} />
+            {STATUS_LABEL[status] ?? status}
+          </span>
+        </div>
+      </div>
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex gap-1.5">
+          <button className="btn btn-sm bg-emerald-500 text-zinc-950 hover:bg-emerald-400" disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
+            <Play className="h-3.5 w-3.5" /> Start
+          </button>
+          <button className="btn btn-sm bg-indigo-500 text-white hover:bg-indigo-400" disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart — applies new settings">
+            <RotateCw className="h-3.5 w-3.5" /> Restart
+          </button>
+          <button className="btn-ghost btn-sm" disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
+            <Square className="h-3.5 w-3.5" /> Stop
+          </button>
+          <button
+            className="btn btn-sm bg-red-500/90 text-white hover:bg-red-500"
+            disabled={!canPower || pending || status === "STOPPED" || status === "INSTALLING"}
+            onClick={() => confirm("Kill the server instantly? Use this only if Stop doesn't work — unsaved progress may be lost.") && go("kill")}
+            title="Force off without saving (last resort)"
+          >
+            <Skull className="h-3.5 w-3.5" /> Kill
+          </button>
+        </div>
+        <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title="The Java version this server runs on. Automatic is right for most servers.">
+          <Coffee className="h-4 w-4 text-indigo-300" />
+          <span>
+            <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime</span>
+            <select
+              className="bg-transparent text-sm font-semibold text-white outline-none disabled:opacity-60"
+              value={server.javaVersion ?? "auto"}
+              disabled={!canJava || pending}
+              onChange={(e) => run(() => setJavaVersion(server.id, e.target.value === "auto" ? null : Number(e.target.value)))}
+              aria-label="Java runtime"
+            >
+              <option value="auto" className="bg-[#121530]">Automatic (Java {auto})</option>
+              {JAVA_VERSIONS.map((v) => (
+                <option key={v} value={v} className="bg-[#121530]">Java {v}</option>
+              ))}
+            </select>
+          </span>
+        </label>
+      </div>
+    </div>
+  );
+}

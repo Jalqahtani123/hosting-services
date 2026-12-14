@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { Ban, CheckCircle, ExternalLink, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network } from "lucide-react";
+import { AlertOctagon, Ban, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer } from "@/actions/admin/servers";
+import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, setStaffOnly } from "@/actions/admin/servers";
+import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney } from "@/lib/money";
 import { JAVA_VERSIONS, SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn, shortDate } from "@/lib/utils";
@@ -17,6 +18,7 @@ type Row = {
   id: string; name: string; status: string; software: string; version: string; ramGb: number; cpuCores: number; storageGb: number; backupSlots: number;
   numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
   provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
+  billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean;
 };
 type U = { id: string; name: string | null; email: string };
 type N = { id: string; name: string; flag: string; region: string; status: string; maxSlots: number; maxRamGb: number; provisioner: string };
@@ -34,7 +36,11 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
         <span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" />{s.ramGb} GB</span>
         <span>{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version}</span>
         {s.isExternal && <span className="badge bg-white/10">{s.countsTowardPool ? "External · in pool" : "External"}</span>}
+        {s.staffOnly && <span className="badge bg-violet-500/15 text-violet-300">Staff only</span>}
       </div>
+      {s.billingState === "GRACE_PERIOD" && s.graceEndsAt && (
+        <div className="mt-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-300">Unpaid · deletes in <Countdown to={s.graceEndsAt} className="font-mono font-bold" /></div>
+      )}
     </div>
   );
 }
@@ -130,7 +136,17 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
                   <td className="text-zinc-300">{s.nodeLabel ?? <span className="text-zinc-500">external</span>}</td>
                   <td className="font-mono text-xs">{s.numericIp}:{s.port}{s.subdomain && <div className="text-brand">{s.subdomain}.{domainSuffix}</div>}</td>
                   <td className="text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB{!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
-                  <td className="text-xs">{s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "—"}<div className="text-zinc-500">{shortDate(s.expiresAt)}</div></td>
+                  <td className="text-xs">
+                    {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "—"}
+                    {s.billingState === "GRACE_PERIOD" && s.graceEndsAt ? (
+                      <div className="mt-1 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-red-300" title="Unpaid — server is paused and will be deleted when the countdown ends">
+                        <AlertOctagon className="h-3 w-3" /> <Countdown to={s.graceEndsAt} className="font-mono font-bold" /> left
+                      </div>
+                    ) : (
+                      <div className="text-zinc-500">{shortDate(s.expiresAt)}</div>
+                    )}
+                    {s.staffOnly && <div className="mt-1"><span className="badge bg-violet-500/15 text-violet-300">Staff only</span></div>}
+                  </td>
                   <td><StatusBadge status={s.status} />{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
                   <td className="text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1">
@@ -142,6 +158,13 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
                           <button className="btn-ghost btn-sm" title="Stop" disabled={pending} onClick={() => run(() => adminPower(s.id, "stop"))}><Square className="h-3.5 w-3.5" /></button>
                         </>
                       )}
+                      <button
+                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-violet-300")}
+                        title={s.staffOnly ? "Staff only — click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
+                        onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
+                      >
+                        <EyeOff className="h-3.5 w-3.5" />
+                      </button>
                       {isAdmin && (
                         <>
                           <button className="btn-ghost btn-sm" title="Edit" onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>

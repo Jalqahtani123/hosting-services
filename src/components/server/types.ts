@@ -27,6 +27,11 @@ export type CtrlServer = {
   nodeName: string | null;
   nodeFlag: string | null;
   ownerEmail: string;
+  javaVersion: number | null;
+  bedrockEnabled: boolean;
+  billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED";
+  graceEndsAt: string | null;
+  staffOnly: boolean;
 };
 
 export type CtrlBackup = { id: string; name: string; sizeBytes: number; locked: boolean; status: string; createdAt: string };
@@ -42,4 +47,7 @@ export type CtrlProps = {
   currency: string;
   domainSuffix: string;
   walletBalance: number;
+  /** other servers this user can open (quick-switcher) */
+  servers: { id: string; name: string; status: string }[];
+  holdTicketId: number | null;
 };

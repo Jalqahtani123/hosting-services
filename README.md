@@ -20,8 +20,16 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 
 **Customer dashboard** (`/dashboard`)
 - Draggable widgets (wallet, resources, quick console, tickets) and server cards in collapsible groups
-- Server control center: power controls, live CPU/RAM/TPS/player charts, color-coded console with quick commands, drag-and-drop file & plugin manager with inline editor, visual `server.properties` & JVM editor (Aikar / Generational ZGC), backup slots with a drag-to-restore dropzone, cron schedules, sub-users with granular permissions, and renewal & billing
+- 3-column server control panel:
+  - **Header:** live status, uptime, a copyable IP and a Java runtime picker.
+  - **Left:** a server switcher, `Ctrl+K` tool search and the tool list.
+  - **Center:** the console (Terminal / Lite views, search, warning/error filters, quick commands) and live CPU/RAM/disk/TPS/network graphs.
+  - **Right:** players online, server info and shortcuts.
+- Server tools: drag-and-drop files, Versions, World Manager (zip download/upload/reset), visual `server.properties`, MOTD Studio, Player Manager (whitelist/OPs/bans/kick), Server Icon, Plugins (Modrinth installs), Enable Bedrock / PE (GeyserMC + Floodgate), backups with drag-to-restore, schedules, sub-users and billing
+- In-app notices (with email copies) and a 5-day unpaid grace period with a live deletion countdown, world download and a "hold my world backup" ticket button
 - Wallet ledger, top-up tickets, support desk, account settings
+
+**Hosting spots & billing rules:** a strict customer-spot limit (for example 1/1 shows *Currently Full*) with a waitlist that's emailed when a spot opens, plus global and per-customer max-order and wallet caps, and a configurable grace period followed by automatic deletion that frees the spot.
 
 **Admin panel** (`/admin`)
 - Command center: live capacity control plus draggable KPI cards (layout saved per admin)
@@ -29,7 +37,8 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 - Server board: table, user-ownership kanban (drag to reassign) and node kanban (drag to migrate); add-existing-server modal and CSV/JSON bulk import
 - Preset builder: drag plugins, mods and config snippets into 1-click bundles
 - Users & wallets: search and filters, plus a slide-over drawer with +/− credit, ledger, role, status, password reset and profile
-- Operations: nodes, promo codes, Discord webhooks; support & top-up desk; full audit log
+- Operations: nodes, promo codes, Discord webhooks (including billing alerts); support & top-up desk with URGENT world-backup holds and one-click archives; full audit log
+- Crafty Controller monitor (staff & admin only): live fleet status, power controls, and linking Crafty servers to customers or marking them staff-only (a simulated fleet is shown until `CRAFTY_URL` is set)
 
 **Provisioner** (`src/lib/provisioner.ts`): `mock` · `docker` (itzg/minecraft-server over the Docker Engine API) · `pterodactyl` (Pterodactyl/Pelican). Imported servers can also be marked `EXTERNAL`.
 

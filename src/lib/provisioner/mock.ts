@@ -1,5 +1,7 @@
 import type { ServerStatus } from "@prisma/client";
 import { prisma } from "../prisma";
+import { folderSizeMb } from "../disk";
+import { serverDir } from "../paths";
 import { classifyLine, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
 type MockState = {
@@ -11,6 +13,8 @@ type MockState = {
   mem: number;
   tps: number;
   lastTs: number;
+  rx: number;
+  tx: number;
   timers: NodeJS.Timeout[];
 };
 
@@ -32,6 +36,8 @@ function state(server: ServerWithNode): MockState {
       mem: server.ramGb * 1024 * 0.45,
       tps: 20,
       lastTs: 0,
+      rx: 0,
+      tx: 0,
       timers: [],
     };
     store.set(server.id, s);
@@ -183,6 +189,11 @@ export const mockAdapter: ProvisionerAdapter = {
       s.cpu = 0;
       s.mem = 0;
     }
+    if (running) {
+      // simulated traffic: keep-alives plus ~6 KB/s per player
+      s.rx += Math.round(2_000 + s.players.length * 6_000 * (0.7 + Math.random() * 0.6)) * 3;
+      s.tx += Math.round(4_000 + s.players.length * 14_000 * (0.7 + Math.random() * 0.6)) * 3;
+    }
     return {
       status: s.status,
       cpuPercent: Math.round(s.cpu * 10) / 10,
@@ -191,7 +202,11 @@ export const mockAdapter: ProvisionerAdapter = {
       tps: running ? Math.round(s.tps * 100) / 100 : null,
       players: running ? s.players.length : 0,
       maxPlayers: 20,
+      playerNames: running ? [...s.players] : [],
       uptimeSec: s.startedAt ? Math.floor((Date.now() - s.startedAt) / 1000) : 0,
+      diskMb: await folderSizeMb(serverDir(server.id)),
+      netRxBytes: s.rx,
+      netTxBytes: s.tx,
       at: Date.now(),
     };
   },

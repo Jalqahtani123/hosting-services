@@ -1,0 +1,205 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, Menu } from "lucide-react";
+import { FileManager } from "../server/file-manager";
+import { PropertiesEditor } from "../server/properties-editor";
+import { BackupsPanel, Schedules } from "../server/backups-panel";
+import { SubUsersPanel } from "../server/subusers-panel";
+import { BillingPanel } from "../server/billing-panel";
+import { useTelemetry } from "../server/hooks";
+import type { CtrlProps } from "../server/types";
+import { TOOLS, TOOL_IDS, toolLock, type ToolId } from "./tools";
+import { LeftRail } from "./left-rail";
+import { PanelHeader } from "./header";
+import { RightSidebar } from "./right-sidebar";
+import { CommandPalette } from "./command-palette";
+import { GraceBanner } from "./grace-banner";
+import { ConsolePro } from "./console-pro";
+import { LiveResources } from "./resources";
+import { VersionsTool } from "./versions";
+import { JavaRuntimeTool } from "./java-runtime";
+import { WorldManagerTool } from "./world-manager";
+import { MotdStudioTool } from "./motd-studio";
+import { PlayerManagerTool } from "./player-manager";
+import { ServerIconTool } from "./server-icon";
+import { PluginsTool } from "./plugins";
+import { BedrockTool } from "./bedrock";
+import { ToolHeader } from "./tool-header";
+import { TOOL_ICONS } from "./icons";
+
+type Props = CtrlProps & { backHref: string; backLabel: string };
+
+function Panel(props: Props) {
+  const { server, perms } = props;
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const [iconVersion, setIconVersion] = useState(0);
+
+  const telemetryOn = server.provisioner !== "EXTERNAL" && server.status !== "INSTALLING";
+  const { history, latest, error } = useTelemetry(telemetryOn ? server.id : null);
+  const status = server.status === "SUSPENDED" ? "SUSPENDED" : latest?.status ?? server.status;
+  const live = { ...server, status };
+
+  const locks = useMemo(() => Object.fromEntries(TOOLS.map((t) => [t.id, toolLock(t.id, live, perms)])) as Record<ToolId, string | null>, [live, perms]);
+  const requested = params.get("tool") as ToolId | null;
+  const fallback = TOOLS.find((t) => !locks[t.id])?.id ?? "billing";
+  const tool: ToolId = requested && TOOL_IDS.includes(requested) && !locks[requested] ? requested : locks.console ? fallback : "console";
+
+  const pick = useCallback(
+    (id: ToolId) => {
+      const sp = new URLSearchParams(params.toString());
+      sp.set("tool", id);
+      router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+      setRailOpen(false);
+    },
+    [params, pathname, router],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const iconUrl = `/api/servers/${server.id}/icon?v=${iconVersion}`;
+  const def = TOOLS.find((t) => t.id === tool)!;
+  const Icon = TOOL_ICONS[def.icon];
+
+  const rail = (onClose?: () => void) => (
+    <LeftRail
+      serverId={server.id}
+      serverName={server.name}
+      status={status}
+      iconUrl={iconUrl}
+      servers={props.servers}
+      tool={tool}
+      locks={locks}
+      onPick={pick}
+      onSearch={() => setPaletteOpen(true)}
+      backHref={props.backHref}
+      backLabel={props.backLabel}
+      onClose={onClose}
+    />
+  );
+
+  return (
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#1b1f4a_0%,_#080a17_55%)] text-slate-200">
+      <div className="flex">
+        <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
+        {railOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div className="h-full">{rail(() => setRailOpen(false))}</div>
+            <div className="flex-1 bg-black/60" onClick={() => setRailOpen(false)} />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2 lg:hidden">
+            <button className="btn-ghost btn-sm" onClick={() => setRailOpen(true)} aria-label="Open server menu"><Menu className="h-4 w-4" /> Menu</button>
+            <span className="truncate text-sm text-slate-400">{def.label}</span>
+          </div>
+          <PanelHeader server={server} status={status} latest={latest} iconUrl={iconUrl} domainSuffix={props.domainSuffix} canPower={perms.power && !locks.console} canSettings={perms.settings} />
+          <div className="space-y-4 p-4 lg:p-6">
+            {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
+              <GraceBanner
+                serverId={server.id}
+                graceEndsAt={server.graceEndsAt}
+                monthlyPrice={server.monthlyPrice}
+                currency={props.currency}
+                walletBalance={props.walletBalance}
+                isOwner={perms.owner}
+                canBilling={perms.billing}
+                holdTicketId={props.holdTicketId}
+                onOpenBackups={() => pick("backups")}
+              />
+            )}
+            {server.status === "SUSPENDED" && server.billingState !== "GRACE_PERIOD" && (
+              <p className="flex items-center gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">
+                <AlertTriangle className="h-4 w-4" /> This server is suspended{server.suspendedReason ? `: ${server.suspendedReason}` : ""}. Contact support for help.
+              </p>
+            )}
+            {server.startupDirty && status !== "SUSPENDED" && (
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">Settings changed — press <b>Restart</b> (or Start) to apply them.</p>
+            )}
+            {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+              <main className="min-w-0 space-y-5">
+                {tool === "console" && (
+                  <>
+                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} />
+                    <LiveResources history={history} cpuCores={server.cpuCores} ramGb={server.ramGb} storageGb={server.storageGb} />
+                  </>
+                )}
+                {tool === "files" && (
+                  <>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Files">Browse and edit everything on your server. Drag files from your computer to upload; drag files onto folders to move them.</ToolHeader>
+                    <FileManager serverId={server.id} />
+                  </>
+                )}
+                {tool === "versions" && <VersionsTool server={server} />}
+                {tool === "world" && <WorldManagerTool serverId={server.id} canEdit={perms.settings && status !== "SUSPENDED"} />}
+                {tool === "properties" && (
+                  <>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation — save, then restart to apply.</ToolHeader>
+                    <PropertiesEditor server={server} />
+                  </>
+                )}
+                {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
+                {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} />}
+                {tool === "icon" && <ServerIconTool serverId={server.id} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
+                {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} />}
+                {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.settings} />}
+                {tool === "backups" && (
+                  <>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Backups">A backup is a full copy of your server you can go back to. Create one before big changes; drag a backup onto “Restore Server” to roll back.</ToolHeader>
+                    <BackupsPanel server={server} backups={props.backups} tasks={props.tasks} canBackups={perms.backups} canSettings={perms.settings} showSchedules={false} />
+                  </>
+                )}
+                {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.settings} />}
+                {tool === "schedules" && (
+                  <>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Schedules">Automatic jobs — nightly restarts keep servers fast, scheduled backups keep worlds safe, and timed messages remind players.</ToolHeader>
+                    <Schedules serverId={server.id} tasks={props.tasks} />
+                  </>
+                )}
+                {tool === "users" && (
+                  <>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Sub-users">Give friends or staff access to this panel with only the permissions they need.</ToolHeader>
+                    <SubUsersPanel serverId={server.id} subUsers={props.subUsers} />
+                  </>
+                )}
+                {tool === "billing" && (
+                  <>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Renewal">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and subdomain.</ToolHeader>
+                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} />
+                  </>
+                )}
+              </main>
+              <aside>
+                <RightSidebar server={server} latest={latest} locks={locks} onPick={pick} />
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} />
+    </div>
+  );
+}
+
+export function ServerPanel(props: Props) {
+  return (
+    <Suspense>
+      <Panel {...props} />
+    </Suspense>
+  );
+}

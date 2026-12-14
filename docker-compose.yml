@@ -52,6 +52,12 @@ services:
       PTERODACTYL_NEST_ID: ${PTERODACTYL_NEST_ID:-1}
       PTERODACTYL_DEFAULT_EGG: ${PTERODACTYL_DEFAULT_EGG:-}
       PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
+      # ── Crafty Controller monitor (optional; simulated fleet when empty) ──
+      CRAFTY_URL: ${CRAFTY_URL:-}
+      CRAFTY_API_TOKEN: ${CRAFTY_API_TOKEN:-}
+      CRAFTY_INSECURE_TLS: ${CRAFTY_INSECURE_TLS:-false}
+      # ── External cron trigger for /api/cron/lifecycle (optional) ──
+      CRON_SECRET: ${CRON_SECRET:-}
       # ── Optional SMTP for password-reset emails ──
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}

@@ -14,9 +14,19 @@ export type Telemetry = {
   tps: number | null;
   players: number;
   maxPlayers: number;
+  playerNames: string[];
   uptimeSec: number;
+  /** Disk used by the server folder (MB), when the backend can tell */
+  diskMb: number | null;
+  /** Cumulative network counters — the browser turns them into KB/s */
+  netRxBytes: number | null;
+  netTxBytes: number | null;
   at: number;
 };
+
+export function emptyTelemetry(status: Telemetry["status"], ramGb: number): Telemetry {
+  return { status, cpuPercent: 0, memoryMb: 0, memoryLimitMb: ramGb * 1024, tps: null, players: 0, maxPlayers: 0, playerNames: [], uptimeSec: 0, diskMb: null, netRxBytes: null, netTxBytes: null, at: Date.now() };
+}
 
 export type ServerWithNode = Server & { node: Node | null; preset?: ServerPreset | null };
 

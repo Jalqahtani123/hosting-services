@@ -13,6 +13,7 @@ import { allocatePort, provisionServer, subdomainAvailable } from "@/lib/servers
 import { audit } from "@/lib/audit";
 import { notifyDiscord } from "@/lib/discord";
 import { formatMoney } from "@/lib/money";
+import { effectiveLimits } from "@/lib/limits";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
@@ -116,6 +117,10 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     if (o.promoCode && !promo) return fail(promoError ?? "Invalid promo code");
 
     const quote = computeQuote(baseLine, addons.map((a) => ({ label: a.name, amount: a.price })), promo);
+    const { maxOrderAmount } = effectiveLimits(user, settings);
+    if (maxOrderAmount !== null && quote.total > maxOrderAmount) {
+      return fail(`This order (${formatMoney(quote.total, settings.currency)}) is above the maximum allowed order of ${formatMoney(maxOrderAmount, settings.currency)}. Pick a smaller plan or contact support.`);
+    }
     const monthly = quote.subtotal; // renewals are billed at the undiscounted price
     const preset = o.presetId ? await prisma.serverPreset.findUnique({ where: { id: o.presetId } }) : null;
 
@@ -123,10 +128,13 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       prisma.$transaction(
         async (tx) => {
           const cap = await getCapacity(tx);
-          if (cap.remainingSlots < 1) throw new Error("Out of stock — no server slots are available right now. Join the waitlist on Discord.");
+          if (cap.spots.remaining < 1) throw new Error(`0 hosting spots available — currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`);
+          if (cap.remainingSlots < 1) throw new Error("Out of stock — no server slots are available right now. Join the waitlist and we'll email you.");
           if (spec.ramGb > cap.remainingRamGb) throw new Error(`Only ${cap.remainingRamGb} GB RAM is available right now.`);
           const nodes = await tx.node.findMany();
-          const nodeCap = pickNode(cap.nodes, spec.ramGb);
+          // Crafty-linked and external nodes are listing-only: orders go to nodes this panel provisions.
+          const orderable = new Set(nodes.filter((n) => n.provisioner !== "CRAFTY" && n.provisioner !== "EXTERNAL").map((n) => n.id));
+          const nodeCap = pickNode(cap.nodes.filter((n) => orderable.has(n.id)), spec.ramGb);
           if (!nodeCap) throw new Error("No node has enough free capacity for this server.");
           const node = nodes.find((n) => n.id === nodeCap.id)!;
           const port = await allocatePort(tx, node.id, dedicatedIp ? defaultPort(o.software as Software) : undefined);

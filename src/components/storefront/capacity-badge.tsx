@@ -2,10 +2,18 @@ import { Server, MemoryStick } from "lucide-react";
 import type { StoreCapacity } from "@/lib/store-types";
 import { cn } from "@/lib/utils";
 
+/** "1 / 1 Hosting Spot Open • 14 GB RAM Available", or the strict full state when every spot is taken. */
+export function capacityHeadline(c: StoreCapacity): string {
+  if (c.spotsRemaining === 0) return `0 Hosting Spots Available — Currently Full (${c.spotsUsed}/${c.spotsMax} Occupied)`;
+  if (c.outOfStock) return "Out of Stock — Waitlist open";
+  return `${c.remainingSlots} / ${c.spotsMax} Hosting Spot${c.spotsMax === 1 ? "" : "s"} Open`;
+}
+
 export function CapacityBadge({ capacity, className }: { capacity: StoreCapacity; className?: string }) {
   const out = capacity.outOfStock;
   return (
     <span
+      data-testid="capacity-badge"
       className={cn(
         "inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border px-3 py-1 text-xs font-semibold",
         out ? "border-red-500/40 bg-red-500/10 text-red-300" : "border-brand/40 bg-brand/10 text-brand",
@@ -14,11 +22,11 @@ export function CapacityBadge({ capacity, className }: { capacity: StoreCapacity
     >
       <span className={cn("h-2 w-2 rounded-full", out ? "bg-red-400" : "animate-pulse bg-brand")} />
       {out ? (
-        "Out of Stock — Waitlist open"
+        capacityHeadline(capacity)
       ) : (
         <>
           <span className="inline-flex items-center gap-1">
-            <Server className="h-3.5 w-3.5" /> {capacity.remainingSlots} / {capacity.maxSlots} Server Slots Open
+            <Server className="h-3.5 w-3.5" /> {capacityHeadline(capacity)}
           </span>
           <span className="opacity-50">•</span>
           <span className="inline-flex items-center gap-1">

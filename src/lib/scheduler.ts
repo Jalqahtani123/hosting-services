@@ -7,23 +7,21 @@ export function scheduleOffset(): number {
   const v = Number(process.env.SCHEDULE_UTC_OFFSET_MINUTES);
   return Number.isFinite(v) && process.env.SCHEDULE_UTC_OFFSET_MINUTES !== undefined ? v : QATAR_OFFSET_MINUTES;
 }
-import { powerServer, sendCommand, suspendServer } from "./servers";
+import { powerServer, sendCommand } from "./servers";
 import { createBackup } from "./backups";
-import { adjustWallet, InsufficientFundsError } from "./wallet";
-import { audit } from "./audit";
+import { runLifecycle } from "./lifecycle";
 
 const g = globalThis as unknown as { __schedulerRunning?: boolean; __schedulerStarted?: boolean };
 
-const DAY = 24 * 60 * 60 * 1000;
-export const BILLING_PERIOD_DAYS = 30;
+export { BILLING_PERIOD_DAYS } from "./lifecycle";
 
-/** Runs due scheduled tasks and processes renewals. Called every 30 s from instrumentation.ts. */
+/** Runs due scheduled tasks, renewals, grace-period reminders and deletions. Called every 30 s from instrumentation.ts. */
 export async function runSchedulerTick(now = new Date()) {
   if (g.__schedulerRunning) return;
   g.__schedulerRunning = true;
   try {
     await runTasks(now);
-    await processRenewals(now);
+    await runLifecycle(now);
   } catch (err) {
     console.error("[scheduler] tick failed", err);
   } finally {
@@ -61,37 +59,6 @@ async function runTasks(now: Date) {
       result = err instanceof Error ? err.message : "failed";
     }
     await prisma.scheduledTask.update({ where: { id: task.id }, data: { lastRunAt: now, lastResult: result.slice(0, 250) } });
-  }
-}
-
-/** Auto-renews from the wallet; suspends when the wallet can't cover it. */
-export async function processRenewals(now = new Date()) {
-  const due = await prisma.server.findMany({
-    where: { expiresAt: { lte: now }, status: { notIn: ["SUSPENDED", "TERMINATED"] }, isExternal: false, monthlyPrice: { gt: 0 } },
-  });
-  for (const server of due) {
-    if (server.autoRenew) {
-      try {
-        await prisma.$transaction(async (tx) => {
-          await adjustWallet(tx, {
-            userId: server.ownerId,
-            amount: -server.monthlyPrice,
-            type: "RENEWAL",
-            note: `Auto-renewal: ${server.name}`,
-            serverId: server.id,
-          });
-          await tx.server.update({
-            where: { id: server.id },
-            data: { expiresAt: new Date((server.expiresAt ?? now).getTime() + BILLING_PERIOD_DAYS * DAY) },
-          });
-        });
-        continue;
-      } catch (err) {
-        if (!(err instanceof InsufficientFundsError)) throw err;
-      }
-    }
-    await suspendServer(server.id, "Payment overdue — top up your wallet and renew to reactivate");
-    await audit(null, "server.suspend", { type: "server", id: server.id }, { reason: "renewal_failed" });
   }
 }
 

@@ -22,12 +22,14 @@ function toDash(s: Server): DashServer {
     groupId: s.groupId,
     expiresAt: s.expiresAt?.toISOString() ?? null,
     isExternal: s.isExternal,
+    billingState: s.billingState,
+    graceEndsAt: s.graceEndsAt?.toISOString() ?? null,
   };
 }
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [settings, servers, shared, groups, txs, tickets] = await Promise.all([
+  const [settings, servers, shared, groups, txs, tickets, notices] = await Promise.all([
     getSettings(),
     prisma.server.findMany({ where: { ownerId: user.id, status: { not: "TERMINATED" } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.server.findMany({
@@ -36,9 +38,11 @@ export default async function DashboardPage() {
     prisma.serverGroup.findMany({ where: { userId: user.id }, orderBy: { sortOrder: "asc" } }),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 10 }),
     prisma.ticket.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 5 }),
+    prisma.notification.findMany({ where: { userId: user.id, readAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
   return (
     <DashboardBoard
+      notices={notices.map((n) => ({ id: n.id, title: n.title, body: n.body, level: n.level, link: n.link, createdAt: n.createdAt.toISOString() }))}
       servers={servers.map(toDash)}
       shared={shared.map(toDash)}
       groups={groups.map((g) => ({ id: g.id, name: g.name, color: g.color, collapsed: g.collapsed }))}

@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { allocatePort, loadServer, powerServer, provisionServer, suspendServer, terminateServer, unsuspendServer, validateSubdomain } from "@/lib/servers";
 import { getProvisioner, type PowerAction } from "@/lib/provisioner";
 import { parseCsv } from "@/lib/csv";
+import { notifyWaitlist } from "@/lib/lifecycle";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
@@ -94,6 +95,8 @@ export async function adminUnsuspend(serverId: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
     await unsuspendServer(serverId);
+    // lifting a suspension also ends an unpaid grace period (e.g. paid in cash)
+    await prisma.server.update({ where: { id: serverId }, data: { billingState: "ACTIVE", graceEndsAt: null, graceNotifiedAt: null } });
     await audit(admin.id, "server.unsuspend", { type: "server", id: serverId });
     refresh();
     return ok(undefined, "Server unsuspended");
@@ -106,6 +109,7 @@ export async function adminTerminate(serverId: string): Promise<ActionResult> {
     const server = await prisma.server.findUniqueOrThrow({ where: { id: serverId } });
     await terminateServer(serverId);
     await audit(admin.id, "server.terminate", { type: "server", id: serverId }, { name: server.name });
+    await notifyWaitlist();
     refresh();
     return ok(undefined, "Server terminated and resources released");
   });
@@ -273,5 +277,18 @@ export async function bulkImportServers(text: string, format: "json" | "csv"): P
     refresh();
     const okCount = results.filter((r) => r.ok).length;
     return ok({ results }, `Imported ${okCount} of ${results.length} servers`);
+  });
+}
+
+/** Internal servers: hidden from the storefront and never counted as a customer hosting spot. */
+export async function setStaffOnly(serverId: string, staffOnly: boolean): Promise<ActionResult> {
+  return safe(async () => {
+    const staff = await requireStaff();
+    await prisma.server.update({ where: { id: serverId }, data: { staffOnly } });
+    await audit(staff.id, "server.staff_only", { type: "server", id: serverId }, { staffOnly });
+    if (staffOnly) await notifyWaitlist();
+    refresh();
+    revalidatePath("/admin/crafty");
+    return ok(undefined, staffOnly ? "Marked staff-only — it no longer uses a customer spot" : "Now counts as a customer hosting spot");
   });
 }

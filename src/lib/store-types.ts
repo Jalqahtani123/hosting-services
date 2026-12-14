@@ -22,6 +22,7 @@ export type StoreSettings = {
   maxStorageGb: number;
   maxDatabases: number;
   maxBackupSlots: number;
+  maxOrderAmount: number | null;
   homepageSections: HomepageSection[];
 };
 
@@ -56,7 +57,17 @@ export type StorePreset = {
 
 export type StoreAddon = { id: string; slug: string; kind: string; name: string; description: string | null; price: number };
 
-export type StoreCapacity = { maxSlots: number; maxRamGb: number; remainingSlots: number; remainingRamGb: number; outOfStock: boolean };
+export type StoreCapacity = {
+  maxSlots: number;
+  maxRamGb: number;
+  remainingSlots: number;
+  remainingRamGb: number;
+  outOfStock: boolean;
+  /** Customer hosting spots (the strict sellable limit) */
+  spotsMax: number;
+  spotsUsed: number;
+  spotsRemaining: number;
+};
 
 export type StoreData = {
   settings: StoreSettings;

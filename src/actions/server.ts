@@ -12,7 +12,8 @@ import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/pro
 import { createBackup, deleteBackup, restoreBackup } from "@/lib/backups";
 import { isValidCron } from "@/lib/cron";
 import { versionsFor, SOFTWARE_INFO } from "@/lib/minecraft";
-import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
+import { InsufficientFundsError } from "@/lib/wallet";
+import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
@@ -302,24 +303,14 @@ export async function renewServer(serverId: string): Promise<ActionResult> {
     const { server } = await assertServerPerm(serverId, user, "billing");
     if (server.isExternal || server.monthlyPrice <= 0) return fail("This server has no billing period");
     try {
-      await prisma.$transaction(async (tx) => {
-        await adjustWallet(tx, { userId: server.ownerId, amount: -server.monthlyPrice, type: "RENEWAL", note: `Renewal: ${server.name}`, serverId, actorId: user.id });
-        const base = server.expiresAt && server.expiresAt > new Date() ? server.expiresAt : new Date();
-        await tx.server.update({
-          where: { id: serverId },
-          data: {
-            expiresAt: new Date(base.getTime() + BILLING_PERIOD_DAYS * 86_400_000),
-            ...(server.status === "SUSPENDED" && server.suspendedReason?.startsWith("Payment overdue") ? { status: "STOPPED", suspendedReason: null } : {}),
-          },
-        });
-      });
+      await renewFromWallet(server, user.id);
     } catch (err) {
       if (err instanceof InsufficientFundsError) return fail("Insufficient balance — open a Top-Up ticket to add funds.");
       throw err;
     }
     await audit(user.id, "server.renew", { type: "server", id: serverId }, { amount: server.monthlyPrice });
     revalidatePath(path(serverId));
-    return ok(undefined, `Renewed for ${BILLING_PERIOD_DAYS} days`);
+    return ok(undefined, server.billingState === "GRACE_PERIOD" ? "Renewed — your server is active again. Press Start!" : `Renewed for ${BILLING_PERIOD_DAYS} days`);
   });
 }
 

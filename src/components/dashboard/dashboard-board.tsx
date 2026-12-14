@@ -17,7 +17,8 @@ import { createGroup, deleteGroup, saveDashboardLayout, saveServerBoard, updateG
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
 import { ServerCard } from "./server-card";
-import type { DashGroup, DashServer, DashTicket, DashTx } from "./types";
+import type { DashGroup, DashNotice, DashServer, DashTicket, DashTx } from "./types";
+import { NoticeList } from "./notices";
 
 const UNGROUPED = "ungrouped";
 
@@ -31,6 +32,7 @@ const boardCollision: CollisionDetection = (args) => {
 };
 
 type Props = {
+  notices: DashNotice[];
   servers: DashServer[];
   shared: DashServer[];
   groups: DashGroup[];
@@ -204,6 +206,8 @@ export function DashboardBoard(props: Props) {
         </Link>
       </div>
 
+      {props.notices.length > 0 && <NoticeList notices={props.notices} />}
+
       <DndContext sensors={sensors} onDragEnd={onWidgetEnd}>
         <SortableContext items={widgets} strategy={rectSortingStrategy}>
           <div className="grid gap-4 xl:grid-cols-2">
@@ -339,7 +343,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       );
     }
     case "console":
-      return <QuickConsole handle={handle} servers={[...p.servers, ...p.shared].filter((s) => !s.isExternal)} />;
+      return <QuickConsole handle={handle} servers={[...p.servers, ...p.shared].filter((s) => !s.isExternal && s.status !== "SUSPENDED" && s.status !== "INSTALLING")} />;
     case "tickets":
       return (
         <WidgetFrame title="Recent tickets" icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="text-xs text-brand hover:underline">Support desk</Link>}>

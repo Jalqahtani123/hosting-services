@@ -8,7 +8,7 @@ import { DEFAULT_PROPERTIES, parseProperties, updateProperties } from "./propert
 import { parsePresetItems } from "./catalog";
 import { defaultPort } from "./minecraft";
 import { rconPassword } from "./provisioner/docker";
-import { getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
+import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -136,7 +136,7 @@ export async function powerServer(serverId: string, action: PowerAction): Promis
 export async function serverTelemetry(serverId: string): Promise<Telemetry> {
   const server = await loadServer(serverId);
   if (server.status === "INSTALLING" || server.status === "TERMINATED") {
-    return { status: server.status, cpuPercent: 0, memoryMb: 0, memoryLimitMb: server.ramGb * 1024, tps: null, players: 0, maxPlayers: 0, uptimeSec: 0, at: Date.now() };
+    return emptyTelemetry(server.status, server.ramGb);
   }
   const t = await getProvisioner(server.provisioner).telemetry(server);
   if (server.status !== "SUSPENDED" && t.status !== server.status && server.provisioner !== "EXTERNAL") {
@@ -175,6 +175,6 @@ export async function terminateServer(serverId: string) {
   if (usesLocalFiles(server.provisioner)) await fs.rm(serverDir(server.id), { recursive: true, force: true }).catch(() => undefined);
   await prisma.server.update({
     where: { id: serverId },
-    data: { status: "TERMINATED", subdomain: null, port: null, containerId: null, groupId: null },
+    data: { status: "TERMINATED", billingState: "DELETED", deletedAt: new Date(), subdomain: null, port: null, containerId: null, groupId: null, craftyId: null },
   });
 }

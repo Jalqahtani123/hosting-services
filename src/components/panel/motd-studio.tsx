@@ -1,0 +1,132 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Palette, Save, Wand2 } from "lucide-react";
+import { useAction } from "@/components/ui/use-action";
+import { readMotd, saveMotd } from "@/actions/tools";
+import { COLOR_CODES, FORMAT_CODES, fromPropertiesMotd, gradientText, parseMotd, stripMotd } from "@/lib/motd";
+import { cn } from "@/lib/utils";
+import { PanelCard, ToolHeader } from "./tool-header";
+import { useImageOk } from "./use-image-ok";
+
+function MotdLine({ text }: { text: string }) {
+  return (
+    <div className="h-5 whitespace-pre font-mono text-[15px] leading-5">
+      {parseMotd(text).map((s, i) => (
+        <span
+          key={i}
+          style={{ color: s.color }}
+          className={cn(s.bold && "font-bold", s.italic && "italic", s.underline && "underline", s.strike && "line-through", s.obfuscated && "blur-[1.5px]")}
+        >
+          {s.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlayers }: { serverId: string; serverName: string; iconUrl: string; players: number; maxPlayers: number }) {
+  const { run, pending } = useAction();
+  const [lines, setLines] = useState<[string, string]>(["&aWelcome to &l" + serverName, "&7Survival &8• &ePvP &8• &bEvents"]);
+  const [active, setActive] = useState<0 | 1>(0);
+  const [grad, setGrad] = useState({ text: serverName, from: "#55FFFF", to: "#FF55FF", bold: true });
+  const icon = useImageOk(iconUrl);
+  const refs = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
+
+  useEffect(() => {
+    void readMotd(serverId).then((r) => r.ok && r.data && setLines(fromPropertiesMotd(r.data)));
+  }, [serverId]);
+
+  function insert(code: string) {
+    const el = refs[active].current;
+    const value = lines[active];
+    const at = el?.selectionStart ?? value.length;
+    const next = value.slice(0, at) + code + value.slice(el?.selectionEnd ?? at);
+    setLines((l) => (active === 0 ? [next, l[1]] : [l[0], next]));
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(at + code.length, at + code.length);
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      <ToolHeader icon={<Palette className="h-5 w-5" />} title="MOTD Studio">
+        The MOTD is the 2-line message players see under your server name in their multiplayer list. Click a color, then type — the preview shows exactly how it
+        will look.
+      </ToolHeader>
+      <PanelCard className="space-y-4">
+        <div>
+          <span className="label">Live preview — multiplayer server list</span>
+          <div className="flex items-center gap-3 rounded-lg border-2 border-[#2b2b2b] bg-[#1d1d1d] p-2 shadow-inner">
+            {icon.ok ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img ref={icon.ref} src={iconUrl} alt="" className="h-16 w-16 [image-rendering:pixelated]" onError={icon.onError} />
+            ) : (
+              <span className="flex h-16 w-16 items-center justify-center bg-[#3a3a3a] font-mono text-2xl text-white">{serverName.charAt(0)}</span>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex justify-between font-mono text-[15px] text-white">
+                <span className="truncate">{serverName}</span>
+                <span className="text-[#AAAAAA]">
+                  {players}<span className="text-[#555]">/</span>{maxPlayers || 20}
+                  <span className="ml-2 inline-flex items-end gap-[2px] align-middle">
+                    {[3, 5, 7, 9, 11].map((h) => <span key={h} className="w-[3px] bg-[#55FF55]" style={{ height: h }} />)}
+                  </span>
+                </span>
+              </div>
+              <MotdLine text={lines[0]} />
+              <MotdLine text={lines[1]} />
+            </div>
+          </div>
+        </div>
+        {([0, 1] as const).map((i) => (
+          <label key={i} className="block">
+            <span className="label flex justify-between">
+              Line {i + 1}
+              <span className={cn("normal-case tracking-normal", stripMotd(lines[i]).length > 45 ? "text-amber-400" : "text-slate-500")}>{stripMotd(lines[i]).length} / 45 visible characters</span>
+            </span>
+            <input
+              ref={refs[i]}
+              className={cn("input font-mono", active === i && "border-indigo-400")}
+              value={lines[i]}
+              onFocus={() => setActive(i)}
+              onChange={(e) => setLines((l) => (i === 0 ? [e.target.value, l[1]] : [l[0], e.target.value]))}
+            />
+          </label>
+        ))}
+        <div>
+          <span className="label">Colors (inserted into line {active + 1})</span>
+          <div className="flex flex-wrap gap-1.5">
+            {COLOR_CODES.map((c) => (
+              <button key={c.code} title={`${c.name} (&${c.code})`} onClick={() => insert(`&${c.code}`)} className="h-7 w-7 rounded-md border border-white/20 transition hover:scale-110" style={{ background: c.hex }} />
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {FORMAT_CODES.map((f) => (
+              <button key={f.code} onClick={() => insert(`&${f.code}`)} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs text-slate-200 hover:border-indigo-400">
+                &amp;{f.code} {f.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="rounded-xl border border-white/10 p-3">
+          <span className="label flex items-center gap-1"><Wand2 className="h-3.5 w-3.5" /> Gradient maker</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <input className="input max-w-56" value={grad.text} onChange={(e) => setGrad({ ...grad, text: e.target.value })} aria-label="Gradient text" />
+            <input type="color" value={grad.from} onChange={(e) => setGrad({ ...grad, from: e.target.value })} className="h-9 w-10 rounded bg-transparent" aria-label="From color" />
+            <input type="color" value={grad.to} onChange={(e) => setGrad({ ...grad, to: e.target.value })} className="h-9 w-10 rounded bg-transparent" aria-label="To color" />
+            <label className="flex items-center gap-1 text-xs text-slate-300"><input type="checkbox" checked={grad.bold} onChange={(e) => setGrad({ ...grad, bold: e.target.checked })} /> Bold</label>
+            <button className="btn-ghost btn-sm" onClick={() => setLines((l) => (active === 0 ? [gradientText(grad.text, grad.from, grad.to, grad.bold), l[1]] : [l[0], gradientText(grad.text, grad.from, grad.to, grad.bold)]))}>
+              Use on line {active + 1}
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Uses the 16 classic colors so it works on every Minecraft version.</p>
+        </div>
+        <button className="btn-primary" disabled={pending} onClick={() => run(() => saveMotd(serverId, lines[0], lines[1]))}>
+          <Save className="h-4 w-4" /> Save MOTD
+        </button>
+      </PanelCard>
+    </div>
+  );
+}
