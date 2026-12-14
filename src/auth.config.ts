@@ -1,11 +1,14 @@
+import "./lib/auth-env"; // must run before NextAuth() reads AUTH_URL
 import type { NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 import Apple from "next-auth/providers/apple";
+import Discord from "next-auth/providers/discord";
 
 /** Which OAuth providers are configured (shown as buttons on the login page). */
 export const oauthEnabled = {
   google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
   apple: !!(process.env.APPLE_ID && process.env.APPLE_SECRET),
+  discord: !!(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET),
 };
 
 /**
@@ -35,6 +38,15 @@ export default {
           }),
         ]
       : []),
+    ...(oauthEnabled.discord
+      ? [
+          Discord({
+            clientId: process.env.DISCORD_CLIENT_ID,
+            clientSecret: process.env.DISCORD_CLIENT_SECRET,
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : []),
   ],
   callbacks: {
     jwt({ token, user }) {
@@ -47,6 +59,8 @@ export default {
     session({ session, token }) {
       if (token.sub) session.user.id = token.sub;
       session.user.role = token.role ?? "USER";
+      session.user.mfaPending = token.mfa === "pending";
+      if (token.sid) session.user.sid = token.sid;
       return session;
     },
   },

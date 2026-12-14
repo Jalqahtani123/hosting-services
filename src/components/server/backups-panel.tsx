@@ -147,7 +147,7 @@ export function Schedules({ serverId, tasks }: { serverId: string; tasks: CtrlTa
         <table className="data-table">
           <thead><tr><th>Name</th><th>When</th><th>Action</th><th>Last run</th><th>Next run</th><th /></tr></thead>
           <tbody>
-            {tasks.map((t) => (
+            {tasks.filter((t) => !t.parentId).map((t) => (
               <tr key={t.id} className={cn(!t.enabled && "opacity-50")}>
                 <td className="font-medium text-white">{t.name}</td>
                 <td className="font-mono text-xs">{t.cron}</td>

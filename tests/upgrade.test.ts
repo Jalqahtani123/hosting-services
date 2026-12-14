@@ -123,3 +123,55 @@ describe("console & players", () => {
     expect(formatCountdown(-5)).toBe("0m");
   });
 });
+
+import { detectOom, diagnose } from "@/lib/crash-diagnosis";
+import { qatarDay } from "@/lib/uptime";
+
+describe("crash watchdog diagnosis", () => {
+  it("recognises Java out-of-memory errors", () => {
+    expect(detectOom(["[12:00:00 ERROR]: java.lang.OutOfMemoryError: Java heap space"])).toBe(true);
+    expect(detectOom(["java.lang.OutOfMemoryError: GC overhead limit exceeded"])).toBe(true);
+    expect(detectOom(["NullPointerException"])).toBe(false);
+  });
+  it("explains crash loops in plain English", () => {
+    expect(diagnose("OOM", true, false).title).toMatch(/Out of memory/);
+    expect(diagnose("CRASH", false, true).title).toMatch(/Auto-restart paused/);
+  });
+  it("buckets uptime by Qatar calendar day", () => {
+    expect(qatarDay(new Date("2026-12-14T22:30:00Z")).toISOString().slice(0, 10)).toBe("2026-12-15");
+    expect(qatarDay(new Date("2026-12-14T20:59:00Z")).toISOString().slice(0, 10)).toBe("2026-12-14");
+  });
+});
+
+import { isPrivateIp } from "@/lib/net-guard";
+import { checkModrinthUpdates, parsePaperJar, type FetchLike } from "@/lib/updates-core";
+
+describe("direct URL import SSRF guard", () => {
+  it("blocks private, loopback, link-local and metadata addresses", () => {
+    for (const ip of ["127.0.0.1", "10.1.2.3", "172.20.0.5", "192.168.1.10", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:10.0.0.1", "224.0.0.1"])
+      expect(isPrivateIp(ip), ip).toBe(true);
+  });
+  it("allows public addresses", () => {
+    for (const ip of ["104.16.0.1", "8.8.8.8", "2606:4700::6810:84e5", "172.32.0.1"]) expect(isPrivateIp(ip), ip).toBe(false);
+  });
+});
+
+describe("plugin update checker", () => {
+  it("flags newer Modrinth builds by file hash", async () => {
+    const calls: string[] = [];
+    const fetchImpl: FetchLike = async (url) => {
+      calls.push(url);
+      const body = url.endsWith("/update")
+        ? { aaa: { id: "v2", project_id: "p1", version_number: "5.5", files: [{ url: "https://cdn/x-5.5.jar", filename: "x-5.5.jar", primary: true, hashes: { sha1: "bbb" } }] } }
+        : { aaa: { id: "v1", project_id: "p1", version_number: "5.4", files: [] } };
+      return { ok: true, status: 200, json: async () => body };
+    };
+    const [u] = await checkModrinthUpdates([{ file: "/plugins/x.jar", sha1: "aaa" }, { file: "/plugins/custom.jar", sha1: "zzz" }].slice(0, 1), ["paper"], "1.21.11", fetchImpl);
+    expect(u).toMatchObject({ updateAvailable: true, current: "5.4", latest: "5.5", download: { filename: "x-5.5.jar" } });
+    expect(calls).toHaveLength(2);
+  });
+  it("parses Paper jar names", () => {
+    expect(parsePaperJar("paper-1.21.11-87.jar")).toEqual({ version: "1.21.11", build: 87 });
+    expect(parsePaperJar("server.jar")).toBeNull();
+  });
+});

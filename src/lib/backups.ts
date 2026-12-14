@@ -1,4 +1,5 @@
 import "server-only";
+import { deleteOffsite } from "./offsite";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { execFile } from "node:child_process";
@@ -53,6 +54,7 @@ export async function createBackup(server: Server, name?: string): Promise<Backu
 
 export async function deleteBackup(server: Server, backup: Backup) {
   if (backup.path) await fs.rm(backup.path, { force: true });
+  void deleteOffsite(backup.offsiteKey);
   if (backup.remoteId && server.pterodactylUuid) {
     await ptero("client", `/servers/${server.pterodactylUuid}/backups/${backup.remoteId}`, { method: "DELETE" }).catch(() => undefined);
   }

@@ -75,6 +75,7 @@ const appearanceSchema = z.object({
       props: z.record(z.unknown()),
     }),
   ),
+  homepageSectionsAr: z.record(z.record(z.unknown())).default({}),
 });
 
 export type AppearanceInput = z.input<typeof appearanceSchema>;
@@ -87,7 +88,7 @@ export async function saveAppearance(input: AppearanceInput): Promise<ActionResu
     const data = parsed.data;
     await prisma.siteSettings.update({
       where: { id: "default" },
-      data: { ...data, homepageSections: data.homepageSections as unknown as HomepageSection[] as object[] },
+      data: { ...data, homepageSections: data.homepageSections as unknown as HomepageSection[] as object[], homepageSectionsAr: data.homepageSectionsAr as object },
     });
     await audit(admin.id, "appearance.update", { type: "settings", id: "default" }, {
       brandName: data.brandName,
@@ -166,5 +167,45 @@ export async function updateBillingRules(input: z.input<typeof billingSchema>): 
     if (d.maxCustomerSpots > before.maxCustomerSpots) await notifyWaitlist();
     revalidatePath("/", "layout");
     return ok(undefined, "Hosting spots & billing rules updated");
+  });
+}
+
+const growthSchema = z.object({
+  /** major units */
+  referralReward: z.number().min(0).max(10_000),
+  referralFriendBonus: z.number().min(0).max(10_000),
+  promoBarEnabled: z.boolean(),
+  promoBarText: z.string().trim().max(160),
+  promoBarTextAr: z.string().trim().max(160),
+  promoBarCode: z.string().trim().toUpperCase().max(40),
+  alertRamPercent: z.number().int().min(50, "RAM alert is 50–100%").max(100, "RAM alert is 50–100%"),
+  alertTpsBelow: z.number().int().min(1, "TPS alert is 1–20").max(20, "TPS alert is 1–20"),
+  diskGuardMinGb: z.number().int().min(0, "Disk floor is 0–10000 GB").max(10_000, "Disk floor is 0–10000 GB"),
+});
+
+/** Referral rewards, the storefront promo bar, server health alert thresholds and the host disk guard. */
+export async function saveGrowthSettings(input: z.input<typeof growthSchema>): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const parsed = growthSchema.safeParse(input);
+    if (!parsed.success) return fail(parsed.error.issues[0].message);
+    const d = parsed.data;
+    if (d.promoBarEnabled && !d.promoBarText) return fail("Write the promo bar text (English) before enabling it");
+    if (d.promoBarCode && !(await prisma.promoCode.findUnique({ where: { code: d.promoBarCode } }))) return fail(`Promo code ${d.promoBarCode} does not exist — create it in the Promo codes tab first`);
+    const data = {
+      referralReward: toMinor(d.referralReward),
+      referralFriendBonus: toMinor(d.referralFriendBonus),
+      promoBarEnabled: d.promoBarEnabled,
+      promoBarText: d.promoBarText || null,
+      promoBarTextAr: d.promoBarTextAr || null,
+      promoBarCode: d.promoBarCode || null,
+      alertRamPercent: d.alertRamPercent,
+      alertTpsBelow: d.alertTpsBelow,
+      diskGuardMinGb: d.diskGuardMinGb,
+    };
+    await prisma.siteSettings.update({ where: { id: "default" }, data });
+    await audit(admin.id, "settings.update", { type: "settings", id: "default" }, { growth: data });
+    revalidatePath("/", "layout");
+    return ok(undefined, "Saved");
   });
 }

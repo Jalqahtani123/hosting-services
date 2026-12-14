@@ -1,8 +1,8 @@
 # Minecraft Hosting Platform
 
-A Minecraft server hosting & management panel for selling servers from your own ZimaOS box. It has a visual storefront, wallet-only billing (no card processing), live slot/RAM capacity, a full server control panel for customers, and a drag-and-drop admin panel.
+A Minecraft server hosting & management panel for selling servers from your own ZimaOS box. It has a visual storefront (English / Arabic RTL), wallet billing (bank-transfer receipts, plus optional Stripe-hosted Apple Pay / Google Pay / card checkout), live slot/RAM capacity, a full server control panel for customers, and a drag-and-drop admin panel.
 
-**Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 6 + PostgreSQL 16 · Auth.js v5 (Google, Apple, email/password) · @dnd-kit · Docker
+**Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 6 + PostgreSQL 16 · Auth.js v5 (Google, Apple, Discord, email/password + TOTP 2FA) · @dnd-kit · Docker
 
 ➡️ **Deploying on ZimaOS? Start with [`ZIMAOS_DEPLOY.md`](./ZIMAOS_DEPLOY.md).**
 
@@ -16,7 +16,10 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 - Pre-built plans, or custom sliders for RAM (capped at free RAM), vCPU, NVMe, MySQL databases and backups, with live pricing
 - Java & Bedrock; Vanilla, Paper, Purpur, Velocity, Forge, Fabric, NeoForge (1.8.9 → 1.21.11); 1-click presets
 - Free shared `IP:port` or a paid custom subdomain with live availability check
-- Promo codes (% or fixed); payment from the account wallet only, with an *Insufficient Balance — Open Top-Up Ticket* flow
+- Promo codes (% or fixed) and an admin promo bar tied to a limited-use code; payment from the account wallet, with an *Insufficient Balance → Add Funds* flow
+- EN | عربي switcher (full RTL storefront), `/status` page (30-day uptime, spots, Doha ping test), `/servers` public directory, installable PWA
+- Port pool (lowest free Java port + matching Bedrock UDP port) and automatic Cloudflare A + SRV records per subdomain
+- Referral links (`?ref=CODE`) that credit both wallets on a friend's first paid order
 
 **Customer dashboard** (`/dashboard`)
 - Draggable widgets (wallet, resources, quick console, tickets) and server cards in collapsible groups
@@ -26,6 +29,9 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
   - **Center:** the console (Terminal / Lite views, search, warning/error filters, quick commands) and live CPU/RAM/disk/TPS/network graphs.
   - **Right:** players online, server info and shortcuts.
 - Server tools: drag-and-drop files, Versions, World Manager (zip download/upload/reset), visual `server.properties`, MOTD Studio, Player Manager (whitelist/OPs/bans/kick), Server Icon, Plugins (Modrinth installs), Enable Bedrock / PE (GeyserMC + Floodgate), backups with drag-to-restore, schedules, sub-users and billing
+- More tools: built-in SFTP (per-server password), Import from URL, Preset Store with auto Java, Modrinth/PaperMC update checker (backs up first), Lag Profiler, visual Doha-time scheduler with countdown warnings, Activity log, mid-cycle prorated RAM/CPU upgrades
+- Crash/OOM watchdog (auto-restart, max 3 per 10 min) with a crash diagnosis banner; high-RAM / low-TPS alerts; virtualized console (10k lines)
+- Add Funds modal (preset amounts, receipt upload → high-priority ticket, optional Stripe checkout), printable receipts, TOTP 2FA with backup codes and per-device session sign-out
 - In-app notices (with email copies) and a 5-day unpaid grace period with a live deletion countdown, world download and a "hold my world backup" ticket button
 - Wallet ledger, top-up tickets, support desk, account settings
 
@@ -37,8 +43,10 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 - Server board: table, user-ownership kanban (drag to reassign) and node kanban (drag to migrate); add-existing-server modal and CSV/JSON bulk import
 - Preset builder: drag plugins, mods and config snippets into 1-click bundles
 - Users & wallets: search and filters, plus a slide-over drawer with +/− credit, ledger, role, status, password reset and profile
-- Operations: nodes, promo codes, Discord webhooks (including billing alerts); support & top-up desk with URGENT world-backup holds and one-click archives; full audit log
+- Operations: nodes (with 1-click `/say` maintenance broadcasts), port pool, integration status, promo codes, growth & alerts (referrals, promo bar, RAM/TPS thresholds, Host Disk Guard), Discord webhooks (including billing alerts); support & top-up desk with URGENT world-backup holds and one-click archives; full audit log
 - Crafty Controller monitor (staff & admin only): live fleet status, power controls, and linking Crafty servers to customers or marking them staff-only (a simulated fleet is shown until `CRAFTY_URL` is set)
+
+**Integrations (all optional, off when unset):** Cloudflare DNS, Stripe Checkout + signed webhook, Discord OAuth + bot role sync, S3 / Cloudflare R2 off-site backups, SMTP. See `.env.example`.
 
 **Provisioner** (`src/lib/provisioner.ts`): `mock` · `docker` (itzg/minecraft-server over the Docker Engine API) · `pterodactyl` (Pterodactyl/Pelican). Imported servers can also be marked `EXTERNAL`.
 
@@ -67,9 +75,10 @@ Promo codes in the seed: `LAUNCH20` (20%) and `WELCOME10` (10 QAR off).
 | `npm run dev` / `npm run build` / `npm start` | Next.js |
 | `npm test` | Vitest unit tests (pricing, capacity, cron, properties, CSV, Docker spec) |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run test:e2e` | Playwright: with the app built, seeded (`SEED_DEMO=true`) and running on port 3000, checks that LAN (`http://192.168.100.236:3084`) and tunnel (`https://servers.driftpvp.fun`) visitors are never redirected to `localhost` or another host. A local test proxy fakes both hosts. |
 | `npm run db:deploy` / `npm run db:seed` | Prisma migrations / seed |
 | `npm run apple-secret -- --team … --key … --client … --p8 …` | Generate `APPLE_SECRET` |
-| `docker compose up -d` | Full stack (web on port 3080 + Postgres) using the published `ghcr.io/jalqahtani123/mc-hosting-web:latest` image |
+| `docker compose up -d` | Full stack (web on port 3084 + Postgres) using the published `ghcr.io/jalqahtani123/mc-hosting-web:latest` image |
 | `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` | Same, but builds the image from your checkout |
 
 ## Project layout
@@ -78,6 +87,8 @@ Promo codes in the seed: `LAUNCH20` (20%) and `WELCOME10` (10 QAR off).
 prisma/               schema.prisma, migrations, seed.ts
 src/auth.ts           Auth.js (Prisma adapter, Google, Apple, credentials)
 src/middleware.ts     Route protection & RBAC (USER / STAFF / ADMIN)
+src/lib/origin.ts     getRequestOrigin(): public origin from X-Forwarded-Proto/-Host or Host (redirects never use localhost)
+e2e/                  Playwright redirect-host tests + test proxy
 src/actions/          Server actions (each re-checks role & permissions)
 src/app/              Storefront, auth pages, /dashboard, /admin, /api
 src/components/       UI (storefront, order wizard, dashboard, server control center, admin)

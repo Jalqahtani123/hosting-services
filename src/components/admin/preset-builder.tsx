@@ -15,7 +15,7 @@ import type { Software } from "@prisma/client";
 
 type Preset = {
   id?: string; name: string; description: string | null; icon: string; edition: "JAVA" | "BEDROCK"; software: Software; version: string;
-  recommendedRamGb: number; items: PresetItem[]; properties: Record<string, string>; featured: boolean; active: boolean;
+  recommendedRamGb: number; javaVersion: number | null; items: PresetItem[]; properties: Record<string, string>; featured: boolean; active: boolean;
 };
 
 const KIND_ICON: Record<PresetItemKind, React.ReactNode> = {
@@ -30,7 +30,7 @@ const collision: CollisionDetection = (args) => {
 };
 
 function blank(): Preset {
-  return { name: "New preset", description: "", icon: "🧱", edition: "JAVA", software: "PAPER", version: "1.21.11", recommendedRamGb: 4, items: [], properties: {}, featured: true, active: true };
+  return { name: "New preset", description: "", icon: "🧱", edition: "JAVA", software: "PAPER", version: "1.21.11", recommendedRamGb: 4, javaVersion: null, items: [], properties: {}, featured: true, active: true };
 }
 
 export function PresetBuilder({ presets: initial, library: initialLibrary }: { presets: Preset[]; library: PresetItem[] }) {
@@ -88,7 +88,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
         <button className="btn-ghost" onClick={() => { setSelectedIdx(-1); setDraft(blank()); }}><Plus className="h-4 w-4" /> New preset</button>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[260px_1fr_300px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_1fr_300px]">
         {/* preset list */}
         <div className="card p-3">
           <div className="mb-2 px-1 text-xs uppercase tracking-wide text-zinc-500">Presets (drag to reorder)</div>
@@ -154,6 +154,12 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               </Field>
               <Field label="Recommended RAM"><input className="input" type="number" min={1} value={draft.recommendedRamGb} onChange={(e) => setDraft({ ...draft, recommendedRamGb: Number(e.target.value) })} /></Field>
             </div>
+            <Field label="Java runtime (auto-selected on install)">
+              <select className="input max-w-xs" value={draft.javaVersion ?? ""} onChange={(e) => setDraft({ ...draft, javaVersion: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">Automatic for the Minecraft version</option>
+                {[25, 21, 17, 8].map((v) => <option key={v} value={v}>Java {v}</option>)}
+              </select>
+            </Field>
 
             <div>
               <span className="label">Bundle contents</span>

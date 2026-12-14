@@ -5,7 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Menu } from "lucide-react";
 import { FileManager } from "../server/file-manager";
 import { PropertiesEditor } from "../server/properties-editor";
-import { BackupsPanel, Schedules } from "../server/backups-panel";
+import { BackupsPanel } from "../server/backups-panel";
+import { ScheduleBuilder } from "./schedule-builder";
+import { LagProfilerTool } from "./lag-profiler";
+import { ActivityFeedTool } from "./activity-feed";
 import { SubUsersPanel } from "../server/subusers-panel";
 import { BillingPanel } from "../server/billing-panel";
 import { useTelemetry } from "../server/hooks";
@@ -28,6 +31,9 @@ import { PluginsTool } from "./plugins";
 import { BedrockTool } from "./bedrock";
 import { ToolHeader } from "./tool-header";
 import { TOOL_ICONS } from "./icons";
+import { CrashBanner } from "./crash-banner";
+import { FilesExtras } from "./files-extras";
+import { PresetStoreTool } from "./preset-store";
 
 type Props = CtrlProps & { backHref: string; backLabel: string };
 
@@ -39,6 +45,7 @@ function Panel(props: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
   const [iconVersion, setIconVersion] = useState(0);
+  const [filesKey, setFilesKey] = useState(0);
 
   const telemetryOn = server.provisioner !== "EXTERNAL" && server.status !== "INSTALLING";
   const { history, latest, error } = useTelemetry(telemetryOn ? server.id : null);
@@ -107,7 +114,17 @@ function Panel(props: Props) {
             <button className="btn-ghost btn-sm" onClick={() => setRailOpen(true)} aria-label="Open server menu"><Menu className="h-4 w-4" /> Menu</button>
             <span className="truncate text-sm text-slate-400">{def.label}</span>
           </div>
-          <PanelHeader server={server} status={status} latest={latest} iconUrl={iconUrl} domainSuffix={props.domainSuffix} canPower={perms.power && !locks.console} canSettings={perms.settings} />
+          <PanelHeader
+            server={server}
+            status={status}
+            latest={latest}
+            iconUrl={iconUrl}
+            domainSuffix={props.domainSuffix}
+            canPower={perms.power && !locks.console}
+            canSettings={perms.settings}
+            isStaff={perms.staff}
+            welcome={params.get("welcome") === "1"}
+          />
           <div className="space-y-4 p-4 lg:p-6">
             {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
               <GraceBanner
@@ -135,6 +152,7 @@ function Panel(props: Props) {
               <main className="min-w-0 space-y-5">
                 {tool === "console" && (
                   <>
+                    {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
                     <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} />
                     <LiveResources history={history} cpuCores={server.cpuCores} ramGb={server.ramGb} storageGb={server.storageGb} />
                   </>
@@ -142,10 +160,14 @@ function Panel(props: Props) {
                 {tool === "files" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Files">Browse and edit everything on your server. Drag files from your computer to upload; drag files onto folders to move them.</ToolHeader>
-                    <FileManager serverId={server.id} />
+                    <FilesExtras serverId={server.id} onImported={() => setFilesKey((k) => k + 1)} />
+                    <FileManager key={filesKey} serverId={server.id} />
                   </>
                 )}
                 {tool === "versions" && <VersionsTool server={server} />}
+                {tool === "presets" && (
+                  <PresetStoreTool serverId={server.id} presets={props.presets} edition={server.edition} ramGb={server.ramGb} running={status === "RUNNING" || status === "STARTING"} currentPresetId={server.presetId} />
+                )}
                 {tool === "world" && <WorldManagerTool serverId={server.id} canEdit={perms.settings && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>
@@ -168,9 +190,11 @@ function Panel(props: Props) {
                 {tool === "schedules" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Schedules">Automatic jobs — nightly restarts keep servers fast, scheduled backups keep worlds safe, and timed messages remind players.</ToolHeader>
-                    <Schedules serverId={server.id} tasks={props.tasks} />
+                    <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.settings && status !== "SUSPENDED"} />
                   </>
                 )}
+                {tool === "profiler" && <LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} />}
+                {tool === "activity" && <ActivityFeedTool serverId={server.id} />}
                 {tool === "users" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Sub-users">Give friends or staff access to this panel with only the permissions they need.</ToolHeader>
@@ -180,7 +204,7 @@ function Panel(props: Props) {
                 {tool === "billing" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Renewal">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and subdomain.</ToolHeader>
-                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} />
+                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} />
                   </>
                 )}
               </main>

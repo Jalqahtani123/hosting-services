@@ -23,6 +23,7 @@ export type DeskTicket = {
   serverId: string | null;
   serverStatus: string | null;
   graceEndsAt: string | null;
+  attachments: { id: string; filename: string; mime: string; size: number }[];
   topUpAmount: number | null;
   topUpCreditedAt: string | null;
   updatedAt: string;
@@ -181,9 +182,22 @@ export function TicketDesk({
                   >
                     <label className="block"><span className="label">Amount received ({currency})</span><input className="input w-36" type="number" step="0.01" min="0.01" value={credit} onChange={(e) => setCredit(e.target.value)} required /></label>
                     <label className="block flex-1"><span className="label">Ledger note</span><input className="input" value={creditNote} onChange={(e) => setCreditNote(e.target.value)} /></label>
-                    <button className="btn-primary" disabled={pending}><Coins className="h-4 w-4" /> Approve & credit wallet</button>
+                    <button className="btn-primary" disabled={pending || !(Number(credit) > 0)}>
+                      <Coins className="h-4 w-4" /> Approve & Credit {Number(credit) > 0 ? formatMoney(Math.round(Number(credit) * 100), currency) : ""}
+                    </button>
                   </form>
                 )}
+              </div>
+            )}
+            {selected.attachments.length > 0 && (
+              <div className="flex flex-wrap gap-3 border-b border-white/10 p-4" aria-label="Attached receipts">
+                {selected.attachments.map((a) => (
+                  <a key={a.id} href={`/api/tickets/attachments/${a.id}`} target="_blank" rel="noreferrer" className="group block w-40 overflow-hidden rounded-xl border border-white/10 bg-black/30" title="Open full size">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/api/tickets/attachments/${a.id}`} alt={`Receipt ${a.filename}`} className="h-28 w-full object-cover transition group-hover:opacity-90" loading="lazy" />
+                    <div className="truncate px-2 py-1 text-[11px] text-zinc-400">🧾 {a.filename}</div>
+                  </a>
+                ))}
               </div>
             )}
             <div ref={thread} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-thin">

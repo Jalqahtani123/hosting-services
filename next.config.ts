@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
-  serverExternalPackages: ["@prisma/client", "bcryptjs", "nodemailer"],
+  serverExternalPackages: ["@prisma/client", "bcryptjs", "nodemailer", "ssh2", "qrcode"],
   experimental: {
     serverActions: { bodySizeLimit: "4mb" },
   },

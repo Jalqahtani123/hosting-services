@@ -6,6 +6,10 @@ import { formatMoney } from "@/lib/money";
 import { dateTime, cn } from "@/lib/utils";
 import { SimpleMarkdown } from "@/components/markdown";
 import { WalletTopUpButton } from "@/components/wallet/topup-button";
+import { topUpConfig } from "@/lib/topup";
+import Link from "next/link";
+import { referralStats } from "@/lib/referrals";
+import { ReferralCard } from "@/components/wallet/referral-card";
 
 export const metadata: Metadata = { title: "Wallet" };
 
@@ -15,20 +19,30 @@ const TYPE_LABEL: Record<string, string> = {
   RENEWAL: "Renewal",
   REFUND: "Refund",
   ADMIN_ADJUSTMENT: "Adjustment",
+  UPGRADE: "Plan change",
+  REFERRAL_BONUS: "Referral bonus",
 };
 
-export default async function WalletPage() {
+export default async function WalletPage({ searchParams }: { searchParams: Promise<{ paid?: string; cancelled?: string }> }) {
   const user = await requireUser();
-  const [s, txs, pending] = await Promise.all([
+  const sp = await searchParams;
+  const [s, txs, pending, referral] = await Promise.all([
     getSettings(),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
     prisma.ticket.findMany({ where: { userId: user.id, category: "TOPUP", topUpCreditedAt: null, status: { in: ["OPEN", "PENDING"] } } }),
+    referralStats(user.id),
   ]);
   const deposits = txs.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
   const spent = txs.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-black text-white">Wallet</h1>
+      {sp.paid && (
+        <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          Payment received — your wallet is credited within a few seconds. Refresh if the balance hasn&apos;t updated yet.
+        </p>
+      )}
+      {sp.cancelled && <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">Checkout was cancelled — nothing was charged.</p>}
       <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <div className="card card-pad bg-gradient-to-br from-brand/15 to-accent/15">
           <div className="text-sm text-zinc-300">Account balance</div>
@@ -38,7 +52,7 @@ export default async function WalletPage() {
             <div><div className="text-zinc-400">Total spent</div><div className="font-semibold text-red-400">{formatMoney(spent, s.currency)}</div></div>
           </div>
           <div className="mt-6">
-            <WalletTopUpButton instructions={s.topUpInstructions} currency={s.currency} minTopUp={s.minTopUp} />
+            <WalletTopUpButton config={topUpConfig(user, s)} />
           </div>
           {pending.length > 0 && (
             <p className="mt-3 text-xs text-amber-300">
@@ -48,15 +62,16 @@ export default async function WalletPage() {
         </div>
         <div className="card card-pad">
           <h2 className="mb-2 font-bold text-white">How to top up</h2>
-          <SimpleMarkdown text={s.topUpInstructions} className="text-zinc-300" />
-          <p className="mt-4 text-xs text-zinc-500">We never ask for card details. All payments are confirmed manually by staff.</p>
+          <SimpleMarkdown text={s.topUpInstructions} className="text-zinc-300" copyable />
+          <p className="mt-4 text-xs text-zinc-500">Bank transfers are confirmed by staff. We never ask for card details in chat or tickets.</p>
         </div>
       </div>
+      <ReferralCard {...referral} />
       <div className="card overflow-hidden">
         <div className="border-b border-white/10 px-5 py-3 font-bold text-white">Transaction ledger</div>
         <div className="overflow-x-auto">
           <table className="data-table">
-            <thead><tr><th>Date</th><th>Type</th><th>Note</th><th className="text-right">Amount</th><th className="text-right">Balance</th></tr></thead>
+            <thead><tr><th>Date</th><th>Type</th><th>Note</th><th className="text-right">Amount</th><th className="text-right">Balance</th><th /></tr></thead>
             <tbody>
               {txs.map((t) => (
                 <tr key={t.id}>
@@ -65,9 +80,10 @@ export default async function WalletPage() {
                   <td className="text-zinc-300">{t.note ?? "—"}</td>
                   <td className={cn("text-right font-mono", t.amount >= 0 ? "text-emerald-400" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</td>
                   <td className="text-right font-mono text-zinc-300">{formatMoney(t.balanceAfter, s.currency)}</td>
+                  <td className="text-right"><Link href={`/dashboard/receipts/${t.id}`} className="text-xs text-brand hover:underline">Receipt</Link></td>
                 </tr>
               ))}
-              {txs.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-zinc-500">No transactions yet.</td></tr>}
+              {txs.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-zinc-500">No transactions yet.</td></tr>}
             </tbody>
           </table>
         </div>

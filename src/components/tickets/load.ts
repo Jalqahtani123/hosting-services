@@ -6,6 +6,7 @@ import type { DeskMessage, DeskTicket } from "./ticket-desk";
 const include = {
   user: { select: { id: true, name: true, email: true, discordUsername: true, walletBalance: true } },
   server: { select: { name: true, status: true, graceEndsAt: true } },
+  attachments: { select: { id: true, filename: true, mime: true, size: true }, orderBy: { createdAt: "asc" } },
 } satisfies Prisma.TicketInclude;
 
 type Row = Prisma.TicketGetPayload<{ include: typeof include }>;
@@ -20,6 +21,7 @@ function toDesk(t: Row): DeskTicket {
     serverId: t.serverId,
     serverStatus: t.server?.status ?? null,
     graceEndsAt: t.server?.graceEndsAt?.toISOString() ?? null,
+    attachments: t.attachments,
     topUpAmount: t.topUpAmount,
     topUpCreditedAt: t.topUpCreditedAt?.toISOString() ?? null,
     updatedAt: t.updatedAt.toISOString(),

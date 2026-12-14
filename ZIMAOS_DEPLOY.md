@@ -4,7 +4,7 @@ This guide takes you from a fresh ZimaOS box to a public panel at `https://panel
 
 | What | Where |
 | --- | --- |
-| Web panel | `http://<zimaos-ip>:3080` (container port 3000) |
+| Web panel | `http://<zimaos-ip>:3084` (`3084:3000`; the container listens on 3000) |
 | Database | `postgres:16-alpine`, data in `/DATA/AppData/mc-hosting/postgres` |
 | Minecraft server files | `/DATA/AppData/mc-hosting/servers/<server-id>` |
 | Backups | `/DATA/AppData/mc-hosting/backups/<server-id>` |
@@ -77,17 +77,32 @@ Set these before the first start. Everything else in `.env.example` is optional.
 | `AUTH_SECRET` | Random string: `openssl rand -base64 32` |
 | `POSTGRES_PASSWORD` | A strong database password |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Your first admin login. **Change the default.** |
-| `AUTH_URL` | The public URL, e.g. `https://panel.driftpvp.fun` (or `http://<zimaos-ip>:3080` without a tunnel) |
+| `AUTH_URL` | *Optional.* Public URL such as `https://servers.driftpvp.fun`, used only for links in emails and notices. Redirects always stay on the host the browser used (see below). Never set it to `localhost`. |
 | `AUTH_TRUST_HOST` | `true` (already set in the compose file; required behind Cloudflare Tunnel) |
 | `PUBLIC_IP` | The public IPv4 players connect to (your router's WAN IP) |
 | `DOMAIN_SUFFIX` | Domain for customer subdomains, e.g. `driftpvp.fun` |
 | `PROVISIONER_MODE` | `mock` to try it out, `docker` for real servers (see step 6) |
+| `PORT_RANGE_START` / `PORT_RANGE_END` | Java port pool, default `25565`–`25600`. Each new server gets the lowest free port. |
+| `BEDROCK_PORT_RANGE_START` | First Bedrock/Geyser UDP port, default `19132` (Java `25565` ↔ Bedrock `19132`, `25566` ↔ `19133`, …) |
+
+Every integration below is **optional**. When its variables are empty the feature switches itself off and the panel says so ("DNS not automated", "Instant card checkout coming soon", …). **Admin → Operations** shows a green/grey badge for each one.
+
+| Feature | Variables | Section |
+| --- | --- | --- |
+| Automatic DNS (A + SRV per subdomain) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | 5 |
+| Discord login + "Client" role | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_CLIENT_ROLE_ID` | 7, 13 |
+| Instant Apple Pay / Google Pay / card top-ups | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | 11 |
+| Off-site backups to S3 / Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | 12 |
+| Built-in SFTP | `SFTP_ENABLED` (default on), `SFTP_PORT`, `SFTP_PUBLIC_HOST`, `SFTP_PUBLIC_PORT` | 10 |
+| Password-reset email | `SMTP_*` | 7 |
 
 > `SEED_DEMO=true` gives the sample `player@example.com` / `staff@example.com` accounts known passwords. Keep it `false` on a public install.
 
+**One panel, several addresses.** The panel works at the same time on the LAN (`http://192.168.100.236:3084`) and through the tunnel (`https://servers.driftpvp.fun`). Every redirect, including login, logout, 2FA, OAuth callbacks, Stripe return links and server actions, is built from the request's `X-Forwarded-Proto` / `X-Forwarded-Host` (or `Host`) headers, so a visitor never lands on another host or on the container's internal `localhost:3000`. For OAuth, register a redirect URI for each host you sign in from (for example `https://servers.driftpvp.fun/api/auth/callback/discord`). Google only accepts HTTPS or localhost redirect URIs, so use the tunnel domain for Google sign-in.
+
 ## 4. First login
 
-1. Open `http://<zimaos-ip>:3080/login` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+1. Open `http://<zimaos-ip>:3084/login` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 2. **Dashboard → Account**: change your password.
 3. **Admin → Command center**: set **Max server slots** and **Max allocatable RAM** to what this box can really host.
 4. **Admin → Operations → Nodes**: edit *ZimaOS Local* and set the public IP, port range and backend (`Docker`).
@@ -105,17 +120,27 @@ Set these before the first start. Everything else in `.env.example` is optional.
 
 3. In the tunnel → **Public Hostname** → **Add**:
    - Subdomain: `panel`, Domain: `driftpvp.fun`
-   - Service: **HTTP** → `localhost:3080`
-4. Set `AUTH_URL=https://panel.driftpvp.fun` and restart the app.
+   - Service: **HTTP** → `localhost:3084`
+4. Optionally set `AUTH_URL=https://servers.driftpvp.fun` (used for email links) and restart the app. cloudflared passes the hostname and `X-Forwarded-Proto: https`, which the panel uses for every redirect.
 
-> **`localhost` gotcha:** `localhost:3080` only works when cloudflared uses **host networking** (as in the command above). If your cloudflared container runs on a bridge network, use `http://<zimaos-lan-ip>:3080` as the service instead.
+> **`localhost` gotcha:** `localhost:3084` only works when cloudflared uses **host networking** (as in the command above). If your cloudflared container runs on a bridge network, use `http://<zimaos-lan-ip>:3084` as the service instead.
 
-Cloudflare Tunnel only carries the **web panel**. Minecraft game traffic is raw TCP/UDP, so players connect straight to your public IP:
+Cloudflare Tunnel only carries the **web panel**. Minecraft game traffic is raw TCP/UDP, so players connect straight to your public IP. On your router, forward these to the ZimaOS LAN IP:
 
-- Forward `25565–25665/tcp` (and `19132/udp` for Bedrock) on your router to the ZimaOS LAN IP.
-- Create a **DNS-only (grey cloud)** `A` record, e.g. `mc.driftpvp.fun → <PUBLIC_IP>`.
-- For each custom subdomain a customer buys, add an SRV record so players don't need the port. The Discord order notification shows the subdomain and port:
-  `_minecraft._tcp.myserver.driftpvp.fun  SRV  0 5 <port> mc.driftpvp.fun`
+| Ports | Protocol | What |
+| --- | --- | --- |
+| `25565–25600` (your `PORT_RANGE_START`–`PORT_RANGE_END`) | TCP | Java servers |
+| `19132–19167` (`BEDROCK_PORT_RANGE_START` + the same count) | UDP | Bedrock / Geyser players |
+| `2022` (`SFTP_PORT`) | TCP | Customer SFTP (FileZilla / WinSCP) |
+
+Each server's ports are shown in **Admin → Operations → Port pool**, in the admin server board and in the customer's **How to join** guide.
+
+**Automatic DNS for customer subdomains (recommended).** Create a Cloudflare API token with **Zone → DNS → Edit** on your `DOMAIN_SUFFIX` zone, then set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` (Zone ID is on the zone's Overview page). From then on, every subdomain a customer buys gets:
+
+- an `A` record `myserver.driftpvp.fun → <PUBLIC_IP>` (DNS-only / grey cloud, TTL 60), and
+- an `SRV` record `_minecraft._tcp.myserver.driftpvp.fun → 0 5 <port> myserver.driftpvp.fun`, so players type just `myserver.driftpvp.fun`.
+
+Records are updated when the subdomain, IP or port changes (including node migrations), and removed when the server is deleted. The server header shows **Live • DNS Active** once both records exist. If Cloudflare refuses a change, the badge turns red with the reason, and Admin/Staff get a **Re-sync DNS** button (also on the admin server board). Without a token, customers are told to use the numeric `IP:port`, which always works.
 
 ## 6. Server provisioner modes
 
@@ -146,12 +171,18 @@ Buttons only appear when both variables of a provider are set.
 **Google**
 
 1. <https://console.cloud.google.com/apis/credentials> → **Create credentials → OAuth client ID** → *Web application*.
-2. Authorized redirect URI: `https://panel.driftpvp.fun/api/auth/callback/google`
+2. Authorized redirect URI: `https://servers.driftpvp.fun/api/auth/callback/google`
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+**Discord**
+
+1. <https://discord.com/developers/applications> → **New Application** → **OAuth2**.
+2. Add the redirect `https://servers.driftpvp.fun/api/auth/callback/discord`.
+3. Set `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET`. For the automatic **Client** role see section 13.
 
 **Apple** (requires a paid Apple Developer account and HTTPS)
 
-1. Create an **App ID** with *Sign in with Apple*, then a **Services ID** (e.g. `fun.driftpvp.web`). Under *Configure*, add the domain `panel.driftpvp.fun` and the return URL `https://panel.driftpvp.fun/api/auth/callback/apple`.
+1. Create an **App ID** with *Sign in with Apple*, then a **Services ID** (e.g. `fun.driftpvp.web`). Under *Configure*, add the domain `servers.driftpvp.fun` and the return URL `https://servers.driftpvp.fun/api/auth/callback/apple`.
 2. Create a **Key** with *Sign in with Apple* and download `AuthKey_XXXX.p8`.
 3. Generate the secret (valid for 180 days, so set a reminder to renew it):
 
@@ -185,7 +216,7 @@ Staff-only servers (internal or test worlds) never use a customer spot. Toggle t
 The grace length is configurable (1–30 days). Admins can end a grace period early, for example after a cash payment, with **Unsuspend** in **Admin → Servers**. The lifecycle runs every 30 seconds inside the panel. You can also trigger it from outside:
 
 ```bash
-curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://panel.driftpvp.fun/api/cron/lifecycle
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://servers.driftpvp.fun/api/cron/lifecycle
 ```
 
 ## 9. Crafty Controller monitor (Admin & Staff)
@@ -207,14 +238,43 @@ The server page is a 3-column game panel:
 - **Center:** the live console (Terminal / Lite views, search, Warnings / Errors filters, quick-command pills) above live CPU, memory, disk, TPS and network graphs.
 - **Right:** players online, server info and shortcuts.
 
-The beginner-friendly tools are **World Manager** (size, .zip download/upload, safe reset), **MOTD Studio** (colors, gradients and a live server-list preview), **Player Manager** (online / whitelist / OPs / banned, with kick, ban and OP buttons, which also work while offline), **Server Icon**, **Plugins** (one-click installs from Modrinth), and **Enable Bedrock / PE**. That last one installs GeyserMC + Floodgate; on Docker nodes the Bedrock UDP port is opened automatically, using the same port number as the Java server.
+**Joining.** Right after checkout the customer sees a **How to join** guide (Java + Bedrock steps, copyable `IP:port` / subdomain). It's also a button in the header.
 
-## 11. Wallet top-ups (no card payments)
+**Crash & OOM watchdog.** If a server the customer left running crashes, the panel restarts it automatically (at most 3 times in 10 minutes, then it stays off and the owner is notified). Out-of-memory crashes are recognised from the log, and the console shows a **Crash diagnosis** banner with plain-English fixes (more RAM, fewer plugins, Aikar's flags…). Owners also get a notification when RAM stays above, or TPS stays below, the thresholds in **Admin → Operations → Growth & alerts**.
 
-1. A customer clicks **Add Funds / Top Up**, sees your instructions and opens a **Top-Up Request Ticket**.
-2. You receive it in **Admin → Support desk** (and on Discord, if a webhook is set).
-3. After confirming payment, click **Approve & credit wallet**. The ledger entry and an audit log record are created, and the customer is notified in the ticket.
+> Servers that existed before this update are only watched after they've been started once from the panel.
+
+The beginner-friendly tools are **World Manager** (size, .zip download/upload, safe reset), **MOTD Studio** (colors, gradients and a live server-list preview), **Player Manager** (online / whitelist / OPs / banned, with kick, ban and OP buttons, which also work while offline), **Server Icon**, **Plugins** (one-click installs from Modrinth), and **Enable Bedrock / PE**. That last one installs GeyserMC + Floodgate; on Docker nodes the server's own Bedrock UDP port from the pool (e.g. `19132`) is opened automatically.
+
+More tools:
+
+- **Files → SFTP connection details:** host, port and username (the server id). The customer creates or resets their own SFTP password there; it only works for that one server's folder. Logins are rate-limited per IP and shown in the Activity log. **Import from URL** downloads a public `https://` `.jar` or `.zip` straight into `/plugins`, `/mods` or the world (private / LAN addresses are blocked).
+- **Preset Store:** one-click Mace / Crystal PvP, Lifesteal SMP, Paper Survival and Fabric Optimization setups. The right Java version is picked automatically, and a backup is taken first.
+- **Plugins → Updates:** checks installed jars against Modrinth (and Paper builds against PaperMC) and updates them, again after an automatic backup.
+- **Lag Profiler:** a 0–100 health score from live TPS, RAM, CPU and settings, with "Fix it" links. When the spark plugin is installed it can also run a 30-second spark profile.
+- **Schedules:** a visual builder (every day / chosen days / every few hours, in Doha time) for restarts, backups, saves and commands, with 15 / 10 / 5 / 1-minute chat warnings and an optional 10-second countdown.
+- **Activity:** who did what (owner, sub-users, staff, SFTP logins).
+- **Billing & Renewal → Upgrade or downgrade:** change RAM / vCPU mid-month. Only the difference for the days left is charged (or refunded to the wallet), within the node's free RAM and your caps. Owners can also list the server on the public **/servers** directory here.
+- Staff and admins can **Save as template** (server board or Billing tab) to turn a server into a hidden store preset.
+
+## 11. Wallet top-ups
+
+**Bank transfer (Fawran / QIB / Discord), always available:**
+
+1. A customer clicks **Add Funds / Top Up**, picks an amount (10 / 25 / 50 / 100 / 250 QAR or a custom amount, checked against your max-order and wallet caps), follows your instructions (account numbers have copy buttons) and drops a screenshot of the transfer (PNG / JPG / WebP, max 5 MB).
+2. This opens a **HIGH-priority top-up ticket** with the receipt attached. You see it in **Admin → Support desk** (and on Discord, if a webhook is set), with the receipt shown inline.
+3. An **admin** checks the transfer and clicks **Approve & Credit X QAR**. The wallet is credited in one database transaction with a ledger entry and audit record, the customer is notified, and the ticket closes. Staff can see receipts but can't credit wallets.
 4. Manual adjustments (cash, corrections) are made from **Admin → Users & wallets → user → + Add Credit / − Deduct Credit**, and a note is required.
+
+**Instant Apple Pay / Google Pay / card (optional, Stripe).** Without Stripe keys the tab says *"Instant Apple Pay / Card checkout coming soon — use Fawran / QIB transfer tab"*. To turn it on:
+
+1. Stripe Dashboard → **Developers → API keys**: copy the secret key into `STRIPE_SECRET_KEY`.
+2. **Developers → Webhooks → Add endpoint** `https://servers.driftpvp.fun/api/webhooks/stripe` with the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+3. Enable Apple Pay / Google Pay under **Settings → Payment methods**, and check that QAR is supported for your Stripe account.
+
+Customers are sent to Stripe-hosted Checkout, so card details never touch your server. The wallet is only credited by the signed webhook, and each payment exactly once (re-deliveries are ignored, and amount/currency mismatches are rejected).
+
+Every wallet transaction has a printable receipt (**Wallet → Receipt**, or `/dashboard/receipts/<id>`).
 
 Renewals are charged from the wallet automatically every 30 days. If the balance is too low, the server enters the unpaid grace period described in section 8 (paused, then deleted when the countdown ends unless it's renewed).
 
@@ -235,13 +295,30 @@ Back up the database:
 docker exec mc-host-db pg_dump -U mchost mchost | gzip > /DATA/AppData/mc-hosting/db-$(date +%F).sql.gz
 ```
 
-Server files and backup archives are plain folders under `/DATA/AppData/mc-hosting/`, so include them in your ZimaOS backup job.
+Server files, backup archives and uploads (receipts, SFTP host key) are plain folders under `/DATA/AppData/mc-hosting/`, so include them in your ZimaOS backup job.
 
-## 13. Troubleshooting
+**Off-site copies (S3 / Cloudflare R2).** Set the `S3_*` variables and every finished backup and World Backup Hold archive is uploaded within about 5 minutes (`<S3_PREFIX>backups/<server>/…` and `<S3_PREFIX>archives/…`). Deleting a backup in the panel deletes its off-site copy too. For R2: create a bucket and an **R2 API token** with Object Read & Write, then use `S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com` and `S3_REGION=auto`.
+
+**ZimaOS Host Disk Guard.** When free space on the data disk drops below the floor in **Admin → Operations → Growth & alerts** (default 15 GB), new orders pause automatically. The storefront shows the waitlist, and **Admin → Command center** shows a red banner with the free space. Orders resume on their own once space is freed.
+
+## 13. Growth, community and security features
+
+- **Status page:** `/status` shows live node status, open hosting spots, 30-day uptime bars (Doha days) and a ping-to-Doha tester. Link it from Discord.
+- **Install as an app (PWA):** on phones, *Add to Home Screen* gives a full-screen app with an offline page.
+- **English | عربي:** the storefront has a language switch that turns the whole store right-to-left. Arabic copy for your homepage sections is edited in **Admin → Appearance → Layout → عربي**; sections without your own Arabic text use built-in translations.
+- **Promo bar:** **Admin → Operations → Growth & alerts** shows a bar above the storefront (English + Arabic text) tied to a promo code. It shows how many uses are left and hides itself when the code is used up, expired or disabled.
+- **Referrals:** every customer gets a `?ref=CODE` link on their Wallet page. When a referred friend places their first paid order, the referrer gets the reward and the friend a bonus (amounts are set in Growth & alerts; default 10 / 5 QAR). Each friend counts once.
+- **Discord:** with `DISCORD_CLIENT_ID/SECRET` customers can sign in with Discord, or link it from **Account**. With the bot variables set, linked customers get your **Client** role while they own an active server, and lose it when they don't (checked every 10 minutes and on every order or deletion). Invite the bot with the **Manage Roles** permission and drag its role above the Client role.
+- **Public server directory:** `/servers` lists servers whose owners opted in (Billing & Renewal tab), with live player counts and a copy-address button.
+- **Node maintenance broadcast:** **Admin → Operations → Nodes → Broadcast** sends `/say [Maintenance] …` to every running server on a node, and can put the node into maintenance mode (new orders skip it; `/status` shows it).
+- **Two-factor authentication:** customers and staff can turn on an authenticator app in **Account → Security** and get 8 one-time backup codes. After 5 wrong codes the account waits 10 minutes. **Account** also lists every signed-in device with **Sign out** / **Sign out all others**. Admins can remove a user's 2FA and sign them out everywhere from **Users & wallets → Role & access**.
+
+## 14. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
-| Login loops or "UntrustedHost" | Make sure `AUTH_TRUST_HOST=true` and that `AUTH_URL` matches the URL in the browser. |
+| Login loops or "UntrustedHost" | Make sure `AUTH_TRUST_HOST=true`. |
+| Redirected to `localhost` or another host | Update to this version, then clear `AUTH_URL` or set it to your public URL (never `localhost`). If you use a different reverse proxy, make sure it forwards `Host` (or `X-Forwarded-Host`) and `X-Forwarded-Proto`. |
 | OAuth "redirect_uri_mismatch" | The callback must be exactly `<AUTH_URL>/api/auth/callback/<provider>`. |
 | "Docker Engine unreachable" | Mount `/var/run/docker.sock`, then check **Admin → Operations** (it shows whether Docker is reachable). |
 | Server stuck in *Crashed* | Open the console tab: itzg prints the reason (EULA, download, memory). Fix it, then press **Start**. |
@@ -249,5 +326,11 @@ Server files and backup archives are plain folders under `/DATA/AppData/mc-hosti
 | Crafty monitor shows "Cannot reach Crafty Controller" | Check `CRAFTY_URL` (include `https://` and `:8443`), the API key, and `CRAFTY_INSECURE_TLS=true` for a self-signed LAN certificate. |
 | Bedrock players can't join | Restart the server after enabling Bedrock, and forward the same port number as **UDP** on your router. |
 | Players can't connect | Check router port forwarding for the server's port and that `PUBLIC_IP` / the node's public IP is right. |
+| DNS badge is red / "DNS not automated" | Check the token has **DNS → Edit** on the zone and that `CLOUDFLARE_ZONE_ID` is that zone's ID, then press **Re-sync DNS**. The hover text shows Cloudflare's error. |
+| SFTP: "connection refused" | Map and forward `2022/tcp`, and check that `SFTP_ENABLED` isn't `false`. The username is the server id shown in Files → SFTP. |
+| Stripe payment made but wallet not credited | Check the webhook endpoint URL and `STRIPE_WEBHOOK_SECRET` (Stripe → Webhooks → recent deliveries should show `200`). Re-sending the event is safe. |
+| Orders paused with free spots | The Host Disk Guard tripped. Free disk space or lower the floor in Operations → Growth & alerts. |
+| Customer lost their 2FA phone | They can use a backup code; otherwise an admin can reset 2FA from Users & wallets → Role & access. |
+| Discord role not given | The user must have linked Discord, own an ACTIVE server and be in your guild, and the bot's role must be above the Client role. |
 
-Logs: `docker logs -f mc-host-web` · Health check: `curl http://localhost:3080/api/health`
+Logs: `docker logs -f mc-host-web` · Health check: `curl http://localhost:3084/api/health`

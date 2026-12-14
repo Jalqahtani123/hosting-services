@@ -9,6 +9,7 @@ import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, setUserRole, setUserStatus, type UserDetail } from "@/actions/admin/users";
 import { toMajor } from "@/lib/money";
+import { adminResetTwoFactor, adminRevokeSessions } from "@/actions/security";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime, shortDate } from "@/lib/utils";
 
@@ -217,6 +218,11 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
               <div className="flex items-center gap-2 text-sm font-semibold text-white"><KeyRound className="h-4 w-4" /> Password reset</div>
               <button className="btn-ghost w-full" disabled={pending} onClick={async () => { const r = await run(() => adminResetPassword(userId, "link")); if (r.ok && r.data?.link) setResetLink(r.data.link); }}>Generate & email reset link</button>
               {resetLink && <div className="break-all"><CopyButton value={resetLink} label="Copy reset link" /></div>}
+              <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-xs text-zinc-400">
+                <span>2FA: <b className={u.totpEnabled ? "text-emerald-300" : "text-zinc-300"}>{u.totpEnabled ? "on" : "off"}</b> · {u.activeSessions} active session(s)</span>
+                {u.totpEnabled && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (confirm("Remove this user's 2FA and sign them out everywhere?")) { const r = await run(() => adminResetTwoFactor(userId)); if (r.ok) await load(); } }}>Reset 2FA</button>}
+                {u.activeSessions > 0 && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { const r = await run(() => adminRevokeSessions(userId)); if (r.ok) await load(); }}>Sign out everywhere</button>}
+              </div>
               <div className="flex gap-2">
                 <input className="input" type="text" placeholder="…or set a new password" value={newPw} onChange={(e) => setNewPw(e.target.value)} aria-label="New password" />
                 <button className="btn-ghost" disabled={pending || newPw.length < 8} onClick={async () => { const r = await run(() => adminResetPassword(userId, "set", newPw)); if (r.ok) setNewPw(""); }}>Set</button>

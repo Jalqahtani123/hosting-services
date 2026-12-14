@@ -233,6 +233,7 @@ export function PlanStudio({ currency, plans: initialPlans, addons: initialAddon
           </div>
           <button className="btn-ghost btn-sm" onClick={() => { setAddons((a) => [...a, { key: uid("a"), kind: "OTHER", name: "New add-on", description: "", price: 500, active: true }]); setDirty(true); }}><Plus className="h-3.5 w-3.5" /> Add-on</button>
         </div>
+        <div className="overflow-x-auto">
         <table className="data-table">
           <thead><tr><th>Name</th><th>Type</th><th>Description</th><th>Price ({currency}/mo)</th><th>Active</th><th /></tr></thead>
           <tbody>
@@ -259,6 +260,7 @@ export function PlanStudio({ currency, plans: initialPlans, addons: initialAddon
             ))}
           </tbody>
         </table>
+        </div>
       </section>
       {dirty && <div className="sticky bottom-4 flex justify-end"><button className="btn-primary shadow-2xl" disabled={pending} onClick={saveAll}><Save className="h-4 w-4" /> Save & publish changes</button></div>}
     </div>

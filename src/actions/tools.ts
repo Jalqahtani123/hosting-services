@@ -12,6 +12,7 @@ import { resetWorld, worldInfo } from "@/lib/world";
 import { readPlayerLists, lookupUuid, editListOffline, type PlayerLists } from "@/lib/players";
 import { addonFolder, installModrinth, searchModrinth, type SearchHit } from "@/lib/modrinth";
 import { powerServer, sendCommand } from "@/lib/servers";
+import { logActivity } from "@/lib/activity";
 import { JAVA_VERSIONS } from "@/lib/java";
 import { audit } from "@/lib/audit";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
@@ -121,6 +122,7 @@ export async function playerAction(serverId: string, action: PlayerAction, name:
       whitelist_add: "added to the whitelist",
       whitelist_remove: "removed from the whitelist",
     };
+    await logActivity(serverId, user.id, "player.action", `${player} ${label[action]}`);
     return ok(undefined, `${player} ${label[action]}${online ? "" : " (saved — applies when the server starts)"}`);
   });
 }

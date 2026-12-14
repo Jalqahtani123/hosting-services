@@ -1,11 +1,14 @@
 "use client";
 
+import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Loader2, Puzzle, Search, Trash2, Upload } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
-import { EmptyState, Toggle } from "@/components/ui/primitives";
+import { EmptyState } from "@/components/ui/primitives";
 import { installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } from "@/actions/tools";
+import { checkAddonUpdates, updateAddon } from "@/actions/files-extra";
+import type { AddonUpdate } from "@/lib/updates-core";
 import { deleteFiles } from "@/actions/server";
 import { BUILTIN_LIBRARY } from "@/lib/catalog";
 import { formatBytes } from "@/lib/utils";
@@ -23,6 +26,9 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [installing, setInstalling] = useState<string | null>(null);
+  const [updates, setUpdates] = useState<{ addons: AddonUpdate[]; paper: { current: number; latest: number; version: string } | null } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => listAddons(serverId).then((r) => (r.ok ? (setData(r.data ?? null), setError(null)) : setError(r.error))), [serverId]);
@@ -89,13 +95,64 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
               <Puzzle className={`h-4 w-4 ${f.enabled ? "text-indigo-300" : "text-slate-600"}`} />
               <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-slate-500 line-through"}`}>{f.name}</span>
               <span className="text-xs text-slate-500">{formatBytes(f.size)}</span>
-              <Toggle checked={f.enabled} onChange={(v) => run(() => toggleAddon(serverId, f.path, v), { refresh: false }).then(() => load())} />
+              <OptimisticToggle checked={f.enabled} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
               <button className="rounded p-1.5 text-slate-500 hover:text-red-400" title="Delete" onClick={async () => { if (confirm(`Delete ${f.name}?`)) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>
           ))}
         </ul>
+      </PanelCard>
+      <PanelCard className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-semibold text-white">Updates</h3>
+          <button
+            className="btn-ghost btn-sm"
+            disabled={checking}
+            onClick={async () => {
+              setChecking(true);
+              setUpdateError(null);
+              const r = await checkAddonUpdates(serverId);
+              setChecking(false);
+              if (r.ok) setUpdates(r.data ?? null);
+              else setUpdateError(r.error);
+            }}
+          >
+            {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Check for updates
+          </button>
+        </div>
+        <p className="text-xs text-slate-400">Compares every installed {word} with Modrinth (and Paper builds). Updating takes a backup first.</p>
+        {updateError && <p className="text-sm text-amber-300">Couldn&apos;t check right now: {updateError}</p>}
+        {updates && (
+          <ul className="divide-y divide-white/5 text-sm" data-testid="update-list">
+            {updates.paper && (
+              <li className="flex items-center justify-between py-2">
+                <span className="text-white">Paper {updates.paper.version} build #{updates.paper.current}</span>
+                {updates.paper.latest > updates.paper.current ? (
+                  <span className="badge bg-amber-500/15 text-amber-300">Update available: build #{updates.paper.latest} — restart installs it</span>
+                ) : (
+                  <span className="badge bg-emerald-500/15 text-emerald-300">Up to date</span>
+                )}
+              </li>
+            )}
+            {updates.addons.map((a) => (
+              <li key={a.file} className="flex flex-wrap items-center gap-2 py-2">
+                <span className="flex-1 font-mono text-xs text-white">{a.file.split("/").pop()}</span>
+                {a.updateAvailable ? (
+                  <>
+                    <span className="badge bg-amber-500/15 text-amber-300">Update available: {a.current} → {a.latest}</span>
+                    <button className="btn-primary btn-sm" disabled={pending} onClick={async () => { const r = await run(() => updateAddon(serverId, a.file), { refresh: false }); if (r.ok) { void load(); setUpdates(null); } }}>Update</button>
+                  </>
+                ) : a.current ? (
+                  <span className="badge bg-emerald-500/15 text-emerald-300">Up to date ({a.current})</span>
+                ) : (
+                  <span className="badge bg-white/10 text-slate-400">Not from Modrinth — check manually</span>
+                )}
+              </li>
+            ))}
+            {!updates.addons.length && !updates.paper && <li className="py-2 text-slate-500">Nothing to check yet.</li>}
+          </ul>
+        )}
       </PanelCard>
       <PanelCard className="space-y-3">
         <h3 className="font-semibold text-white">Popular picks</h3>

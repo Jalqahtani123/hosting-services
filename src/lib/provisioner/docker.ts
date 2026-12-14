@@ -129,13 +129,13 @@ export function buildContainerSpec(server: ServerWithNode) {
 
   const port = containerPort(server);
   const memBytes = Math.round(server.ramGb * 1.25 * 1024 ** 3);
-  // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container; expose it on the same
-  // host port number as the Java server, so mobile players use the same address and port.
+  // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container and is published on the
+  // server's paired Bedrock port (BEDROCK_PORT_RANGE_START + offset); older servers fall back to the Java port.
   const bedrock = server.bedrockEnabled && info.kind === "server";
   const exposed: Record<string, object> = { [port]: {}, ...(bedrock ? { "19132/udp": {} } : {}) };
   const bindings: Record<string, { HostPort: string }[]> = {
     [port]: [{ HostPort: String(server.port ?? 25565) }],
-    ...(bedrock ? { "19132/udp": [{ HostPort: String(server.port ?? 25565) }] } : {}),
+    ...(bedrock ? { "19132/udp": [{ HostPort: String(server.bedrockPort ?? server.port ?? 25565) }] } : {}),
   };
   return {
     Image: imageFor(server),
@@ -150,7 +150,8 @@ export function buildContainerSpec(server: ServerWithNode) {
       Memory: memBytes,
       MemorySwap: memBytes,
       NanoCpus: server.cpuCores * 1_000_000_000,
-      RestartPolicy: { Name: "unless-stopped" },
+      // The panel's crash watchdog owns restarts (max 3 in 10 min) and brings servers back after a host reboot.
+      RestartPolicy: { Name: "no" },
     },
   };
 }

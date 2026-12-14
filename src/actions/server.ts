@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logActivity } from "@/lib/activity";
 import { z } from "zod";
 import type { JvmPreset, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -16,6 +17,7 @@ import { InsufficientFundsError } from "@/lib/wallet";
 import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
+import { syncServerDns } from "@/lib/dns";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import type { PowerAction } from "@/lib/provisioner";
 
@@ -30,6 +32,7 @@ export async function serverPower(serverId: string, action: PowerAction): Promis
     if (!["start", "stop", "restart", "kill"].includes(action)) return fail("Unknown action");
     const status = await powerServer(serverId, action);
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "power." + action, undefined);
     return ok(undefined, `Server ${status.toLowerCase()}`);
   });
 }
@@ -42,6 +45,7 @@ export async function renameServer(serverId: string, name: string): Promise<Acti
     if (n.length < 3 || n.length > 40) return fail("Name must be 3–40 characters");
     await prisma.server.update({ where: { id: serverId }, data: { name: n } });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "server.rename", name);
     return ok(undefined, "Renamed");
   });
 }
@@ -70,6 +74,7 @@ export async function saveServerProperties(serverId: string, updates: Record<str
     const store = fileStore(server);
     const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
     await store.write("/server.properties", updateProperties(text, clean));
+    await logActivity(serverId, user.id, "properties.save", Object.keys(updates).join(", "));
     return ok(undefined, "server.properties saved — restart to apply");
   });
 }
@@ -101,6 +106,7 @@ export async function saveStartup(serverId: string, input: z.input<typeof startu
       data: { jvmPreset: data.jvmPreset as JvmPreset, customJvmArgs: data.customJvmArgs?.trim() || null, software, version, startupDirty: true },
     });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "startup.save", undefined);
     return ok(undefined, "Startup saved — applied on next start/restart");
   });
 }
@@ -128,6 +134,7 @@ export async function writeFile(serverId: string, file: string, content: string)
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     await fileStore(server).write(file, content);
+    await logActivity(serverId, user.id, "file.write", file);
     return ok(undefined, "File saved");
   });
 }
@@ -137,6 +144,7 @@ export async function createFolder(serverId: string, dir: string, name: string):
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     await fileStore(server).mkdir(dir, name);
+    await logActivity(serverId, user.id, "file.mkdir", `${dir}/${name}`.replace(/\/+/g, "/"));
     return ok(undefined, "Folder created");
   });
 }
@@ -146,6 +154,7 @@ export async function deleteFiles(serverId: string, paths: string[]): Promise<Ac
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     await fileStore(server).remove(paths);
+    await logActivity(serverId, user.id, "file.delete", paths.join(", "));
     return ok(undefined, `Deleted ${paths.length} item(s)`);
   });
 }
@@ -155,6 +164,7 @@ export async function renameFile(serverId: string, from: string, to: string): Pr
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     await fileStore(server).rename(from, to);
+    await logActivity(serverId, user.id, "file.rename", `${from} → ${to}`);
     return ok(undefined, "Moved");
   });
 }
@@ -167,6 +177,7 @@ export async function backupCreate(serverId: string, name?: string): Promise<Act
     const { server } = await assertServerPerm(serverId, user, "backups");
     await createBackup(server, name);
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "backup.create", name);
     return ok(undefined, "Backup created");
   });
 }
@@ -185,6 +196,7 @@ export async function backupDelete(serverId: string, backupId: string): Promise<
     if (backup.locked) return fail("Unlock the backup before deleting it");
     await deleteBackup(server, backup);
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "backup.delete", backup.name);
     return ok(undefined, "Backup deleted");
   });
 }
@@ -207,6 +219,7 @@ export async function backupRestore(serverId: string, backupId: string): Promise
     const backup = await ownedBackup(serverId, backupId);
     await restoreBackup(server, backup);
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "backup.restore", backup.name);
     return ok(undefined, `Restored “${backup.name}”`);
   });
 }
@@ -240,6 +253,7 @@ export async function saveTask(serverId: string, input: z.input<typeof taskSchem
       await prisma.scheduledTask.create({ data: { ...data, serverId } });
     }
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "schedule.save", `${data.name}: ${data.cron}`);
     return ok(undefined, "Schedule saved");
   });
 }
@@ -248,8 +262,9 @@ export async function deleteTask(serverId: string, taskId: string): Promise<Acti
   return safe(async () => {
     const user = await requireUser();
     await assertServerPerm(serverId, user, "settings");
-    await prisma.scheduledTask.deleteMany({ where: { id: taskId, serverId } });
+    await prisma.scheduledTask.deleteMany({ where: { serverId, OR: [{ id: taskId }, { parentId: taskId }] } });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "schedule.delete", undefined);
     return ok(undefined, "Schedule deleted");
   });
 }
@@ -281,6 +296,7 @@ export async function saveSubUser(serverId: string, input: z.input<typeof subUse
       create: { ...d, serverId, userId: linked?.id ?? null },
     });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "subuser.save", d.email);
     return ok(undefined, linked ? "Access granted" : "Invite saved — access activates when they register with this email");
   });
 }
@@ -291,6 +307,7 @@ export async function removeSubUser(serverId: string, subUserId: string): Promis
     await assertServerPerm(serverId, user, "subusers");
     await prisma.subUser.deleteMany({ where: { id: subUserId, serverId } });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "subuser.remove", undefined);
     return ok(undefined, "Access removed");
   });
 }
@@ -310,6 +327,7 @@ export async function renewServer(serverId: string): Promise<ActionResult> {
     }
     await audit(user.id, "server.renew", { type: "server", id: serverId }, { amount: server.monthlyPrice });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "billing.renew", undefined);
     return ok(undefined, server.billingState === "GRACE_PERIOD" ? "Renewed — your server is active again. Press Start!" : `Renewed for ${BILLING_PERIOD_DAYS} days`);
   });
 }
@@ -320,6 +338,7 @@ export async function setAutoRenew(serverId: string, autoRenew: boolean): Promis
     await assertServerPerm(serverId, user, "billing");
     await prisma.server.update({ where: { id: serverId }, data: { autoRenew } });
     revalidatePath(path(serverId));
+    await logActivity(serverId, user.id, "billing.autorenew", autoRenew ? "on" : "off");
     return ok(undefined, autoRenew ? "Auto-renew enabled" : "Auto-renew disabled");
   });
 }
@@ -333,7 +352,9 @@ export async function changeSubdomain(serverId: string, subdomain: string): Prom
     const avail = await subdomainAvailable(name, serverId);
     if (!avail.available) return fail(avail.reason ?? "Unavailable");
     await prisma.server.update({ where: { id: serverId }, data: { subdomain: name } });
+    const dns = await syncServerDns(serverId);
     revalidatePath(path(serverId));
-    return ok(undefined, "Subdomain updated");
+    await logActivity(serverId, user.id, "server.subdomain", subdomain);
+    return ok(undefined, dns.status === "ERROR" ? `Subdomain saved, but DNS update failed: ${dns.error}` : "Subdomain updated");
   });
 }

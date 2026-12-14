@@ -14,17 +14,20 @@ import { SECTION_FIELDS, SECTION_LABELS, SECTION_TYPES, defaultSectionProps, typ
 import { CURRENCIES, formatMoney } from "@/lib/money";
 import type { StoreData, StoreSettings } from "@/lib/store-types";
 import { cn, uid } from "@/lib/utils";
+import { LOCALIZED_FIELDS, type Lang } from "@/lib/i18n-dict";
 
 const FIELD_LABELS: Record<keyof SectionProps, string> = {
   title: "Title", subtitle: "Subtitle", ctaText: "Primary button text", ctaHref: "Primary button link", secondaryText: "Secondary button text",
   secondaryHref: "Secondary button link", backgroundImage: "Background image URL", text: "Text", tone: "Tone", link: "Link (optional)", buttonText: "Button text", items: "FAQ items",
 };
 
-function SectionEditor({ section, onChange }: { section: HomepageSection; onChange: (p: SectionProps) => void }) {
+function SectionEditor({ section, onChange, arabic }: { section: HomepageSection; onChange: (p: SectionProps) => void; arabic?: boolean }) {
   const p = section.props;
+  const fields = arabic ? SECTION_FIELDS[section.type].filter((k) => (LOCALIZED_FIELDS as readonly string[]).includes(k)) : SECTION_FIELDS[section.type];
   return (
-    <div className="space-y-3 border-t border-white/5 px-3 pb-3 pt-3">
-      {SECTION_FIELDS[section.type].map((key) => {
+    <div className="space-y-3 border-t border-white/5 px-3 pb-3 pt-3" dir={arabic ? "rtl" : undefined}>
+      {arabic && <p className="text-xs text-zinc-500" dir="ltr">Arabic copy for visitors who pick عربي. Leave a field empty to use our default Arabic text.</p>}
+      {fields.map((key) => {
         if (key === "items")
           return (
             <div key={key} className="space-y-2">
@@ -82,6 +85,8 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
   const [tab, setTab] = useState<"layout" | "branding" | "pricing" | "topup">("layout");
   const [open, setOpen] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.7);
+  const [editLang, setEditLang] = useState<Lang>("en");
+  const arOf = (s: HomepageSection): SectionProps => (draft.homepageSectionsAr[s.id] ?? {}) as SectionProps;
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const set = <K extends keyof StoreSettings>(k: K, v: StoreSettings[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const sections = draft.homepageSections;
@@ -102,6 +107,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           faviconUrl: draft.faviconUrl ?? "",
           discordInviteUrl: draft.discordInviteUrl ?? "",
           homepageSections: draft.homepageSections.map((x) => ({ ...x, props: { ...x.props } })),
+          homepageSectionsAr: Object.fromEntries(Object.entries(draft.homepageSectionsAr).filter(([id]) => draft.homepageSections.some((x) => x.id === id))),
         }),
       { refresh: true },
     );
@@ -125,7 +131,14 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 scrollbar-thin">
           {tab === "layout" && (
             <div className="space-y-2">
-              <p className="text-xs text-zinc-500">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-zinc-500">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
+                <div className="flex shrink-0 rounded-lg border border-white/10 p-0.5 text-xs" role="group" aria-label="Content language">
+                  {(["en", "ar"] as const).map((l) => (
+                    <button key={l} className={cn("rounded-md px-2 py-1", editLang === l ? "bg-brand text-zinc-950" : "text-zinc-400")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
+                  ))}
+                </div>
+              </div>
               <DndContext sensors={sensors} onDragEnd={onEnd}>
                 <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
                   {sections.map((s) => (
@@ -142,7 +155,12 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                             <button className="rounded p-1 text-zinc-400 hover:text-white" onClick={() => { const i = sections.findIndex((x) => x.id === s.id); const copy = { ...s, id: uid("sec"), props: structuredClone(s.props) }; setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]); }} title="Duplicate"><Copy className="h-4 w-4" /></button>
                             <button className="rounded p-1 text-zinc-400 hover:text-red-400" onClick={() => confirm(`Remove ${SECTION_LABELS[s.type]}?`) && setSections(sections.filter((x) => x.id !== s.id))} title="Remove"><Trash2 className="h-4 w-4" /></button>
                           </div>
-                          {open === s.id && <SectionEditor section={s} onChange={(props) => setSections(sections.map((x) => (x.id === s.id ? { ...x, props } : x)))} />}
+                          {open === s.id &&
+                            (editLang === "ar" ? (
+                              <SectionEditor arabic section={{ ...s, props: arOf(s) }} onChange={(props) => set("homepageSectionsAr", { ...draft.homepageSectionsAr, [s.id]: props as Record<string, unknown> })} />
+                            ) : (
+                              <SectionEditor section={s} onChange={(props) => setSections(sections.map((x) => (x.id === s.id ? { ...x, props } : x)))} />
+                            ))}
                         </div>
                       )}
                     </SortableItem>
@@ -257,7 +275,9 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
               </span>
               <span className="btn-primary btn-sm">Get started</span>
             </div>
-            <StorefrontSections {...data} settings={draft} preview />
+            <div dir={editLang === "ar" ? "rtl" : "ltr"} lang={editLang}>
+              <StorefrontSections {...data} settings={draft} lang={editLang} preview />
+            </div>
           </div>
         </div>
       </div>

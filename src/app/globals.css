@@ -17,6 +17,24 @@ html,
 body {
   background: #09090b;
   color: #e4e4e7;
+  /* fixed-width digits everywhere: balances, KPIs, RAM/TPS readouts and tables don't jiggle as they update */
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+@utility skeleton {
+    @apply rounded-xl;
+    background: linear-gradient(90deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 100%);
+    background-size: 800px 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }
 
 @utility card {

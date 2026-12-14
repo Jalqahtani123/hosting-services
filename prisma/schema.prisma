@@ -31,6 +31,24 @@ enum WalletTxType {
   RENEWAL
   REFUND
   ADMIN_ADJUSTMENT
+  UPGRADE
+  REFERRAL_BONUS
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum CrashKind {
+  CRASH
+  OOM
+}
+
+enum ReferralStatus {
+  PENDING
+  REWARDED
 }
 
 enum ServerStatus {
@@ -138,27 +156,34 @@ enum JvmPreset {
 // ─────────────────────────────── Auth ───────────────────────────────
 
 model User {
-  id              String        @id @default(cuid())
-  name            String?
-  email           String        @unique
-  emailVerified   DateTime?
-  image           String?
-  passwordHash    String?
-  role            Role          @default(USER)
-  status          AccountStatus @default(ACTIVE)
+  id                 String        @id @default(cuid())
+  name               String?
+  email              String        @unique
+  emailVerified      DateTime?
+  image              String?
+  passwordHash       String?
+  role               Role          @default(USER)
+  status             AccountStatus @default(ACTIVE)
   /// Wallet balance in minor units of SiteSettings.currency
-  walletBalance   Int           @default(0)
-  discordUsername String?
+  walletBalance      Int           @default(0)
+  discordUsername    String?
   /// Ordered widget ids for the client dashboard
   /// Per-customer overrides of the global spend limits (minor units, null = use global)
-  maxOrderAmount  Int?
-  maxWalletCap    Int?
-  dashboardLayout Json?
+  maxOrderAmount     Int?
+  maxWalletCap       Int?
+  /// TOTP two-factor auth (secret is AES-GCM encrypted with AUTH_SECRET)
+  totpSecret         String?
+  totpEnabled        Boolean       @default(false)
+  totpBackupCodes    Json?
+  /// Discord client-role sync state
+  discordRoleGranted Boolean       @default(false)
+  locale             String?
+  dashboardLayout    Json?
   /// Ordered KPI card ids for the admin command center
-  adminLayout     Json?
-  lastLoginAt     DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  adminLayout        Json?
+  lastLoginAt        DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   accounts           Account[]
   sessions           Session[]
@@ -173,6 +198,12 @@ model User {
   passwordResets     PasswordResetToken[]
   promoRedemptions   PromoRedemption[]
   notifications      Notification[]
+  payments           Payment[]
+  userSessions       UserSession[]
+  referralCode       ReferralCode?
+  referralsMade      ReferralReward[]     @relation("Referrer")
+  referredBy         ReferralReward?      @relation("Referee")
+  serverActivity     ServerActivity[]
 }
 
 model Account {
@@ -237,6 +268,8 @@ model WalletTransaction {
   balanceAfter Int
   note         String?
   reference    String?
+  /// Itemized lines for printable receipts: [{ label, amount }]
+  details      Json?
   serverId     String?
   ticketId     Int?
   actorId      String?
@@ -309,6 +342,25 @@ model Server {
   backupSlots      Int             @default(2)
   numericIp        String?
   port             Int?
+  /// UDP port for Bedrock / Geyser players (BEDROCK_PORT_RANGE_START + offset)
+  bedrockPort      Int?
+  /// Cloudflare DNS records for <subdomain>.<domainSuffix>
+  dnsARecordId     String?
+  dnsSrvRecordId   String?
+  /// ACTIVE | ERROR | DISABLED
+  dnsStatus        String?
+  dnsError         String?
+  /// What the owner last asked for — the crash watchdog restarts servers that should be running
+  desiredRunning   Boolean         @default(false)
+  /// Built-in SFTP: bcrypt hash of the per-server password
+  sftpPasswordHash String?
+  /// Opt-in public /servers directory
+  listed           Boolean         @default(false)
+  listingBlurb     String?
+  lastPlayers      Int?
+  lastMaxPlayers   Int?
+  lastSeenOnlineAt DateTime?
+  lastAlertAt      DateTime?
   subdomain        String?         @unique
   provisioner      ProvisionerKind @default(MOCK)
   containerId      String?
@@ -351,6 +403,8 @@ model Server {
   tasks        ScheduledTask[]
   transactions WalletTransaction[]
   tickets      Ticket[]
+  crashes      CrashEvent[]
+  activity     ServerActivity[]
 
   @@unique([nodeId, port])
   @@index([ownerId])
@@ -408,6 +462,8 @@ model ServerPreset {
   software         Software @default(PAPER)
   version          String   @default("1.21.11")
   recommendedRamGb Int      @default(4)
+  /// Java runtime chosen automatically when this preset is installed (null = automatic)
+  javaVersion      Int?
   /// Bundle items: [{ id, kind: PLUGIN|MOD|CONFIG, name, modrinth?, url?, path?, content? }]
   items            Json     @default("[]")
   /// server.properties overrides applied on install
@@ -443,17 +499,20 @@ model SubUser {
 }
 
 model Backup {
-  id        String       @id @default(cuid())
-  serverId  String
-  name      String
-  sizeBytes BigInt       @default(0)
-  path      String?
+  id         String       @id @default(cuid())
+  serverId   String
+  name       String
+  sizeBytes  BigInt       @default(0)
+  path       String?
   /// Remote backup uuid (Pterodactyl)
-  remoteId  String?
-  locked    Boolean      @default(false)
-  status    BackupStatus @default(CREATING)
-  slot      Int          @default(0)
-  createdAt DateTime     @default(now())
+  remoteId   String?
+  locked     Boolean      @default(false)
+  /// Off-site copy (S3 / Cloudflare R2) object key
+  offsiteKey String?
+  offsiteAt  DateTime?
+  status     BackupStatus @default(CREATING)
+  slot       Int          @default(0)
+  createdAt  DateTime     @default(now())
 
   server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
 
@@ -471,6 +530,8 @@ model ScheduledTask {
   enabled    Boolean    @default(true)
   lastRunAt  DateTime?
   lastResult String?
+  /// Countdown-warning companion tasks point at the main task (deleted together)
+  parentId   String?
   createdAt  DateTime   @default(now())
 
   server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
@@ -525,9 +586,10 @@ model Ticket {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  server   Server?         @relation(fields: [serverId], references: [id], onDelete: SetNull)
-  messages TicketMessage[]
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  server      Server?            @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  messages    TicketMessage[]
+  attachments TicketAttachment[]
 
   @@index([userId])
   @@index([status])
@@ -550,47 +612,62 @@ model TicketMessage {
 // ─────────────────────────────── Settings & Audit ───────────────────────────────
 
 model SiteSettings {
-  id                String   @id @default("default")
-  brandName         String   @default("DriftPVP Hosting")
-  logoUrl           String?
-  faviconUrl        String?
-  primaryColor      String   @default("#22c55e")
-  accentColor       String   @default("#6366f1")
-  currency          String   @default("QAR")
-  domainSuffix      String   @default("driftpvp.fun")
-  discordInviteUrl  String?
-  topUpInstructions String   @default("Open a Top-Up ticket below, then transfer the amount to us via Discord ticket or direct bank transfer. Your wallet is credited as soon as staff confirm the payment.") @db.Text
-  minTopUp          Int      @default(1000)
+  id                  String   @id @default("default")
+  brandName           String   @default("DriftPVP Hosting")
+  logoUrl             String?
+  faviconUrl          String?
+  primaryColor        String   @default("#22c55e")
+  accentColor         String   @default("#6366f1")
+  currency            String   @default("QAR")
+  domainSuffix        String   @default("driftpvp.fun")
+  discordInviteUrl    String?
+  topUpInstructions   String   @default("Open a Top-Up ticket below, then transfer the amount to us via Discord ticket or direct bank transfer. Your wallet is credited as soon as staff confirm the payment.") @db.Text
+  minTopUp            Int      @default(1000)
   /// Global capacity pool (local ZimaOS host)
-  maxSlots          Int      @default(10)
-  maxRamGb          Int      @default(24)
+  maxSlots            Int      @default(10)
+  maxRamGb            Int      @default(24)
   /// Hosting spots that can be sold to customers (0–100). Staff-only servers never use a spot.
-  maxCustomerSpots  Int      @default(10)
+  maxCustomerSpots    Int      @default(10)
   /// Global spend caps in minor units (null = unlimited)
-  maxOrderAmount    Int?
-  maxWalletCap      Int?
+  maxOrderAmount      Int?
+  maxWalletCap        Int?
   /// Days an unpaid server stays suspended before permanent deletion
-  gracePeriodDays   Int      @default(5)
+  gracePeriodDays     Int      @default(5)
+  /// Pause new orders when the host has less free disk than this (GB)
+  diskGuardMinGb      Int      @default(15)
+  /// Owner alerts when a running server crosses these thresholds
+  alertRamPercent     Int      @default(90)
+  alertTpsBelow       Int      @default(15)
+  /// Referral rewards (minor units)
+  referralReward      Int      @default(1000)
+  referralFriendBonus Int      @default(500)
+  /// Storefront promo bar tied to a promo code
+  promoBarEnabled     Boolean  @default(false)
+  promoBarText        String?
+  promoBarTextAr      String?
+  promoBarCode        String?
+  /// Arabic copy for homepage sections: { [sectionId]: SectionProps }
+  homepageSectionsAr  Json     @default("{}")
   /// Custom configurator pricing (minor units / month)
-  priceRamGb        Int      @default(800)
-  priceCpuCore      Int      @default(500)
-  priceStorage10Gb  Int      @default(200)
-  priceDatabase     Int      @default(150)
-  priceBackupSlot   Int      @default(100)
-  maxCpuCores       Int      @default(8)
-  maxStorageGb      Int      @default(200)
-  maxDatabases      Int      @default(5)
-  maxBackupSlots    Int      @default(10)
+  priceRamGb          Int      @default(800)
+  priceCpuCore        Int      @default(500)
+  priceStorage10Gb    Int      @default(200)
+  priceDatabase       Int      @default(150)
+  priceBackupSlot     Int      @default(100)
+  maxCpuCores         Int      @default(8)
+  maxStorageGb        Int      @default(200)
+  maxDatabases        Int      @default(5)
+  maxBackupSlots      Int      @default(10)
   /// Ordered homepage sections: [{ id, type, visible, props }]
-  homepageSections  Json     @default("[]")
+  homepageSections    Json     @default("[]")
   /// Admin-defined drag-and-drop library for preset builder
-  presetLibrary     Json     @default("[]")
-  webhookSignups    String?
-  webhookTopups     String?
-  webhookOrders     String?
-  webhookTickets    String?
-  webhookBilling    String?
-  updatedAt         DateTime @updatedAt
+  presetLibrary       Json     @default("[]")
+  webhookSignups      String?
+  webhookTopups       String?
+  webhookOrders       String?
+  webhookTickets      String?
+  webhookBilling      String?
+  updatedAt           DateTime @updatedAt
 }
 
 model AuditLog {
@@ -639,4 +716,113 @@ model WaitlistEntry {
   createdAt  DateTime  @default(now())
 
   @@index([notifiedAt, createdAt])
+}
+
+// ─────────────────────────────── Payments, receipts & ops ───────────────────────────────
+
+model Payment {
+  id          String        @id @default(cuid())
+  provider    String
+  /// Provider reference (Stripe Checkout Session id) — unique so a payment is credited only once
+  providerRef String        @unique
+  userId      String
+  amount      Int
+  currency    String
+  status      PaymentStatus @default(PENDING)
+  walletTxId  String?
+  createdAt   DateTime      @default(now())
+  paidAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model TicketAttachment {
+  id        String   @id @default(cuid())
+  ticketId  Int
+  filename  String
+  mime      String
+  size      Int
+  path      String
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
+model CrashEvent {
+  id        String    @id @default(cuid())
+  serverId  String
+  kind      CrashKind
+  detail    String?
+  restarted Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, createdAt])
+}
+
+model ServerActivity {
+  id        String   @id @default(cuid())
+  serverId  String
+  userId    String?
+  action    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([serverId, createdAt])
+}
+
+model UptimeDay {
+  nodeId       String
+  /// Calendar day in Asia/Qatar
+  day          DateTime @db.Date
+  upMinutes    Int      @default(0)
+  totalMinutes Int      @default(0)
+
+  @@id([nodeId, day])
+}
+
+model ReferralCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  userId    String   @unique
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ReferralReward {
+  id         String         @id @default(cuid())
+  referrerId String
+  refereeId  String         @unique
+  status     ReferralStatus @default(PENDING)
+  rewardedAt DateTime?
+  createdAt  DateTime       @default(now())
+
+  referrer User @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User @relation("Referee", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId])
+}
+
+/// One row per signed-in browser so users can revoke sessions (the JWT carries the id as `sid`).
+model UserSession {
+  id         String    @id @default(cuid())
+  userId     String
+  userAgent  String?
+  ip         String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  revokedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

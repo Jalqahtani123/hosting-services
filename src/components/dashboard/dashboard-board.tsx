@@ -11,7 +11,7 @@ import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState, ProgressBar } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { TopUpModal } from "@/components/wallet/topup-modal";
+import { TopUpModal, type TopUpConfig } from "@/components/wallet/topup-modal";
 import { useConsole, LEVEL_CLASS } from "@/components/server/hooks";
 import { createGroup, deleteGroup, saveDashboardLayout, saveServerBoard, updateGroup } from "@/actions/dashboard";
 import { formatMoney } from "@/lib/money";
@@ -40,7 +40,7 @@ type Props = {
   balance: number;
   transactions: DashTx[];
   tickets: DashTicket[];
-  settings: { currency: string; domainSuffix: string; topUpInstructions: string; minTopUp: number };
+  settings: { currency: string; domainSuffix: string; topUp: TopUpConfig };
 };
 
 export function DashboardBoard(props: Props) {
@@ -210,7 +210,7 @@ export function DashboardBoard(props: Props) {
 
       <DndContext sensors={sensors} onDragEnd={onWidgetEnd}>
         <SortableContext items={widgets} strategy={rectSortingStrategy}>
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {widgets.map((w) => (
               <SortableItem key={w} id={w}>
                 {(h) => <Widget id={w} handle={<DragHandle {...h} />} {...props} />}
@@ -266,7 +266,7 @@ export function DashboardBoard(props: Props) {
 
 function WidgetFrame({ title, icon, handle, action, children }: { title: string; icon: React.ReactNode; handle: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="card h-full p-4">
+    <div className="card h-full min-w-0 p-4">
       <div className="mb-3 flex items-center gap-2">
         {handle}
         <span className="text-brand">{icon}</span>
@@ -285,7 +285,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
     case "wallet":
       return (
         <WidgetFrame title="Wallet balance & transactions" icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="text-xs text-brand hover:underline">Full ledger</Link>}>
-          <div className="flex items-end justify-between">
+          <div className="flex flex-wrap items-end justify-between gap-2">
             <div className="text-3xl font-black text-white">{formatMoney(p.balance, settings.currency)}</div>
             <button className="btn-primary btn-sm" onClick={() => setTopUp(true)}>
               <Plus className="h-3.5 w-3.5" /> Add Funds / Top Up
@@ -306,7 +306,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
             ))}
             {p.transactions.length === 0 && <li className="py-3 text-zinc-500">No transactions yet.</li>}
           </ul>
-          <TopUpModal open={topUp} onClose={() => setTopUp(false)} instructions={settings.topUpInstructions} currency={settings.currency} minTopUp={settings.minTopUp} />
+          <TopUpModal open={topUp} onClose={() => setTopUp(false)} config={settings.topUp} />
         </WidgetFrame>
       );
     case "resources": {

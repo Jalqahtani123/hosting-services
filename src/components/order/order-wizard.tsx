@@ -152,7 +152,7 @@ export function OrderWizard({
     setPlacing(false);
     if (res.ok && res.data) {
       toast("success", res.message ?? "Server ordered");
-      router.push(`/dashboard/servers/${res.data.serverId}`);
+      router.push(`/dashboard/servers/${res.data.serverId}?welcome=1`);
       router.refresh();
     } else if (!res.ok) toast("error", res.error);
   }
@@ -396,9 +396,15 @@ export function OrderWizard({
       <TopUpModal
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
-        instructions={settings.topUpInstructions}
-        currency={settings.currency}
-        minTopUp={settings.minTopUp}
+        config={{
+          instructions: settings.topUpInstructions,
+          currency: settings.currency,
+          minTopUp: settings.minTopUp,
+          stripeEnabled: settings.stripeEnabled,
+          maxWalletCap: settings.maxWalletCap,
+          maxOrderAmount: settings.maxOrderAmount,
+          balance: wallet ?? undefined,
+        }}
         suggested={wallet !== null ? quote.total - wallet : undefined}
       />
     </div>

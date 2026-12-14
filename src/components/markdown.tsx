@@ -1,7 +1,8 @@
 import { Fragment, type ReactNode } from "react";
+import { CopyButton } from "@/components/ui/primitives";
 
 /** Tiny safe formatter for admin-written text: **bold**, `code`, [links](https://…) and line breaks. No raw HTML. */
-function inline(text: string, keyBase: string): ReactNode[] {
+function inline(text: string, keyBase: string, copyable = false): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((https?:\/\/[^)\s]+)\))/g;
   let last = 0;
@@ -12,7 +13,8 @@ function inline(text: string, keyBase: string): ReactNode[] {
     const tok = m[0];
     const key = `${keyBase}-${i++}`;
     if (tok.startsWith("**")) out.push(<strong key={key}>{tok.slice(2, -2)}</strong>);
-    else if (tok.startsWith("`")) out.push(<code key={key} className="rounded bg-white/10 px-1 font-mono text-[0.9em]">{tok.slice(1, -1)}</code>);
+    else if (tok.startsWith("`"))
+      out.push(copyable ? <CopyButton key={key} value={tok.slice(1, -1)} /> : <code key={key} className="rounded bg-white/10 px-1 font-mono text-[0.9em]">{tok.slice(1, -1)}</code>);
     else {
       const label = tok.slice(1, tok.indexOf("]"));
       out.push(
@@ -27,7 +29,8 @@ function inline(text: string, keyBase: string): ReactNode[] {
   return out;
 }
 
-export function SimpleMarkdown({ text, className }: { text: string; className?: string }) {
+/** `copyable` turns `code` spans (IBAN, Fawran number…) into one-click copy buttons. */
+export function SimpleMarkdown({ text, className, copyable }: { text: string; className?: string; copyable?: boolean }) {
   const lines = text.split(/\r?\n/);
   return (
     <div className={`prose-panel space-y-1 text-sm leading-relaxed ${className ?? ""}`}>
@@ -37,11 +40,11 @@ export function SimpleMarkdown({ text, className }: { text: string; className?: 
         ) : /^\s*[-*]\s+/.test(line) ? (
           <div key={i} className="flex gap-2">
             <span className="text-brand">•</span>
-            <span>{inline(line.replace(/^\s*[-*]\s+/, ""), String(i))}</span>
+            <span>{inline(line.replace(/^\s*[-*]\s+/, ""), String(i), copyable)}</span>
           </div>
         ) : (
           <p key={i}>
-            <Fragment>{inline(line, String(i))}</Fragment>
+            <Fragment>{inline(line, String(i), copyable)}</Fragment>
           </p>
         ),
       )}

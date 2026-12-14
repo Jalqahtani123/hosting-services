@@ -9,7 +9,10 @@ import { pickNode } from "@/lib/capacity-math";
 import { computeQuote, customPrice, type PromoLike } from "@/lib/pricing";
 import { SOFTWARE_INFO, versionsFor, defaultPort } from "@/lib/minecraft";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
-import { allocatePort, provisionServer, subdomainAvailable } from "@/lib/servers";
+import { allocatePorts, provisionServer, subdomainAvailable } from "@/lib/servers";
+import { syncServerDns } from "@/lib/dns";
+import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
+import { syncDiscordRole } from "@/lib/discord-roles";
 import { audit } from "@/lib/audit";
 import { notifyDiscord } from "@/lib/discord";
 import { formatMoney } from "@/lib/money";
@@ -128,6 +131,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       prisma.$transaction(
         async (tx) => {
           const cap = await getCapacity(tx);
+          if (cap.diskPaused) throw new Error("New orders are paused for a few minutes while we free up storage on the host. Join the waitlist and we'll email you.");
           if (cap.spots.remaining < 1) throw new Error(`0 hosting spots available — currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`);
           if (cap.remainingSlots < 1) throw new Error("Out of stock — no server slots are available right now. Join the waitlist and we'll email you.");
           if (spec.ramGb > cap.remainingRamGb) throw new Error(`Only ${cap.remainingRamGb} GB RAM is available right now.`);
@@ -137,7 +141,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
           const nodeCap = pickNode(cap.nodes.filter((n) => orderable.has(n.id)), spec.ramGb);
           if (!nodeCap) throw new Error("No node has enough free capacity for this server.");
           const node = nodes.find((n) => n.id === nodeCap.id)!;
-          const port = await allocatePort(tx, node.id, dedicatedIp ? defaultPort(o.software as Software) : undefined);
+          const { port, bedrockPort } = await allocatePorts(tx, node.id, dedicatedIp ? defaultPort(o.software as Software) : undefined);
           const server = await tx.server.create({
             data: {
               name: o.name,
@@ -152,7 +156,10 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
               ...spec,
               numericIp: node.publicIp,
               port,
+              bedrockPort,
               subdomain,
+              javaVersion: preset?.javaVersion ?? null,
+              desiredRunning: true,
               provisioner: node.provisioner,
               monthlyPrice: monthly,
               expiresAt: new Date(Date.now() + BILLING_PERIOD_DAYS * 86_400_000),
@@ -160,12 +167,21 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
             },
           });
           if (quote.total > 0) {
-            await adjustWallet(tx, {
+            const walletTx = await adjustWallet(tx, {
               userId: user.id,
               amount: -quote.total,
               type: "SERVER_PURCHASE",
               note: `Order: ${o.name} (${quote.lines.map((l) => l.label).join(" + ")})${promo ? ` · promo ${promo.code}` : ""}`,
               serverId: server.id,
+            });
+            await tx.walletTransaction.update({
+              where: { id: walletTx.id },
+              data: {
+                details: [
+                  ...quote.lines.map((l) => ({ label: `${l.label} — ${o.name} (30 days)`, amount: l.amount })),
+                  ...(quote.discount ? [{ label: `Promo ${promo?.code ?? ""}`, amount: -quote.discount }] : []),
+                ],
+              },
             });
           }
           if (promo) {
@@ -173,7 +189,8 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
             await tx.promoRedemption.create({ data: { promoId: promo.id, userId: user.id, serverId: server.id, discount: quote.discount } });
           }
           await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, node: node.name, dedicatedIp }, tx);
-          return server;
+          const referral = await rewardReferralInTx(tx, user.id, quote.total);
+          return Object.assign(server, { referral });
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
@@ -192,6 +209,9 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     }
 
     void provisionServer(server.id).catch(() => undefined);
+    if (subdomain) void syncServerDns(server.id);
+    void notifyReferral(server.referral);
+    void syncDiscordRole(user.id);
     void notifyDiscord("order", "🛒 New server order", `**${user.name ?? user.email}** ordered **${o.name}**`, [
       { name: "Total", value: formatMoney(quote.total, settings.currency), inline: true },
       { name: "Resources", value: `${spec.ramGb} GB · ${spec.cpuCores} vCPU · ${spec.storageGb} GB`, inline: true },

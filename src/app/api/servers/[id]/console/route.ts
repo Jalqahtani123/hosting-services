@@ -1,3 +1,4 @@
+import { logActivity } from "@/lib/activity";
 import { NextResponse } from "next/server";
 import { getProvisioner } from "@/lib/provisioner";
 import { loadServer, sendCommand } from "@/lib/servers";
@@ -28,6 +29,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!command || command.length > 500 || /[\r\n]/.test(command)) return NextResponse.json({ error: "Invalid command" }, { status: 400 });
   try {
     await sendCommand(id, command);
+    await logActivity(id, g.user.id, "console.command", command);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return errorJson(err, 502);

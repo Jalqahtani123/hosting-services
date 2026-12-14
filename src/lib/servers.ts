@@ -8,12 +8,22 @@ import { DEFAULT_PROPERTIES, parseProperties, updateProperties } from "./propert
 import { parsePresetItems } from "./catalog";
 import { defaultPort } from "./minecraft";
 import { rconPassword } from "./provisioner/docker";
+import { bedrockPortFor, portPoolConfig } from "./ports";
+import { syncDiscordRole } from "./discord-roles";
+import { removeServerDns } from "./dns";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
 export async function loadServer(id: string): Promise<ServerWithNode> {
   return prisma.server.findUniqueOrThrow({ where: { id }, include: { node: true, preset: true } });
+}
+
+/** Lowest free Java port + its paired Bedrock UDP port on the node (call inside the checkout transaction). */
+export async function allocatePorts(db: Db, nodeId: string, preferred?: number): Promise<{ port: number; bedrockPort: number }> {
+  const node = await db.node.findUniqueOrThrow({ where: { id: nodeId } });
+  const port = await allocatePort(db, nodeId, preferred);
+  return { port, bedrockPort: bedrockPortFor(port, node.portRangeFrom, portPoolConfig().bedrockStart) };
 }
 
 /** First free host port on the node within its configured range. */
@@ -128,7 +138,12 @@ export async function powerServer(serverId: string, action: PowerAction): Promis
   const status = await adapter.power(server, action);
   await prisma.server.update({
     where: { id: serverId },
-    data: { status: server.status === "SUSPENDED" ? "SUSPENDED" : status, ...(action === "start" ? { lastStartedAt: new Date() } : {}) },
+    data: {
+      status: server.status === "SUSPENDED" ? "SUSPENDED" : status,
+      // what the owner wants — the crash watchdog only restarts servers that should be running
+      desiredRunning: action === "start" || action === "restart",
+      ...(action === "start" || action === "restart" ? { lastStartedAt: new Date() } : {}),
+    },
   });
   return status;
 }
@@ -148,6 +163,8 @@ export async function serverTelemetry(serverId: string): Promise<Telemetry> {
 export async function sendCommand(serverId: string, command: string) {
   const server = await loadServer(serverId);
   await getProvisioner(server.provisioner).command(server, command);
+  // "/stop" from the console is the owner turning the server off — not a crash for the watchdog.
+  if (/^\/?(stop|end)\s*$/i.test(command.trim())) await prisma.server.update({ where: { id: serverId }, data: { desiredRunning: false } });
 }
 
 export async function suspendServer(serverId: string, reason: string) {
@@ -157,7 +174,7 @@ export async function suspendServer(serverId: string, reason: string) {
   } catch (err) {
     console.error("[suspend] stop failed", err);
   }
-  await prisma.server.update({ where: { id: serverId }, data: { status: "SUSPENDED", suspendedReason: reason } });
+  await prisma.server.update({ where: { id: serverId }, data: { status: "SUSPENDED", suspendedReason: reason, desiredRunning: false } });
 }
 
 export async function unsuspendServer(serverId: string) {
@@ -173,8 +190,24 @@ export async function terminateServer(serverId: string) {
     console.error("[terminate] destroy failed", err);
   }
   if (usesLocalFiles(server.provisioner)) await fs.rm(serverDir(server.id), { recursive: true, force: true }).catch(() => undefined);
+  await removeServerDns(server);
   await prisma.server.update({
     where: { id: serverId },
-    data: { status: "TERMINATED", billingState: "DELETED", deletedAt: new Date(), subdomain: null, port: null, containerId: null, groupId: null, craftyId: null },
+    data: {
+      status: "TERMINATED",
+      billingState: "DELETED",
+      deletedAt: new Date(),
+      desiredRunning: false,
+      subdomain: null,
+      port: null,
+      bedrockPort: null,
+      containerId: null,
+      groupId: null,
+      craftyId: null,
+      dnsARecordId: null,
+      dnsSrvRecordId: null,
+      dnsStatus: null,
+    },
   });
+  void syncDiscordRole(server.ownerId);
 }

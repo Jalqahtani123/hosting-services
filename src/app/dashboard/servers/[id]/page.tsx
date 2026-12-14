@@ -16,7 +16,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
   const user = await requireUser();
   const access = await getServerAccess(id, user);
   if (!access) notFound();
-  const [server, settings, backups, tasks, subUsers, mine, hold] = await Promise.all([
+  const [server, settings, backups, tasks, subUsers, mine, hold, crash, presets] = await Promise.all([
     prisma.server.findUniqueOrThrow({ where: { id }, include: { node: true, owner: { select: { email: true, walletBalance: true } } } }),
     getSettings(),
     prisma.backup.findMany({ where: { serverId: id }, orderBy: { createdAt: "asc" } }),
@@ -32,6 +32,8 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
       take: 100,
     }),
     openHoldTicket(id),
+    prisma.crashEvent.findFirst({ where: { serverId: id, createdAt: { gte: new Date(Date.now() - 86_400_000) } }, orderBy: { createdAt: "desc" } }),
+    prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const staffView = access.perms.staff && !access.perms.owner;
   return (
@@ -70,6 +72,12 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         billingState: server.billingState,
         graceEndsAt: server.graceEndsAt?.toISOString() ?? null,
         staffOnly: server.staffOnly,
+        bedrockPort: server.bedrockPort,
+        dnsStatus: server.dnsStatus,
+        dnsError: server.dnsError,
+        listed: server.listed,
+        listingBlurb: server.listingBlurb,
+        presetId: server.presetId,
       }}
       perms={access.perms}
       backups={backups.map((b) => ({ id: b.id, name: b.name, sizeBytes: Number(b.sizeBytes), locked: b.locked, status: b.status, createdAt: b.createdAt.toISOString() }))}
@@ -80,6 +88,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         action: t.action,
         payload: t.payload,
         enabled: t.enabled,
+        parentId: t.parentId,
         lastRunAt: t.lastRunAt?.toISOString() ?? null,
         lastResult: t.lastResult,
         nextRun: nextRun(t.cron, new Date(), scheduleOffset())?.toISOString() ?? null,
@@ -90,6 +99,11 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
       walletBalance={server.owner.walletBalance}
       servers={mine.map((s) => ({ id: s.id, name: s.name, status: s.status }))}
       holdTicketId={hold?.id ?? null}
+      presets={presets.map((p) => ({
+        id: p.id, name: p.name, icon: p.icon, description: p.description, software: p.software, version: p.version, javaVersion: p.javaVersion,
+        recommendedRamGb: p.recommendedRamGb, itemCount: Array.isArray(p.items) ? p.items.length : 0, edition: p.edition,
+      }))}
+      crash={crash ? { kind: crash.kind, restarted: crash.restarted, createdAt: crash.createdAt.toISOString(), detail: crash.detail } : null}
     />
   );
 }

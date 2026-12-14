@@ -32,10 +32,16 @@ export type CtrlServer = {
   billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED";
   graceEndsAt: string | null;
   staffOnly: boolean;
+  bedrockPort: number | null;
+  dnsStatus: string | null;
+  dnsError: string | null;
+  listed: boolean;
+  listingBlurb: string | null;
+  presetId: string | null;
 };
 
 export type CtrlBackup = { id: string; name: string; sizeBytes: number; locked: boolean; status: string; createdAt: string };
-export type CtrlTask = { id: string; name: string; cron: string; action: string; payload: string | null; enabled: boolean; lastRunAt: string | null; lastResult: string | null; nextRun: string | null };
+export type CtrlTask = { id: string; name: string; cron: string; action: string; payload: string | null; enabled: boolean; parentId?: string | null; lastRunAt: string | null; lastResult: string | null; nextRun: string | null };
 export type CtrlSubUser = { id: string; email: string; linked: boolean; canConsole: boolean; canFiles: boolean; canPower: boolean; canBackups: boolean; canSettings: boolean };
 
 export type CtrlProps = {
@@ -50,4 +56,6 @@ export type CtrlProps = {
   /** other servers this user can open (quick-switcher) */
   servers: { id: string; name: string; status: string }[];
   holdTicketId: number | null;
+  crash: { kind: "CRASH" | "OOM"; restarted: boolean; createdAt: string; detail: string | null } | null;
+  presets: import("../panel/preset-store").StorePresetLite[];
 };

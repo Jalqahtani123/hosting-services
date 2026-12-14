@@ -49,7 +49,8 @@ export async function enterGrace(server: Server, now = new Date()) {
 /** Wallet renewal; also lifts a grace period. Throws InsufficientFundsError. */
 export async function renewFromWallet(server: Server, actorId: string | null, now = new Date()) {
   await prisma.$transaction(async (tx) => {
-    await adjustWallet(tx, { userId: server.ownerId, amount: -server.monthlyPrice, type: "RENEWAL", note: `${actorId ? "Renewal" : "Auto-renewal"}: ${server.name}`, serverId: server.id, actorId });
+    const walletTx = await adjustWallet(tx, { userId: server.ownerId, amount: -server.monthlyPrice, type: "RENEWAL", note: `${actorId ? "Renewal" : "Auto-renewal"}: ${server.name}`, serverId: server.id, actorId });
+    await tx.walletTransaction.update({ where: { id: walletTx.id }, data: { details: [{ label: `Renewal — ${server.name} (${server.ramGb} GB, 30 days)`, amount: server.monthlyPrice }] } });
     const base = server.billingState === "ACTIVE" && server.expiresAt && server.expiresAt > now ? server.expiresAt : now;
     await tx.server.update({
       where: { id: server.id },
@@ -192,11 +193,12 @@ export async function notifyWaitlist(): Promise<number> {
   const waiting = await prisma.waitlistEntry.findMany({ where: { notifiedAt: null }, orderBy: { createdAt: "asc" }, take: 200 });
   if (!waiting.length) return 0;
   const s = await settings();
+  const base = await appUrl();
   for (const w of waiting) {
     await sendMail(
       w.email,
       `${s.brandName}: a hosting spot just opened`,
-      `Hi ${w.name ?? ""},\n\nGood news — ${cap.spots.remaining} hosting spot(s) are available right now. Spots are first come, first served:\n${appUrl()}/order\n\nYou're receiving this because you joined the waitlist.`,
+      `Hi ${w.name ?? ""},\n\nGood news — ${cap.spots.remaining} hosting spot(s) are available right now. Spots are first come, first served:\n${base}/order\n\nYou're receiving this because you joined the waitlist.`,
     ).catch(() => undefined);
   }
   await prisma.waitlistEntry.updateMany({ where: { id: { in: waiting.map((w) => w.id) } }, data: { notifiedAt: new Date() } });

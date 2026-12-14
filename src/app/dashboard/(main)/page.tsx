@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { DASHBOARD_WIDGETS, orderedIds } from "@/lib/widgets";
+import { topUpConfig } from "@/lib/topup";
 import { DashboardBoard } from "@/components/dashboard/dashboard-board";
 import type { DashServer } from "@/components/dashboard/types";
 import type { Server } from "@prisma/client";
@@ -50,7 +51,7 @@ export default async function DashboardPage() {
       balance={user.walletBalance}
       transactions={txs.map((t) => ({ id: t.id, type: t.type, amount: t.amount, balanceAfter: t.balanceAfter, note: t.note, createdAt: t.createdAt.toISOString() }))}
       tickets={tickets.map((t) => ({ id: t.id, subject: t.subject, status: t.status, category: t.category, updatedAt: t.updatedAt.toISOString() }))}
-      settings={{ currency: settings.currency, domainSuffix: settings.domainSuffix, topUpInstructions: settings.topUpInstructions, minTopUp: settings.minTopUp }}
+      settings={{ currency: settings.currency, domainSuffix: settings.domainSuffix, topUp: topUpConfig(user, settings) }}
     />
   );
 }

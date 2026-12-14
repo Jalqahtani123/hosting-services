@@ -16,7 +16,7 @@ export default async function PresetsPage() {
       library={parsePresetItems(s.presetLibrary)}
       presets={presets.map((p) => ({
         id: p.id, name: p.name, description: p.description, icon: p.icon, edition: p.edition, software: p.software, version: p.version,
-        recommendedRamGb: p.recommendedRamGb, items: parsePresetItems(p.items),
+        recommendedRamGb: p.recommendedRamGb, javaVersion: p.javaVersion, items: parsePresetItems(p.items),
         properties: Object.fromEntries(Object.entries((p.properties ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)])),
         featured: p.featured, active: p.active,
       }))}

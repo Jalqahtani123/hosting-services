@@ -23,7 +23,11 @@ export type StoreSettings = {
   maxDatabases: number;
   maxBackupSlots: number;
   maxOrderAmount: number | null;
+  maxWalletCap: number | null;
+  stripeEnabled: boolean;
   homepageSections: HomepageSection[];
+  /** Arabic overrides per section id (page builder → عربي) */
+  homepageSectionsAr: Record<string, Record<string, unknown>>;
 };
 
 export type StorePlan = {
@@ -75,4 +79,5 @@ export type StoreData = {
   presets: StorePreset[];
   addons: StoreAddon[];
   capacity: StoreCapacity;
+  lang?: import("./i18n-dict").Lang;
 };

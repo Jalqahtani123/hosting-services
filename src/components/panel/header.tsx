@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Clock, Coffee, Play, RotateCw, Skull, Square } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Clock, Coffee, HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { CopyButton } from "@/components/ui/primitives";
 import { serverPower } from "@/actions/server";
@@ -11,6 +12,8 @@ import type { PowerAction, Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
 import { useImageOk } from "./use-image-ok";
+import { DnsBadge } from "./dns-badge";
+import { HowToJoin } from "./how-to-join";
 
 const STATUS_STYLE: Record<string, string> = {
   RUNNING: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
@@ -38,6 +41,8 @@ export function PanelHeader({
   domainSuffix,
   canPower,
   canSettings,
+  isStaff,
+  welcome,
 }: {
   server: CtrlServer;
   status: string;
@@ -46,7 +51,23 @@ export function PanelHeader({
   domainSuffix: string;
   canPower: boolean;
   canSettings: boolean;
+  isStaff: boolean;
+  welcome: boolean;
 }) {
+  const router = useRouter();
+  const [joinOpen, setJoinOpen] = useState(false);
+  // Auto-open the join guide once per server after checkout (?welcome=1), never again on reloads.
+  useEffect(() => {
+    if (!welcome) return;
+    const key = `welcomed:${server.id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      /* private mode */
+    }
+    setJoinOpen(true);
+  }, [welcome, server.id]);
   const { run, pending } = useAction();
   const [now, setNow] = useState<number | null>(null);
   const icon = useImageOk(iconUrl);
@@ -74,7 +95,10 @@ export function PanelHeader({
         )}
         <div>
           <h1 className="text-xl font-black text-white">{server.name}</h1>
-          <div className="text-xs text-slate-400">Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : "External")}</div>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : "External")}
+            <DnsBadge server={server} isStaff={isStaff} />
+          </div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -105,6 +129,9 @@ export function PanelHeader({
         </div>
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-2">
+        <button className="btn-ghost btn-sm" onClick={() => setJoinOpen(true)} title="Step-by-step: how players connect">
+          <HelpCircle className="h-3.5 w-3.5" /> How to join
+        </button>
         <div className="flex gap-1.5">
           <button className="btn btn-sm bg-emerald-500 text-zinc-950 hover:bg-emerald-400" disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
             <Play className="h-3.5 w-3.5" /> Start
@@ -143,6 +170,20 @@ export function PanelHeader({
           </span>
         </label>
       </div>
+      <HowToJoin
+        open={joinOpen}
+        onClose={() => {
+          setJoinOpen(false);
+          // drop ?welcome=1 from the address bar
+          if (welcome) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("welcome");
+            router.replace(url.pathname + url.search, { scroll: false });
+          }
+        }}
+        server={server}
+        domainSuffix={domainSuffix}
+      />
     </div>
   );
 }

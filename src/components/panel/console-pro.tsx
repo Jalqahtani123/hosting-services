@@ -6,6 +6,9 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { groupLines, LINE_PREFIX as PREFIX } from "@/lib/console-groups";
 import { LEVEL_CLASS, useConsole } from "../server/hooks";
+import { VirtualList, type VirtualListHandle } from "@/components/ui/virtual-list";
+
+const groupKey = (g: { key: string }) => g.key;
 
 const QUICK = [
   { label: "/list", cmd: "list" },
@@ -36,7 +39,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
 }
 
 export function ConsolePro({ serverId, canSend, tps, running }: { serverId: string; canSend: boolean; tps: number | null; running: boolean }) {
-  const { lines, error, send } = useConsole(serverId);
+  const { lines, error, send } = useConsole(serverId, 1500, 10_000);
   const toast = useToast();
   const [mode, setMode] = useState<"terminal" | "lite">("lite");
   const [filter, setFilter] = useState<"all" | "warn" | "error">("all");
@@ -50,10 +53,11 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
   const [cmd, setCmd] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [hIndex, setHIndex] = useState(-1);
-  const box = useRef<HTMLDivElement>(null);
+  const list = useRef<VirtualListHandle>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const groups = useMemo(() => groupLines(lines.filter((l) => l.ts > cleared)), [lines, cleared]);
+  const oomSeen = useMemo(() => lines.some((l) => l.ts > cleared && /OutOfMemoryError/.test(l.text)), [lines, cleared]);
   const counts = useMemo(() => ({ warn: groups.filter((g) => g.level === "warn").length, error: groups.filter((g) => g.level === "error").length }), [groups]);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -63,7 +67,11 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
   }, [groups, filter, query]);
 
   useEffect(() => {
-    if (follow && box.current) box.current.scrollTop = box.current.scrollHeight;
+    if (!follow) return;
+    list.current?.scrollToBottom();
+    // second pass after rows are measured
+    const id = requestAnimationFrame(() => list.current?.scrollToBottom());
+    return () => cancelAnimationFrame(id);
   }, [visible, follow]);
 
   async function submit(command: string) {
@@ -110,6 +118,11 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
           <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
         </div>
       </div>
+      {oomSeen && (
+        <div role="status" className="border-b border-orange-500/30 bg-orange-500/10 px-4 py-2 text-xs text-orange-200">
+          ⚠️ Out of memory detected — Java ran out of RAM. The watchdog restarts the server automatically; see the Lag Profiler for ways to prevent it.
+        </div>
+      )}
       {showFilters && (
         <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-4 py-2">
           <div className="relative min-w-48 flex-1">
@@ -130,21 +143,27 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
           </button>
         </div>
       )}
-      <div
-        ref={box}
+      <VirtualList
+        ref={list}
+        testId="console-output"
+        items={visible}
+        getKey={groupKey}
+        estimate={20}
         onScroll={(e) => {
           const el = e.currentTarget;
           setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
         }}
         className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0a0c1c]")}
         onClick={() => input.current?.focus()}
-      >
-        {visible.map((g) => {
+        empty={
+          error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet — start the server to see its console here."}</div>
+        }
+        render={(g) => {
           const lite = mode === "lite";
           const head = lite ? g.head.text.replace(PREFIX, "") : g.head.text;
           const expanded = !lite || open.has(g.key);
           return (
-            <div key={g.key} className={cn(lite && g.level === "error" && "border-l-2 border-red-500/60 pl-2", lite && g.level === "warn" && "border-l-2 border-amber-400/60 pl-2")}>
+            <div className={cn(lite && g.level === "error" && "border-l-2 border-red-500/60 pl-2", lite && g.level === "warn" && "border-l-2 border-amber-400/60 pl-2")}>
               <div className={cn("whitespace-pre-wrap break-all", LEVEL_CLASS[g.head.level])}>
                 {showTime && <span className="mr-2 text-slate-600">{hhmmss(g.head.ts)}</span>}
                 <Highlight text={head} q={query} />
@@ -163,10 +182,9 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
                 ))}
             </div>
           );
-        })}
-        {error && <div className="text-red-400">[panel] {error}</div>}
-        {!visible.length && !error && <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet — start the server to see its console here."}</div>}
-      </div>
+        }}
+      />
+      {error && visible.length > 0 && <div className="border-t border-white/5 px-4 py-1 font-mono text-xs text-red-400">[panel] {error}</div>}
       {canSend && (
         <div className="space-y-2 border-t border-white/5 px-4 py-3">
           <div className="flex flex-wrap items-center gap-1.5">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, type FormEvent } from "react";
 import { loginWithCredentials, register, requestPasswordReset, resetPassword } from "@/actions/auth";
 import type { ActionResult } from "@/lib/action";
+import { cancelSecondFactor, verifySecondFactor } from "@/actions/security";
 
 /** Submit without React's automatic form reset so users keep what they typed when validation fails. */
 function keep(dispatch: (fd: FormData) => void) {
@@ -112,5 +113,26 @@ export function ResetForm({ token }: { token: string }) {
       <Result state={state} />
       <button className="btn-primary w-full" disabled={pending}>{pending ? "Saving…" : "Set new password"}</button>
     </form>
+  );
+}
+
+export function VerifyTwoFactorForm({ callbackUrl }: { callbackUrl: string }) {
+  const [state, action, pending] = useActionState(verifySecondFactor, null);
+  return (
+    <div className="space-y-4">
+      <form onSubmit={keep(action)} className="space-y-4">
+        <input type="hidden" name="callbackUrl" value={callbackUrl} />
+        <label className="block">
+          <span className="label">Authentication code</span>
+          <input className="input text-center font-mono text-2xl tracking-[0.4em]" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={11} autoFocus required placeholder="123456" data-testid="totp-input" />
+        </label>
+        <p className="text-xs text-zinc-500">Lost your phone? Enter one of your backup codes (like <span className="font-mono">abcde-fghjk</span>) instead.</p>
+        <Result state={state} />
+        <button className="btn-primary w-full" disabled={pending}>{pending ? "Checking…" : "Verify"}</button>
+      </form>
+      <form action={cancelSecondFactor}>
+        <button className="w-full text-center text-sm text-zinc-400 hover:text-white">Cancel and sign out</button>
+      </form>
+    </div>
   );
 }

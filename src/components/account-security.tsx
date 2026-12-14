@@ -1,0 +1,147 @@
+"use client";
+
+import { useState } from "react";
+import { KeyRound, Laptop, Loader2, LogOut, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
+import { useAction } from "@/components/ui/use-action";
+import { CopyButton } from "@/components/ui/primitives";
+import { TimeAgo } from "@/components/time-ago";
+import { confirmTwoFactor, disableTwoFactor, regenerateBackupCodes, revokeOtherSessions, revokeSession, startTwoFactorSetup, type TwoFactorSetup } from "@/actions/security";
+import { loginWithProvider } from "@/actions/auth";
+
+export type SessionRow = { id: string; userAgent: string | null; ip: string | null; createdAt: string; lastSeenAt: string; current: boolean };
+
+function device(ua: string | null) {
+  if (!ua) return "Unknown device";
+  const os = /iPhone|iPad/.test(ua) ? "iPhone / iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Device";
+  const browser = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  return `${browser} on ${os}`;
+}
+
+function BackupCodes({ codes }: { codes: string[] }) {
+  return (
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4" data-testid="backup-codes">
+      <p className="mb-2 text-sm font-semibold text-amber-200">Save these backup codes now — each works once if you lose your phone. They won&apos;t be shown again.</p>
+      <div className="grid grid-cols-2 gap-1 font-mono text-sm text-white sm:grid-cols-4">{codes.map((c) => <span key={c}>{c}</span>)}</div>
+      <div className="mt-2"><CopyButton value={codes.join("\n")} label="Copy all" /></div>
+    </div>
+  );
+}
+
+export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: { totpEnabled: boolean; backupLeft: number; sessions: SessionRow[]; discord: { enabled: boolean; linked: boolean } }) {
+  const { run, pending } = useAction();
+  const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
+  const [code, setCode] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <div className="space-y-6">
+      <div className="card card-pad space-y-4" data-testid="twofactor-card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Smartphone className="h-5 w-5 text-brand" /> Two-factor authentication</h2>
+            <p className="text-sm text-zinc-400">After your password (or Google / Discord), we&apos;ll ask for a 6-digit code from an authenticator app.</p>
+          </div>
+          <span className={totpEnabled ? "badge bg-emerald-500/15 text-emerald-300" : "badge bg-white/10 text-zinc-300"}>{totpEnabled ? <><ShieldCheck className="h-3 w-3" /> On</> : "Off"}</span>
+        </div>
+        {codes && <BackupCodes codes={codes} />}
+        {!totpEnabled && !setup && (
+          <button
+            className="btn-primary"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const r = await startTwoFactorSetup();
+              setBusy(false);
+              if (r.ok && r.data) setSetup(r.data);
+            }}
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Set up 2FA
+          </button>
+        )}
+        {!totpEnabled && setup && (
+          <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={setup.qr} alt="QR code for your authenticator app" width={220} height={220} className="rounded-xl bg-white p-2" />
+            <form
+              className="space-y-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const r = await run(() => confirmTwoFactor(code));
+                if (r.ok && r.data) {
+                  setCodes(r.data.backupCodes);
+                  setSetup(null);
+                  setCode("");
+                }
+              }}
+            >
+              <ol className="list-decimal space-y-1 ps-5 text-sm text-zinc-300">
+                <li>Scan the QR code with your authenticator app.</li>
+                <li>Can&apos;t scan? Enter this key: <span className="font-mono text-white" data-testid="totp-secret">{setup.secret}</span> <CopyButton value={setup.secret} /></li>
+                <li>Type the 6-digit code it shows:</li>
+              </ol>
+              <input className="input w-40 text-center font-mono text-lg tracking-widest" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" aria-label="Authenticator code" />
+              <button className="btn-primary" disabled={pending || code.length !== 6}>Turn on 2FA</button>
+            </form>
+          </div>
+        )}
+        {totpEnabled && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input className="input w-44 font-mono" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code or backup code" aria-label="Code to confirm" />
+            <button className="btn-ghost btn-sm" disabled={pending || !code} onClick={async () => { const r = await run(() => regenerateBackupCodes(code)); if (r.ok && r.data) { setCodes(r.data.backupCodes); setCode(""); } }}>
+              <KeyRound className="h-3.5 w-3.5" /> New backup codes
+            </button>
+            <button className="btn-ghost btn-sm hover:!text-red-300" disabled={pending || !code} onClick={() => confirm("Turn off two-factor authentication?") && run(() => disableTwoFactor(code)).then(() => setCode(""))}>
+              <ShieldOff className="h-3.5 w-3.5" /> Turn off
+            </button>
+            <span className="text-xs text-zinc-500 tabular-nums">{backupLeft} backup code(s) left</span>
+          </div>
+        )}
+      </div>
+
+      {discord.enabled && (
+        <div className="card card-pad flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-white">Discord</h2>
+            <p className="text-sm text-zinc-400">{discord.linked ? "Linked — you get the Client role in our Discord while you have an active server." : "Link Discord to sign in with it and get the Client role in our server."}</p>
+          </div>
+          {discord.linked ? (
+            <span className="badge bg-[#5865F2]/20 text-[#aab3ff]">Linked</span>
+          ) : (
+            <form action={loginWithProvider}>
+              <input type="hidden" name="provider" value="discord" />
+              <input type="hidden" name="callbackUrl" value="/dashboard/account" />
+              <button className="btn bg-[#5865F2] text-white hover:bg-[#4752c4]">Link Discord</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      <div className="card card-pad space-y-3" data-testid="sessions-card">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Laptop className="h-5 w-5 text-brand" /> Where you&apos;re signed in</h2>
+          {sessions.some((s) => !s.current) && (
+            <button className="btn-ghost btn-sm" disabled={pending} onClick={() => confirm("Sign out every other device?") && run(() => revokeOtherSessions())}>
+              <LogOut className="h-3.5 w-3.5" /> Sign out all others
+            </button>
+          )}
+        </div>
+        {sessions.length === 0 ? (
+          <p className="text-sm text-zinc-400">No recorded sessions.</p>
+        ) : (
+          <ul className="divide-y divide-white/5">
+            {sessions.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <div className="font-medium text-white">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-brand/15 text-brand">This device</span>}</div>
+                  <div className="text-xs text-zinc-500">{s.ip ?? "unknown IP"} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
+                </div>
+                {!s.current && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}

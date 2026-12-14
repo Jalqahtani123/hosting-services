@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "./prisma";
+import { diskGuardTripped } from "./disk-guard";
 import { computeCapacity, computeSpots, effectiveCapacity, type EffectiveCapacity, type NodeCapacity } from "./capacity-math";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -11,7 +12,7 @@ export const POOL_FILTER: Prisma.ServerWhereInput = { status: { not: "TERMINATED
 /** Servers occupying a customer hosting spot (grace-period servers keep their spot until deleted). */
 export const SPOT_FILTER: Prisma.ServerWhereInput = { ...POOL_FILTER, staffOnly: false };
 
-export async function getCapacity(db: Db = prisma): Promise<EffectiveCapacity & { nodes: NodeCapacity[] }> {
+export async function getCapacity(db: Db = prisma): Promise<EffectiveCapacity & { nodes: NodeCapacity[]; diskPaused: boolean }> {
   const [settings, servers, nodes] = await Promise.all([
     db.siteSettings.findUnique({ where: { id: "default" } }),
     db.server.findMany({ where: POOL_FILTER, select: { ramGb: true, nodeId: true, staffOnly: true } }),
@@ -25,5 +26,9 @@ export async function getCapacity(db: Db = prisma): Promise<EffectiveCapacity & 
     ...computeCapacity(n.maxSlots, n.maxRamGb, servers.filter((s) => s.nodeId === n.id)),
   }));
   const spots = computeSpots(settings?.maxCustomerSpots ?? 10, servers.filter((s) => !s.staffOnly).length);
-  return { ...effectiveCapacity(global, nodeCaps, spots), nodes: nodeCaps };
+  const eff = effectiveCapacity(global, nodeCaps, spots);
+  // ZimaOS Host Disk Guard: pause new orders while the data disk is below the admin's free-space floor.
+  const diskPaused = diskGuardTripped(settings?.diskGuardMinGb ?? 15);
+  if (diskPaused) return { ...eff, remainingSlots: 0, remainingRamGb: 0, outOfStock: true, nodes: nodeCaps, diskPaused };
+  return { ...eff, nodes: nodeCaps, diskPaused };
 }

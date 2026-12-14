@@ -10,6 +10,11 @@ export function scheduleOffset(): number {
 import { powerServer, sendCommand } from "./servers";
 import { createBackup } from "./backups";
 import { runLifecycle } from "./lifecycle";
+import { runWatchdog } from "./watchdog";
+import { sampleUptime } from "./uptime";
+import { sweepDiscordRoles } from "./discord-roles";
+import { syncOffsite } from "./offsite";
+import { runAfterTelemetry } from "./alerts";
 
 const g = globalThis as unknown as { __schedulerRunning?: boolean; __schedulerStarted?: boolean };
 
@@ -22,6 +27,11 @@ export async function runSchedulerTick(now = new Date()) {
   try {
     await runTasks(now);
     await runLifecycle(now);
+    const telemetry = await runWatchdog(now);
+    await sampleUptime(now);
+    await runAfterTelemetry(telemetry, now);
+    await sweepDiscordRoles(now.getTime());
+    void syncOffsite(now.getTime());
   } catch (err) {
     console.error("[scheduler] tick failed", err);
   } finally {
@@ -40,7 +50,12 @@ async function runTasks(now: Date) {
     try {
       switch (task.action) {
         case "RESTART":
-          await powerServer(task.serverId, "restart");
+          if (task.payload?.includes('"warn10s":true')) {
+            // final 10-second warning, then restart without blocking the scheduler tick
+            await sendCommand(task.serverId, "say ⚠ Server restarting in 10 seconds!").catch(() => undefined);
+            setTimeout(() => void powerServer(task.serverId, "restart").catch((e) => console.error("[scheduler] restart", e)), 10_000);
+            result = "ok (restart after 10 s warning)";
+          } else await powerServer(task.serverId, "restart");
           break;
         case "START":
           await powerServer(task.serverId, "start");

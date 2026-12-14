@@ -18,6 +18,5 @@ export async function sendMail(to: string, subject: string, text: string): Promi
   return { delivered: true };
 }
 
-export function appUrl(): string {
-  return (process.env.AUTH_URL ?? process.env.APP_URL ?? "http://localhost:3080").replace(/\/$/, "");
-}
+/** Base URL for links in emails / notices: the configured public URL, else the requesting host (never localhost). */
+export { linkBase as appUrl } from "./request-origin";

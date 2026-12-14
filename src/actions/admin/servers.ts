@@ -6,7 +6,8 @@ import type { ProvisionerKind, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireStaff } from "@/lib/session";
 import { audit } from "@/lib/audit";
-import { allocatePort, loadServer, powerServer, provisionServer, suspendServer, terminateServer, unsuspendServer, validateSubdomain } from "@/lib/servers";
+import { allocatePorts, loadServer, powerServer, provisionServer, suspendServer, terminateServer, unsuspendServer, validateSubdomain } from "@/lib/servers";
+import { syncServerDns } from "@/lib/dns";
 import { getProvisioner, type PowerAction } from "@/lib/provisioner";
 import { parseCsv } from "@/lib/csv";
 import { notifyWaitlist } from "@/lib/lifecycle";
@@ -59,13 +60,14 @@ export async function migrateServer(serverId: string, nodeId: string): Promise<A
     const wasRunning = server.status === "RUNNING" || server.status === "STARTING";
     if (wasRunning) await getProvisioner(server.provisioner).power(server, "stop").catch(() => undefined);
     if (server.provisioner !== node.provisioner) await getProvisioner(server.provisioner).destroy(server).catch(() => undefined);
-    const port = await allocatePort(prisma, nodeId, server.port ?? undefined);
+    const { port, bedrockPort } = await allocatePorts(prisma, nodeId, server.port ?? undefined);
     await prisma.server.update({
       where: { id: serverId },
       data: {
         nodeId,
         numericIp: node.publicIp,
         port,
+        bedrockPort,
         provisioner: server.isExternal ? server.provisioner : node.provisioner,
         startupDirty: true,
         status: server.status === "SUSPENDED" ? "SUSPENDED" : "STOPPED",
@@ -75,6 +77,7 @@ export async function migrateServer(serverId: string, nodeId: string): Promise<A
     if (server.provisioner !== node.provisioner && !server.isExternal) {
       void provisionServer(serverId, { start: wasRunning }).catch(() => undefined);
     }
+    if (server.subdomain) await syncServerDns(serverId);
     await audit(admin.id, "server.migrate", { type: "server", id: serverId }, { server: server.name, from: server.node?.name ?? null, to: node.name });
     refresh();
     return ok(undefined, `${server.name} migrated to ${node.name}`);
@@ -159,6 +162,7 @@ export async function adminEditServer(serverId: string, input: z.input<typeof ed
         startupDirty: before.ramGb !== d.ramGb || before.cpuCores !== d.cpuCores || before.storageGb !== d.storageGb ? true : before.startupDirty,
       },
     });
+    if (before.subdomain !== (d.subdomain || null) || before.numericIp !== d.numericIp || before.port !== d.port) await syncServerDns(serverId);
     await audit(admin.id, "server.update", { type: "server", id: serverId }, { before: { ramGb: before.ramGb, monthlyPrice: before.monthlyPrice }, after: d });
     refresh();
     return ok(undefined, "Server updated");
@@ -236,6 +240,7 @@ async function importOne(adminId: string, input: ImportInput): Promise<string> {
       expiresAt: d.monthlyPrice > 0 ? new Date(Date.now() + 30 * 86_400_000) : null,
     },
   });
+  if (server.subdomain) await syncServerDns(server.id);
   await audit(adminId, "server.import", { type: "server", id: server.id }, { name: d.name, owner: owner.email, provisioner, countsTowardPool: d.countsTowardPool });
   return server.id;
 }
@@ -290,5 +295,19 @@ export async function setStaffOnly(serverId: string, staffOnly: boolean): Promis
     refresh();
     revalidatePath("/admin/crafty");
     return ok(undefined, staffOnly ? "Marked staff-only — it no longer uses a customer spot" : "Now counts as a customer hosting spot");
+  });
+}
+
+/** Re-creates / repairs the Cloudflare A + SRV records for a server (staff & admin). */
+export async function resyncDns(serverId: string): Promise<ActionResult> {
+  return safe(async () => {
+    const staff = await requireStaff();
+    const res = await syncServerDns(serverId);
+    await audit(staff.id, "server.update", { type: "server", id: serverId }, { dnsResync: res.status });
+    refresh();
+    revalidatePath(`/dashboard/servers/${serverId}`);
+    if (res.status === "DISABLED") return fail("Cloudflare isn't configured — set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID");
+    if (res.status === "ERROR") return fail(`DNS sync failed: ${res.error}`);
+    return ok(undefined, res.status === "REMOVED" ? "No subdomain — DNS records removed" : "DNS records are live");
   });
 }

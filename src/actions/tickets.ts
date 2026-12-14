@@ -9,6 +9,8 @@ import { adjustWallet } from "@/lib/wallet";
 import { audit } from "@/lib/audit";
 import { formatMoney, toMinor } from "@/lib/money";
 import { effectiveLimits } from "@/lib/limits";
+import { validateTopUpAmount } from "@/lib/topup";
+import { notifyUser } from "@/lib/notify";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 const ticketSchema = z.object({
@@ -28,12 +30,8 @@ export async function createTicket(input: z.input<typeof ticketSchema>): Promise
     const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
     const amountMinor = d.category === "TOPUP" && d.topUpAmount ? toMinor(d.topUpAmount) : null;
     if (d.category === "TOPUP") {
-      if (!amountMinor) return fail("Enter the amount you want to top up");
-      if (amountMinor < settings.minTopUp) return fail(`Minimum top-up is ${formatMoney(settings.minTopUp, settings.currency)}`);
-      const { maxWalletCap } = effectiveLimits(user, settings);
-      if (maxWalletCap !== null && user.walletBalance + amountMinor > maxWalletCap) {
-        return fail(`Your wallet can hold at most ${formatMoney(maxWalletCap, settings.currency)}. You can add up to ${formatMoney(Math.max(0, maxWalletCap - user.walletBalance), settings.currency)} right now.`);
-      }
+      const invalid = validateTopUpAmount(user, settings, amountMinor ?? 0);
+      if (invalid) return fail(invalid);
     }
     const open = await prisma.ticket.count({ where: { userId: user.id, status: { in: ["OPEN", "PENDING"] } } });
     if (open >= 10) return fail("You have too many open tickets — please wait for staff to reply.");
@@ -124,15 +122,16 @@ export async function approveTopUp(ticketId: number, amountMajor: number, note: 
     const amount = toMinor(amountMajor);
     if (!(amount > 0)) return fail("Amount must be positive");
     const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
+    let creditedUserId: string | null = null;
     await prisma.$transaction(async (tx) => {
-      const claimed = await tx.ticket.updateMany({ where: { id: ticketId, topUpCreditedAt: null }, data: { topUpCreditedAt: new Date(), status: "RESOLVED" } });
+      const claimed = await tx.ticket.updateMany({ where: { id: ticketId, topUpCreditedAt: null }, data: { topUpCreditedAt: new Date(), status: "CLOSED" } });
       if (!claimed.count) throw new Error("This top-up has already been credited");
       const ticket = await tx.ticket.findUniqueOrThrow({ where: { id: ticketId }, include: { user: true } });
       const { maxWalletCap } = effectiveLimits(ticket.user, settings);
       if (maxWalletCap !== null && ticket.user.walletBalance + amount > maxWalletCap) {
         throw new Error(`This would exceed the customer's wallet cap of ${formatMoney(maxWalletCap, settings.currency)} — raise their cap in Users & wallets first`);
       }
-      await adjustWallet(tx, {
+      const walletTx = await adjustWallet(tx, {
         userId: ticket.userId,
         amount,
         type: "DEPOSIT",
@@ -141,12 +140,22 @@ export async function approveTopUp(ticketId: number, amountMajor: number, note: 
         ticketId,
         reference: `ticket#${ticketId}`,
       });
+      await tx.walletTransaction.update({ where: { id: walletTx.id }, data: { details: [{ label: `Wallet top-up — ${ticket.subject.replace(/^Top-up request: /, "")}`, amount }] } });
+      creditedUserId = ticket.userId;
       await tx.ticketMessage.create({
         data: { ticketId, authorId: admin.id, isStaff: true, body: `✅ ${formatMoney(amount, settings.currency)} has been added to your wallet. Thank you!` },
       });
       await audit(admin.id, "wallet.topup_ticket_credit", { type: "user", id: ticket.userId }, { amount, ticketId, note }, tx);
     });
+    if (creditedUserId) {
+      await notifyUser(creditedUserId, {
+        title: `✅ ${formatMoney(amount, settings.currency)} added to your wallet`,
+        body: `Your top-up (ticket #${ticketId}) was confirmed by our team. Thank you!`,
+        level: "success",
+        link: "/dashboard/wallet",
+      });
+    }
     revalidatePath("/admin/tickets");
-    return ok(undefined, "Wallet credited");
+    return ok(undefined, `Credited ${formatMoney(amount, settings.currency)} and closed the ticket`);
   });
 }

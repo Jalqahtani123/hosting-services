@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { AlertOctagon, Ban, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network } from "lucide-react";
+import { AlertOctagon, Ban, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, setStaffOnly } from "@/actions/admin/servers";
+import { saveServerAsTemplate } from "@/actions/advanced";
+import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setStaffOnly } from "@/actions/admin/servers";
 import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney } from "@/lib/money";
 import { JAVA_VERSIONS, SOFTWARE_INFO } from "@/lib/minecraft";
@@ -19,6 +20,7 @@ type Row = {
   numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
   provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
   billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean;
+  bedrockPort: number | null; dnsStatus: string | null; dnsError: string | null;
 };
 type U = { id: string; name: string | null; email: string };
 type N = { id: string; name: string; flag: string; region: string; status: string; maxSlots: number; maxRamGb: number; provisioner: string };
@@ -134,7 +136,24 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
                   <td><div className="font-medium text-white">{s.name}</div><div className="text-xs text-zinc-500">{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version} · {s.provisioner}{s.isExternal ? " · imported" : ""}</div></td>
                   <td className="text-zinc-300">{s.ownerLabel}</td>
                   <td className="text-zinc-300">{s.nodeLabel ?? <span className="text-zinc-500">external</span>}</td>
-                  <td className="font-mono text-xs">{s.numericIp}:{s.port}{s.subdomain && <div className="text-brand">{s.subdomain}.{domainSuffix}</div>}</td>
+                  <td className="font-mono text-xs">
+                    {s.numericIp}:{s.port}
+                    {s.bedrockPort && <div className="text-zinc-500">bedrock udp {s.bedrockPort}</div>}
+                    {s.subdomain && (
+                      <div className="flex items-center gap-1">
+                        <span className="text-brand">{s.subdomain}.{domainSuffix}</span>
+                        <span
+                          title={s.dnsError ?? (s.dnsStatus === "ACTIVE" ? "A + SRV live" : "DNS not automated")}
+                          className={cn("badge whitespace-nowrap !px-1.5", s.dnsStatus === "ACTIVE" ? "bg-emerald-500/15 text-emerald-300" : s.dnsStatus === "ERROR" ? "bg-red-500/15 text-red-300" : "bg-amber-500/15 text-amber-300")}
+                        >
+                          {s.dnsStatus === "ACTIVE" ? "DNS" : s.dnsStatus === "ERROR" ? "DNS!" : "no DNS"}
+                        </span>
+                        <button className="rounded p-0.5 text-zinc-500 hover:text-white" title="Re-sync DNS" aria-label={`Re-sync DNS for ${s.name}`} onClick={() => run(() => resyncDns(s.id))}>
+                          <RotateCw className="h-3 w-3" />
+                        </button>
+                      </div>
+                    )}
+                  </td>
                   <td className="text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB{!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
                   <td className="text-xs">
                     {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "—"}
@@ -165,6 +184,11 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
                       >
                         <EyeOff className="h-3.5 w-3.5" />
                       </button>
+                      {!s.isExternal && (
+                        <button className="btn-ghost btn-sm" title="Save as store template" aria-label={`Save ${s.name} as template`} onClick={() => { const n = prompt("Template name", `${s.name} template`); if (n) void run(() => saveServerAsTemplate(s.id, n), { refresh: false }); }}>
+                          <CopyPlus className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                       {isAdmin && (
                         <>
                           <button className="btn-ghost btn-sm" title="Edit" onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>

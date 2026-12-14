@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { audit } from "@/lib/audit";
+import { sendCommand } from "@/lib/servers";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 const nodeSchema = z
@@ -89,5 +90,31 @@ export async function deletePromo(id: string): Promise<ActionResult> {
     await audit(admin.id, "promo.update", { type: "promo", id }, { deleted: true });
     revalidatePath("/admin/operations");
     return ok(undefined, "Promo deleted");
+  });
+}
+
+/** 1-click maintenance broadcast: `/say` a message on every running server of a node (optionally flipping it to MAINTENANCE). */
+export async function broadcastNode(nodeId: string, message: string, enterMaintenance: boolean): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const text = message.replace(/[\r\n]+/g, " ").trim().slice(0, 200);
+    if (!text) return fail("Write a message to broadcast");
+    const node = await prisma.node.findUnique({ where: { id: nodeId } });
+    if (!node) return fail("Node not found");
+    const servers = await prisma.server.findMany({ where: { nodeId, status: "RUNNING" }, select: { id: true } });
+    let sent = 0;
+    for (const s of servers) {
+      try {
+        await sendCommand(s.id, `say [Maintenance] ${text}`);
+        sent++;
+      } catch {
+        /* server stopped meanwhile */
+      }
+    }
+    if (enterMaintenance && node.status !== "MAINTENANCE") await prisma.node.update({ where: { id: nodeId }, data: { status: "MAINTENANCE" } });
+    await audit(admin.id, "node.update", { type: "node", id: nodeId }, { broadcast: text, sent, maintenance: enterMaintenance });
+    revalidatePath("/admin/operations");
+    revalidatePath("/status");
+    return ok(undefined, `Broadcast sent to ${sent} running server(s)${enterMaintenance ? " · node in maintenance (new orders skip it)" : ""}`);
   });
 }

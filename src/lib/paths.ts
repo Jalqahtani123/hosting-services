@@ -19,3 +19,8 @@ export function hostServerDir(serverId: string): string {
   const hostRoot = process.env.HOST_SERVERS_DIR ?? serversRoot();
   return path.posix.join(hostRoot, serverId);
 }
+
+/** Ticket attachments (top-up receipts). */
+export function uploadsRoot(): string {
+  return path.resolve(process.env.UPLOADS_DATA_DIR ?? path.join(process.cwd(), "data", "uploads"));
+}

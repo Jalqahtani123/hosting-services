@@ -129,6 +129,12 @@ const presetSchema = z.object({
   software: z.enum(["VANILLA", "PAPER", "PURPUR", "VELOCITY", "FORGE", "FABRIC", "NEOFORGE", "BEDROCK"]),
   version: z.string().min(1).max(20),
   recommendedRamGb: z.number().int().min(1).max(128),
+  javaVersion: z
+    .number()
+    .int()
+    .refine((v) => [25, 21, 17, 8].includes(v), "Java must be 25, 21, 17 or 8")
+    .nullable()
+    .optional(),
   items: z.array(itemSchema).max(60),
   properties: z.record(z.string()),
   featured: z.boolean(),

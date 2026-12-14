@@ -3,6 +3,8 @@ import { prisma } from "./prisma";
 import { getSettings, toPublicSettings } from "./settings";
 import { getCapacity } from "./capacity";
 import type { StoreData, StoreSettings } from "./store-types";
+import { stripeConfigured } from "./stripe";
+import type { Lang } from "./i18n-dict";
 
 export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): StoreSettings {
   const p = toPublicSettings(s);
@@ -27,11 +29,14 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
     maxDatabases: p.maxDatabases,
     maxBackupSlots: p.maxBackupSlots,
     maxOrderAmount: p.maxOrderAmount,
+    maxWalletCap: p.maxWalletCap,
+    stripeEnabled: stripeConfigured(),
     homepageSections: p.homepageSections,
+    homepageSectionsAr: s.homepageSectionsAr && typeof s.homepageSectionsAr === "object" && !Array.isArray(s.homepageSectionsAr) ? (s.homepageSectionsAr as Record<string, Record<string, unknown>>) : {},
   };
 }
 
-export async function getStoreData(): Promise<StoreData> {
+export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
   const [settings, plans, presets, addons, cap] = await Promise.all([
     getSettings(),
     prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
@@ -69,6 +74,7 @@ export async function getStoreData(): Promise<StoreData> {
       itemCount: Array.isArray(p.items) ? p.items.length : 0,
     })),
     addons: addons.map((a) => ({ id: a.id, slug: a.slug, kind: a.kind, name: a.name, description: a.description, price: a.price })),
+    lang,
     capacity: {
       maxSlots: cap.global.maxSlots,
       maxRamGb: cap.global.maxRamGb,

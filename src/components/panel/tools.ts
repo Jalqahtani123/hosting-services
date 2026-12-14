@@ -2,7 +2,8 @@ import type { ServerPerms } from "@/lib/access";
 import type { CtrlServer } from "../server/types";
 
 export const TOOL_IDS = [
-  "console", "files", "versions", "world", "properties", "motd", "players", "icon", "plugins", "bedrock", "backups", "java", "schedules", "users", "billing",
+  "console", "files", "versions", "presets", "world", "properties", "motd", "players", "icon", "plugins", "bedrock", "backups", "java", "profiler",
+  "schedules", "users", "activity", "billing",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
 
@@ -12,6 +13,7 @@ export const TOOLS: ToolDef[] = [
   { id: "console", label: "Console", icon: "Terminal", group: "SERVER", keywords: "logs commands terminal" },
   { id: "files", label: "Files", icon: "Folder", group: "SERVER", keywords: "file manager upload edit config" },
   { id: "versions", label: "Versions", icon: "GitBranch", group: "SERVER", keywords: "software paper fabric forge update minecraft version" },
+  { id: "presets", label: "Preset Store", icon: "Store", group: "SERVER", keywords: "preset modpack store install lifesteal pvp survival fabric" },
   { id: "world", label: "World Manager", icon: "Map", group: "SERVER", keywords: "world map download upload reset seed" },
   { id: "properties", label: "Properties", icon: "SlidersHorizontal", group: "SERVER", keywords: "server.properties gamemode difficulty pvp whitelist cracked" },
   { id: "motd", label: "MOTD Studio", icon: "Palette", group: "SERVER", keywords: "motd colors message server list" },
@@ -21,8 +23,10 @@ export const TOOLS: ToolDef[] = [
   { id: "bedrock", label: "Enable Bedrock / PE", icon: "Smartphone", group: "SERVER", keywords: "bedrock pocket edition mobile geyser floodgate console xbox" },
   { id: "backups", label: "Backups", icon: "Archive", group: "SERVER", keywords: "backup restore snapshot" },
   { id: "java", label: "Java Runtime", icon: "Coffee", group: "SERVER", keywords: "java runtime jvm flags aikar zgc" },
+  { id: "profiler", label: "Lag Profiler", icon: "Gauge", group: "SERVER", keywords: "lag tps profiler performance ram slow spark" },
   { id: "schedules", label: "Schedules", icon: "CalendarClock", group: "MANAGEMENT", keywords: "schedule restart cron automatic tasks" },
   { id: "users", label: "Sub-users", icon: "UserPlus", group: "MANAGEMENT", keywords: "sub users co-owner staff invite permissions" },
+  { id: "activity", label: "Activity", icon: "History", group: "MANAGEMENT", keywords: "activity log history audit who did" },
   { id: "billing", label: "Billing & Renewal", icon: "CreditCard", group: "MANAGEMENT", keywords: "billing renew wallet subdomain rename" },
 ];
 
@@ -37,6 +41,9 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     files: { perm: perms.files, files: true, allowSuspended: grace },
     world: { perm: perms.files, files: true, allowSuspended: grace },
     versions: { perm: perms.settings, files: true },
+    presets: { perm: perms.settings, files: true },
+    profiler: { perm: perms.console && !external, files: false },
+    activity: { perm: perms.owner || perms.staff || perms.subusers, files: false, allowSuspended: true },
     properties: { perm: perms.settings, files: true },
     motd: { perm: perms.settings, files: true },
     players: { perm: perms.console, files: true },

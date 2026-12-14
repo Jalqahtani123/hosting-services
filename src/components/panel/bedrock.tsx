@@ -1,15 +1,15 @@
 "use client";
 
+import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { Smartphone, Gamepad2, CheckCircle2 } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { Toggle } from "@/components/ui/primitives";
 import { CopyButton } from "@/components/ui/primitives";
 import { setBedrock } from "@/actions/tools";
 import type { CtrlServer } from "../server/types";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: boolean }) {
-  const { run, pending } = useAction();
+  const { pending } = useAction();
   const supported = server.edition === "JAVA" && ["PAPER", "PURPUR", "FABRIC", "VELOCITY"].includes(server.software);
   return (
     <div className="space-y-5">
@@ -23,7 +23,7 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
             <div className="font-semibold text-white">Bedrock & mobile players</div>
             <div className="text-sm text-slate-400">{server.bedrockEnabled ? "Enabled — restart the server after changing this." : "Off — only Java Edition players can join."}</div>
           </div>
-          <Toggle checked={server.bedrockEnabled} disabled={!canEdit || !supported || pending} onChange={(v) => run(() => setBedrock(server.id, v))} />
+          <OptimisticToggle checked={server.bedrockEnabled} disabled={!canEdit || !supported || pending} action={(v) => setBedrock(server.id, v)} />
         </div>
         {!supported && (
           <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
@@ -39,7 +39,7 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
                 Server address: <CopyButton value={server.numericIp} /> <span className="text-xs text-slate-500">(Bedrock needs the numeric IP — subdomains with SRV records only work for Java)</span>
               </li>
               <li>
-                Port: <CopyButton value={String(server.port ?? 19132)} />
+                Port: <CopyButton value={String(server.bedrockPort ?? server.port ?? 19132)} />
               </li>
             </ol>
             {server.provisioner === "PTERODACTYL" && <p className="mt-2 text-xs text-amber-300">Remote panel servers also need a UDP allocation on this port — ask support if Bedrock players can&apos;t connect.</p>}

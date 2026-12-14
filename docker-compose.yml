@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 #  Minecraft Hosting Platform — ZimaOS Custom App
 #  Import: ZimaOS → App Store → "+" (Custom Install) → Import → paste this file.
-#  Web UI:  http://<zimaos-ip>:3080   (point your Cloudflare Tunnel at http://localhost:3080)
+#  Web UI:  http://<zimaos-ip>:3084   (point your Cloudflare Tunnel at http://localhost:3084)
 #  Full guide: ZIMAOS_DEPLOY.md
 # ─────────────────────────────────────────────────────────────────────────────
 name: mc-hosting
@@ -17,12 +17,17 @@ services:
       mc-host-db:
         condition: service_healthy
     ports:
-      - "3080:3000"
+      # host:container — the panel always listens on 3000 inside; reach it on 3084 (LAN) or via your tunnel
+      - "3084:3000"
+      # Built-in SFTP for customers (FileZilla / WinSCP). Forward 2022/tcp on your router.
+      - "${SFTP_PORT:-2022}:${SFTP_PORT:-2022}"
     environment:
       # ── Core ──
       DATABASE_URL: postgresql://mchost:${POSTGRES_PASSWORD:-change-this-db-password}@mc-host-db:5432/mchost?schema=public
       AUTH_SECRET: ${AUTH_SECRET:-replace-with-openssl-rand-base64-32}
-      AUTH_URL: ${AUTH_URL:-http://localhost:3080}
+      # Optional. Redirects always follow the host the browser used (LAN IP:3084 or the tunnel domain);
+      # AUTH_URL is only the fallback for emails / background links. Never set it to localhost.
+      AUTH_URL: ${AUTH_URL:-}
       AUTH_TRUST_HOST: "true" # required behind Cloudflare Tunnel / reverse proxies (HTTPS termination)
       TZ: Asia/Qatar
       # ── First admin (used only by the initial seed) ──
@@ -31,11 +36,28 @@ services:
       SEED_DEMO: ${SEED_DEMO:-false} # true = sample player/staff accounts get known passwords (testing only)
       PUBLIC_IP: ${PUBLIC_IP:-204.40.203.20}
       DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
+      BRAND_NAME: ${BRAND_NAME:-DriftPVP Hosting}
+      # ── Port pool (forward these on your router) ──
+      PORT_RANGE_START: ${PORT_RANGE_START:-25565}
+      PORT_RANGE_END: ${PORT_RANGE_END:-25600}
+      BEDROCK_PORT_RANGE_START: ${BEDROCK_PORT_RANGE_START:-19132}
+      # ── Cloudflare DNS: A + SRV per subdomain (optional) ──
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
       # ── OAuth (leave empty to hide the buttons) ──
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       APPLE_ID: ${APPLE_ID:-}
       APPLE_SECRET: ${APPLE_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      # ── Discord "Client" role sync (optional) ──
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      DISCORD_CLIENT_ROLE_ID: ${DISCORD_CLIENT_ROLE_ID:-}
+      # ── Stripe-hosted Checkout for instant top-ups (optional; manual transfers only when empty) ──
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # ── Provisioner: mock | docker | pterodactyl ──
       PROVISIONER_MODE: ${PROVISIONER_MODE:-mock}
       # Server files live at the SAME path inside this container and on the host,
@@ -43,7 +65,21 @@ services:
       SERVERS_DATA_DIR: /DATA/AppData/mc-hosting/servers
       HOST_SERVERS_DIR: /DATA/AppData/mc-hosting/servers
       BACKUPS_DATA_DIR: /DATA/AppData/mc-hosting/backups
+      UPLOADS_DATA_DIR: /DATA/AppData/mc-hosting/uploads # receipts + SFTP host key
       SERVER_TZ: Asia/Qatar
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
+      # ── Built-in SFTP ──
+      SFTP_ENABLED: ${SFTP_ENABLED:-true}
+      SFTP_PORT: ${SFTP_PORT:-2022}
+      SFTP_PUBLIC_HOST: ${SFTP_PUBLIC_HOST:-}
+      SFTP_PUBLIC_PORT: ${SFTP_PUBLIC_PORT:-}
+      # ── Off-site backups: S3 / Cloudflare R2 (optional) ──
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_PREFIX: ${S3_PREFIX:-mc-hosting/}
       # ── Pterodactyl / Pelican (only for PROVISIONER_MODE=pterodactyl or remote nodes) ──
       PTERODACTYL_URL: ${PTERODACTYL_URL:-}
       PTERODACTYL_APP_KEY: ${PTERODACTYL_APP_KEY:-}
@@ -67,6 +103,7 @@ services:
     volumes:
       - /DATA/AppData/mc-hosting/servers:/DATA/AppData/mc-hosting/servers
       - /DATA/AppData/mc-hosting/backups:/DATA/AppData/mc-hosting/backups
+      - /DATA/AppData/mc-hosting/uploads:/DATA/AppData/mc-hosting/uploads
       # Optional: lets PROVISIONER_MODE=docker spawn itzg/minecraft-server containers on this ZimaOS host.
       # Remove this line if you only use mock or pterodactyl mode.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -82,11 +119,14 @@ services:
             en_us: "mock (simulation), docker (real itzg containers) or pterodactyl"
         - container: AUTH_URL
           description:
-            en_us: "Public URL, e.g. https://play.driftpvp.fun (your Cloudflare Tunnel hostname)"
+            en_us: "Optional public URL for email links, e.g. https://servers.driftpvp.fun — redirects follow the browser's host either way"
       ports:
         - container: "3000"
           description:
             en_us: "Web panel"
+        - container: "2022"
+          description:
+            en_us: "SFTP for customers (FileZilla / WinSCP)"
       volumes:
         - container: /DATA/AppData/mc-hosting/servers
           description:
@@ -134,4 +174,4 @@ x-casaos:
   title:
     en_us: MC Hosting Panel
   index: /
-  port_map: "3080"
+  port_map: "3084"

@@ -1,12 +1,14 @@
 "use client";
 
+import { GrowthSettingsCard, type GrowthSettings } from "./growth-settings";
+import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Plus, Save, Send, Trash2, XCircle, Ticket, Pencil } from "lucide-react";
+import { CheckCircle2, Megaphone, Plus, Save, Send, Trash2, XCircle, Ticket, Pencil } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { deleteNode, deletePromo, saveNode, savePromo } from "@/actions/admin/ops";
+import { broadcastNode, deleteNode, deletePromo, saveNode, savePromo } from "@/actions/admin/ops";
 import { saveWebhooks, testWebhook } from "@/actions/admin/core";
 import { formatMoney } from "@/lib/money";
 import { cn, shortDate } from "@/lib/utils";
@@ -21,14 +23,53 @@ type Webhooks = { webhookSignups: string; webhookTopups: string; webhookOrders: 
 
 const FLAGS = ["🇶🇦", "🇸🇦", "🇦🇪", "🇰🇼", "🇧🇭", "🇴🇲", "🇩🇪", "🇫🇷", "🇬🇧", "🇺🇸", "🇸🇬", "🏠"];
 
-export function Operations({ currency, env, nodes, promos, webhooks }: { currency: string; env: { mode: string; docker: boolean; pterodactyl: boolean }; nodes: NodeRow[]; promos: Promo[]; webhooks: Webhooks }) {
-  const [tab, setTab] = useState<"nodes" | "promos" | "webhooks">("nodes");
+type PortPool = {
+  start: number;
+  end: number;
+  bedrockStart: number;
+  publicIp: string | null;
+  cloudflare: boolean;
+  domainSuffix: string;
+  nodes: { name: string; from: number; to: number; used: number }[];
+};
+
+function PortPoolCard({ pool }: { pool: PortPool }) {
+  return (
+    <div className="card card-pad" data-testid="port-pool">
+      <h2 className="text-lg font-bold text-white">Port pool & DNS</h2>
+      <p className="mb-3 text-xs text-zinc-400">
+        New servers get the lowest free Java port in their node&apos;s range plus a matching Bedrock UDP port. Defaults come from <code>PORT_RANGE_START</code> /
+        <code> PORT_RANGE_END</code> / <code>BEDROCK_PORT_RANGE_START</code>; each node&apos;s range can be edited below.
+      </p>
+      <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Public IP</div><div className="font-mono text-white">{pool.publicIp ?? "set PUBLIC_IP"}</div></div>
+        <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Java TCP range (env)</div><div className="font-mono text-white">{pool.start}–{pool.end}</div></div>
+        <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Bedrock UDP from</div><div className="font-mono text-white">{pool.bedrockStart}+</div></div>
+        <div className="rounded-xl bg-white/5 p-3">
+          <div className="text-xs text-zinc-400">Cloudflare DNS (*.{pool.domainSuffix})</div>
+          <div className={pool.cloudflare ? "text-emerald-300" : "text-amber-300"}>{pool.cloudflare ? "Automated (A + SRV, TTL 60)" : "Not configured — set CLOUDFLARE_API_TOKEN + ZONE_ID"}</div>
+        </div>
+      </div>
+      <div className="mt-3 space-y-2">
+        {pool.nodes.map((n) => (
+          <div key={n.name}>
+            <div className="mb-1 flex justify-between text-xs text-zinc-400"><span>{n.name} · ports {n.from}–{n.to}</span><span>{n.used} / {n.to - n.from + 1} used</span></div>
+            <ProgressBar value={n.used} max={n.to - n.from + 1} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Operations({ currency, env, nodes, promos, webhooks, portPool, growth }: { currency: string; env: { mode: string; docker: boolean; pterodactyl: boolean; integrations: Record<string, boolean> }; nodes: NodeRow[]; promos: Promo[]; webhooks: Webhooks; portPool: PortPool; growth: GrowthSettings }) {
+  const [tab, setTab] = useState<"nodes" | "promos" | "growth" | "webhooks">("nodes");
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-white">Operations</h1>
-          <p className="text-sm text-zinc-400">Host nodes, promo codes and Discord notifications.</p>
+          <p className="text-sm text-zinc-400">Host nodes, promo codes, referrals & promo bar, alerts and Discord notifications.</p>
         </div>
         <Link href="/admin/tickets" className="btn-ghost"><Ticket className="h-4 w-4" /> Support & top-up desk</Link>
       </div>
@@ -36,10 +77,19 @@ export function Operations({ currency, env, nodes, promos, webhooks }: { currenc
         <span className="badge bg-white/10 text-zinc-200">PROVISIONER_MODE = {env.mode}</span>
         <span className={cn("badge", env.docker ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
         <span className={cn("badge", env.pterodactyl ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
+        {Object.entries(env.integrations).map(([k, on]) => (
+          <span key={k} data-testid="integration-badge" className={cn("badge", on ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{on ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {k} {on ? "on" : "off"}</span>
+        ))}
       </div>
-      <Tabs tabs={[{ id: "nodes", label: "Nodes" }, { id: "promos", label: "Promo codes" }, { id: "webhooks", label: "Discord webhooks" }]} value={tab} onChange={setTab} />
-      {tab === "nodes" && <Nodes nodes={nodes} />}
+      <Tabs tabs={[{ id: "nodes", label: "Nodes" }, { id: "promos", label: "Promo codes" }, { id: "growth", label: "Growth & alerts" }, { id: "webhooks", label: "Discord webhooks" }]} value={tab} onChange={setTab} />
+      {tab === "nodes" && (
+        <>
+          <PortPoolCard pool={portPool} />
+          <Nodes nodes={nodes} />
+        </>
+      )}
       {tab === "promos" && <Promos promos={promos} currency={currency} />}
+      {tab === "growth" && <GrowthSettingsCard initial={growth} currency={currency} codes={promos.filter((p) => p.active).map((p) => p.code)} />}
       {tab === "webhooks" && <WebhookForm initial={webhooks} />}
     </div>
   );
@@ -48,6 +98,7 @@ export function Operations({ currency, env, nodes, promos, webhooks }: { currenc
 function Nodes({ nodes }: { nodes: NodeRow[] }) {
   const { run, pending } = useAction();
   const [edit, setEdit] = useState<NodeRow | null>(null);
+  const [cast, setCast] = useState<{ id: string; name: string; text: string; maintenance: boolean } | null>(null);
   return (
     <>
       <div className="flex justify-end">
@@ -73,11 +124,34 @@ function Nodes({ nodes }: { nodes: NodeRow[] }) {
             <div className="flex flex-wrap gap-2">
               <button className="btn-ghost btn-sm" onClick={() => setEdit(n)}><Pencil className="h-3.5 w-3.5" /> Edit</button>
               <button className="btn-ghost btn-sm" onClick={() => run(() => saveNode({ ...n, status: n.status === "ONLINE" ? "MAINTENANCE" : "ONLINE" }))}>{n.status === "ONLINE" ? "Set maintenance" : "Set online"}</button>
+              <button className="btn-ghost btn-sm" onClick={() => setCast({ id: n.id!, name: n.name, text: "Node rebooting in 5 minutes for maintenance — please find a safe spot and log off. Back shortly!", maintenance: n.status === "ONLINE" })}><Megaphone className="h-3.5 w-3.5" /> Broadcast</button>
               <button className="btn-ghost btn-sm hover:!text-red-300" onClick={() => confirm(`Delete node ${n.name}?`) && run(() => deleteNode(n.id!))}><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         ))}
       </div>
+      <Modal open={!!cast} onClose={() => setCast(null)} title={`Broadcast to ${cast?.name ?? ""}`}>
+        {cast && (
+          <form
+            className="space-y-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await run(() => broadcastNode(cast.id, cast.text, cast.maintenance));
+              if (r.ok) setCast(null);
+            }}
+          >
+            <p className="text-sm text-zinc-400">Sent as <code>/say [Maintenance] …</code> to every running server on this node.</p>
+            <div className="flex flex-wrap gap-1.5">
+              {["Node rebooting in 5 minutes for maintenance — please find a safe spot and log off. Back shortly!", "Node rebooting in 1 minute — log off now to avoid losing progress.", "Maintenance finished — thanks for your patience!"].map((t) => (
+                <button type="button" key={t} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-zinc-300 hover:border-brand" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
+              ))}
+            </div>
+            <textarea className="input min-h-20" maxLength={200} value={cast.text} onChange={(e) => setCast({ ...cast, text: e.target.value })} aria-label="Broadcast message" />
+            <Toggle checked={cast.maintenance} onChange={(v) => setCast({ ...cast, maintenance: v })} label="Also put the node in maintenance mode (new orders skip it, status page shows maintenance)" />
+            <button className="btn-primary w-full" disabled={pending}><Megaphone className="h-4 w-4" /> Send broadcast</button>
+          </form>
+        )}
+      </Modal>
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `Edit ${edit.name}` : "Add node"} wide>
         {edit && (
           <form
@@ -147,7 +221,7 @@ function Promos({ promos, currency }: { promos: Promo[]; currency: string }) {
                   <td>{p.type === "PERCENT" ? `${p.value}%` : formatMoney(p.value, currency)}</td>
                   <td>{p.uses}{p.maxUses ? ` / ${p.maxUses}` : ""}</td>
                   <td className="text-xs">{p.expiresAt ? `${shortDate(p.expiresAt)}${expired ? " (expired)" : ""}` : "never"}</td>
-                  <td><Toggle checked={p.active} onChange={(v) => run(() => savePromo({ ...p, active: v }))} /></td>
+                  <td><OptimisticToggle checked={p.active} action={(v) => savePromo({ ...p, active: v })} /></td>
                   <td className="text-right">
                     <button className="btn-ghost btn-sm" onClick={() => setEdit(p)}>Edit</button>
                     <button className="btn-ghost btn-sm ml-1 hover:!text-red-300" onClick={() => confirm(`Delete ${p.code}?`) && run(() => deletePromo(p.id!))}><Trash2 className="h-3.5 w-3.5" /></button>

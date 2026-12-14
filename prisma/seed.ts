@@ -57,8 +57,8 @@ async function main() {
       provisioner: provisionerFromEnv(),
       maxSlots: 10,
       maxRamGb: 24,
-      portRangeFrom: 25565,
-      portRangeTo: 25665,
+      portRangeFrom: Number(process.env.PORT_RANGE_START ?? 25565),
+      portRangeTo: Number(process.env.PORT_RANGE_END ?? 25600),
       status: "ONLINE",
       sortOrder: 0,
     },
@@ -96,12 +96,12 @@ async function main() {
   });
 
   const presets = [
-    { slug: "paper-survival", name: "Paper Survival", icon: "🌲", description: "Optimised Paper with essentials & permissions", software: "PAPER" as const, version: "1.21.11", recommendedRamGb: 4, items: [lib("lib_luckperms"), lib("lib_essentialsx"), lib("lib_chunky"), lib("lib_cfg_paper_perf")], properties: { difficulty: "normal", "view-distance": 10 } },
-    { slug: "crystal-mace-pvp", name: "Crystal / Mace PvP", icon: "⚔️", description: "Hard difficulty, no spawn protection, ViaVersion for all clients", software: "PAPER" as const, version: "1.21.11", recommendedRamGb: 6, items: [lib("lib_viaversion"), lib("lib_viabackwards"), lib("lib_luckperms"), lib("lib_cfg_pvp")], properties: { pvp: true, difficulty: "hard", "spawn-protection": 0 } },
-    { slug: "lifesteal-smp", name: "Lifesteal SMP", icon: "❤️", description: "Lifesteal-ready Purpur with Bedrock crossplay", software: "PURPUR" as const, version: "1.21.11", recommendedRamGb: 6, items: [lib("lib_luckperms"), lib("lib_essentialsx"), lib("lib_geyser"), lib("lib_floodgate")], properties: { difficulty: "hard", hardcore: false } },
-    { slug: "modded-forge", name: "Modded Forge", icon: "🧪", description: "Forge 1.20.1 ready for your modpack", software: "FORGE" as const, version: "1.20.1", recommendedRamGb: 8, items: [], properties: { "allow-flight": true } },
-    { slug: "velocity-proxy", name: "Velocity Proxy", icon: "🛰️", description: "Velocity proxy to link your servers into a network", software: "VELOCITY" as const, version: "3.4.0", recommendedRamGb: 2, items: [lib("lib_luckperms")], properties: {} },
-    { slug: "fabric-performance", name: "Fabric Performance", icon: "⚡", description: "Fabric with Lithium, FerriteCore & Krypton", software: "FABRIC" as const, version: "1.21.11", recommendedRamGb: 4, items: [lib("lib_fabric_api"), lib("lib_lithium"), lib("lib_ferritecore"), lib("lib_krypton")], properties: {} },
+    { slug: "paper-survival", name: "Paper Survival", icon: "🌲", description: "Optimised Paper with essentials & permissions", software: "PAPER" as const, version: "1.21.11", recommendedRamGb: 4, javaVersion: 21, items: [lib("lib_luckperms"), lib("lib_essentialsx"), lib("lib_chunky"), lib("lib_cfg_paper_perf")], properties: { difficulty: "normal", "view-distance": 10 } },
+    { slug: "crystal-mace-pvp", name: "Crystal / Mace PvP", icon: "⚔️", description: "Hard difficulty, no spawn protection, ViaVersion for all clients", software: "PAPER" as const, version: "1.21.11", recommendedRamGb: 6, javaVersion: 21, items: [lib("lib_viaversion"), lib("lib_viabackwards"), lib("lib_luckperms"), lib("lib_cfg_pvp")], properties: { pvp: true, difficulty: "hard", "spawn-protection": 0 } },
+    { slug: "lifesteal-smp", name: "Lifesteal SMP", icon: "❤️", description: "Lifesteal-ready Purpur with Bedrock crossplay", software: "PURPUR" as const, version: "1.21.11", recommendedRamGb: 6, javaVersion: 21, items: [lib("lib_luckperms"), lib("lib_essentialsx"), lib("lib_geyser"), lib("lib_floodgate")], properties: { difficulty: "hard", hardcore: false } },
+    { slug: "modded-forge", name: "Modded Forge", icon: "🧪", description: "Forge 1.20.1 ready for your modpack", software: "FORGE" as const, version: "1.20.1", recommendedRamGb: 8, javaVersion: 17, items: [], properties: { "allow-flight": true } },
+    { slug: "velocity-proxy", name: "Velocity Proxy", icon: "🛰️", description: "Velocity proxy to link your servers into a network", software: "VELOCITY" as const, version: "3.4.0", recommendedRamGb: 2, javaVersion: 21, items: [lib("lib_luckperms")], properties: {} },
+    { slug: "fabric-optimization", name: "Fabric Optimization", icon: "⚡", description: "Fabric with Lithium, FerriteCore & Krypton for maximum TPS", software: "FABRIC" as const, version: "1.21.11", recommendedRamGb: 4, javaVersion: 21, items: [lib("lib_fabric_api"), lib("lib_lithium"), lib("lib_ferritecore"), lib("lib_krypton")], properties: {} },
   ];
   const createdPresets = [];
   for (const [i, p] of presets.entries()) createdPresets.push(await prisma.serverPreset.create({ data: { ...p, sortOrder: i } }));
@@ -153,6 +153,7 @@ async function main() {
       backupSlots: 5,
       numericIp: localNode.publicIp,
       port: 25565,
+      bedrockPort: Number(process.env.BEDROCK_PORT_RANGE_START ?? 19132),
       subdomain: "practice",
       provisioner: kind,
       jvmPreset: "ZGC",
@@ -178,6 +179,7 @@ async function main() {
       backupSlots: 1,
       numericIp: localNode.publicIp,
       port: 25566,
+      bedrockPort: Number(process.env.BEDROCK_PORT_RANGE_START ?? 19132) + 1,
       provisioner: kind,
       monthlyPrice: q(25),
       expiresAt: in30,

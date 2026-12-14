@@ -3,7 +3,7 @@ set -e
 
 # ── Phase 1 (root): fix permissions, grant docker.sock access, then drop privileges ──
 if [ "$(id -u)" = "0" ]; then
-  for d in "${SERVERS_DATA_DIR:-/app/data/servers}" "${BACKUPS_DATA_DIR:-/app/data/backups}"; do
+  for d in "${SERVERS_DATA_DIR:-/app/data/servers}" "${BACKUPS_DATA_DIR:-/app/data/backups}" "${UPLOADS_DATA_DIR:-/app/data/uploads}"; do
     mkdir -p "$d"
     chown node:node "$d" 2>/dev/null || true
   done

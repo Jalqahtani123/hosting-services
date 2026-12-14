@@ -15,7 +15,7 @@ export async function notifyUser(
   if (notice.email !== false) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
     if (user) {
-      const link = notice.link ? `\n\nOpen: ${appUrl()}${notice.link}` : "";
+      const link = notice.link ? `\n\nOpen: ${await appUrl()}${notice.link}` : "";
       await sendMail(user.email, notice.title, `Hi ${user.name ?? ""},\n\n${notice.body}${link}`).catch((err) => console.error("[notify] email failed", err));
     }
   }

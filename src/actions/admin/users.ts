@@ -28,6 +28,8 @@ export type UserDetail = {
   discordUsername: string | null;
   providers: string[];
   hasPassword: boolean;
+  totpEnabled: boolean;
+  activeSessions: number;
   createdAt: string;
   lastLoginAt: string | null;
   servers: { id: string; name: string; status: string; ramGb: number }[];
@@ -46,7 +48,10 @@ export async function getUserDetail(userId: string): Promise<ActionResult<UserDe
       },
     });
     if (!u) return fail("User not found");
+    const activeSessions = await prisma.userSession.count({ where: { userId: u.id, revokedAt: null } });
     return ok({
+      totpEnabled: u.totpEnabled,
+      activeSessions,
       id: u.id,
       name: u.name,
       email: u.email,

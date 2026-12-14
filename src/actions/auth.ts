@@ -1,6 +1,8 @@
 "use server";
 
+import { attachReferral } from "@/lib/referrals";
 import bcrypt from "bcryptjs";
+import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
@@ -20,13 +22,10 @@ function safeCallback(url: unknown): string {
 }
 
 export async function loginWithCredentials(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const email = String(form.get("email") ?? "").toLowerCase().trim();
+  const callback = safeCallback(form.get("callbackUrl"));
   try {
-    await signIn("credentials", {
-      email: String(form.get("email") ?? ""),
-      password: String(form.get("password") ?? ""),
-      redirectTo: safeCallback(form.get("callbackUrl")),
-    });
-    return ok();
+    await signIn("credentials", { email, password: String(form.get("password") ?? ""), redirect: false });
   } catch (err) {
     if (err instanceof AuthError) {
       if ((err as AuthError & { code?: string }).code === "suspended") return fail("Your account has been suspended. Contact support.");
@@ -34,16 +33,20 @@ export async function loginWithCredentials(_: ActionResult | null, form: FormDat
     }
     throw err;
   }
+  // Password accepted. Accounts with 2FA go to the code step (the session stays locked until it passes).
+  const u = await prisma.user.findUnique({ where: { email }, select: { totpEnabled: true } });
+  redirect(u?.totpEnabled ? `/verify-2fa?callbackUrl=${encodeURIComponent(callback)}` : callback);
 }
 
 export async function loginWithProvider(form: FormData) {
   const provider = String(form.get("provider"));
-  if (provider !== "google" && provider !== "apple") return;
+  if (provider !== "google" && provider !== "apple" && provider !== "discord") return;
   await signIn(provider, { redirectTo: safeCallback(form.get("callbackUrl")) });
 }
 
 export async function logout() {
-  await signOut({ redirectTo: "/" });
+  await signOut({ redirect: false });
+  redirect("/");
 }
 
 const registerSchema = z.object({
@@ -69,17 +72,18 @@ export async function register(_: ActionResult | null, form: FormData): Promise<
     data: { name, email, discordUsername: discord, passwordHash: await bcrypt.hash(password, 12) },
   });
   await audit(user.id, "user.register", { type: "user", id: user.id }, { via: "email" });
+  await attachReferral(user.id);
   void notifyDiscord("signup", "🆕 New signup", `**${name}** registered with email`, [
     { name: "Email", value: email, inline: true },
     { name: "Discord", value: discord || "—", inline: true },
   ]);
   try {
-    await signIn("credentials", { email, password, redirectTo: "/dashboard" });
+    await signIn("credentials", { email, password, redirect: false });
   } catch (err) {
     if (err instanceof AuthError) return ok(undefined, "Account created — please sign in.");
     throw err;
   }
-  return ok();
+  redirect("/dashboard"); // relative: stays on the host the visitor used
 }
 
 export async function requestPasswordReset(_: ActionResult | null, form: FormData): Promise<ActionResult> {

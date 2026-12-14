@@ -3,6 +3,8 @@ import { requireStaff } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { getCapacity } from "@/lib/capacity";
+import { hostDisk } from "@/lib/disk-guard";
+import { HardDrive } from "lucide-react";
 import { runLifecycle } from "@/lib/lifecycle";
 import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
@@ -40,7 +42,19 @@ export default async function AdminHome() {
     signups: { label: "Recent signups", value: String(signups), sub: "last 7 days", tone: "accent", href: "/admin/users" },
     revenue: { label: "Wallet spend (30 days)", value: formatMoney(-(purchases._sum.amount ?? 0), s.currency), sub: "purchases + renewals", tone: "brand" },
   };
+  const disk = hostDisk();
   return (
+    <>
+    {cap.diskPaused && disk && (
+      <div role="alert" data-testid="disk-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <HardDrive className="h-4 w-4" /> <b>Host Disk Guard: new orders are paused.</b> Only {disk.freeGb} GB free on <code>{disk.path}</code> (floor {s.diskGuardMinGb} GB). Delete old backups or archives, or lower the floor in Operations → Growth & alerts.
+      </div>
+    )}
+    {!cap.diskPaused && disk && s.diskGuardMinGb > 0 && disk.freeGb < s.diskGuardMinGb * 2 && (
+      <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">
+        <HardDrive className="h-4 w-4" /> Host disk is getting low: {disk.freeGb} GB free (orders pause below {s.diskGuardMinGb} GB).
+      </div>
+    )}
     <CommandCenter
       isAdmin={user.role === "ADMIN"}
       capacity={{ ...g }}
@@ -67,5 +81,6 @@ export default async function AdminHome() {
       recentUsers={recentUsers.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() }))}
       audit={audit.map((a) => ({ id: a.id, action: a.action, actor: a.actor ? a.actor.name ?? a.actor.email : "system", createdAt: a.createdAt.toISOString(), targetType: a.targetType }))}
     />
+    </>
   );
 }

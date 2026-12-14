@@ -13,5 +13,5 @@ export async function createResetLink(userId: string): Promise<string> {
   await prisma.passwordResetToken.create({
     data: { userId, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 60 * 60 * 1000) },
   });
-  return `${appUrl()}/reset-password?token=${token}`;
+  return `${await appUrl()}/reset-password?token=${token}`;
 }

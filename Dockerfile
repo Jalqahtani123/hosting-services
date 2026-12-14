@@ -49,7 +49,7 @@ COPY --from=builder --chown=node:node /app/prisma/schema.prisma /app/prisma/seed
 COPY --from=builder --chown=node:node /app/prisma/migrations ./prisma/migrations
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN mkdir -p /app/data/servers /app/data/backups && chown -R node:node /app/data
+RUN mkdir -p /app/data/servers /app/data/backups /app/data/uploads && chown -R node:node /app/data
 
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

@@ -257,6 +257,26 @@ export const mockAdapter: ProvisionerAdapter = {
           push(s, `Kicked ${args[0]}: Kicked by an operator`);
         } else push(s, "No player was found");
         break;
+      // Simulation-only helpers so the crash/OOM watchdog can be tried without a real server.
+      case "debug-oom":
+        pushRaw(s, "ERROR", "Exception in server tick loop");
+        pushRaw(s, "ERROR", "java.lang.OutOfMemoryError: Java heap space");
+        push(s, "\tat net.minecraft.server.level.ChunkMap.tick(ChunkMap.java:1180)");
+        clearTimers(s);
+        s.status = "CRASHED";
+        s.startedAt = null;
+        s.players = [];
+        void setDbStatus(server.id, "CRASHED");
+        break;
+      case "debug-crash":
+        pushRaw(s, "ERROR", "Encountered an unexpected exception");
+        pushRaw(s, "ERROR", "java.lang.NullPointerException: Cannot invoke \"org.bukkit.World.getName()\" because \"world\" is null");
+        clearTimers(s);
+        s.status = "CRASHED";
+        s.startedAt = null;
+        s.players = [];
+        void setDbStatus(server.id, "CRASHED");
+        break;
       case "help":
         push(s, "Available: list, tps, op, deop, whitelist, save-all, say, kick, stop");
         break;

@@ -6,6 +6,10 @@ import { z } from "zod";
 import authConfig from "./auth.config";
 import { prisma } from "./lib/prisma";
 import { notifyDiscord } from "./lib/discord";
+import { attachReferral } from "./lib/referrals";
+import { syncDiscordRole } from "./lib/discord-roles";
+import { checkSecondFactor } from "./lib/totp";
+import { createUserSession, secondFactorAllowed, secondFactorFailed, secondFactorReset, touchUserSession } from "./lib/user-sessions";
 
 class SuspendedError extends CredentialsSignin {
   code = "suspended";
@@ -16,7 +20,7 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 });
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -44,17 +48,33 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (db?.status === "SUSPENDED") return "/login?error=suspended";
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.sub = user.id;
         token.role = user.role ?? "USER";
         token.refreshedAt = Date.now();
+        const db = user.id ? await prisma.user.findUnique({ where: { id: user.id }, select: { totpEnabled: true } }) : null;
+        token.mfa = db?.totpEnabled ? "pending" : undefined;
+        if (user.id) token.sid = await createUserSession(user.id);
         return token;
       }
-      // Re-sync role/status from the database at most once a minute (Node runtime only).
+      // Second step: the verify page calls unstable_update({ totpCode }) — the code is checked here, never trusted from the client.
+      if (trigger === "update" && token.mfa === "pending" && token.sub) {
+        const code = typeof (session as { totpCode?: unknown } | undefined)?.totpCode === "string" ? (session as { totpCode: string }).totpCode : "";
+        if (code && secondFactorAllowed(token.sub)) {
+          const u = await prisma.user.findUnique({ where: { id: token.sub }, select: { id: true, totpEnabled: true, totpSecret: true, totpBackupCodes: true } });
+          if (u && (await checkSecondFactor(u, code))) {
+            token.mfa = "ok";
+            secondFactorReset(token.sub);
+          } else secondFactorFailed(token.sub);
+        }
+        return token;
+      }
+      // Re-sync role/status and session revocation from the database at most once a minute (Node runtime only).
       if (token.sub && (!token.refreshedAt || Date.now() - token.refreshedAt > 60_000)) {
         const db = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true, status: true } });
         if (!db || db.status === "SUSPENDED") return null;
+        if (token.sid && !(await touchUserSession(token.sid))) return null;
         token.role = db.role;
         token.refreshedAt = Date.now();
       }
@@ -65,10 +85,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async createUser({ user }) {
       if (!user.id) return;
       await prisma.auditLog.create({ data: { actorId: user.id, action: "user.register", targetType: "user", targetId: user.id, details: { via: "oauth" } } });
+      await attachReferral(user.id);
       void notifyDiscord("signup", "🆕 New signup", `${user.name ?? "A new user"} joined via OAuth`, [{ name: "Email", value: user.email ?? "—" }]);
     },
-    async signIn({ user }) {
+    async signIn({ user, account }) {
       if (user.id) await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }).catch(() => undefined);
+      if (user.id && account?.provider === "discord") void syncDiscordRole(user.id);
     },
   },
 });
