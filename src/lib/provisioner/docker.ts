@@ -1,0 +1,327 @@
+import http from "node:http";
+import crypto from "node:crypto";
+import type { ServerStatus } from "@prisma/client";
+import { SOFTWARE_INFO } from "../minecraft";
+import { jvmFlags } from "../jvm";
+import { hostServerDir } from "../paths";
+import { prisma } from "../prisma";
+import { classifyLine, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
+
+/* ───────────── Docker Engine API client (unix socket or tcp) ───────────── */
+
+type DockerResponse = { status: number; body: Buffer };
+
+function target(): { socketPath?: string; host?: string; port?: number } {
+  const dh = process.env.DOCKER_HOST ?? "unix:///var/run/docker.sock";
+  if (dh.startsWith("unix://")) return { socketPath: dh.slice("unix://".length) };
+  const u = new URL(dh.replace(/^tcp:/, "http:"));
+  return { host: u.hostname, port: Number(u.port || 2375) };
+}
+
+function dockerRequest(method: string, path: string, body?: unknown, timeoutMs = 30_000): Promise<DockerResponse> {
+  const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        ...target(),
+        method,
+        path: `/v1.43${path}`,
+        headers: payload ? { "Content-Type": "application/json", "Content-Length": payload.length } : {},
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks) }));
+        res.on("error", reject);
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error(`Docker API timeout: ${method} ${path}`)));
+    req.on("error", (err) => reject(new ProvisionerError(`Docker Engine unreachable (${err.message}). Is /var/run/docker.sock mounted?`)));
+    if (payload) req.write(payload);
+    req.end();
+  });
+}
+
+async function dockerJson<T>(method: string, path: string, body?: unknown, timeoutMs?: number): Promise<T> {
+  const res = await dockerRequest(method, path, body, timeoutMs);
+  if (res.status >= 400) {
+    let msg = res.body.toString();
+    try {
+      msg = (JSON.parse(msg) as { message?: string }).message ?? msg;
+    } catch {
+      /* raw text */
+    }
+    throw new ProvisionerError(`Docker API ${res.status}: ${msg}`);
+  }
+  if (res.status === 204 || res.body.length === 0) return undefined as T;
+  return JSON.parse(res.body.toString()) as T;
+}
+
+/** Docker multiplexes stdout/stderr with an 8-byte header per frame when TTY is off. */
+export function demuxDockerStream(buf: Buffer): string {
+  let out = "";
+  let i = 0;
+  while (i + 8 <= buf.length) {
+    const type = buf[i];
+    const size = buf.readUInt32BE(i + 4);
+    if (type > 2 || i + 8 + size > buf.length) return buf.toString("utf8"); // not multiplexed
+    out += buf.subarray(i + 8, i + 8 + size).toString("utf8");
+    i += 8 + size;
+  }
+  return out;
+}
+
+/* ───────────── Container spec ───────────── */
+
+function imageFor(server: ServerWithNode): string {
+  if (server.software === "BEDROCK") return process.env.DOCKER_BEDROCK_IMAGE ?? "itzg/minecraft-bedrock-server:latest";
+  if (server.software === "VELOCITY") return process.env.DOCKER_PROXY_IMAGE ?? "itzg/mc-proxy:latest";
+  return process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server:latest";
+}
+
+function containerPort(server: ServerWithNode): string {
+  if (server.software === "BEDROCK") return "19132/udp";
+  if (server.software === "VELOCITY") return "25577/tcp";
+  return "25565/tcp";
+}
+
+export function rconPassword(serverId: string): string {
+  return crypto.createHmac("sha256", process.env.AUTH_SECRET ?? "mc-hosting").update(`rcon:${serverId}`).digest("hex").slice(0, 24);
+}
+
+function containerName(server: ServerWithNode) {
+  return `mc-${server.id}`;
+}
+
+export function buildContainerSpec(server: ServerWithNode) {
+  const info = SOFTWARE_INFO[server.software];
+  const items = Array.isArray(server.preset?.items) ? (server.preset!.items as { kind?: string; modrinth?: string; url?: string }[]) : [];
+  const modrinth = items.filter((i) => (i.kind === "PLUGIN" || i.kind === "MOD") && i.modrinth).map((i) => i.modrinth!);
+  const urls = items.filter((i) => i.kind === "PLUGIN" && i.url).map((i) => i.url!);
+  const modUrls = items.filter((i) => i.kind === "MOD" && i.url).map((i) => i.url!);
+
+  const env: string[] = ["EULA=TRUE", `TZ=${process.env.SERVER_TZ ?? "Asia/Qatar"}`];
+  if (info.kind === "bedrock") {
+    env.push(`VERSION=${server.version}`);
+  } else if (info.kind === "proxy") {
+    env.push("TYPE=VELOCITY", `MEMORY=${server.ramGb * 1024}m`);
+  } else {
+    env.push(
+      `TYPE=${info.dockerType}`,
+      `VERSION=${server.version}`,
+      `MEMORY=${server.ramGb}G`,
+      // The panel's visual editor owns server.properties; don't let env vars overwrite it.
+      "SKIP_SERVER_PROPERTIES=true",
+      "ENABLE_RCON=true",
+      `RCON_PASSWORD=${rconPassword(server.id)}`,
+    );
+    if (server.jvmPreset === "AIKAR") env.push("USE_AIKAR_FLAGS=true");
+    const xx = server.jvmPreset === "AIKAR" ? jvmFlags("NONE", server.customJvmArgs) : jvmFlags(server.jvmPreset, server.customJvmArgs);
+    if (xx.length) env.push(`JVM_XX_OPTS=${xx.join(" ")}`);
+    if (modrinth.length) env.push(`MODRINTH_PROJECTS=${modrinth.join(",")}`);
+    if (urls.length) env.push(`PLUGINS=${urls.join(",")}`);
+    if (modUrls.length) env.push(`MODS=${modUrls.join(",")}`);
+  }
+
+  const port = containerPort(server);
+  const memBytes = Math.round(server.ramGb * 1.25 * 1024 ** 3);
+  return {
+    Image: imageFor(server),
+    Env: env,
+    Tty: false,
+    OpenStdin: true,
+    Labels: { "mc-hosting.server-id": server.id, "mc-hosting.owner": server.ownerId },
+    ExposedPorts: { [port]: {} },
+    HostConfig: {
+      Binds: [`${hostServerDir(server.id)}:/data`],
+      PortBindings: { [port]: [{ HostPort: String(server.port ?? 25565) }] },
+      Memory: memBytes,
+      MemorySwap: memBytes,
+      NanoCpus: server.cpuCores * 1_000_000_000,
+      RestartPolicy: { Name: "unless-stopped" },
+    },
+  };
+}
+
+async function ensureImage(image: string) {
+  const [repo, tag = "latest"] = image.split(":");
+  const exists = await dockerRequest("GET", `/images/${encodeURIComponent(image)}/json`);
+  if (exists.status === 200) return;
+  // Pull streams progress JSON; we wait for the stream to finish (up to 10 minutes).
+  const res = await dockerRequest("POST", `/images/create?fromImage=${encodeURIComponent(repo)}&tag=${encodeURIComponent(tag)}`, undefined, 600_000);
+  if (res.status >= 400) throw new ProvisionerError(`Failed to pull ${image}: ${res.body.toString().slice(0, 300)}`);
+}
+
+async function createContainer(server: ServerWithNode): Promise<string> {
+  const spec = buildContainerSpec(server);
+  await ensureImage(spec.Image);
+  const name = containerName(server);
+  // Remove a stale container with the same name (e.g. after a failed install)
+  await dockerRequest("DELETE", `/containers/${name}?force=true`);
+  const created = await dockerJson<{ Id: string }>("POST", `/containers/create?name=${name}`, spec);
+  return created.Id;
+}
+
+type Inspect = { State: { Status: string; Running: boolean; StartedAt: string; ExitCode: number; OOMKilled: boolean } };
+
+function mapState(st: Inspect["State"]): ServerStatus {
+  switch (st.Status) {
+    case "running":
+      return "RUNNING";
+    case "restarting":
+      // restart policy kicked in: a non-zero exit means the server is crash-looping
+      return st.ExitCode !== 0 ? "CRASHED" : "STARTING";
+    case "created":
+    case "exited":
+      return st.ExitCode !== 0 && st.ExitCode !== 143 && st.ExitCode !== 137 ? "CRASHED" : "STOPPED";
+    case "dead":
+      return "CRASHED";
+    default:
+      return "STOPPED";
+  }
+}
+
+function idOf(server: ServerWithNode): string {
+  if (!server.containerId) throw new ProvisionerError("Server has no container yet — reinstall it from the admin panel.");
+  return server.containerId;
+}
+
+async function exec(containerId: string, cmd: string[]): Promise<string> {
+  const ex = await dockerJson<{ Id: string }>("POST", `/containers/${containerId}/exec`, { AttachStdout: true, AttachStderr: true, Cmd: cmd });
+  const res = await dockerRequest("POST", `/exec/${ex.Id}/start`, { Detach: false, Tty: false }, 15_000);
+  return demuxDockerStream(res.body);
+}
+
+export const dockerAdapter: ProvisionerAdapter = {
+  kind: "DOCKER",
+
+  async install(server) {
+    const containerId = await createContainer(server);
+    return { containerId };
+  },
+
+  async power(server, action) {
+    let id = idOf(server);
+    const map = { start: "start", stop: "stop?t=45", restart: "restart?t=45", kill: "kill" } as const;
+    let res = await dockerRequest("POST", `/containers/${id}/${map[action]}`, undefined, 90_000);
+    if (res.status === 404) {
+      // Container was removed outside the panel (e.g. ZimaOS UI): stop/kill is a no-op, start re-creates it.
+      if (action === "stop" || action === "kill") return "STOPPED";
+      id = await createContainer(server);
+      await prisma.server.update({ where: { id: server.id }, data: { containerId: id } });
+      res = await dockerRequest("POST", `/containers/${id}/start`, undefined, 90_000);
+    }
+    if (res.status >= 400 && res.status !== 304) throw new ProvisionerError(`Docker ${action} failed: ${res.body.toString().slice(0, 200)}`);
+    const inspect = await dockerJson<Inspect>("GET", `/containers/${id}/json`);
+    if (action === "start" || action === "restart") return inspect.State.Running ? "STARTING" : mapState(inspect.State);
+    return mapState(inspect.State);
+  },
+
+  async telemetry(server): Promise<Telemetry> {
+    const id = idOf(server);
+    const raw = await dockerRequest("GET", `/containers/${id}/json`);
+    if (raw.status === 404) {
+      return { status: "STOPPED", cpuPercent: 0, memoryMb: 0, memoryLimitMb: server.ramGb * 1024, tps: null, players: 0, maxPlayers: 0, uptimeSec: 0, at: Date.now() };
+    }
+    const inspect = JSON.parse(raw.body.toString()) as Inspect;
+    const status = mapState(inspect.State);
+    const base: Telemetry = {
+      status,
+      cpuPercent: 0,
+      memoryMb: 0,
+      memoryLimitMb: server.ramGb * 1024,
+      tps: null,
+      players: 0,
+      maxPlayers: 0,
+      uptimeSec: inspect.State.Running ? Math.floor((Date.now() - new Date(inspect.State.StartedAt).getTime()) / 1000) : 0,
+      at: Date.now(),
+    };
+    if (!inspect.State.Running) return base;
+    type Stats = {
+      cpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage: number; online_cpus: number };
+      precpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage: number };
+      memory_stats: { usage?: number; limit?: number; stats?: { inactive_file?: number } };
+    };
+    const stats = await dockerJson<Stats>("GET", `/containers/${id}/stats?stream=false`, undefined, 15_000);
+    const cpuDelta = (stats.cpu_stats?.cpu_usage?.total_usage ?? 0) - (stats.precpu_stats?.cpu_usage?.total_usage ?? 0);
+    const sysDelta = (stats.cpu_stats?.system_cpu_usage ?? 0) - (stats.precpu_stats?.system_cpu_usage ?? 0);
+    base.cpuPercent = sysDelta > 0 ? Math.round((cpuDelta / sysDelta) * (stats.cpu_stats.online_cpus || 1) * 1000) / 10 : 0;
+    const usage = stats.memory_stats?.usage ?? 0;
+    base.memoryMb = Math.max(0, Math.round((usage - (stats.memory_stats?.stats?.inactive_file ?? 0)) / 1024 / 1024));
+    // itzg images ship mc-monitor for status pings: "localhost:25565 : version=1.21 online=3 max=20 motd='...'"
+    if (server.software !== "BEDROCK" && server.software !== "VELOCITY") {
+      try {
+        const out = await exec(id, ["mc-monitor", "status", "--host", "localhost", "--port", "25565"]);
+        const online = out.match(/online=(\d+)/);
+        const max = out.match(/max=(\d+)/);
+        if (online) base.players = Number(online[1]);
+        if (max) base.maxPlayers = Number(max[1]);
+        if (online) {
+          const tpsOut = await exec(id, ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id), "tps"]);
+          const tps = tpsOut.replace(/§./g, "").match(/:\s*\*?([\d.]+)/);
+          if (tps) base.tps = Math.min(20, Number(tps[1]));
+        }
+      } catch {
+        /* server still booting */
+      }
+    }
+    return base;
+  },
+
+  async logs(server, since) {
+    const id = idOf(server);
+    const sinceSec = since > 0 ? Math.floor(since / 1000) : 0;
+    const res = await dockerRequest("GET", `/containers/${id}/logs?stdout=1&stderr=1&timestamps=1&tail=300${sinceSec ? `&since=${sinceSec}` : ""}`);
+    if (res.status >= 400) return [];
+    const lines: LogLine[] = [];
+    let last = since;
+    for (const raw of demuxDockerStream(res.body).split("\n")) {
+      if (!raw.trim()) continue;
+      const sp = raw.indexOf(" ");
+      const ts = Date.parse(raw.slice(0, sp));
+      const text = raw.slice(sp + 1).replace(/\x1b\[[0-9;]*m/g, "");
+      if (Number.isNaN(ts)) continue;
+      // keep ordering strictly increasing so the client can page with `since`
+      const t = Math.max(ts, last + 1);
+      if (t <= since) continue;
+      last = t;
+      lines.push({ ts: t, text, level: classifyLine(text) });
+    }
+    return lines;
+  },
+
+  async command(server, command) {
+    const id = idOf(server);
+    const cmd = command.replace(/^\//, "").trim();
+    if (server.software === "VELOCITY") throw new ProvisionerError("Velocity proxies do not accept remote console commands.");
+    if (server.software === "BEDROCK") {
+      await exec(id, ["send-command", cmd]);
+      return;
+    }
+    const out = await exec(id, ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id), cmd]);
+    if (/connection refused|dial tcp/i.test(out)) throw new ProvisionerError("RCON not ready yet — wait for the server to finish starting.");
+  },
+
+  async applyStartup(server) {
+    const wasRunning = server.containerId
+      ? (await dockerJson<Inspect>("GET", `/containers/${server.containerId}/json`).catch(() => null))?.State.Running
+      : false;
+    const containerId = await createContainer(server);
+    if (wasRunning) await dockerRequest("POST", `/containers/${containerId}/start`);
+    return { containerId };
+  },
+
+  async destroy(server) {
+    if (server.containerId) await dockerRequest("DELETE", `/containers/${server.containerId}?force=true`);
+  },
+};
+
+export async function dockerPing(): Promise<boolean> {
+  try {
+    const res = await dockerRequest("GET", "/_ping", undefined, 3000);
+    return res.status === 200;
+  } catch {
+    return false;
+  }
+}

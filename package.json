@@ -1,0 +1,52 @@
+{
+  "name": "mc-hosting-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minecraft server hosting & management platform for ZimaOS (Next.js, Prisma, Auth.js, dnd-kit)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "postinstall": "prisma generate",
+    "apple-secret": "node scripts/apple-secret.mjs"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@auth/prisma-adapter": "2.11.3",
+    "@dnd-kit/core": "6.3.1",
+    "@dnd-kit/sortable": "10.0.0",
+    "@dnd-kit/utilities": "3.2.2",
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "3.0.3",
+    "clsx": "2.1.1",
+    "lucide-react": "1.91.0",
+    "next": "15.5.29",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "7.0.13",
+    "prisma": "6.19.3",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "server-only": "^0.0.1",
+    "tsx": "4.23.16",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.10.2",
+    "@types/nodemailer": "7.0.12",
+    "@types/react": "19.1.17",
+    "@types/react-dom": "19.1.11",
+    "jose": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

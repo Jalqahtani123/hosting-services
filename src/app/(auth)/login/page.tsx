@@ -1,0 +1,30 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { LoginForm } from "@/components/auth-forms";
+import { OAuthButtons } from "@/components/oauth-buttons";
+
+export const metadata: Metadata = { title: "Sign in" };
+
+const ERRORS: Record<string, string> = {
+  suspended: "Your account has been suspended. Contact support on Discord.",
+  OAuthAccountNotLinked: "That email is already registered with another sign-in method.",
+  AccessDenied: "Access denied.",
+  Configuration: "Sign-in is misconfigured — check the OAuth environment variables.",
+};
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; error?: string }> }) {
+  const { callbackUrl, error } = await searchParams;
+  const cb = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
+  return (
+    <>
+      <h1 className="mb-1 text-2xl font-bold text-white">Welcome back</h1>
+      <p className="mb-6 text-sm text-zinc-400">Sign in to manage your servers and wallet.</p>
+      {error && <p className="mb-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{ERRORS[error] ?? "Sign-in failed. Please try again."}</p>}
+      <OAuthButtons callbackUrl={cb} />
+      <LoginForm callbackUrl={cb} />
+      <p className="mt-6 text-center text-sm text-zinc-400">
+        New here? <Link href="/register" className="font-semibold text-brand hover:underline">Create an account</Link>
+      </p>
+    </>
+  );
+}

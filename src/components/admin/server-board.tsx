@@ -1,0 +1,411 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
+import { Ban, CheckCircle, ExternalLink, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network } from "lucide-react";
+import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
+import { useAction } from "@/components/ui/use-action";
+import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
+import { StatusBadge } from "@/components/ui/status";
+import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer } from "@/actions/admin/servers";
+import { formatMoney } from "@/lib/money";
+import { JAVA_VERSIONS, SOFTWARE_INFO } from "@/lib/minecraft";
+import { cn, shortDate } from "@/lib/utils";
+
+type Row = {
+  id: string; name: string; status: string; software: string; version: string; ramGb: number; cpuCores: number; storageGb: number; backupSlots: number;
+  numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
+  provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
+};
+type U = { id: string; name: string | null; email: string };
+type N = { id: string; name: string; flag: string; region: string; status: string; maxSlots: number; maxRamGb: number; provisioner: string };
+type View = "table" | "users" | "nodes";
+
+function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
+  return (
+    <div className="rounded-xl border border-white/10 bg-zinc-900 p-3 shadow">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-sm font-semibold text-white">{s.name}</span>
+        <StatusBadge status={s.status} />
+      </div>
+      <div className="mt-1 truncate font-mono text-[11px] text-zinc-400">{s.subdomain ? `${s.subdomain}.${domainSuffix}` : `${s.numericIp ?? "—"}:${s.port ?? ""}`}</div>
+      <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-zinc-400">
+        <span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" />{s.ramGb} GB</span>
+        <span>{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version}</span>
+        {s.isExternal && <span className="badge bg-white/10">{s.countsTowardPool ? "External · in pool" : "External"}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, nodes }: { isAdmin: boolean; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[] }) {
+  const sensors = useDndSensors();
+  const { run, pending } = useAction();
+  const [view, setView] = useState<View>("table");
+  const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [dragging, setDragging] = useState<Row | null>(null);
+  const [confirmMove, setConfirmMove] = useState<{ kind: "user" | "node"; server: Row; targetId: string; label: string } | null>(null);
+  const [extraUserCols, setExtraUserCols] = useState<string[]>([]);
+  const [userSearch, setUserSearch] = useState("");
+  const [importOpen, setImportOpen] = useState(false);
+  const [edit, setEdit] = useState<Row | null>(null);
+
+  const filtered = useMemo(
+    () =>
+      servers.filter(
+        (s) =>
+          (statusFilter === "ALL" || s.status === statusFilter) &&
+          (!q || `${s.name} ${s.ownerLabel} ${s.numericIp} ${s.subdomain ?? ""}`.toLowerCase().includes(q.toLowerCase())),
+      ),
+    [servers, q, statusFilter],
+  );
+
+  const userCols = useMemo(() => {
+    const ids = new Set([...servers.map((s) => s.ownerId), ...extraUserCols]);
+    return users.filter((u) => ids.has(u.id));
+  }, [servers, users, extraUserCols]);
+
+  function onEnd(e: DragEndEvent) {
+    setDragging(null);
+    if (!e.over || !isAdmin) return;
+    const s = servers.find((x) => x.id === String(e.active.id));
+    const over = String(e.over.id);
+    if (!s) return;
+    if (over.startsWith("user:")) {
+      const uid = over.slice(5);
+      if (uid === s.ownerId) return;
+      const u = users.find((x) => x.id === uid);
+      setConfirmMove({ kind: "user", server: s, targetId: uid, label: u?.name ?? u?.email ?? "user" });
+    } else if (over.startsWith("node:")) {
+      const nid = over.slice(5);
+      if (nid === s.nodeId) return;
+      const n = nodes.find((x) => x.id === nid);
+      setConfirmMove({ kind: "node", server: s, targetId: nid, label: n ? `${n.flag} ${n.name}` : "node" });
+    }
+  }
+
+  const statuses = ["ALL", "RUNNING", "STOPPED", "STARTING", "INSTALLING", "CRASHED", "SUSPENDED"];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-white">Servers & nodes</h1>
+          <p className="text-sm text-zinc-400">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
+        </div>
+        {isAdmin && (
+          <button className="btn-primary" onClick={() => setImportOpen(true)}><Plus className="h-4 w-4" /> Add existing server</button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs
+          tabs={[
+            { id: "table", label: <span className="inline-flex items-center gap-1.5"><Table2 className="h-4 w-4" />Table</span> },
+            { id: "users", label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-4 w-4" />User ownership</span> },
+            { id: "nodes", label: <span className="inline-flex items-center gap-1.5"><Network className="h-4 w-4" />Node location</span> },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        <div className="relative min-w-56 flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+          <input className="input pl-9" placeholder="Search servers, owners, IPs…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
+        </div>
+        <select className="input !w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Status filter">
+          {statuses.map((s) => <option key={s}>{s}</option>)}
+        </select>
+      </div>
+
+      {view === "table" && (
+        <div className="card overflow-x-auto">
+          <table className="data-table">
+            <thead><tr><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+            <tbody>
+              {filtered.map((s) => (
+                <tr key={s.id}>
+                  <td><div className="font-medium text-white">{s.name}</div><div className="text-xs text-zinc-500">{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version} · {s.provisioner}{s.isExternal ? " · imported" : ""}</div></td>
+                  <td className="text-zinc-300">{s.ownerLabel}</td>
+                  <td className="text-zinc-300">{s.nodeLabel ?? <span className="text-zinc-500">external</span>}</td>
+                  <td className="font-mono text-xs">{s.numericIp}:{s.port}{s.subdomain && <div className="text-brand">{s.subdomain}.{domainSuffix}</div>}</td>
+                  <td className="text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB{!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
+                  <td className="text-xs">{s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "—"}<div className="text-zinc-500">{shortDate(s.expiresAt)}</div></td>
+                  <td><StatusBadge status={s.status} />{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
+                  <td className="text-right">
+                    <div className="inline-flex flex-wrap justify-end gap-1">
+                      <Link href={`/dashboard/servers/${s.id}`} className="btn-ghost btn-sm" title="Open control center"><ExternalLink className="h-3.5 w-3.5" /></Link>
+                      {s.provisioner !== "EXTERNAL" && s.status !== "SUSPENDED" && (
+                        <>
+                          <button className="btn-ghost btn-sm" title="Start" disabled={pending} onClick={() => run(() => adminPower(s.id, "start"))}><Play className="h-3.5 w-3.5" /></button>
+                          <button className="btn-ghost btn-sm" title="Restart" disabled={pending} onClick={() => run(() => adminPower(s.id, "restart"))}><RotateCw className="h-3.5 w-3.5" /></button>
+                          <button className="btn-ghost btn-sm" title="Stop" disabled={pending} onClick={() => run(() => adminPower(s.id, "stop"))}><Square className="h-3.5 w-3.5" /></button>
+                        </>
+                      )}
+                      {isAdmin && (
+                        <>
+                          <button className="btn-ghost btn-sm" title="Edit" onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
+                          {s.status === "SUSPENDED" ? (
+                            <button className="btn-ghost btn-sm text-emerald-300" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
+                          ) : (
+                            <button className="btn-ghost btn-sm text-orange-300" title="Suspend" onClick={() => { const r = prompt("Suspension reason", "Terms of service violation"); if (r !== null) void run(() => adminSuspend(s.id, r)); }}><Ban className="h-3.5 w-3.5" /></button>
+                          )}
+                          {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={() => confirm("Re-create the container / panel server? Files on local nodes are kept.") && run(() => adminReinstall(s.id))}><Wrench className="h-3.5 w-3.5" /></button>}
+                          <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={() => confirm(`Terminate ${s.name}? This deletes the runtime and local files and frees its capacity.`) && run(() => adminTerminate(s.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-zinc-500">No servers match.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {view !== "table" && (
+        <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={(e) => setDragging(servers.find((s) => s.id === String(e.active.id)) ?? null)} onDragEnd={onEnd}>
+          {view === "users" && (
+            <div className="flex items-center gap-2">
+              <input className="input max-w-xs" placeholder="Add a user column (search email)…" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} list="all-users" aria-label="Add user column" />
+              <datalist id="all-users">{users.map((u) => <option key={u.id} value={u.email}>{u.name}</option>)}</datalist>
+              <button
+                className="btn-ghost btn-sm"
+                onClick={() => {
+                  const u = users.find((x) => x.email === userSearch.trim());
+                  if (u) setExtraUserCols((c) => [...new Set([...c, u.id])]);
+                  setUserSearch("");
+                }}
+              >
+                Add column
+              </button>
+            </div>
+          )}
+          <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
+            {view === "users" &&
+              userCols.map((u) => {
+                const items = filtered.filter((s) => s.ownerId === u.id);
+                return (
+                  <Droppable key={u.id} id={`user:${u.id}`} className="w-72 shrink-0 rounded-2xl border border-white/10 bg-zinc-950/50 transition">
+                    <div className="border-b border-white/5 p-3">
+                      <div className="truncate font-semibold text-white">{u.name ?? u.email}</div>
+                      <div className="truncate text-xs text-zinc-500">{u.email} · {items.length} server(s) · {items.reduce((a, s) => a + s.ramGb, 0)} GB</div>
+                    </div>
+                    <div className="min-h-24 space-y-2 p-3">
+                      {items.map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
+                      {items.length === 0 && <p className="py-6 text-center text-xs text-zinc-600">Drop a server to assign it</p>}
+                    </div>
+                  </Droppable>
+                );
+              })}
+            {view === "nodes" && (
+              <>
+                {nodes.map((n) => {
+                  const items = filtered.filter((s) => s.nodeId === n.id);
+                  const pool = servers.filter((s) => s.nodeId === n.id && s.countsTowardPool);
+                  const ram = pool.reduce((a, s) => a + s.ramGb, 0);
+                  return (
+                    <Droppable key={n.id} id={`node:${n.id}`} className="w-80 shrink-0 rounded-2xl border border-white/10 bg-zinc-950/50 transition">
+                      <div className="space-y-2 border-b border-white/5 p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-white">{n.flag} {n.name}</span>
+                          <StatusBadge status={n.status} />
+                        </div>
+                        <div className="text-xs text-zinc-500">{n.region} · {n.provisioner}</div>
+                        <div className="text-xs text-zinc-400">Slots {pool.length}/{n.maxSlots}</div>
+                        <ProgressBar value={pool.length} max={n.maxSlots || 1} />
+                        <div className="text-xs text-zinc-400">RAM {ram}/{n.maxRamGb} GB</div>
+                        <ProgressBar value={ram} max={n.maxRamGb || 1} tone="accent" />
+                      </div>
+                      <div className="min-h-24 space-y-2 p-3">
+                        {items.map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
+                        {items.length === 0 && <p className="py-6 text-center text-xs text-zinc-600">Drop a server to migrate it here</p>}
+                      </div>
+                    </Droppable>
+                  );
+                })}
+                <div className="w-72 shrink-0 rounded-2xl border border-dashed border-white/10 p-3">
+                  <div className="mb-2 font-semibold text-zinc-300">External / unassigned</div>
+                  <div className="space-y-2">
+                    {filtered.filter((s) => !s.nodeId).map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+          <DragOverlay>{dragging && <div className="w-64 rotate-2"><MiniCard s={dragging} domainSuffix={domainSuffix} /></div>}</DragOverlay>
+        </DndContext>
+      )}
+
+      <Modal open={!!confirmMove} onClose={() => setConfirmMove(null)} title={confirmMove?.kind === "user" ? "Reassign ownership?" : "Migrate to another node?"}>
+        {confirmMove && (
+          <>
+            <p className="text-sm text-zinc-300">
+              {confirmMove.kind === "user" ? (
+                <>Transfer <strong>{confirmMove.server.name}</strong> from {confirmMove.server.ownerLabel} to <strong>{confirmMove.label}</strong>? The new owner gets full control and billing.</>
+              ) : (
+                <>Move <strong>{confirmMove.server.name}</strong> to <strong>{confirmMove.label}</strong>? A new port is allocated on the target and the runtime is re-created on the next start. Files carry over between local nodes that share the data directory; for remote nodes, restore a backup after migrating.</>
+              )}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => setConfirmMove(null)}>Cancel</button>
+              <button
+                className="btn-primary"
+                disabled={pending}
+                onClick={async () => {
+                  const m = confirmMove;
+                  setConfirmMove(null);
+                  await run(() => (m.kind === "user" ? reassignServer(m.server.id, m.targetId) : migrateServer(m.server.id, m.targetId)));
+                }}
+              >
+                Confirm
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
+      {isAdmin && <ImportModal open={importOpen} onClose={() => setImportOpen(false)} users={users} nodes={nodes} />}
+      {edit && <EditModal server={edit} onClose={() => setEdit(null)} currency={currency} />}
+    </div>
+  );
+}
+
+const CSV_EXAMPLE = `name,numericIp,port,subdomain,ramGb,cpuCores,storageGb,software,version,ownerEmail,nodeId,containerId,pterodactylId,pterodactylUuid,countsTowardPool,monthlyPrice
+Old Survival,51.89.10.42,25565,oldsurvival,4,2,40,PAPER,1.20.4,player@example.com,,,,,false,0`;
+
+const JSON_EXAMPLE = JSON.stringify(
+  [{ name: "Old Survival", numericIp: "51.89.10.42", port: 25565, subdomain: "oldsurvival", ramGb: 4, cpuCores: 2, storageGb: 40, software: "PAPER", version: "1.20.4", ownerEmail: "player@example.com", pterodactylUuid: null, countsTowardPool: false, monthlyPrice: 0 }],
+  null,
+  2,
+);
+
+function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: () => void; users: U[]; nodes: N[] }) {
+  const { run, pending } = useAction();
+  const [tab, setTab] = useState<"single" | "bulk">("single");
+  const [f, setF] = useState({
+    name: "", numericIp: "", port: 25565, subdomain: "", ramGb: 4, cpuCores: 2, storageGb: 20, software: "PAPER", version: "1.21.11", nodeId: "",
+    containerId: "", pterodactylId: "", pterodactylUuid: "", ownerId: users[0]?.id ?? "", countsTowardPool: false, monthlyPrice: 0,
+  });
+  const [format, setFormat] = useState<"csv" | "json">("csv");
+  const [text, setText] = useState("");
+  const [results, setResults] = useState<{ row: number; name: string; ok: boolean; error?: string }[] | null>(null);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  return (
+    <Modal open={open} onClose={onClose} title="Add existing server" wide>
+      <Tabs tabs={[{ id: "single", label: "Single server" }, { id: "bulk", label: <span className="inline-flex items-center gap-1"><FileUp className="h-4 w-4" />Bulk import (CSV / JSON)</span> }]} value={tab} onChange={setTab} />
+      {tab === "single" ? (
+        <form
+          className="mt-4 grid gap-3 sm:grid-cols-3"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const r = await run(() => importServer({ ...f, nodeId: f.nodeId || null, subdomain: f.subdomain || null, containerId: f.containerId || null, pterodactylId: f.pterodactylId || null, pterodactylUuid: f.pterodactylUuid || null }));
+            if (r.ok) onClose();
+          }}
+        >
+          <Field label="Server name"><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} required /></Field>
+          <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => set("numericIp", e.target.value)} required placeholder="204.40.203.20" /></Field>
+          <Field label="Port"><input className="input font-mono" type="number" value={f.port} onChange={(e) => set("port", Number(e.target.value))} required /></Field>
+          <Field label="Custom subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => set("subdomain", e.target.value.toLowerCase())} placeholder="optional" /></Field>
+          <Field label="RAM (GB)"><input className="input" type="number" min={1} value={f.ramGb} onChange={(e) => set("ramGb", Number(e.target.value))} /></Field>
+          <Field label="vCPU"><input className="input" type="number" min={1} value={f.cpuCores} onChange={(e) => set("cpuCores", Number(e.target.value))} /></Field>
+          <Field label="Storage (GB)"><input className="input" type="number" min={1} value={f.storageGb} onChange={(e) => set("storageGb", Number(e.target.value))} /></Field>
+          <Field label="Software">
+            <select className="input" value={f.software} onChange={(e) => set("software", e.target.value)}>
+              {Object.entries(SOFTWARE_INFO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </Field>
+          <Field label="Version"><input className="input" list="mc-versions" value={f.version} onChange={(e) => set("version", e.target.value)} /></Field>
+          <datalist id="mc-versions">{JAVA_VERSIONS.map((v) => <option key={v} value={v} />)}</datalist>
+          <Field label="Owner">
+            <select className="input" value={f.ownerId} onChange={(e) => set("ownerId", e.target.value)}>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.name ? `${u.name} — ${u.email}` : u.email}</option>)}
+            </select>
+          </Field>
+          <Field label="Node">
+            <select className="input" value={f.nodeId} onChange={(e) => set("nodeId", e.target.value)}>
+              <option value="">— external —</option>
+              {nodes.map((n) => <option key={n.id} value={n.id}>{n.flag} {n.name}</option>)}
+            </select>
+          </Field>
+          <Field label="Monthly price (major units)"><input className="input" type="number" step="0.5" min={0} value={f.monthlyPrice} onChange={(e) => set("monthlyPrice", Number(e.target.value))} /></Field>
+          <Field label="Docker container ID" hint="Links power/console to the local Docker engine"><input className="input font-mono text-xs" value={f.containerId} onChange={(e) => set("containerId", e.target.value)} /></Field>
+          <Field label="Pterodactyl server ID"><input className="input font-mono text-xs" value={f.pterodactylId} onChange={(e) => set("pterodactylId", e.target.value)} /></Field>
+          <Field label="Pterodactyl identifier" hint="Short UUID used by the client API"><input className="input font-mono text-xs" value={f.pterodactylUuid} onChange={(e) => set("pterodactylUuid", e.target.value)} /></Field>
+          <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
+            <Toggle checked={f.countsTowardPool} onChange={(v) => set("countsTowardPool", v)} label="Count this server against the local ZimaOS RAM / slot pool" />
+            <button className="btn-primary" disabled={pending}>Import server</button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <select className="input !w-auto" value={format} onChange={(e) => setFormat(e.target.value as "csv" | "json")} aria-label="Format">
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+            <button className="btn-ghost btn-sm" onClick={() => setText(format === "csv" ? CSV_EXAMPLE : JSON_EXAMPLE)}>Insert example</button>
+            <label className="btn-ghost btn-sm cursor-pointer">
+              <FileUp className="h-3.5 w-3.5" /> Load file
+              <input type="file" accept=".csv,.json,text/csv,application/json" hidden onChange={async (e) => { const file = e.target.files?.[0]; if (file) { setText(await file.text()); setFormat(file.name.endsWith(".json") ? "json" : "csv"); } }} />
+            </label>
+          </div>
+          <textarea className="input h-56 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} placeholder={format === "csv" ? CSV_EXAMPLE : JSON_EXAMPLE} />
+          <p className="text-xs text-zinc-500">Columns: name, numericIp, port, subdomain, ramGb, cpuCores, storageGb, software, version, ownerEmail or ownerId, nodeId, containerId, pterodactylId, pterodactylUuid, countsTowardPool (true/false), monthlyPrice.</p>
+          <button
+            className="btn-primary"
+            disabled={pending || !text.trim()}
+            onClick={async () => {
+              const r = await run(() => bulkImportServers(text, format));
+              if (r.ok && r.data) setResults(r.data.results);
+            }}
+          >
+            Import all
+          </button>
+          {results && (
+            <ul className="max-h-48 space-y-1 overflow-y-auto text-xs scrollbar-thin">
+              {results.map((r) => (
+                <li key={r.row} className={cn(r.ok ? "text-emerald-400" : "text-red-400")}>Row {r.row} · {r.name || "—"}: {r.ok ? "imported" : r.error}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+function EditModal({ server, onClose, currency }: { server: Row; onClose: () => void; currency: string }) {
+  const { run, pending } = useAction();
+  const [f, setF] = useState({
+    name: server.name, ramGb: server.ramGb, cpuCores: server.cpuCores, storageGb: server.storageGb, backupSlots: server.backupSlots, monthlyPrice: server.monthlyPrice / 100,
+    countsTowardPool: server.countsTowardPool, numericIp: server.numericIp ?? "", port: server.port ?? 25565, subdomain: server.subdomain ?? "", expiresAt: server.expiresAt?.slice(0, 10) ?? "",
+  });
+  return (
+    <Modal open onClose={onClose} title={`Edit ${server.name}`} wide>
+      <form
+        className="grid gap-3 sm:grid-cols-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const r = await run(() =>
+            adminEditServer(server.id, { ...f, monthlyPrice: Math.round(f.monthlyPrice * 100), numericIp: f.numericIp || null, port: f.port || null, subdomain: f.subdomain || null, expiresAt: f.expiresAt || null }),
+          );
+          if (r.ok) onClose();
+        }}
+      >
+        <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <Field label="RAM (GB)"><input className="input" type="number" min={1} value={f.ramGb} onChange={(e) => setF({ ...f, ramGb: Number(e.target.value) })} /></Field>
+        <Field label="vCPU"><input className="input" type="number" min={1} value={f.cpuCores} onChange={(e) => setF({ ...f, cpuCores: Number(e.target.value) })} /></Field>
+        <Field label="Storage (GB)"><input className="input" type="number" min={1} value={f.storageGb} onChange={(e) => setF({ ...f, storageGb: Number(e.target.value) })} /></Field>
+        <Field label="Backup slots"><input className="input" type="number" min={0} value={f.backupSlots} onChange={(e) => setF({ ...f, backupSlots: Number(e.target.value) })} /></Field>
+        <Field label={`Monthly price (${currency})`}><input className="input" type="number" step="0.5" min={0} value={f.monthlyPrice} onChange={(e) => setF({ ...f, monthlyPrice: Number(e.target.value) })} /></Field>
+        <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => setF({ ...f, numericIp: e.target.value })} /></Field>
+        <Field label="Port"><input className="input font-mono" type="number" value={f.port} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
+        <Field label="Subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => setF({ ...f, subdomain: e.target.value.toLowerCase() })} /></Field>
+        <Field label="Expires / renews on"><input className="input" type="date" value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></Field>
+        <div className="sm:col-span-2 flex items-end"><Toggle checked={f.countsTowardPool} onChange={(v) => setF({ ...f, countsTowardPool: v })} label="Counts toward capacity pool" /></div>
+        <div className="sm:col-span-3 flex justify-end"><button className="btn-primary" disabled={pending}>Save changes</button></div>
+      </form>
+    </Modal>
+  );
+}

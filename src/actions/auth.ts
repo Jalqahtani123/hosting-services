@@ -1,0 +1,138 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { AuthError } from "next-auth";
+import { z } from "zod";
+import { signIn, signOut } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { audit } from "@/lib/audit";
+import { notifyDiscord } from "@/lib/discord";
+import { sendMail } from "@/lib/mail";
+import { createResetLink, hashToken } from "@/lib/reset";
+import { requireUser } from "@/lib/session";
+import { fail, ok, safe, type ActionResult } from "@/lib/action";
+
+const passwordSchema = z.string().min(8, "Password must be at least 8 characters").max(128);
+
+function safeCallback(url: unknown): string {
+  const s = typeof url === "string" ? url : "";
+  return s.startsWith("/") && !s.startsWith("//") ? s : "/dashboard";
+}
+
+export async function loginWithCredentials(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    await signIn("credentials", {
+      email: String(form.get("email") ?? ""),
+      password: String(form.get("password") ?? ""),
+      redirectTo: safeCallback(form.get("callbackUrl")),
+    });
+    return ok();
+  } catch (err) {
+    if (err instanceof AuthError) {
+      if ((err as AuthError & { code?: string }).code === "suspended") return fail("Your account has been suspended. Contact support.");
+      return fail("Invalid email or password.");
+    }
+    throw err;
+  }
+}
+
+export async function loginWithProvider(form: FormData) {
+  const provider = String(form.get("provider"));
+  if (provider !== "google" && provider !== "apple") return;
+  await signIn(provider, { redirectTo: safeCallback(form.get("callbackUrl")) });
+}
+
+export async function logout() {
+  await signOut({ redirectTo: "/" });
+}
+
+const registerSchema = z.object({
+  name: z.string().trim().min(2, "Name is too short").max(60),
+  email: z.string().trim().toLowerCase().email("Enter a valid email"),
+  password: passwordSchema,
+  discord: z.string().trim().max(40).optional(),
+});
+
+export async function register(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const parsed = registerSchema.safeParse({
+    name: form.get("name"),
+    email: form.get("email"),
+    password: form.get("password"),
+    discord: form.get("discord") || undefined,
+  });
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  if (form.get("password") !== form.get("confirm")) return fail("Passwords do not match.");
+  const { name, email, password, discord } = parsed.data;
+  const exists = await prisma.user.findUnique({ where: { email } });
+  if (exists) return fail("An account with this email already exists. Try signing in instead.");
+  const user = await prisma.user.create({
+    data: { name, email, discordUsername: discord, passwordHash: await bcrypt.hash(password, 12) },
+  });
+  await audit(user.id, "user.register", { type: "user", id: user.id }, { via: "email" });
+  void notifyDiscord("signup", "🆕 New signup", `**${name}** registered with email`, [
+    { name: "Email", value: email, inline: true },
+    { name: "Discord", value: discord || "—", inline: true },
+  ]);
+  try {
+    await signIn("credentials", { email, password, redirectTo: "/dashboard" });
+  } catch (err) {
+    if (err instanceof AuthError) return ok(undefined, "Account created — please sign in.");
+    throw err;
+  }
+  return ok();
+}
+
+export async function requestPasswordReset(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!z.string().email().safeParse(email).success) return fail("Enter a valid email address.");
+  const user = await prisma.user.findUnique({ where: { email } });
+  // Always respond the same way so the form can't be used to enumerate accounts.
+  if (user && user.status === "ACTIVE") {
+    const link = await createResetLink(user.id);
+    await sendMail(email, "Reset your password", `Hi ${user.name ?? ""},\n\nReset your password using this link (valid for 1 hour):\n${link}\n\nIf you didn't request this, ignore this email.`);
+    await audit(user.id, "user.password_reset_link", { type: "user", id: user.id }, { via: "self-service" });
+  }
+  return ok(undefined, "If an account exists for that email, a reset link is on its way. No email? Open a ticket on Discord and staff can send you a link.");
+}
+
+export async function resetPassword(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const token = String(form.get("token") ?? "");
+  const parsed = passwordSchema.safeParse(form.get("password"));
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  if (form.get("password") !== form.get("confirm")) return fail("Passwords do not match.");
+  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
+  if (!record || record.usedAt || record.expiresAt < new Date()) return fail("This reset link is invalid or has expired.");
+  await prisma.$transaction([
+    prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await bcrypt.hash(parsed.data, 12) } }),
+    prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+  ]);
+  await audit(record.userId, "user.password_reset", { type: "user", id: record.userId }, { via: "reset-link" });
+  return ok(undefined, "Password updated — you can now sign in.");
+}
+
+export async function updateProfile(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  return safe(async () => {
+    const user = await requireUser();
+    const name = String(form.get("name") ?? "").trim();
+    const discord = String(form.get("discord") ?? "").trim();
+    const image = String(form.get("image") ?? "").trim();
+    if (name.length < 2) return fail("Name is too short");
+    await prisma.user.update({ where: { id: user.id }, data: { name, discordUsername: discord || null, image: image || null } });
+    await audit(user.id, "user.update", { type: "user", id: user.id }, { name, discord, self: true });
+    return ok(undefined, "Profile saved");
+  });
+}
+
+export async function changePassword(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  return safe(async () => {
+    const user = await requireUser();
+    const current = String(form.get("current") ?? "");
+    const parsed = passwordSchema.safeParse(form.get("password"));
+    if (!parsed.success) return fail(parsed.error.issues[0].message);
+    if (form.get("password") !== form.get("confirm")) return fail("Passwords do not match.");
+    if (user.passwordHash && !(await bcrypt.compare(current, user.passwordHash))) return fail("Current password is incorrect.");
+    await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(parsed.data, 12) } });
+    await audit(user.id, "user.password_reset", { type: "user", id: user.id }, { via: "account-settings" });
+    return ok(undefined, user.passwordHash ? "Password changed" : "Password set — you can now also sign in with email.");
+  });
+}

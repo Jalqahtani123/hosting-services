@@ -1,0 +1,293 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DndContext, DragOverlay, pointerWithin, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
+import { ChevronRight, Download, File, FilePlus, Folder, FolderPlus, Home, Loader2, Pencil, RefreshCw, Save, Trash2, Upload, UploadCloud } from "lucide-react";
+import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
+import { useToast } from "@/components/ui/toast";
+import { Modal, Toggle } from "@/components/ui/primitives";
+import { createFolder, deleteFiles, listFiles, readFile, renameFile, writeFile } from "@/actions/server";
+import type { FileEntry } from "@/lib/files";
+import { cn, dateTime, formatBytes } from "@/lib/utils";
+
+const EDITABLE = /\.(ya?ml|json|properties|txt|toml|cfg|conf|log|sk|ini|mcmeta|md)$/i;
+const QUICK = ["/", "/plugins", "/mods", "/world", "/config", "/logs"];
+
+function join(dir: string, name: string) {
+  return (dir === "/" ? "" : dir) + "/" + name;
+}
+function parent(p: string) {
+  const i = p.lastIndexOf("/");
+  return i <= 0 ? "/" : p.slice(0, i);
+}
+
+export function FileManager({ serverId }: { serverId: string }) {
+  const toast = useToast();
+  const sensors = useDndSensors();
+  const [dir, setDir] = useState("/");
+  const [entries, setEntries] = useState<FileEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [dragOver, setDragOver] = useState(false);
+  const [uploads, setUploads] = useState<{ name: string; progress: number }[]>([]);
+  const [extract, setExtract] = useState(true);
+  const [editor, setEditor] = useState<{ path: string; content: string; original: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [dragging, setDragging] = useState<FileEntry | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(
+    async (d = dir) => {
+      setLoading(true);
+      const res = await listFiles(serverId, d);
+      setLoading(false);
+      if (res.ok) {
+        setEntries(res.data ?? []);
+        setSelected(new Set());
+      } else {
+        toast("error", res.error);
+        if (d !== "/") setDir("/");
+      }
+    },
+    [dir, serverId, toast],
+  );
+
+  useEffect(() => {
+    void load(dir);
+  }, [dir]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function uploadFiles(files: File[]) {
+    if (!files.length) return;
+    const form = new FormData();
+    form.append("dir", dir);
+    form.append("extract", String(extract));
+    files.forEach((f) => form.append("files", f));
+    const label = files.length === 1 ? files[0].name : `${files.length} files`;
+    setUploads((u) => [...u, { name: label, progress: 0 }]);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/servers/${serverId}/files/upload`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && setUploads((u) => u.map((x) => (x.name === label ? { ...x, progress: e.loaded / e.total } : x)));
+    xhr.onload = () => {
+      setUploads((u) => u.filter((x) => x.name !== label));
+      if (xhr.status < 300) {
+        toast("success", `Uploaded ${label}`);
+        void load();
+      } else toast("error", (JSON.parse(xhr.responseText || "{}") as { error?: string }).error ?? "Upload failed");
+    };
+    xhr.onerror = () => {
+      setUploads((u) => u.filter((x) => x.name !== label));
+      toast("error", "Upload failed");
+    };
+    xhr.send(form);
+  }
+
+  async function open(entry: FileEntry) {
+    if (entry.isDir) return setDir(entry.path);
+    if (!EDITABLE.test(entry.name)) return;
+    const res = await readFile(serverId, entry.path);
+    if (res.ok) setEditor({ path: entry.path, content: res.data ?? "", original: res.data ?? "" });
+    else toast("error", res.error);
+  }
+
+  async function save() {
+    if (!editor) return;
+    setSaving(true);
+    const res = await writeFile(serverId, editor.path, editor.content);
+    setSaving(false);
+    if (res.ok) {
+      toast("success", "Saved");
+      setEditor({ ...editor, original: editor.content });
+    } else toast("error", res.error);
+  }
+
+  async function act(fn: () => Promise<{ ok: boolean; error?: string; message?: string }>) {
+    const r = await fn();
+    if (r.ok) {
+      if (r.message) toast("success", r.message);
+      void load();
+    } else toast("error", r.error ?? "Failed");
+  }
+
+  function onDragStart(e: DragStartEvent) {
+    setDragging(entries.find((x) => x.path === String(e.active.id).slice(5)) ?? null);
+  }
+
+  async function onDragEnd(e: DragEndEvent) {
+    setDragging(null);
+    if (!e.over) return;
+    const from = String(e.active.id).slice(5);
+    const target = String(e.over.id).slice(4);
+    if (target === from || target === parent(from) || target.startsWith(from + "/")) return;
+    const name = from.slice(from.lastIndexOf("/") + 1);
+    await act(() => renameFile(serverId, from, join(target, name)));
+  }
+
+  const crumbs = dir === "/" ? [] : dir.split("/").filter(Boolean);
+  const allChecked = entries.length > 0 && selected.size === entries.length;
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd}>
+      <div
+        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-brand")}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) {
+            e.preventDefault();
+            setDragOver(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false);
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          setDragOver(false);
+          uploadFiles(Array.from(e.dataTransfer.files));
+        }}
+      >
+        {dragOver && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950/85 text-brand">
+            <UploadCloud className="h-12 w-12" />
+            <div className="mt-2 font-semibold">Drop .jar plugins/mods or .zip worlds into {dir}</div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3">
+          <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
+            <Droppable id="dir:/" className="rounded-lg">
+              <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-zinc-300 hover:bg-white/10"><Home className="h-4 w-4" /> root</button>
+            </Droppable>
+            {crumbs.map((c, i) => {
+              const p = "/" + crumbs.slice(0, i + 1).join("/");
+              return (
+                <span key={p} className="flex items-center gap-1">
+                  <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                  <Droppable id={`dir:${p}`} className="rounded-lg">
+                    <button onClick={() => setDir(p)} className="rounded-lg px-2 py-1 text-zinc-300 hover:bg-white/10">{c}</button>
+                  </Droppable>
+                </span>
+              );
+            })}
+          </nav>
+          <div className="flex flex-wrap gap-1.5">
+            <button className="btn-ghost btn-sm" onClick={() => load()} title="Refresh"><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /></button>
+            <button className="btn-ghost btn-sm" onClick={async () => { const n = prompt("Folder name"); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> Folder</button>
+            <button className="btn-ghost btn-sm" onClick={async () => { const n = prompt("File name (e.g. config.yml)"); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> File</button>
+            <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</button>
+            <input ref={fileInput} type="file" multiple hidden onChange={(e) => { uploadFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+            {selected.size > 0 && (
+              <button className="btn-danger btn-sm" onClick={async () => confirm(`Delete ${selected.size} item(s)?`) && act(() => deleteFiles(serverId, [...selected]))}>
+                <Trash2 className="h-3.5 w-3.5" /> Delete ({selected.size})
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-b border-white/5 px-3 py-2 text-xs">
+          <span className="text-zinc-500">Jump to:</span>
+          {QUICK.map((q) => (
+            <button key={q} onClick={() => setDir(q)} className={cn("rounded-md px-2 py-0.5 font-mono", dir === q ? "bg-brand/20 text-brand" : "text-zinc-400 hover:bg-white/10")}>{q}</button>
+          ))}
+          <span className="ml-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
+        </div>
+        {uploads.map((u) => (
+          <div key={u.name} className="flex items-center gap-3 border-b border-white/5 px-4 py-2 text-xs">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" /> Uploading {u.name}
+            <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-brand" style={{ width: `${u.progress * 100}%` }} /></div>
+            {Math.round(u.progress * 100)}%
+          </div>
+        ))}
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th className="w-8"><input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? new Set() : new Set(entries.map((e) => e.path)))} aria-label="Select all" /></th>
+                <th>Name</th>
+                <th className="w-28">Size</th>
+                <th className="w-40">Modified</th>
+                <th className="w-32 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dir !== "/" && (
+                <tr>
+                  <td />
+                  <td colSpan={4}>
+                    <Droppable id={`dir:${parent(dir)}`} className="rounded-lg">
+                      <button onClick={() => setDir(parent(dir))} className="flex items-center gap-2 text-zinc-400 hover:text-white"><Folder className="h-4 w-4" /> ..</button>
+                    </Droppable>
+                  </td>
+                </tr>
+              )}
+              {entries.map((e) => {
+                const row = (
+                  <div className="flex items-center gap-2">
+                    {e.isDir ? <Folder className="h-4 w-4 shrink-0 text-amber-400" /> : <File className="h-4 w-4 shrink-0 text-zinc-500" />}
+                    <button onClick={() => open(e)} className={cn("truncate text-left", e.isDir || EDITABLE.test(e.name) ? "text-zinc-100 hover:text-brand" : "text-zinc-300")}>{e.name}</button>
+                  </div>
+                );
+                return (
+                  <tr key={e.path} className={cn(selected.has(e.path) && "bg-brand/5")}>
+                    <td><input type="checkbox" checked={selected.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={`Select ${e.name}`} /></td>
+                    <td>
+                      {e.isDir ? (
+                        <Droppable id={`dir:${e.path}`} className="rounded-lg">
+                          <Draggable handle id={`item:${e.path}`}>{row}</Draggable>
+                        </Droppable>
+                      ) : (
+                        <Draggable handle id={`item:${e.path}`}>{row}</Draggable>
+                      )}
+                    </td>
+                    <td className="font-mono text-xs text-zinc-400">{e.isDir ? "—" : formatBytes(e.size)}</td>
+                    <td className="text-xs text-zinc-400">{dateTime(e.modifiedAt)}</td>
+                    <td className="text-right">
+                      <div className="inline-flex gap-1">
+                        {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}
+                        {!e.isDir && <a className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title="Download"><Download className="h-3.5 w-3.5" /></a>}
+                        <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Rename" onClick={async () => { const n = prompt("New name", e.name); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
+                        <button className="rounded p-1.5 text-zinc-400 hover:bg-red-500/20 hover:text-red-300" title="Delete" onClick={async () => confirm(`Delete ${e.name}?`) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!loading && entries.length === 0 && (
+                <tr><td colSpan={5} className="py-10 text-center text-zinc-500">This folder is empty — drag files here to upload.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-white/5 px-4 py-2 text-xs text-zinc-500">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
+      </div>
+      <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-amber-400" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
+      <Modal open={!!editor} onClose={() => (editor && editor.content !== editor.original && !confirm("Discard unsaved changes?") ? undefined : setEditor(null))} title={editor?.path ?? ""} wide>
+        {editor && (
+          <div className="space-y-3">
+            <textarea
+              className="input h-[60vh] font-mono text-xs leading-relaxed"
+              spellCheck={false}
+              value={editor.content}
+              onChange={(e) => setEditor({ ...editor, content: e.target.value })}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+                  e.preventDefault();
+                  void save();
+                }
+                if (e.key === "Tab") {
+                  e.preventDefault();
+                  const el = e.currentTarget;
+                  const { selectionStart: s, selectionEnd: en } = el;
+                  const v = editor.content.slice(0, s) + "  " + editor.content.slice(en);
+                  setEditor({ ...editor, content: v });
+                  requestAnimationFrame(() => el.setSelectionRange(s + 2, s + 2));
+                }
+              }}
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-zinc-500">{editor.content !== editor.original ? "Unsaved changes · Ctrl+S to save" : "Saved"}</span>
+              <button className="btn-primary" disabled={saving} onClick={save}><Save className="h-4 w-4" /> Save</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </DndContext>
+  );
+}

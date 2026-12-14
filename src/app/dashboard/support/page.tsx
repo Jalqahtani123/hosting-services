@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import { requireUser } from "@/lib/session";
+import { prisma } from "@/lib/prisma";
+import { getSettings } from "@/lib/settings";
+import { loadDesk } from "@/components/tickets/load";
+import { TicketDesk } from "@/components/tickets/ticket-desk";
+
+export const metadata: Metadata = { title: "Support" };
+
+export default async function SupportPage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
+  const user = await requireUser();
+  const { ticket } = await searchParams;
+  const [s, desk, servers] = await Promise.all([
+    getSettings(),
+    loadDesk({ userId: user.id }, ticket ? Number(ticket) : null, (t) => t.userId === user.id),
+    prisma.server.findMany({ where: { ownerId: user.id, status: { not: "TERMINATED" } }, select: { id: true, name: true } }),
+  ]);
+  return <TicketDesk mode="user" {...desk} currency={s.currency} basePath="/dashboard/support" servers={servers} />;
+}

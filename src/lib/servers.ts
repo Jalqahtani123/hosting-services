@@ -1,0 +1,180 @@
+import "server-only";
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { Prisma, PrismaClient, ServerStatus } from "@prisma/client";
+import { prisma } from "./prisma";
+import { serverDir } from "./paths";
+import { DEFAULT_PROPERTIES, parseProperties, updateProperties } from "./properties";
+import { parsePresetItems } from "./catalog";
+import { defaultPort } from "./minecraft";
+import { rconPassword } from "./provisioner/docker";
+import { getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
+
+type Db = PrismaClient | Prisma.TransactionClient;
+
+export async function loadServer(id: string): Promise<ServerWithNode> {
+  return prisma.server.findUniqueOrThrow({ where: { id }, include: { node: true, preset: true } });
+}
+
+/** First free host port on the node within its configured range. */
+export async function allocatePort(db: Db, nodeId: string, preferred?: number): Promise<number> {
+  const node = await db.node.findUniqueOrThrow({ where: { id: nodeId } });
+  const used = new Set(
+    (await db.server.findMany({ where: { nodeId, port: { not: null } }, select: { port: true } })).map((s) => s.port!),
+  );
+  if (preferred && preferred >= node.portRangeFrom && preferred <= node.portRangeTo && !used.has(preferred)) return preferred;
+  for (let p = node.portRangeFrom; p <= node.portRangeTo; p++) if (!used.has(p)) return p;
+  throw new Error(`No free ports left on node ${node.name} (${node.portRangeFrom}-${node.portRangeTo})`);
+}
+
+const RESERVED = new Set(["www", "mail", "admin", "panel", "api", "play", "mc", "smtp", "ftp", "ns1", "ns2", "status", "dashboard", "support"]);
+
+export function validateSubdomain(name: string): string | null {
+  if (!/^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/.test(name)) return "Use 3–32 lowercase letters, numbers or dashes (no leading/trailing dash).";
+  if (RESERVED.has(name)) return "That subdomain is reserved.";
+  return null;
+}
+
+export async function subdomainAvailable(name: string, excludeServerId?: string): Promise<{ available: boolean; reason?: string }> {
+  const invalid = validateSubdomain(name);
+  if (invalid) return { available: false, reason: invalid };
+  const taken = await prisma.server.findFirst({ where: { subdomain: name, ...(excludeServerId ? { id: { not: excludeServerId } } : {}) } });
+  return taken ? { available: false, reason: "Already taken." } : { available: true };
+}
+
+/** Writes eula, server.properties and preset files into the local server directory. */
+export async function prepareLocalFiles(server: ServerWithNode) {
+  const dir = serverDir(server.id);
+  await fs.mkdir(path.join(dir, server.software === "FORGE" || server.software === "FABRIC" || server.software === "NEOFORGE" ? "mods" : "plugins"), { recursive: true });
+  await fs.writeFile(path.join(dir, "eula.txt"), "# Accepted via hosting panel\neula=true\n");
+
+  const propsPath = path.join(dir, "server.properties");
+  const existing = await fs.readFile(propsPath, "utf8").catch(() => DEFAULT_PROPERTIES);
+  const updates: Record<string, string> = {
+    "server-port": String(server.provisioner === "DOCKER" ? defaultPort(server.software) : server.port ?? 25565),
+    motd: parseProperties(existing).motd === "A Minecraft Server" ? `${server.name} \\u2022 powered by our hosting` : parseProperties(existing).motd ?? server.name,
+  };
+  if (server.provisioner === "DOCKER") {
+    Object.assign(updates, { "enable-rcon": "true", "rcon.port": "25575", "rcon.password": rconPassword(server.id), "enable-query": "true" });
+  }
+
+  const preset = server.preset;
+  if (preset) {
+    const presetProps = (preset.properties ?? {}) as Record<string, string | number | boolean>;
+    for (const [k, v] of Object.entries(presetProps)) updates[k] = String(v);
+    const items = parsePresetItems(preset.items);
+    for (const item of items.filter((i) => i.kind === "CONFIG" && i.path && i.content)) {
+      if (item.path === "server.properties.preset") Object.assign(updates, parseProperties(item.content!));
+      else {
+        const target = path.resolve(dir, "." + path.posix.normalize("/" + item.path!));
+        if (!target.startsWith(dir + path.sep)) continue;
+        await fs.mkdir(path.dirname(target), { recursive: true });
+        await fs.writeFile(target, item.content!);
+      }
+    }
+    await fs.writeFile(
+      path.join(dir, ".preset-manifest.json"),
+      JSON.stringify({ preset: preset.name, installedAt: new Date().toISOString(), items: items.map(({ kind, name, modrinth, url }) => ({ kind, name, modrinth, url })) }, null, 2),
+    );
+  }
+  await fs.writeFile(propsPath, updateProperties(existing, updates));
+  for (const f of ["ops.json", "whitelist.json", "banned-players.json", "banned-ips.json"]) {
+    await fs.writeFile(path.join(dir, f), "[]\n", { flag: "wx" }).catch(() => undefined);
+  }
+}
+
+/** Installs the server on its backend and boots it. Safe to run in the background. */
+export async function provisionServer(serverId: string, { start = true } = {}) {
+  const server = await loadServer(serverId);
+  try {
+    await prisma.server.update({ where: { id: serverId }, data: { status: "INSTALLING" } });
+    if (usesLocalFiles(server.provisioner)) await prepareLocalFiles(server);
+    const result = await getProvisioner(server.provisioner).install(server);
+    const updated = await prisma.server.update({
+      where: { id: serverId },
+      data: {
+        status: "STOPPED",
+        containerId: result.containerId ?? server.containerId,
+        pterodactylId: result.pterodactylId ?? server.pterodactylId,
+        pterodactylUuid: result.pterodactylUuid ?? server.pterodactylUuid,
+        numericIp: result.numericIp ?? server.numericIp,
+        port: result.port ?? server.port,
+        startupDirty: false,
+      },
+      include: { node: true, preset: true },
+    });
+    if (start) await powerServer(updated.id, "start");
+  } catch (err) {
+    console.error(`[provision] ${serverId} failed`, err);
+    await prisma.server.update({ where: { id: serverId }, data: { status: "CRASHED" } });
+    throw err;
+  }
+}
+
+export async function powerServer(serverId: string, action: PowerAction): Promise<ServerStatus> {
+  let server = await loadServer(serverId);
+  if (server.status === "SUSPENDED" && action !== "stop" && action !== "kill") throw new Error("Server is suspended");
+  if (server.status === "INSTALLING") throw new Error("Server is still installing");
+  const adapter = getProvisioner(server.provisioner);
+  if (server.startupDirty && (action === "start" || action === "restart")) {
+    if (usesLocalFiles(server.provisioner)) await prepareLocalFiles(server);
+    const res = await adapter.applyStartup(server);
+    server = await prisma.server.update({
+      where: { id: serverId },
+      data: { startupDirty: false, ...(res && res.containerId ? { containerId: res.containerId } : {}) },
+      include: { node: true, preset: true },
+    });
+  }
+  const status = await adapter.power(server, action);
+  await prisma.server.update({
+    where: { id: serverId },
+    data: { status: server.status === "SUSPENDED" ? "SUSPENDED" : status, ...(action === "start" ? { lastStartedAt: new Date() } : {}) },
+  });
+  return status;
+}
+
+export async function serverTelemetry(serverId: string): Promise<Telemetry> {
+  const server = await loadServer(serverId);
+  if (server.status === "INSTALLING" || server.status === "TERMINATED") {
+    return { status: server.status, cpuPercent: 0, memoryMb: 0, memoryLimitMb: server.ramGb * 1024, tps: null, players: 0, maxPlayers: 0, uptimeSec: 0, at: Date.now() };
+  }
+  const t = await getProvisioner(server.provisioner).telemetry(server);
+  if (server.status !== "SUSPENDED" && t.status !== server.status && server.provisioner !== "EXTERNAL") {
+    await prisma.server.update({ where: { id: serverId }, data: { status: t.status } });
+  }
+  return server.status === "SUSPENDED" ? { ...t, status: "SUSPENDED" } : t;
+}
+
+export async function sendCommand(serverId: string, command: string) {
+  const server = await loadServer(serverId);
+  await getProvisioner(server.provisioner).command(server, command);
+}
+
+export async function suspendServer(serverId: string, reason: string) {
+  const server = await loadServer(serverId);
+  try {
+    if (server.status === "RUNNING" || server.status === "STARTING") await getProvisioner(server.provisioner).power(server, "stop");
+  } catch (err) {
+    console.error("[suspend] stop failed", err);
+  }
+  await prisma.server.update({ where: { id: serverId }, data: { status: "SUSPENDED", suspendedReason: reason } });
+}
+
+export async function unsuspendServer(serverId: string) {
+  await prisma.server.update({ where: { id: serverId }, data: { status: "STOPPED", suspendedReason: null } });
+}
+
+/** Destroys the runtime, deletes local files and releases the port / subdomain. */
+export async function terminateServer(serverId: string) {
+  const server = await loadServer(serverId);
+  try {
+    await getProvisioner(server.provisioner).destroy(server);
+  } catch (err) {
+    console.error("[terminate] destroy failed", err);
+  }
+  if (usesLocalFiles(server.provisioner)) await fs.rm(serverDir(server.id), { recursive: true, force: true }).catch(() => undefined);
+  await prisma.server.update({
+    where: { id: serverId },
+    data: { status: "TERMINATED", subdomain: null, port: null, containerId: null, groupId: null },
+  });
+}

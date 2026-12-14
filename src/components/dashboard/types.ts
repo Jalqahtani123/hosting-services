@@ -1,0 +1,22 @@
+export type DashServer = {
+  id: string;
+  name: string;
+  status: string;
+  software: string;
+  version: string;
+  ramGb: number;
+  cpuCores: number;
+  storageGb: number;
+  numericIp: string | null;
+  port: number | null;
+  subdomain: string | null;
+  groupId: string | null;
+  expiresAt: string | null;
+  isExternal: boolean;
+};
+
+export type DashGroup = { id: string; name: string; color: string; collapsed: boolean };
+
+export type DashTx = { id: string; type: string; amount: number; balanceAfter: number; note: string | null; createdAt: string };
+
+export type DashTicket = { id: number; subject: string; status: string; category: string; updatedAt: string };

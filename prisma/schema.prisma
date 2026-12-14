@@ -1,0 +1,569 @@
+// Minecraft Hosting Platform — Prisma schema
+// All money values are stored as integer MINOR units (e.g. 1 QAR = 100 dirhams)
+// to avoid floating point errors. Format with `formatMoney()` in src/lib/money.ts.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── Enums ───────────────────────────────
+
+enum Role {
+  USER
+  STAFF
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum WalletTxType {
+  DEPOSIT
+  SERVER_PURCHASE
+  RENEWAL
+  REFUND
+  ADMIN_ADJUSTMENT
+}
+
+enum ServerStatus {
+  INSTALLING
+  RUNNING
+  STARTING
+  STOPPING
+  STOPPED
+  CRASHED
+  SUSPENDED
+  TERMINATED
+}
+
+enum Edition {
+  JAVA
+  BEDROCK
+}
+
+enum Software {
+  VANILLA
+  PAPER
+  PURPUR
+  VELOCITY
+  FORGE
+  FABRIC
+  NEOFORGE
+  BEDROCK
+}
+
+enum ProvisionerKind {
+  MOCK
+  DOCKER
+  PTERODACTYL
+  EXTERNAL
+}
+
+enum NodeStatus {
+  ONLINE
+  MAINTENANCE
+  OFFLINE
+}
+
+enum AddonKind {
+  CUSTOM_SUBDOMAIN
+  DEDICATED_IP
+  EXTRA_BACKUPS
+  OTHER
+}
+
+enum BackupStatus {
+  CREATING
+  READY
+  RESTORING
+  FAILED
+}
+
+enum TaskAction {
+  RESTART
+  START
+  STOP
+  COMMAND
+  BACKUP
+}
+
+enum PromoType {
+  PERCENT
+  FIXED
+}
+
+enum TicketCategory {
+  SUPPORT
+  TOPUP
+  BILLING
+  TECHNICAL
+}
+
+enum TicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum JvmPreset {
+  NONE
+  AIKAR
+  ZGC
+}
+
+// ─────────────────────────────── Auth ───────────────────────────────
+
+model User {
+  id              String        @id @default(cuid())
+  name            String?
+  email           String        @unique
+  emailVerified   DateTime?
+  image           String?
+  passwordHash    String?
+  role            Role          @default(USER)
+  status          AccountStatus @default(ACTIVE)
+  /// Wallet balance in minor units of SiteSettings.currency
+  walletBalance   Int           @default(0)
+  discordUsername String?
+  /// Ordered widget ids for the client dashboard
+  dashboardLayout Json?
+  /// Ordered KPI card ids for the admin command center
+  adminLayout     Json?
+  lastLoginAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  accounts           Account[]
+  sessions           Session[]
+  servers            Server[]             @relation("ServerOwner")
+  serverGroups       ServerGroup[]
+  walletTransactions WalletTransaction[]  @relation("WalletOwner")
+  walletActions      WalletTransaction[]  @relation("WalletActor")
+  subUserships       SubUser[]
+  tickets            Ticket[]
+  ticketMessages     TicketMessage[]
+  auditLogs          AuditLog[]           @relation("AuditActor")
+  passwordResets     PasswordResetToken[]
+  promoRedemptions   PromoRedemption[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  /// SHA-256 hash of the token that was emailed (raw token never stored)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────── Wallet ───────────────────────────────
+
+model WalletTransaction {
+  id           String       @id @default(cuid())
+  userId       String
+  type         WalletTxType
+  /// Signed amount in minor units (+ credit, − debit)
+  amount       Int
+  balanceAfter Int
+  note         String?
+  reference    String?
+  serverId     String?
+  ticketId     Int?
+  actorId      String?
+  createdAt    DateTime     @default(now())
+
+  user   User    @relation("WalletOwner", fields: [userId], references: [id], onDelete: Cascade)
+  actor  User?   @relation("WalletActor", fields: [actorId], references: [id], onDelete: SetNull)
+  server Server? @relation(fields: [serverId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+// ─────────────────────────────── Infrastructure ───────────────────────────────
+
+model Node {
+  id            String          @id @default(cuid())
+  name          String
+  region        String          @default("Local")
+  flag          String          @default("🏠")
+  /// Public numeric IP players connect to
+  publicIp      String
+  /// Internal hostname / IP used by the panel (optional)
+  internalHost  String?
+  provisioner   ProvisionerKind @default(MOCK)
+  /// Pterodactyl node / location id for remote nodes
+  externalRef   String?
+  maxSlots      Int             @default(10)
+  maxRamGb      Int             @default(24)
+  portRangeFrom Int             @default(25565)
+  portRangeTo   Int             @default(25665)
+  status        NodeStatus      @default(ONLINE)
+  sortOrder     Int             @default(0)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  servers Server[]
+}
+
+model ServerGroup {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  color     String   @default("#6366f1")
+  sortOrder Int      @default(0)
+  collapsed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  servers Server[]
+
+  @@index([userId])
+}
+
+model Server {
+  id                 String          @id @default(cuid())
+  name               String
+  ownerId            String
+  nodeId             String?
+  groupId            String?
+  planId             String?
+  presetId           String?
+  status             ServerStatus    @default(INSTALLING)
+  edition            Edition         @default(JAVA)
+  software           Software        @default(PAPER)
+  version            String          @default("1.21.11")
+  ramGb              Int
+  cpuCores           Int             @default(2)
+  storageGb          Int             @default(20)
+  databases          Int             @default(0)
+  backupSlots        Int             @default(2)
+  numericIp          String?
+  port               Int?
+  subdomain          String?         @unique
+  provisioner        ProvisionerKind @default(MOCK)
+  containerId        String?
+  pterodactylId      String?
+  pterodactylUuid    String?
+  /// External/imported servers can be excluded from the local capacity pool
+  countsTowardPool   Boolean         @default(true)
+  isExternal         Boolean         @default(false)
+  jvmPreset          JvmPreset       @default(AIKAR)
+  customJvmArgs      String?
+  startupDirty       Boolean         @default(false)
+  sortOrder          Int             @default(0)
+  monthlyPrice       Int             @default(0)
+  autoRenew          Boolean         @default(true)
+  expiresAt          DateTime?
+  suspendedReason    String?
+  lastStartedAt      DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  owner        User                @relation("ServerOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  node         Node?               @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  group        ServerGroup?        @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  plan         Plan?               @relation(fields: [planId], references: [id], onDelete: SetNull)
+  preset       ServerPreset?       @relation(fields: [presetId], references: [id], onDelete: SetNull)
+  subUsers     SubUser[]
+  backups      Backup[]
+  tasks        ScheduledTask[]
+  transactions WalletTransaction[]
+  tickets      Ticket[]
+
+  @@index([ownerId])
+  @@index([nodeId])
+  @@unique([nodeId, port])
+}
+
+// ─────────────────────────────── Catalog ───────────────────────────────
+
+model Plan {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  tagline      String?
+  badge        String?
+  /// Monthly price in minor units
+  price        Int
+  ramGb        Int
+  cpuCores     Int
+  storageGb    Int
+  databases    Int      @default(0)
+  backupSlots  Int      @default(2)
+  /// Ordered list of feature strings (draggable in the Plan Studio)
+  features     Json     @default("[]")
+  highlight    Boolean  @default(false)
+  active       Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  servers Server[]
+}
+
+model PlanAddon {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  kind        AddonKind @default(OTHER)
+  name        String
+  description String?
+  /// Monthly price in minor units
+  price       Int
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ServerPreset {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String?
+  icon        String   @default("⛏️")
+  edition     Edition  @default(JAVA)
+  software    Software @default(PAPER)
+  version     String   @default("1.21.11")
+  recommendedRamGb Int @default(4)
+  /// Bundle items: [{ id, kind: PLUGIN|MOD|CONFIG, name, modrinth?, url?, path?, content? }]
+  items       Json     @default("[]")
+  /// server.properties overrides applied on install
+  properties  Json     @default("{}")
+  featured    Boolean  @default(true)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  servers Server[]
+}
+
+// ─────────────────────────────── Server features ───────────────────────────────
+
+model SubUser {
+  id          String   @id @default(cuid())
+  serverId    String
+  email       String
+  userId      String?
+  canConsole  Boolean  @default(true)
+  canFiles    Boolean  @default(false)
+  canPower    Boolean  @default(true)
+  canBackups  Boolean  @default(false)
+  canSettings Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([serverId, email])
+  @@index([email])
+}
+
+model Backup {
+  id        String       @id @default(cuid())
+  serverId  String
+  name      String
+  sizeBytes BigInt       @default(0)
+  path      String?
+  /// Remote backup uuid (Pterodactyl)
+  remoteId  String?
+  locked    Boolean      @default(false)
+  status    BackupStatus @default(CREATING)
+  slot      Int          @default(0)
+  createdAt DateTime     @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+}
+
+model ScheduledTask {
+  id        String     @id @default(cuid())
+  serverId  String
+  name      String
+  /// 5-field cron expression evaluated in UTC (minute hour dom month dow)
+  cron      String
+  action    TaskAction
+  payload   String?
+  enabled   Boolean    @default(true)
+  lastRunAt DateTime?
+  lastResult String?
+  createdAt DateTime   @default(now())
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId])
+}
+
+// ─────────────────────────────── Commerce ───────────────────────────────
+
+model PromoCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  type      PromoType @default(PERCENT)
+  /// PERCENT: whole percent (e.g. 20). FIXED: minor units.
+  value     Int
+  maxUses   Int?
+  uses      Int       @default(0)
+  expiresAt DateTime?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+
+  redemptions PromoRedemption[]
+}
+
+model PromoRedemption {
+  id        String   @id @default(cuid())
+  promoId   String
+  userId    String
+  serverId  String?
+  discount  Int
+  createdAt DateTime @default(now())
+
+  promo PromoCode @relation(fields: [promoId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([promoId])
+}
+
+// ─────────────────────────────── Support ───────────────────────────────
+
+model Ticket {
+  id             Int            @id @default(autoincrement())
+  userId         String
+  serverId       String?
+  subject        String
+  category       TicketCategory @default(SUPPORT)
+  status         TicketStatus   @default(OPEN)
+  /// Requested top-up amount in minor units (TOPUP tickets)
+  topUpAmount    Int?
+  topUpCreditedAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  server   Server?         @relation(fields: [serverId], references: [id], onDelete: SetNull)
+  messages TicketMessage[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  Int
+  authorId  String
+  body      String   @db.Text
+  isStaff   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
+// ─────────────────────────────── Settings & Audit ───────────────────────────────
+
+model SiteSettings {
+  id                  String   @id @default("default")
+  brandName           String   @default("DriftPVP Hosting")
+  logoUrl             String?
+  faviconUrl          String?
+  primaryColor        String   @default("#22c55e")
+  accentColor         String   @default("#6366f1")
+  currency            String   @default("QAR")
+  domainSuffix        String   @default("driftpvp.fun")
+  discordInviteUrl    String?
+  topUpInstructions   String   @db.Text @default("Open a Top-Up ticket below, then transfer the amount to us via Discord ticket or direct bank transfer. Your wallet is credited as soon as staff confirm the payment.")
+  minTopUp            Int      @default(1000)
+  /// Global capacity pool (local ZimaOS host)
+  maxSlots            Int      @default(10)
+  maxRamGb            Int      @default(24)
+  /// Custom configurator pricing (minor units / month)
+  priceRamGb          Int      @default(800)
+  priceCpuCore        Int      @default(500)
+  priceStorage10Gb    Int      @default(200)
+  priceDatabase       Int      @default(150)
+  priceBackupSlot     Int      @default(100)
+  maxCpuCores         Int      @default(8)
+  maxStorageGb        Int      @default(200)
+  maxDatabases        Int      @default(5)
+  maxBackupSlots      Int      @default(10)
+  /// Ordered homepage sections: [{ id, type, visible, props }]
+  homepageSections    Json     @default("[]")
+  /// Admin-defined drag-and-drop library for preset builder
+  presetLibrary       Json     @default("[]")
+  webhookSignups      String?
+  webhookTopups       String?
+  webhookOrders       String?
+  webhookTickets      String?
+  updatedAt           DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  details    Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}

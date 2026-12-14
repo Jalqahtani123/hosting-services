@@ -1,0 +1,79 @@
+import "server-only";
+import { prisma } from "./prisma";
+import { getSettings, toPublicSettings } from "./settings";
+import { getCapacity } from "./capacity";
+import type { StoreData, StoreSettings } from "./store-types";
+
+export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): StoreSettings {
+  const p = toPublicSettings(s);
+  return {
+    brandName: p.brandName,
+    logoUrl: p.logoUrl,
+    faviconUrl: p.faviconUrl,
+    primaryColor: p.primaryColor,
+    accentColor: p.accentColor,
+    currency: p.currency,
+    domainSuffix: p.domainSuffix,
+    discordInviteUrl: p.discordInviteUrl,
+    topUpInstructions: p.topUpInstructions,
+    minTopUp: p.minTopUp,
+    priceRamGb: p.priceRamGb,
+    priceCpuCore: p.priceCpuCore,
+    priceStorage10Gb: p.priceStorage10Gb,
+    priceDatabase: p.priceDatabase,
+    priceBackupSlot: p.priceBackupSlot,
+    maxCpuCores: p.maxCpuCores,
+    maxStorageGb: p.maxStorageGb,
+    maxDatabases: p.maxDatabases,
+    maxBackupSlots: p.maxBackupSlots,
+    homepageSections: p.homepageSections,
+  };
+}
+
+export async function getStoreData(): Promise<StoreData> {
+  const [settings, plans, presets, addons, cap] = await Promise.all([
+    getSettings(),
+    prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.planAddon.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    getCapacity(),
+  ]);
+  return {
+    settings: toStoreSettings(settings),
+    plans: plans.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      tagline: p.tagline,
+      badge: p.badge,
+      price: p.price,
+      ramGb: p.ramGb,
+      cpuCores: p.cpuCores,
+      storageGb: p.storageGb,
+      databases: p.databases,
+      backupSlots: p.backupSlots,
+      features: Array.isArray(p.features) ? (p.features as unknown[]).map(String) : [],
+      highlight: p.highlight,
+    })),
+    presets: presets.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      description: p.description,
+      icon: p.icon,
+      edition: p.edition,
+      software: p.software,
+      version: p.version,
+      recommendedRamGb: p.recommendedRamGb,
+      itemCount: Array.isArray(p.items) ? p.items.length : 0,
+    })),
+    addons: addons.map((a) => ({ id: a.id, slug: a.slug, kind: a.kind, name: a.name, description: a.description, price: a.price })),
+    capacity: {
+      maxSlots: cap.global.maxSlots,
+      maxRamGb: cap.global.maxRamGb,
+      remainingSlots: cap.remainingSlots,
+      remainingRamGb: cap.remainingRamGb,
+      outOfStock: cap.outOfStock,
+    },
+  };
+}

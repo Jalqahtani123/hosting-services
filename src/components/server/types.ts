@@ -1,0 +1,45 @@
+import type { ServerPerms } from "@/lib/access";
+
+export type CtrlServer = {
+  id: string;
+  name: string;
+  status: string;
+  edition: "JAVA" | "BEDROCK";
+  software: string;
+  version: string;
+  ramGb: number;
+  cpuCores: number;
+  storageGb: number;
+  databases: number;
+  backupSlots: number;
+  numericIp: string | null;
+  port: number | null;
+  subdomain: string | null;
+  provisioner: string;
+  isExternal: boolean;
+  jvmPreset: "NONE" | "AIKAR" | "ZGC";
+  customJvmArgs: string | null;
+  startupDirty: boolean;
+  monthlyPrice: number;
+  autoRenew: boolean;
+  expiresAt: string | null;
+  suspendedReason: string | null;
+  nodeName: string | null;
+  nodeFlag: string | null;
+  ownerEmail: string;
+};
+
+export type CtrlBackup = { id: string; name: string; sizeBytes: number; locked: boolean; status: string; createdAt: string };
+export type CtrlTask = { id: string; name: string; cron: string; action: string; payload: string | null; enabled: boolean; lastRunAt: string | null; lastResult: string | null; nextRun: string | null };
+export type CtrlSubUser = { id: string; email: string; linked: boolean; canConsole: boolean; canFiles: boolean; canPower: boolean; canBackups: boolean; canSettings: boolean };
+
+export type CtrlProps = {
+  server: CtrlServer;
+  perms: ServerPerms;
+  backups: CtrlBackup[];
+  tasks: CtrlTask[];
+  subUsers: CtrlSubUser[];
+  currency: string;
+  domainSuffix: string;
+  walletBalance: number;
+};

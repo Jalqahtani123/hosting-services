@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+}
+
+:root {
+  --brand: #22c55e;
+  --accent: #6366f1;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: #09090b;
+  color: #e4e4e7;
+}
+
+@utility card {
+    @apply rounded-2xl border border-white/10 bg-zinc-900/60 backdrop-blur-sm;
+}
+
+@utility card-pad {
+    @apply p-5;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-brand text-zinc-950 hover:brightness-110 active:brightness-95;
+}
+
+@utility btn-accent {
+    @apply btn bg-accent text-white hover:brightness-110;
+}
+
+@utility btn-ghost {
+    @apply btn border border-white/10 bg-white/5 text-zinc-200 hover:bg-white/10;
+}
+
+@utility btn-danger {
+    @apply btn bg-red-500/90 text-white hover:bg-red-500;
+}
+
+@utility btn-sm {
+    @apply px-3! py-1.5! text-xs! rounded-lg!;
+}
+
+@utility input {
+    @apply w-full rounded-xl border border-white/10 bg-zinc-950/70 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30;
+}
+
+@utility label {
+    @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-400;
+}
+
+@utility badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold;
+}
+
+@utility muted {
+    @apply text-zinc-400;
+}
+
+@utility data-table {
+    @apply w-full text-left text-sm;
+}
+
+@layer components {
+  .data-table th {
+      @apply border-b border-white/10 px-3 py-2 text-xs font-medium uppercase tracking-wide text-zinc-400;
+  }
+  .data-table td {
+      @apply border-b border-white/5 px-3 py-2.5 align-middle;
+  }
+}
+
+input[type="range"] {
+  accent-color: var(--brand);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+
+.prose-panel p {
+  margin: 0.4rem 0;
+}
+.prose-panel strong {
+  color: #fff;
+}

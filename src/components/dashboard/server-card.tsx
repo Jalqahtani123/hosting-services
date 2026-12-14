@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { Cpu, MemoryStick, HardDrive } from "lucide-react";
+import { StatusBadge } from "@/components/ui/status";
+import { SOFTWARE_INFO } from "@/lib/minecraft";
+import type { DashServer } from "./types";
+
+export function ServerCard({ server, domainSuffix, handle }: { server: DashServer; domainSuffix: string; handle?: React.ReactNode }) {
+  const address = server.subdomain ? `${server.subdomain}.${domainSuffix}` : server.numericIp ? `${server.numericIp}:${server.port ?? 25565}` : "—";
+  return (
+    <div className="card group flex items-start gap-2 p-4 transition hover:border-brand/40">
+      {handle}
+      <Link href={`/dashboard/servers/${server.id}`} className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate font-semibold text-white group-hover:text-brand">{server.name}</span>
+          <StatusBadge status={server.status} />
+        </div>
+        <div className="mt-1 truncate font-mono text-xs text-zinc-400">{address}</div>
+        <div className="mt-3 flex flex-wrap gap-3 text-xs text-zinc-400">
+          <span className="inline-flex items-center gap-1"><MemoryStick className="h-3.5 w-3.5" />{server.ramGb} GB</span>
+          <span className="inline-flex items-center gap-1"><Cpu className="h-3.5 w-3.5" />{server.cpuCores} vCPU</span>
+          <span className="inline-flex items-center gap-1"><HardDrive className="h-3.5 w-3.5" />{server.storageGb} GB</span>
+          <span>{SOFTWARE_INFO[server.software as keyof typeof SOFTWARE_INFO]?.label ?? server.software} {server.version}</span>
+          {server.isExternal && <span className="badge bg-white/10 text-zinc-300">External</span>}
+        </div>
+      </Link>
+    </div>
+  );
+}

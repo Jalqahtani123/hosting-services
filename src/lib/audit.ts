@@ -1,0 +1,52 @@
+import "server-only";
+import { headers } from "next/headers";
+import type { Prisma } from "@prisma/client";
+import { prisma } from "./prisma";
+
+export type AuditAction =
+  | "user.update"
+  | "user.role"
+  | "user.status"
+  | "user.password_reset"
+  | "user.password_reset_link"
+  | "user.register"
+  | "wallet.credit"
+  | "wallet.debit"
+  | "wallet.topup_ticket_credit"
+  | "server.create"
+  | "server.import"
+  | "server.reassign"
+  | "server.migrate"
+  | "server.suspend"
+  | "server.unsuspend"
+  | "server.terminate"
+  | "server.update"
+  | "server.renew"
+  | "capacity.update"
+  | "settings.update"
+  | "appearance.update"
+  | "plan.update"
+  | "addon.update"
+  | "preset.update"
+  | "node.update"
+  | "promo.update"
+  | "ticket.update";
+
+export async function audit(
+  actorId: string | null | undefined,
+  action: AuditAction,
+  target?: { type: string; id: string } | null,
+  details?: Prisma.InputJsonValue,
+  db: Prisma.TransactionClient | typeof prisma = prisma,
+) {
+  let ip: string | null = null;
+  try {
+    const h = await headers();
+    ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  } catch {
+    // called outside a request scope (scheduler)
+  }
+  await db.auditLog.create({
+    data: { actorId: actorId ?? null, action, targetType: target?.type, targetId: target?.id, details, ip },
+  });
+}

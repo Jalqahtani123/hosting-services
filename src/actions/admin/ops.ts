@@ -1,0 +1,93 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/session";
+import { audit } from "@/lib/audit";
+import { fail, ok, safe, type ActionResult } from "@/lib/action";
+
+const nodeSchema = z
+  .object({
+    id: z.string().optional(),
+    name: z.string().trim().min(1).max(60),
+    region: z.string().trim().min(1).max(60),
+    flag: z.string().trim().max(8),
+    publicIp: z.string().trim().min(1).max(64),
+    internalHost: z.string().trim().max(128).nullable().optional(),
+    provisioner: z.enum(["MOCK", "DOCKER", "PTERODACTYL", "EXTERNAL"]),
+    externalRef: z.string().trim().max(64).nullable().optional(),
+    maxSlots: z.number().int().min(0).max(10_000),
+    maxRamGb: z.number().int().min(0).max(100_000),
+    portRangeFrom: z.number().int().min(1024).max(65535),
+    portRangeTo: z.number().int().min(1024).max(65535),
+    status: z.enum(["ONLINE", "MAINTENANCE", "OFFLINE"]),
+  })
+  .refine((n) => n.portRangeTo >= n.portRangeFrom, "Port range end must be ≥ start");
+
+export async function saveNode(input: z.input<typeof nodeSchema>): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const parsed = nodeSchema.safeParse(input);
+    if (!parsed.success) return fail(parsed.error.issues[0].message);
+    const { id, ...data } = parsed.data;
+    const row = { ...data, internalHost: data.internalHost || null, externalRef: data.externalRef || null };
+    const node = id ? await prisma.node.update({ where: { id }, data: row }) : await prisma.node.create({ data: { ...row, sortOrder: await prisma.node.count() } });
+    await audit(admin.id, "node.update", { type: "node", id: node.id }, row);
+    revalidatePath("/admin/operations");
+    return ok(undefined, "Node saved");
+  });
+}
+
+export async function deleteNode(id: string): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const count = await prisma.server.count({ where: { nodeId: id, status: { not: "TERMINATED" } } });
+    if (count) return fail(`Move the ${count} server(s) off this node first`);
+    await prisma.node.delete({ where: { id } });
+    await audit(admin.id, "node.update", { type: "node", id }, { deleted: true });
+    revalidatePath("/admin/operations");
+    return ok(undefined, "Node deleted");
+  });
+}
+
+const promoSchema = z.object({
+  id: z.string().optional(),
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9_-]{3,24}$/, "Codes are 3–24 letters, numbers, - or _"),
+  type: z.enum(["PERCENT", "FIXED"]),
+  value: z.number().int().min(1),
+  maxUses: z.number().int().min(1).nullable(),
+  expiresAt: z.string().nullable(),
+  active: z.boolean(),
+});
+
+export async function savePromo(input: z.input<typeof promoSchema>): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const parsed = promoSchema.safeParse(input);
+    if (!parsed.success) return fail(parsed.error.issues[0].message);
+    const { id, ...d } = parsed.data;
+    if (d.type === "PERCENT" && d.value > 100) return fail("Percentage cannot exceed 100");
+    const data = { ...d, expiresAt: d.expiresAt ? new Date(d.expiresAt) : null };
+    const clash = await prisma.promoCode.findUnique({ where: { code: d.code } });
+    if (clash && clash.id !== id) return fail("A promo with that code already exists");
+    const promo = id ? await prisma.promoCode.update({ where: { id }, data }) : await prisma.promoCode.create({ data });
+    await audit(admin.id, "promo.update", { type: "promo", id: promo.id }, { ...d });
+    revalidatePath("/admin/operations");
+    return ok(undefined, "Promo code saved");
+  });
+}
+
+export async function deletePromo(id: string): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    await prisma.promoCode.delete({ where: { id } });
+    await audit(admin.id, "promo.update", { type: "promo", id }, { deleted: true });
+    revalidatePath("/admin/operations");
+    return ok(undefined, "Promo deleted");
+  });
+}

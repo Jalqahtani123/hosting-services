@@ -1,0 +1,132 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Minecraft Hosting Platform — ZimaOS Custom App
+#  Import: ZimaOS → App Store → "+" (Custom Install) → Import → paste this file.
+#  Web UI:  http://<zimaos-ip>:3080   (point your Cloudflare Tunnel at http://localhost:3080)
+#  Full guide: ZIMAOS_DEPLOY.md
+# ─────────────────────────────────────────────────────────────────────────────
+name: mc-hosting
+
+services:
+  mc-host-web:
+    image: ${WEB_IMAGE:-mc-hosting-web:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mc-host-web
+    restart: unless-stopped
+    depends_on:
+      mc-host-db:
+        condition: service_healthy
+    ports:
+      - "3080:3000"
+    environment:
+      # ── Core ──
+      DATABASE_URL: postgresql://mchost:${POSTGRES_PASSWORD:-change-this-db-password}@mc-host-db:5432/mchost?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-replace-with-openssl-rand-base64-32}
+      AUTH_URL: ${AUTH_URL:-http://localhost:3080}
+      AUTH_TRUST_HOST: "true" # required behind Cloudflare Tunnel / reverse proxies (HTTPS termination)
+      TZ: Asia/Qatar
+      # ── First admin (used only by the initial seed) ──
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe123!}
+      SEED_DEMO: ${SEED_DEMO:-false} # true = sample player/staff accounts get known passwords (testing only)
+      PUBLIC_IP: ${PUBLIC_IP:-204.40.203.20}
+      DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
+      # ── OAuth (leave empty to hide the buttons) ──
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      APPLE_ID: ${APPLE_ID:-}
+      APPLE_SECRET: ${APPLE_SECRET:-}
+      # ── Provisioner: mock | docker | pterodactyl ──
+      PROVISIONER_MODE: ${PROVISIONER_MODE:-mock}
+      # Server files live at the SAME path inside this container and on the host,
+      # so itzg/minecraft-server containers can bind-mount them.
+      SERVERS_DATA_DIR: /DATA/AppData/mc-hosting/servers
+      HOST_SERVERS_DIR: /DATA/AppData/mc-hosting/servers
+      BACKUPS_DATA_DIR: /DATA/AppData/mc-hosting/backups
+      SERVER_TZ: Asia/Qatar
+      # ── Pterodactyl / Pelican (only for PROVISIONER_MODE=pterodactyl or remote nodes) ──
+      PTERODACTYL_URL: ${PTERODACTYL_URL:-}
+      PTERODACTYL_APP_KEY: ${PTERODACTYL_APP_KEY:-}
+      PTERODACTYL_CLIENT_KEY: ${PTERODACTYL_CLIENT_KEY:-}
+      PTERODACTYL_OWNER_ID: ${PTERODACTYL_OWNER_ID:-1}
+      PTERODACTYL_NEST_ID: ${PTERODACTYL_NEST_ID:-1}
+      PTERODACTYL_DEFAULT_EGG: ${PTERODACTYL_DEFAULT_EGG:-}
+      PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
+      # ── Optional SMTP for password-reset emails ──
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - /DATA/AppData/mc-hosting/servers:/DATA/AppData/mc-hosting/servers
+      - /DATA/AppData/mc-hosting/backups:/DATA/AppData/mc-hosting/backups
+      # Optional: lets PROVISIONER_MODE=docker spawn itzg/minecraft-server containers on this ZimaOS host.
+      # Remove this line if you only use mock or pterodactyl mode.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - mc-hosting
+    x-casaos:
+      envs:
+        - container: AUTH_SECRET
+          description:
+            en_us: "Random secret for sessions — generate with: openssl rand -base64 32"
+        - container: PROVISIONER_MODE
+          description:
+            en_us: "mock (simulation), docker (real itzg containers) or pterodactyl"
+        - container: AUTH_URL
+          description:
+            en_us: "Public URL, e.g. https://play.driftpvp.fun (your Cloudflare Tunnel hostname)"
+      ports:
+        - container: "3000"
+          description:
+            en_us: "Web panel"
+      volumes:
+        - container: /DATA/AppData/mc-hosting/servers
+          description:
+            en_us: "Minecraft server files"
+        - container: /var/run/docker.sock
+          description:
+            en_us: "Docker socket (only for docker provisioner)"
+
+  mc-host-db:
+    image: postgres:16-alpine
+    container_name: mc-host-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mchost
+      POSTGRES_USER: mchost
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-db-password}
+      TZ: Asia/Qatar
+    volumes:
+      - /DATA/AppData/mc-hosting/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mchost -d mchost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - mc-hosting
+
+networks:
+  mc-hosting:
+    name: mc-hosting
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: mc-host-web
+  author: self
+  category: Gaming
+  developer: self
+  tagline:
+    en_us: Sell & manage Minecraft servers with wallet billing
+  description:
+    en_us: Minecraft server hosting & management platform — storefront, wallet top-ups, live capacity, drag-and-drop admin panel.
+  title:
+    en_us: MC Hosting Panel
+  index: /
+  port_map: "3080"

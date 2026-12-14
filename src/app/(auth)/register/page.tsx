@@ -1,0 +1,20 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { RegisterForm } from "@/components/auth-forms";
+import { OAuthButtons } from "@/components/oauth-buttons";
+
+export const metadata: Metadata = { title: "Create account" };
+
+export default function RegisterPage() {
+  return (
+    <>
+      <h1 className="mb-1 text-2xl font-bold text-white">Create your account</h1>
+      <p className="mb-6 text-sm text-zinc-400">Top up your wallet and deploy a server in minutes.</p>
+      <OAuthButtons callbackUrl="/dashboard" />
+      <RegisterForm />
+      <p className="mt-6 text-center text-sm text-zinc-400">
+        Already have an account? <Link href="/login" className="font-semibold text-brand hover:underline">Sign in</Link>
+      </p>
+    </>
+  );
+}
