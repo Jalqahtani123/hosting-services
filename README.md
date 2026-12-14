@@ -6,6 +6,8 @@ A Minecraft server hosting & management panel for selling servers from your own 
 
 ➡️ **Deploying on ZimaOS? Start with [`ZIMAOS_DEPLOY.md`](./ZIMAOS_DEPLOY.md).**
 
+Every push to `main` runs the typecheck and unit tests, then publishes a multi-arch (amd64/arm64) image to `ghcr.io/jalqahtani123/mc-hosting-web` (`.github/workflows/docker.yml`).
+
 ## Features
 
 **Storefront & checkout**
@@ -58,7 +60,8 @@ Promo codes in the seed: `LAUNCH20` (20%) and `WELCOME10` (10 QAR off).
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run db:deploy` / `npm run db:seed` | Prisma migrations / seed |
 | `npm run apple-secret -- --team … --key … --client … --p8 …` | Generate `APPLE_SECRET` |
-| `docker compose up -d --build` | Full stack (web on port 3080 + Postgres) |
+| `docker compose up -d` | Full stack (web on port 3080 + Postgres) using the published `ghcr.io/jalqahtani123/mc-hosting-web:latest` image |
+| `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` | Same, but builds the image from your checkout |
 
 ## Project layout
 

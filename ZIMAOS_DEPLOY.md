@@ -20,16 +20,19 @@ This guide takes you from a fresh ZimaOS box to a public panel at `https://panel
 
 ## 2. Get the app onto ZimaOS
 
-The ZimaOS app importer runs pre-built images, so build the panel image once over SSH:
+The panel image is built by GitHub Actions (`.github/workflows/docker.yml`) on every push to `main` and published as:
 
-```bash
-ssh <user>@<zimaos-ip>
-sudo -i
-mkdir -p /DATA/AppData/mc-hosting && cd /DATA/AppData/mc-hosting
-git clone https://github.com/Jalqahtani123/hosting-services.git app   # private repo: use a GitHub token or deploy key
-cd app
-docker compose build          # builds the image mc-hosting-web:latest (takes ~3 minutes)
 ```
+ghcr.io/jalqahtani123/mc-hosting-web:latest      # newest build
+ghcr.io/jalqahtani123/mc-hosting-web:sha-<short> # a specific commit, for pinning / rollbacks
+```
+
+It is built for `amd64` (ZimaBoard, ZimaCube, most PCs) and `arm64`. `docker-compose.yml` uses it by default, so ZimaOS only has to pull it. No build is needed on the box.
+
+> **Can ZimaOS pull it?** New ghcr.io packages are often private at first (always when the repository is private). Check the package's visibility after the first build, then either make it public (GitHub → your profile → **Packages** → `mc-hosting-web` → **Package settings** → **Change visibility**), or let ZimaOS pull it with a token that has the `read:packages` scope:
+> `echo <TOKEN> | docker login ghcr.io -u <github-username> --password-stdin`
+
+To run your own fork's image, set `WEB_IMAGE=ghcr.io/<your-username>/mc-hosting-web:latest`.
 
 Then choose **one** of the following.
 
@@ -42,10 +45,21 @@ Then choose **one** of the following.
 **B. Command line**
 
 ```bash
-cd /DATA/AppData/mc-hosting/app
+ssh <user>@<zimaos-ip>
+sudo -i
+mkdir -p /DATA/AppData/mc-hosting/app && cd /DATA/AppData/mc-hosting/app
+# copy docker-compose.yml and .env.example here (from the repo or the release zip)
 cp .env.example .env && nano .env     # fill in the values from step 3
+docker compose pull
 docker compose up -d
 docker compose logs -f mc-host-web    # watch the first start
+```
+
+**C. Build the image yourself** (no GitHub Actions, or local code changes)
+
+```bash
+cd /DATA/AppData/mc-hosting/app      # full checkout of the repository
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
 On every start the container automatically:
@@ -160,11 +174,14 @@ Renewals are charged from the wallet automatically every 30 days. If the balance
 
 ## 9. Updates and backups
 
+Push to `main` → GitHub Actions publishes a new `:latest` image (follow it in the repository's **Actions** tab; the arm64 half is emulated, so it takes a while). Then, on ZimaOS:
+
 ```bash
 cd /DATA/AppData/mc-hosting/app
-git pull
-docker compose build && docker compose up -d     # migrations run automatically
+docker compose pull && docker compose up -d      # migrations run automatically
 ```
+
+To roll back, set `WEB_IMAGE=ghcr.io/jalqahtani123/mc-hosting-web:sha-<short>` and run `up -d` again.
 
 Back up the database:
 

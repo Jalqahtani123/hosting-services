@@ -1,0 +1,8 @@
+# Optional override: build the panel image from this checkout instead of pulling it from ghcr.io.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  mc-host-web:
+    image: ${WEB_IMAGE:-mc-hosting-web:local}
+    build:
+      context: .
+      dockerfile: Dockerfile

@@ -8,10 +8,9 @@ name: mc-hosting
 
 services:
   mc-host-web:
-    image: ${WEB_IMAGE:-mc-hosting-web:latest}
-    build:
-      context: .
-      dockerfile: Dockerfile
+    # Published by .github/workflows/docker.yml on every push to main.
+    # To build locally instead: docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+    image: ${WEB_IMAGE:-ghcr.io/jalqahtani123/mc-hosting-web:latest}
     container_name: mc-host-web
     restart: unless-stopped
     depends_on:
