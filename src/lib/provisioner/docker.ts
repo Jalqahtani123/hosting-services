@@ -347,3 +347,14 @@ export async function dockerPing(): Promise<boolean> {
     return false;
   }
 }
+
+/** Host ports published by running containers (TCP + UDP) — used by the multi-source port scanner. */
+export async function dockerPublishedPorts(): Promise<{ id: string; name: string; tcp: number[]; udp: number[] }[]> {
+  const list = await dockerJson<{ Id?: string; Names?: string[]; Ports?: { PublicPort?: number; Type?: string }[] }[]>("GET", "/containers/json", undefined, 3000);
+  return list.map((c) => ({
+    id: c.Id ?? "",
+    name: (c.Names?.[0] ?? "").replace(/^\//, ""),
+    tcp: [...new Set((c.Ports ?? []).filter((p) => p.PublicPort && p.Type === "tcp").map((p) => p.PublicPort!))],
+    udp: [...new Set((c.Ports ?? []).filter((p) => p.PublicPort && p.Type === "udp").map((p) => p.PublicPort!))],
+  }));
+}
