@@ -16,7 +16,7 @@ export function useAction() {
       try {
         const res = await fn();
         if (res.ok) {
-          if (!opts.silent && (opts.success || res.message)) toast("success", opts.success ?? res.message!);
+          if (!opts.silent && (opts.success || res.message)) toast("success", opts.success ?? res.message!, res.link);
           if (opts.refresh !== false) router.refresh();
         } else toast("error", res.error);
         return res;

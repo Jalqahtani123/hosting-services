@@ -17,7 +17,7 @@ export function TimeAgo({ date, className }: { date: Date | string; className?: 
   }, []);
   const iso = typeof date === "string" ? date : date.toISOString();
   return (
-    <time dateTime={iso} title={dateTime(date)} className={className}>
+    <time dateTime={iso} title={`${dateTime(date)} (Doha time, AST)`} className={className}>
       {mounted ? timeAgo(date) : dateTime(date)}
     </time>
   );

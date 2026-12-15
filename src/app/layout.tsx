@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
 import { getSettings } from "@/lib/settings";
 import { ToastProvider } from "@/components/ui/toast";
+import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { ClientBoot } from "@/components/pwa";
 
 // Every page reads live data (capacity, wallet, settings) — never prerender at build time.
@@ -33,7 +34,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" dir="ltr">
       <body className="min-h-screen font-sans antialiased" style={{ "--brand": s.primaryColor, "--accent": s.accentColor } as CSSProperties}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <ConfirmProvider>{children}</ConfirmProvider>
+        </ToastProvider>
         <ClientBoot />
       </body>
     </html>

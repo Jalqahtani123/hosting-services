@@ -117,3 +117,21 @@ input[type="range"] {
 .prose-panel strong {
   color: #fff;
 }
+
+/* ── Motion: toasts, modals, drawers (respecting reduced motion) ── */
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.toast-in { animation: toast-in 180ms ease-out; }
+.modal-in { animation: modal-in 180ms ease-out; }
+.fade-in { animation: fade-in 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .toast-in, .modal-in, .fade-in { animation: none; }
+}
+
+/* ── High-contrast keyboard focus everywhere ── */
+:where(a, button, input, select, textarea, summary, [role="slider"], [role="switch"], [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}

@@ -1,38 +1,54 @@
 "use client";
 
+import Link from "next/link";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { CheckCircle2, AlertTriangle, X } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
+import type { ToastLink } from "@/lib/action";
 
-type Toast = { id: number; kind: "success" | "error"; text: string };
+type Kind = "success" | "error" | "info";
+type Toast = { id: number; kind: Kind; text: string; link?: ToastLink };
+type Push = (kind: Kind, text: string, link?: ToastLink) => void;
 
-const ToastCtx = createContext<(kind: Toast["kind"], text: string) => void>(() => {});
+const ToastCtx = createContext<Push>(() => {});
 
+const STYLE: Record<Kind, string> = {
+  success: "border-emerald-500/30 bg-emerald-950/90 text-emerald-100",
+  error: "border-red-500/30 bg-red-950/90 text-red-100",
+  info: "border-sky-500/30 bg-sky-950/90 text-sky-100",
+};
+const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info };
+
+/** Stacked toasts (max 4) with optional action link; errors stay longer. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const push = useCallback((kind: Toast["kind"], text: string) => {
+  const push = useCallback<Push>((kind, text, link) => {
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, kind, text }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
+    setToasts((t) => [...t.slice(-3), { id, kind, text, link }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "error" ? 7000 : link ? 6500 : 4500);
   }, []);
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-80 flex-col gap-2">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            role="status"
-            className={`pointer-events-auto flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm shadow-xl backdrop-blur ${
-              t.kind === "success" ? "border-emerald-500/30 bg-emerald-950/90 text-emerald-100" : "border-red-500/30 bg-red-950/90 text-red-100"
-            }`}
-          >
-            {t.kind === "success" ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />}
-            <span className="flex-1">{t.text}</span>
-            <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss">
-              <X className="h-3.5 w-3.5 opacity-60" />
-            </button>
-          </div>
-        ))}
+      <div className="pointer-events-none fixed bottom-4 end-4 z-[100] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+        {toasts.map((t) => {
+          const Icon = ICON[t.kind];
+          return (
+            <div key={t.id} role={t.kind === "error" ? "alert" : "status"} className={`toast-in pointer-events-auto flex items-start gap-2 rounded-xl border px-3 py-2.5 text-sm shadow-xl backdrop-blur ${STYLE[t.kind]}`}>
+              <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1">
+                {t.text}
+                {t.link && (
+                  <Link href={t.link.href} className="ms-1 font-semibold underline underline-offset-2 hover:opacity-80" data-testid="toast-link">
+                    {t.link.label}
+                  </Link>
+                )}
+              </span>
+              <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss notification">
+                <X className="h-3.5 w-3.5 opacity-60" />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </ToastCtx.Provider>
   );
