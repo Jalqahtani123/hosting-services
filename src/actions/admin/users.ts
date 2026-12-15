@@ -137,6 +137,7 @@ export async function adminResetPassword(userId: string, mode: "link" | "set", n
   return safe(async () => {
     const admin = await requireAdmin();
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.role === "ADMIN" && user.id !== admin.id) return fail("403 Forbidden: the Owner account's password can only be changed by the Owner (Dashboard → Account)");
     if (mode === "set") {
       if (!newPassword || newPassword.length < 8) return fail("Password must be at least 8 characters");
       await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(newPassword, 12) } });
