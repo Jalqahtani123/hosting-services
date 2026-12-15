@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requirePermission } from "@/lib/rbac";
+import { pageGate } from "@/lib/page-gate";
 import { prisma } from "@/lib/prisma";
 import { craftyConfigured } from "@/lib/crafty";
 import { CraftyMonitor } from "@/components/admin/crafty-monitor";
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Crafty monitor" };
 export const dynamic = "force-dynamic";
 
 export default async function CraftyPage() {
-  const { user } = await requirePermission("canViewCraftyMonitor");
+  const { user } = await pageGate("canViewCraftyMonitor");
   const admin = user.role === "ADMIN";
   // The customer list is only needed for the ADMIN-only "link to customer" migration tool.
   const [users, nodes] = await Promise.all([

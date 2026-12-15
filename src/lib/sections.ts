@@ -107,16 +107,32 @@ export function defaultHomepageSections(): HomepageSection[] {
   }));
 }
 
+/** Section types that may appear at most once on the homepage. */
+export const SINGLETON_SECTION_TYPES: readonly string[] = ["NetworkShowcase", "CustomRamBuilder"];
+
+/** Keeps only the first occurrence of every singleton section type (visible copies win over hidden ones). */
+export function dedupeSingletonSections<T extends { type: string; visible?: boolean }>(list: T[]): T[] {
+  const keep = new Map<string, T>();
+  for (const s of list) {
+    if (!SINGLETON_SECTION_TYPES.includes(s.type)) continue;
+    const cur = keep.get(s.type);
+    if (!cur || (cur.visible === false && s.visible !== false)) keep.set(s.type, s);
+  }
+  const out = list.filter((s) => !SINGLETON_SECTION_TYPES.includes(s.type) || keep.get(s.type) === s);
+  return out.length === list.length ? list : out;
+}
+
 /**
  * Normalises stored homepage sections: drops unknown / removed types (PlanCardsGrid, CustomSliderConfigurator, …) and makes sure
  * NetworkShowcase and CustomRamBuilder exist (inserted right after the HeroBanner, or first if there is none).
  */
 export function parseSections(value: unknown): HomepageSection[] {
   if (!Array.isArray(value) || value.length === 0) return defaultHomepageSections();
-  const list: HomepageSection[] = value
+  let list: HomepageSection[] = value
     .filter((s): s is HomepageSection => !!s && typeof s === "object" && (SECTION_TYPES as readonly string[]).includes((s as HomepageSection).type))
     .map((s) => ({ id: String(s.id), type: s.type, visible: s.visible !== false, props: { ...defaultSectionProps(s.type), ...(s.props ?? {}) } }));
   if (list.length === 0) return defaultHomepageSections();
+  list = dedupeSingletonSections(list);
   const missing = (["NetworkShowcase", "CustomRamBuilder"] as const).filter((t) => !list.some((s) => s.type === t));
   if (missing.length) {
     const at = list.findIndex((s) => s.type === "HeroBanner") + 1;

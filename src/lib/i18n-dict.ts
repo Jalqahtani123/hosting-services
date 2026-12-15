@@ -1,5 +1,7 @@
 /** Storefront dictionary — English & Arabic (pure; shared by server and client components). */
 
+import { dedupeSingletonSections } from "./sections";
+
 export type Lang = "en" | "ar";
 
 export const DICT: Record<string, { en: string; ar: string }> = {
@@ -164,6 +166,7 @@ export const LOCALIZED_FIELDS = ["title", "subtitle", "ctaText", "secondaryText"
 
 /** Arabic visitors see admin-written Arabic copy, else our default Arabic copy, else the English text. */
 export function localizeSections<T extends { id: string; type: string; props: Record<string, unknown> }>(sections: T[], ar: Record<string, Record<string, unknown>> | null | undefined, lang: Lang): T[] {
+  sections = dedupeSingletonSections(sections);
   if (lang !== "ar") return sections;
   return sections.map((s) => {
     const custom = ar?.[s.id] ?? {};

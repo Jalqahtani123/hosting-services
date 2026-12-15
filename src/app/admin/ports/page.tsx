@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requirePermission } from "@/lib/rbac";
+import { pageGate } from "@/lib/page-gate";
 import { scanPorts } from "@/lib/port-scan";
 import { PortMap } from "@/components/admin/port-map";
 
@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Ports & server map" };
 export const dynamic = "force-dynamic";
 
 export default async function PortsPage() {
-  await requirePermission("canViewPortScanner");
+  await pageGate("canViewPortScanner");
   const initial = await scanPorts();
   return (
     <div className="space-y-5">

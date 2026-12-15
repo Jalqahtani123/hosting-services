@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requirePermission } from "@/lib/rbac";
+import { pageGate } from "@/lib/page-gate";
 import { prisma } from "@/lib/prisma";
 import { listOwnerCraftyServers } from "@/actions/admin/network";
 import { NetworkManager } from "@/components/admin/network-manager";
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Network showcase" };
 export const dynamic = "force-dynamic";
 
 export default async function NetworkAdminPage() {
-  await requirePermission("canManageNetworkShowcase");
+  await pageGate("canManageNetworkShowcase");
   const [rows, crafty] = await Promise.all([prisma.networkShowcaseServer.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }), listOwnerCraftyServers()]);
   const modes: AdminNetworkMode[] = rows.map((m) => ({
     id: m.id,
