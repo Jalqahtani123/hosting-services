@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, PlugZap, RefreshCw, RotateCw, Skull, Square, Terminal, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { craftyConsole, craftyPower, linkCraftyServer, linkCraftyToShowcase } from "@/actions/admin/crafty";
@@ -39,6 +40,7 @@ export function CraftySetupCard() {
 
 export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewerId: string; users: U[]; defaultIp: string; craftyUrl: string | null }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [feed, setFeed] = useState<CraftyFeed | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<"customer" | "owner">("customer");
@@ -85,7 +87,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
   const match = (s: CraftyServer) => filter === "ALL" || state(s) === filter;
 
   async function power(s: CraftyServer, action: "start" | "stop" | "restart" | "kill") {
-    if (action === "kill" && !confirm(`Kill ${s.name}? Unsaved progress may be lost.`)) return;
+    if (action === "kill" && !(await confirm({ title: `Kill ${s.name}?`, body: "The process is force-stopped. Unsaved progress may be lost.", confirmLabel: "Kill server", typed: s.name }))) return;
     await run(() => craftyPower(s.id, action), { refresh: false });
     setTimeout(load, 600);
   }

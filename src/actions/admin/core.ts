@@ -181,6 +181,7 @@ const growthSchema = z.object({
   alertRamPercent: z.number().int().min(50, "RAM alert is 50–100%").max(100, "RAM alert is 50–100%"),
   alertTpsBelow: z.number().int().min(1, "TPS alert is 1–20").max(20, "TPS alert is 1–20"),
   diskGuardMinGb: z.number().int().min(0, "Disk floor is 0–10000 GB").max(10_000, "Disk floor is 0–10000 GB"),
+  ramGuardMinFreeGb: z.number().int().min(0, "RAM floor is 0–1024 GB (0 = off)").max(1024, "RAM floor is 0–1024 GB (0 = off)"),
 });
 
 /** Referral rewards, the storefront promo bar, server health alert thresholds and the host disk guard. */
@@ -202,10 +203,12 @@ export async function saveGrowthSettings(input: z.input<typeof growthSchema>): P
       alertRamPercent: d.alertRamPercent,
       alertTpsBelow: d.alertTpsBelow,
       diskGuardMinGb: d.diskGuardMinGb,
+      ramGuardMinFreeGb: d.ramGuardMinFreeGb,
     };
     await prisma.siteSettings.update({ where: { id: "default" }, data });
     await audit(admin.id, "settings.update", { type: "settings", id: "default" }, { growth: data });
     revalidatePath("/", "layout");
+    revalidatePath("/admin/settings");
     return ok(undefined, "Saved");
   });
 }

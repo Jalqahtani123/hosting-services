@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Crown, Eye, EyeOff, KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, type UserDetail } from "@/actions/admin/users";
@@ -105,6 +106,7 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
 
 function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId: string; isAdmin: boolean; canInspect: boolean; isSelf: boolean; currency: string }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [u, setU] = useState<UserDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"wallet" | "account" | "profile">("wallet");
@@ -279,7 +281,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
               {u.status === "ACTIVE" ? (
                 <>
                   <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={suspendServers} onChange={(e) => setSuspendServers(e.target.checked)} className="accent-[var(--brand)]" /> Also suspend their servers</label>
-                  <button className="btn-danger w-full" disabled={pending} onClick={async () => { if (confirm("Suspend this account? They are signed out immediately.")) { const r = await run(() => setUserStatus(userId, "SUSPENDED", suspendServers)); if (r.ok) await load(); } }}><UserX className="h-4 w-4" /> Suspend account</button>
+                  <button className="btn-danger w-full" disabled={pending} onClick={async () => { if (await confirm({ title: "Suspend this account?", body: "They are signed out immediately.", confirmLabel: "Suspend account" })) { const r = await run(() => setUserStatus(userId, "SUSPENDED", suspendServers)); if (r.ok) await load(); } }}><UserX className="h-4 w-4" /> Suspend account</button>
                 </>
               ) : (
                 <button className="btn-primary w-full" disabled={pending} onClick={async () => { const r = await run(() => setUserStatus(userId, "ACTIVE")); if (r.ok) await load(); }}><UserCheck className="h-4 w-4" /> Reactivate account</button>
@@ -293,7 +295,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
               {resetLink && <div className="break-all"><CopyButton value={resetLink} label="Copy reset link" /></div>}
               <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-xs text-zinc-400">
                 <span>2FA: <b className={u.totpEnabled ? "text-emerald-300" : "text-zinc-300"}>{u.totpEnabled ? "on" : "off"}</b> · {u.activeSessions} active session(s)</span>
-                {u.totpEnabled && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (confirm("Remove this user's 2FA and sign them out everywhere?")) { const r = await run(() => adminResetTwoFactor(userId)); if (r.ok) await load(); } }}>Reset 2FA</button>}
+                {u.totpEnabled && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (await confirm({ title: "Reset two-factor authentication?", body: "Their 2FA is removed and they are signed out everywhere.", confirmLabel: "Reset 2FA" })) { const r = await run(() => adminResetTwoFactor(userId)); if (r.ok) await load(); } }}>Reset 2FA</button>}
                 {u.activeSessions > 0 && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { const r = await run(() => adminRevokeSessions(userId)); if (r.ok) await load(); }}>Sign out everywhere</button>}
               </div>
               <div className="flex gap-2">

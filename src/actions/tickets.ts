@@ -12,7 +12,7 @@ import { formatMoney, toMinor } from "@/lib/money";
 import { effectiveLimits } from "@/lib/limits";
 import { validateTopUpAmount } from "@/lib/topup";
 import { notifyUser } from "@/lib/notify";
-import { fail, ok, safe, type ActionResult } from "@/lib/action";
+import { fail, ok, okLink, safe, type ActionResult } from "@/lib/action";
 
 const ticketSchema = z.object({
   subject: z.string().trim().min(3, "Subject is too short").max(120),
@@ -125,6 +125,7 @@ export async function approveTopUp(ticketId: number, amountMajor: number, note: 
     if (!(amount > 0)) return fail("Amount must be positive");
     const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
     let creditedUserId: string | null = null;
+    let receiptTxId: string | null = null;
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.ticket.updateMany({ where: { id: ticketId, topUpCreditedAt: null }, data: { topUpCreditedAt: new Date(), status: "CLOSED" } });
       if (!claimed.count) throw new Error("This top-up has already been credited");
@@ -144,6 +145,7 @@ export async function approveTopUp(ticketId: number, amountMajor: number, note: 
       });
       await tx.walletTransaction.update({ where: { id: walletTx.id }, data: { details: [{ label: `Wallet top-up — ${ticket.subject.replace(/^Top-up request: /, "")}`, amount }] } });
       creditedUserId = ticket.userId;
+      receiptTxId = walletTx.id;
       await tx.ticketMessage.create({
         data: { ticketId, authorId: admin.id, isStaff: true, body: `✅ ${formatMoney(amount, settings.currency)} has been added to your wallet. Thank you!` },
       });
@@ -158,6 +160,7 @@ export async function approveTopUp(ticketId: number, amountMajor: number, note: 
       });
     }
     revalidatePath("/admin/tickets");
-    return ok(undefined, `Credited ${formatMoney(amount, settings.currency)} and closed the ticket`);
+    const message = `Credited ${formatMoney(amount, settings.currency)} and closed the ticket`;
+    return receiptTxId ? okLink(undefined, message, { href: `/dashboard/receipts/${receiptTxId}`, label: "View receipt" }) : ok(undefined, message);
   });
 }

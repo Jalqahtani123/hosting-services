@@ -20,7 +20,7 @@ export default async function AdminServersPage() {
   return (
     <ServerBoard
       isAdmin={isAdmin}
-      perms={{ power: perms.canPowerServers, template: perms.canCloneTemplates, broadcast: perms.canBroadcastMaintenance }}
+      perms={{ power: perms.canPowerServers, template: perms.canCloneTemplates, broadcast: perms.canBroadcastMaintenance, viewAll: perms.canViewAllServers, console: perms.canSendConsoleCommands }}
       currency={s.currency}
       domainSuffix={s.domainSuffix}
       servers={servers.map((x) => ({
