@@ -1,0 +1,9 @@
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.lock
+package-lock.json
+tsconfig.tsbuildinfo

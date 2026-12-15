@@ -3,6 +3,7 @@
 import { Gamepad2, Monitor, Smartphone } from "lucide-react";
 import { Modal, CopyButton } from "@/components/ui/primitives";
 import type { CtrlServer } from "../server/types";
+import { ConnectAddresses } from "./connect-card";
 
 /** Beginner-friendly connection steps for Java and Bedrock players. */
 export function HowToJoin({ open, onClose, server, domainSuffix }: { open: boolean; onClose: () => void; server: CtrlServer; domainSuffix: string }) {
@@ -13,6 +14,10 @@ export function HowToJoin({ open, onClose, server, domainSuffix }: { open: boole
   return (
     <Modal open={open} onClose={onClose} title="How to join your server" wide>
       <div className="space-y-5 text-sm text-slate-300">
+        <section className="rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="how-to-join-addresses">
+          <h3 className="mb-2 font-bold text-white">Your server address</h3>
+          <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
+        </section>
         {server.edition === "JAVA" && (
           <section className="rounded-2xl border border-indigo-400/20 bg-indigo-500/5 p-4">
             <h3 className="mb-2 flex items-center gap-2 font-bold text-white"><Monitor className="h-4 w-4 text-indigo-300" /> Minecraft Java Edition (PC / Mac)</h3>

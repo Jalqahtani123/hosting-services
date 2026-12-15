@@ -4,13 +4,14 @@ import path from "node:path";
 import type { Prisma, PrismaClient, ServerStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 import { serverDir } from "./paths";
-import { DEFAULT_PROPERTIES, parseProperties, updateProperties } from "./properties";
+import { DEFAULT_PROPERTIES, clampMaxPlayers, parseProperties, updateProperties } from "./properties";
 import { parsePresetItems } from "./catalog";
 import { defaultPort } from "./minecraft";
 import { rconPassword } from "./provisioner/docker";
 import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
+import { validateSubdomain } from "./subdomain-rules";
 import { craftyConfigured } from "./crafty";
 import { notifyUser } from "./notify";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
@@ -45,16 +46,10 @@ export async function allocatePorts(
   return pair;
 }
 
-const RESERVED = new Set(["www", "mail", "admin", "panel", "api", "play", "mc", "smtp", "ftp", "ns1", "ns2", "status", "dashboard", "support"]);
+export { validateSubdomain };
 
-export function validateSubdomain(name: string): string | null {
-  if (!/^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/.test(name)) return "Use 3–32 lowercase letters, numbers or dashes (no leading/trailing dash).";
-  if (RESERVED.has(name)) return "That subdomain is reserved.";
-  return null;
-}
-
-export async function subdomainAvailable(name: string, excludeServerId?: string): Promise<{ available: boolean; reason?: string }> {
-  const invalid = validateSubdomain(name);
+export async function subdomainAvailable(name: string, excludeServerId?: string, max?: number): Promise<{ available: boolean; reason?: string }> {
+  const invalid = validateSubdomain(name, max);
   if (invalid) return { available: false, reason: invalid };
   const taken = await prisma.server.findFirst({ where: { subdomain: name, ...(excludeServerId ? { id: { not: excludeServerId } } : {}) } });
   return taken ? { available: false, reason: "Already taken." } : { available: true };
@@ -67,7 +62,8 @@ export async function prepareLocalFiles(server: ServerWithNode) {
   await fs.writeFile(path.join(dir, "eula.txt"), "# Accepted via hosting panel\neula=true\n");
 
   const propsPath = path.join(dir, "server.properties");
-  const existing = await fs.readFile(propsPath, "utf8").catch(() => DEFAULT_PROPERTIES);
+  const stored = await fs.readFile(propsPath, "utf8").catch(() => null);
+  const existing = stored ?? DEFAULT_PROPERTIES;
   const updates: Record<string, string> = {
     "server-port": String(server.provisioner === "DOCKER" ? defaultPort(server.software) : server.port ?? 25565),
     motd: parseProperties(existing).motd === "A Minecraft Server" ? `${server.name} \\u2022 powered by our hosting` : parseProperties(existing).motd ?? server.name,
@@ -94,6 +90,11 @@ export async function prepareLocalFiles(server: ServerWithNode) {
       path.join(dir, ".preset-manifest.json"),
       JSON.stringify({ preset: preset.name, installedAt: new Date().toISOString(), items: items.map(({ kind, name, modrinth, url }) => ({ kind, name, modrinth, url })) }, null, 2),
     );
+  }
+  // max-players: a fresh server gets exactly its enforced value; later re-writes can only go lower (never above it)
+  if (server.maxPlayers) {
+    const requested = updates["max-players"] ?? (stored ? parseProperties(existing)["max-players"] : undefined);
+    updates["max-players"] = String(requested === undefined ? server.maxPlayers : clampMaxPlayers(requested, server.maxPlayers));
   }
   await fs.writeFile(propsPath, updateProperties(existing, updates));
   for (const f of ["ops.json", "whitelist.json", "banned-players.json", "banned-ips.json"]) {

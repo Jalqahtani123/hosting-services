@@ -8,7 +8,19 @@ export type SoftwareKey = (typeof SOFTWARE_KEYS)[number];
 export type VcpuTier = { maxRam: number; vcpu: number };
 export type WorkloadChip = { label: string; labelAr: string; ramGb: number };
 
+export const PACKAGE_MODES = ["PACKAGES_AND_SLIDER", "PACKAGES_ONLY", "SLIDER_ONLY"] as const;
+export type PackageMode = (typeof PACKAGE_MODES)[number];
+export const DEFAULT_PACKAGE_MODE: PackageMode = "SLIDER_ONLY";
+
+export function parsePackageMode(v: unknown): PackageMode {
+  return (PACKAGE_MODES as readonly string[]).includes(v as string) ? (v as PackageMode) : DEFAULT_PACKAGE_MODE;
+}
+
 export type PlanConfig = {
+  /** Which ordering surfaces the storefront shows: packages, the RAM slider, or both */
+  packageMode: PackageMode;
+  /** max-players granted per GB of RAM on slider-built servers */
+  maxPlayersPerGb: number;
   pricePerGbQar: number;
   minRamGb: number;
   maxRamGb: number;
@@ -36,6 +48,8 @@ export const DEFAULT_WORKLOAD_CHIPS: WorkloadChip[] = [
 ];
 
 export const DEFAULT_PLAN_CONFIG: PlanConfig = {
+  packageMode: DEFAULT_PACKAGE_MODE,
+  maxPlayersPerGb: 10,
   pricePerGbQar: 5,
   minRamGb: 2,
   maxRamGb: 16,
@@ -78,6 +92,8 @@ export function parseChips(json: unknown): WorkloadChip[] {
 }
 
 export type PlanConfigRow = {
+  packageMode: string;
+  maxPlayersPerGb: number;
   pricePerGbQar: number;
   minRamGb: number;
   maxRamGb: number;
@@ -102,6 +118,8 @@ export function parsePlanConfig(row: Partial<PlanConfigRow> | null | undefined):
   const minRamGb = int(row.minRamGb, d.minRamGb, 1, 1024);
   const maxRamGb = Math.max(minRamGb, int(row.maxRamGb, d.maxRamGb, 1, 1024));
   return {
+    packageMode: parsePackageMode(row.packageMode),
+    maxPlayersPerGb: int(row.maxPlayersPerGb, d.maxPlayersPerGb, 1, 100),
     pricePerGbQar: int(row.pricePerGbQar, d.pricePerGbQar, 0, 100000),
     minRamGb,
     maxRamGb,

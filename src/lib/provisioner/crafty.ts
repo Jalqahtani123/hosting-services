@@ -30,6 +30,8 @@ export const craftyAdapter: ProvisionerAdapter = {
       port: server.port,
       bedrockPort: server.bedrockPort,
       ramGb: server.ramGb,
+      vcpuCount: server.vcpuCount,
+      maxPlayers: server.maxPlayers,
       software: server.software,
       version: server.version,
     });
@@ -74,7 +76,7 @@ export const craftyAdapter: ProvisionerAdapter = {
     await sendCraftyConsoleCommand(id(server), command.replace(/^\//, ""));
   },
   async applyStartup(server) {
-    await updateCraftyServerConfig(id(server), { ramGb: server.ramGb, ...(server.port ? { port: server.port } : {}) });
+    await updateCraftyServerConfig(id(server), { ramGb: server.ramGb, vcpuCount: server.vcpuCount, maxPlayers: server.maxPlayers, ...(server.port ? { port: server.port } : {}) });
   },
   async destroy(server) {
     // Only servers this panel created, and only inside the customer pool. Linked (migrated) servers are never deleted.

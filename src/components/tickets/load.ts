@@ -31,8 +31,6 @@ function toDesk(t: Row, viewer?: DeskViewer): DeskTicket {
     serverStatus: server?.status ?? null,
     graceEndsAt: server?.graceEndsAt?.toISOString() ?? null,
     attachments: !viewer || viewer.isAdmin || viewer.perms.canViewTopUpReceipts ? t.attachments : [],
-    topUpAmount: t.topUpAmount,
-    topUpCreditedAt: t.topUpCreditedAt?.toISOString() ?? null,
     updatedAt: t.updatedAt.toISOString(),
     user: mask ? { ...t.user, email: maskEmailForStaff(t.user.email, mask), walletBalance: maskWalletForStaff(t.user.walletBalance, mask) } : t.user,
     serverName: server?.name ?? null,

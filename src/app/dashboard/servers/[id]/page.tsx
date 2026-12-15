@@ -54,6 +54,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         version: server.version,
         ramGb: server.ramGb,
         cpuCores: server.cpuCores,
+        maxPlayers: server.maxPlayers,
         storageGb: server.storageGb,
         databases: server.databases,
         backupSlots: server.backupSlots,

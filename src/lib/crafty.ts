@@ -136,6 +136,22 @@ export async function listCraftyServers(): Promise<{ mode: "unconfigured" | "liv
   }
 }
 
+/** Stored startup command per Crafty server id (one cheap list call) — used to confirm vCPU enforcement. null when Crafty can't be read. */
+export async function listCraftyCommands(): Promise<Map<string, string> | null> {
+  if (!craftyConfigured()) return null;
+  try {
+    const list = await crafty<Record<string, unknown>[]>("GET", "/servers");
+    const out = new Map<string, string>();
+    for (const srv of list ?? []) {
+      const id = String(srv.server_id ?? srv.server_uuid ?? "");
+      if (id && typeof srv.execution_command === "string") out.set(id, srv.execution_command);
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCraftyServer(id: string): Promise<CraftyServer> {
   const [srv, stats] = await Promise.all([crafty<Record<string, unknown>>("GET", `/servers/${sid(id)}`), crafty<Record<string, unknown>>("GET", `/servers/${sid(id)}/stats`).catch(() => null)]);
   return normalizeCraftyServer(srv, stats);
@@ -264,7 +280,7 @@ export async function createDedicatedCraftyServer(input: CreateDedicatedInput): 
   const craftyServerId = parseNewServerId(data);
   if (!craftyServerId) throw new CraftyError("Crafty created the server but did not return its id");
   try {
-    await updateCraftyServerConfig(craftyServerId, { ramGb: input.ramGb, port: input.port }, { waitForFiles: true });
+    await updateCraftyServerConfig(craftyServerId, { ramGb: input.ramGb, port: input.port, vcpuCount: input.vcpuCount, maxPlayers: input.maxPlayers }, { waitForFiles: true });
     await craftyWriteFile(craftyServerId, "/eula.txt", EULA_TEXT);
     await sendCraftyPowerAction(craftyServerId, "start_server");
   } catch (err) {
@@ -280,9 +296,9 @@ export async function updateCraftyServerConfig(id: string, input: ConfigPatchInp
   const current = await crafty<Record<string, unknown>>("GET", `/servers/${sid(id)}`);
   const patch = buildConfigPatch(current, input);
   if (Object.keys(patch).length) await crafty("PATCH", `/servers/${sid(id)}`, { json: patch });
-  if (input.port !== undefined) {
+  if (input.port !== undefined || input.maxPlayers) {
     const existing = opts.waitForFiles ? await waitForProperties(id, 20, 2000) : await craftyReadFile(id, "/server.properties").catch(() => null);
-    await craftyWriteFile(id, "/server.properties", patchServerProperties(existing ?? "", { port: input.port }));
+    await craftyWriteFile(id, "/server.properties", patchServerProperties(existing ?? "", { port: input.port, maxPlayers: input.maxPlayers }));
   }
 }
 

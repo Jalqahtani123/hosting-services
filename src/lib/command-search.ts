@@ -84,7 +84,7 @@ export const ADMIN_PAGES: NavEntry[] = [
   { href: "/admin", label: "Command center", keywords: "admin overview stats" },
   { href: "/admin/servers", label: "Servers & nodes", keywords: "all servers nodes", anyOf: ["canViewAllServers"] },
   { href: "/admin/users", label: "Users & wallets", keywords: "customers accounts", anyOf: ["canViewCustomerEmail", "canViewWalletBalances"] },
-  { href: "/admin/tickets", label: "Support desk", keywords: "tickets topups receipts", anyOf: ["canViewTickets", "canViewTopUpReceipts", "canManageGraceHolds"] },
+  { href: "/admin/tickets", label: "Support desk", keywords: "tickets support receipts", anyOf: ["canViewTickets", "canViewTopUpReceipts", "canManageGraceHolds"] },
   { href: "/admin/crafty", label: "Crafty monitor", keywords: "crafty fleet", anyOf: ["canViewCraftyMonitor"] },
   { href: "/admin/network", label: "Network showcase", keywords: "modes network homepage", anyOf: ["canManageNetworkShowcase"] },
   { href: "/admin/ports", label: "Port & server map", keywords: "ports scanner", anyOf: ["canViewPortScanner"] },

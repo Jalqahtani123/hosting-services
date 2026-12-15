@@ -5,10 +5,12 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { audit } from "@/lib/audit";
-import { SOFTWARE_KEYS, normalizeTiers, validatePlanConfig, type PlanConfig } from "@/lib/plan-config";
+import { PACKAGE_MODES, SOFTWARE_KEYS, normalizeTiers, validatePlanConfig, type PlanConfig } from "@/lib/plan-config";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 const schema = z.object({
+  packageMode: z.enum(PACKAGE_MODES),
+  maxPlayersPerGb: z.number().int().min(1, "Players per GB must be at least 1").max(100),
   pricePerGbQar: z.number().int().min(0).max(100000),
   minRamGb: z.number().int().min(1).max(1024),
   maxRamGb: z.number().int().min(1).max(1024),
@@ -31,7 +33,12 @@ export async function savePlanConfig(input: PlanConfig): Promise<ActionResult> {
     const v = { ...parsed.data, vcpuTiers: normalizeTiers(parsed.data.vcpuTiers) };
     const problem = validatePlanConfig(v);
     if (problem) return fail(problem);
+    // A package can't need more RAM than the slider maximum (the same cap the package form enforces).
+    const tooBig = await prisma.plan.findFirst({ where: { ramGb: { gt: v.maxRamGb } }, select: { name: true, ramGb: true } });
+    if (tooBig) return fail(`Package “${tooBig.name}” needs ${tooBig.ramGb} GB — raise Max RAM or edit that package first`);
     const data = {
+      packageMode: v.packageMode,
+      maxPlayersPerGb: v.maxPlayersPerGb,
       pricePerGbQar: v.pricePerGbQar,
       minRamGb: v.minRamGb,
       maxRamGb: v.maxRamGb,
@@ -45,7 +52,7 @@ export async function savePlanConfig(input: PlanConfig): Promise<ActionResult> {
       workloadChipsJson: v.workloadChips,
     };
     await prisma.customPlanConfig.upsert({ where: { id: "default" }, update: data, create: { id: "default", ...data } });
-    await audit(admin.id, "plan_config.update", { type: "plan_config", id: "default" }, { pricePerGbQar: v.pricePerGbQar, minRamGb: v.minRamGb, maxRamGb: v.maxRamGb, ramStepGb: v.ramStepGb });
+    await audit(admin.id, "plan_config.update", { type: "plan_config", id: "default" }, { packageMode: v.packageMode, maxPlayersPerGb: v.maxPlayersPerGb, pricePerGbQar: v.pricePerGbQar, minRamGb: v.minRamGb, maxRamGb: v.maxRamGb, ramStepGb: v.ramStepGb });
     for (const p of ["/", "/order", "/deploy", "/dashboard/deploy", "/admin/plans"]) revalidatePath(p);
     return ok(undefined, "Plan formula saved");
   });

@@ -211,8 +211,7 @@ describe("ticket board rules", () => {
   it("column assignment", () => {
     expect(columnOf({ status: "OPEN", priority: "NORMAL", category: "SUPPORT" })).toBe("OPEN");
     expect(columnOf({ status: "PENDING", priority: "URGENT", category: "SUPPORT" })).toBe("URGENT");
-    expect(columnOf({ status: "OPEN", priority: "NORMAL", category: "TOPUP" })).toBe("TOPUP");
-    expect(columnOf({ status: "OPEN", priority: "NORMAL", category: "TOPUP", topUpCreditedAt: "x" })).toBe("OPEN");
+    expect(columnOf({ status: "OPEN", priority: "NORMAL", category: "TOPUP" })).toBe("OPEN"); // historical top-up tickets are plain tickets now
     expect(columnOf({ status: "OPEN", priority: "URGENT", category: "WORLD_BACKUP" })).toBe("HOLD");
     expect(columnOf({ status: "RESOLVED", priority: "NORMAL", category: "SUPPORT" })).toBe("RESOLVED");
     expect(columnOf({ status: "CLOSED", priority: "NORMAL", category: "SUPPORT" })).toBeNull();
@@ -221,7 +220,6 @@ describe("ticket board rules", () => {
     expect(moveFor("OPEN")).toEqual({ status: "OPEN", priority: "NORMAL" });
     expect(moveFor("URGENT")).toEqual({ priority: "URGENT" });
     expect(moveFor("RESOLVED")).toEqual({ status: "RESOLVED" });
-    expect(moveFor("TOPUP")).toBeNull();
     expect(moveFor("HOLD")).toBeNull();
     expect(BOARD_COLUMNS.filter(isDroppable)).toEqual(["OPEN", "URGENT", "RESOLVED"]);
   });

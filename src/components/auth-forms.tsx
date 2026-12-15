@@ -58,7 +58,7 @@ export function RegisterForm() {
       </label>
       <label className="block">
         <span className="label">Discord username (optional)</span>
-        <input className="input" name="discord" placeholder="for top-up tickets" />
+        <input className="input" name="discord" placeholder="for support tickets" />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">

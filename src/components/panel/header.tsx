@@ -17,6 +17,7 @@ import type { CtrlServer } from "../server/types";
 import { useImageOk } from "./use-image-ok";
 import { DnsBadge } from "./dns-badge";
 import { HowToJoin } from "./how-to-join";
+import { connectAddresses } from "@/lib/connect-address";
 import { HeaderSparklines } from "./header-sparklines";
 
 const STATUS_STYLE: Record<string, string> = {
@@ -90,7 +91,7 @@ export function PanelHeader({
   const uptime = latest && latest.uptimeSec > 0 && now ? latest.uptimeSec + Math.max(0, Math.floor((now - latest.at) / 1000)) : 0;
   const running = status === "RUNNING" || status === "STARTING";
   const locked = status === "SUSPENDED" || status === "INSTALLING";
-  const address = server.numericIp ? server.port && server.port !== 25565 ? `${server.numericIp}:${server.port}` : server.numericIp : null;
+  const conn = connectAddresses(server, domainSuffix);
   const go = (a: PowerAction) => run(() => serverPower(server.id, a));
   const auto = recommendedJava(server.version, server.software);
   const canJava = canSettings && (server.provisioner === "DOCKER" || server.provisioner === "MOCK");
@@ -114,16 +115,16 @@ export function PanelHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {address && (
-          <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Server IP</div>
-            <CopyButton value={server.subdomain ? `${server.subdomain}.${domainSuffix}` : address} />
+        {conn.domain && (
+          <div className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-domain">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Domain</div>
+            <CopyButton value={conn.domain} />
           </div>
         )}
-        {server.subdomain && address && (
-          <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Numeric IP</div>
-            <CopyButton value={address} />
+        {conn.numeric && (
+          <div className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-ip-port">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">IP : port</div>
+            {conn.masked ? <span className="font-mono text-xs text-slate-300">{conn.numeric}</span> : <CopyButton value={conn.numeric} />}
           </div>
         )}
         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">

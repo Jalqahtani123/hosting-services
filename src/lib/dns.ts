@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "./prisma";
-import { aRecord, fqdn, srvRecord } from "./dns-payload";
+import { aRecord, DNS_SYNC_TIMEOUT_MS, fqdn, srvRecord } from "./dns-payload";
 import { DNS_COMMENT, diffDns, orphanIds, serversToRepair, stalePendingDnsIds, type CfRecord, type DriftRow } from "./dns-drift";
 
 /**
@@ -89,6 +89,18 @@ export async function syncServerDns(serverId: string): Promise<{ status: string;
 export async function markDnsPending(serverId: string): Promise<void> {
   if (!cloudflareConfigured()) return;
   await prisma.server.updateMany({ where: { id: serverId, subdomain: { not: null } }, data: { dnsStatus: "PENDING", dnsError: null } });
+}
+
+/**
+ * Marks DNS PENDING, then syncs with a hard cap so the calling request returns fast. If the cap is hit the badge keeps
+ * saying "Syncing DNS" and the background sync settles it to ACTIVE / ERROR. Never throws.
+ */
+export async function syncDnsBounded(serverId: string, capMs = DNS_SYNC_TIMEOUT_MS): Promise<void> {
+  await markDnsPending(serverId).catch((err) => console.error("[dns] pending mark failed", err));
+  await Promise.race([
+    syncServerDns(serverId).catch((err) => console.error("[dns] sync failed", err)),
+    new Promise((resolve) => setTimeout(resolve, capMs)),
+  ]);
 }
 
 /** Re-runs the sync for servers whose PENDING status went stale (the original sync died or timed out). */

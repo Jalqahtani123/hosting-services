@@ -27,7 +27,7 @@ export const TOOLS: ToolDef[] = [
   { id: "schedules", label: "Schedules", icon: "CalendarClock", group: "MANAGEMENT", keywords: "schedule restart cron automatic tasks" },
   { id: "users", label: "Sub-users", icon: "UserPlus", group: "MANAGEMENT", keywords: "sub users co-owner staff invite permissions" },
   { id: "activity", label: "Activity", icon: "History", group: "MANAGEMENT", keywords: "activity log history audit who did" },
-  { id: "billing", label: "Billing & Renewal", icon: "CreditCard", group: "MANAGEMENT", keywords: "billing renew wallet subdomain rename" },
+  { id: "billing", label: "Billing & Domain", icon: "CreditCard", group: "MANAGEMENT", keywords: "billing renew wallet domain subdomain rename custom address" },
 ];
 
 /** Returns null when the tool is usable, or a plain-English reason why it's locked. */

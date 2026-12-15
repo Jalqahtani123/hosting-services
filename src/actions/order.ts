@@ -13,10 +13,11 @@ import { allocatePorts, loadServer, powerServer, provisionServer, provisioningRe
 import { installModrinth } from "@/lib/modrinth";
 import { liveUsedPorts } from "@/lib/port-scan";
 import { craftyConfigured } from "@/lib/crafty";
-import { getPlanConfig } from "@/lib/plan-config-server";
-import { SOFTWARE_KEYS, buildOrderSpec } from "@/lib/plan-config";
+import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
+import { SOFTWARE_KEYS } from "@/lib/plan-config";
+import { resolveOrderSpec } from "@/lib/packages";
 import { SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
-import { markDnsPending, syncServerDns } from "@/lib/dns";
+import { syncDnsBounded } from "@/lib/dns";
 import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
 import { syncDiscordRole } from "@/lib/discord-roles";
 import { audit } from "@/lib/audit";
@@ -53,7 +54,9 @@ export async function validatePromo(code: string): Promise<ActionResult<{ type: 
 
 const orderSchema = z.object({
   name: z.string().trim().min(3, "Server name must be at least 3 characters").max(40),
-  ramGb: z.number().finite(),
+  ramGb: z.number().finite().optional().default(0),
+  /** Package purchase: only the id is trusted — price, RAM, vCPU, players and storage are loaded from the database */
+  packageId: z.string().optional().nullable(),
   software: z.enum(SOFTWARE_KEYS),
   version: z.string().min(1),
   presetId: z.string().optional().nullable(),
@@ -72,7 +75,6 @@ function nodeProvisioningProblem(node: Node): string | null {
   return PROVISIONING_OFFLINE;
 }
 
-const DNS_SYNC_TIMEOUT_MS = 6000;
 
 const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please try again later";
 
@@ -117,10 +119,14 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const software: Software = card.software;
     const edition: Edition = SOFTWARE_INFO[software].edition;
 
-    // Resources & price are ALWAYS recomputed here from CustomPlanConfig — client numbers are only a RAM request.
-    const base = buildOrderSpec(o.ramGb, cfg);
+    // Resources & price are ALWAYS recomputed here from the database (package row or slider formula) — the client only
+    // names a package id or requests an amount of RAM.
+    const packages = cfg.packageMode === "SLIDER_ONLY" ? [] : await getPackages();
+    const resolved = resolveOrderSpec({ packageId: o.packageId, ramGb: o.ramGb }, packages, cfg);
+    if (!resolved.ok) return fail(resolved.error);
+    const base = resolved.spec;
     const spec = { ramGb: base.ramGb, cpuCores: base.cpuCores, storageGb: base.storageGb, databases: 1, backupSlots: base.backupSlots };
-    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
+    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${base.maxPlayers} players · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
 
     // The custom subdomain fee comes only from CustomPlanConfig (default 0 = free)
     let subdomain: string | null = null;
@@ -186,6 +192,9 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
               bedrockEnabled: card.bedrockEnabled,
               version: o.version,
               ...spec,
+              planId: base.packageId,
+              vcpuCount: base.cpuCores,
+              maxPlayers: base.maxPlayers,
               numericIp: node.publicIp,
               port,
               bedrockPort,
@@ -220,7 +229,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
             await tx.promoCode.update({ where: { id: promo.id }, data: { uses: { increment: 1 } } });
             await tx.promoRedemption.create({ data: { promoId: promo.id, userId: user.id, serverId: server.id, discount: quote.discount } });
           }
-          await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, node: node.name }, tx);
+          await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, vcpu: base.cpuCores, maxPlayers: base.maxPlayers, packageId: base.packageId, node: node.name }, tx);
           const referral = await rewardReferralInTx(tx, user.id, quote.total);
           return Object.assign(server, { referral });
         },
@@ -233,7 +242,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
         server = await run();
         break;
       } catch (err) {
-        if (err instanceof InsufficientFundsError) return fail("Insufficient balance — open a Top-Up ticket to add funds.");
+        if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034" && attempt < 2) continue;
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return fail("That subdomain or port was just taken — please try again.");
         throw err;
@@ -244,12 +253,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     else void provisionServer(server.id).catch(() => undefined);
     // Sync Cloudflare now (bounded) so the panel shows the final DNS state on first load; checkout never hangs on it.
     if (subdomain) {
-      // PENDING first: if the cap below is hit the badge says "Syncing DNS" and the background sync settles it to ACTIVE / ERROR.
-      await markDnsPending(server.id).catch((err) => console.error("[order] DNS pending mark failed", err));
-      await Promise.race([
-        syncServerDns(server.id).catch((err) => console.error("[order] DNS sync failed", err)),
-        new Promise((resolve) => setTimeout(resolve, DNS_SYNC_TIMEOUT_MS)),
-      ]);
+      await syncDnsBounded(server.id);
     }
     void notifyReferral(server.referral);
     void syncDiscordRole(user.id);

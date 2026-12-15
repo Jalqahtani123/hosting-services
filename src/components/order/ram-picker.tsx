@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Archive, Cpu, HardDrive, MemoryStick, Minus, Plus, Sparkles } from "lucide-react";
+import { Archive, Cpu, HardDrive, MemoryStick, Minus, Plus, Sparkles, Users } from "lucide-react";
+import { maxPlayersForRam } from "@/lib/packages";
 import { clampRam, monthlyPriceMinor, nvmeFor, priceMath, ramStops, vcpuFor, workloadFor, type PlanConfig } from "@/lib/plan-config";
 import { formatMoney } from "@/lib/money";
 import { translate, type Lang } from "@/lib/i18n-dict";
@@ -145,7 +146,10 @@ export function OrderSummaryCard({
   lines = [],
   total,
   children,
+  override,
 }: {
+  /** Package selection: price, vCPU, NVMe and players come from the package instead of the slider formula */
+  override?: { vcpu: number; nvmeGb: number; maxPlayers: number; monthlyMinor: number; label: string };
   cfg: PlanConfig;
   ram: number;
   currency: string;
@@ -156,12 +160,13 @@ export function OrderSummaryCard({
   children?: ReactNode;
 }) {
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
-  const monthly = monthlyPriceMinor(ram, cfg);
+  const monthly = override ? override.monthlyMinor : monthlyPriceMinor(ram, cfg);
   const w = workloadFor(ram);
   const rows = [
     { icon: MemoryStick, label: tr("cfg.ram"), value: `${ram} GB`, id: "ram" },
-    { icon: Cpu, label: tr("cfg.vcpu"), value: `${vcpuFor(ram, cfg.vcpuTiers)} vCPU`, id: "vcpu" },
-    { icon: HardDrive, label: tr("cfg.nvme"), value: `${nvmeFor(ram, cfg)} GB`, id: "nvme" },
+    { icon: Cpu, label: tr("cfg.vcpu"), value: `${override ? override.vcpu : vcpuFor(ram, cfg.vcpuTiers)} vCPU`, id: "vcpu" },
+    { icon: Users, label: tr("cfg.players"), value: String(override ? override.maxPlayers : maxPlayersForRam(ram, cfg)), id: "players" },
+    { icon: HardDrive, label: tr("cfg.nvme"), value: `${override ? override.nvmeGb : nvmeFor(ram, cfg)} GB`, id: "nvme" },
     { icon: Archive, label: tr("cfg.backups"), value: String(cfg.backupSlotsIncluded), id: "backups" },
   ];
   return (
@@ -180,7 +185,7 @@ export function OrderSummaryCard({
           <span className="text-sm text-zinc-300">{tr("cfg.perMonth").replace("/", "").trim()}</span>
           <span className="text-3xl font-black tabular-nums text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
-        <p className="mt-1 text-xs tabular-nums text-zinc-400" data-testid="summary-math" dir="ltr">{priceMath(ram, cfg, currency)} {tr("cfg.perMonth")}</p>
+        <p className="mt-1 text-xs tabular-nums text-zinc-400" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
       {lines.length > 0 && (
         <ul className="space-y-1.5 border-t border-white/10 pt-3 text-sm">

@@ -9,8 +9,8 @@ export function LiveResources({ history, cpuCores, ramGb, storageGb }: { history
   const latest = history[history.length - 1];
   const charts = [
     { label: "CPU", values: history.map((h) => h.cpuPercent), max: cpuCores * 100, color: "#818cf8", text: latest ? `${latest.cpuPercent.toFixed(0)}%` : "—", help: `of ${cpuCores * 100}% (${cpuCores} vCPU)` },
-    { label: "Memory", values: history.map((h) => h.memoryMb), max: ramGb * 1024, color: "#a78bfa", text: latest ? `${(latest.memoryMb / 1024).toFixed(2)} GB` : "—", help: `of ${ramGb} GB` },
-    { label: "Disk", values: history.map((h) => h.diskMb ?? 0), max: storageGb * 1024, color: "#38bdf8", text: latest?.diskMb != null ? `${latest.diskMb.toLocaleString()} MB` : "—", help: `of ${storageGb} GB` },
+    { label: "Memory", values: history.map((h) => h.memoryMb), max: ramGb * 1024, color: "#a78bfa", text: latest ? `${Math.round(latest.memoryMb).toLocaleString("en-US")} / ${(ramGb * 1024).toLocaleString("en-US")} MB` : "—", help: `used / allocated` },
+    { label: "Disk", values: history.map((h) => h.diskMb ?? 0), max: storageGb * 1024, color: "#38bdf8", text: latest?.diskMb != null ? `${latest.diskMb.toLocaleString("en-US")} MB` : "—", help: `of ${storageGb} GB` },
     { label: "TPS", values: history.map((h) => h.tps ?? 0), max: 20, color: "#fbbf24", text: latest?.tps != null ? latest.tps.toFixed(1) : "—", help: "20 = no lag" },
     { label: "Network", values: net, max: undefined, color: "#34d399", text: `${(net[net.length - 1] ?? 0).toFixed(1)} KB/s`, help: "in + out" },
   ];
@@ -28,10 +28,10 @@ export function LiveResources({ history, cpuCores, ramGb, storageGb }: { history
           <div key={c.label} className="rounded-xl border border-white/5 bg-black/20 p-3">
             <div className="flex items-baseline justify-between text-xs">
               <span className="text-slate-400">{c.label}</span>
-              <span className="font-mono text-sm text-white">{c.text}</span>
+              <span className="font-mono text-sm tabular-nums text-white" data-testid={`live-${c.label.toLowerCase()}`}>{c.text}</span>
             </div>
             <LineChart values={c.values.length ? c.values : [0]} max={c.max} color={c.color} label={c.label} height={60} />
-            <div className="text-[10px] text-slate-500">{c.help}</div>
+            <div className="text-[10px] tabular-nums text-slate-500">{c.help}</div>
           </div>
         ))}
       </div>

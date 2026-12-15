@@ -4,15 +4,14 @@ import { TimeAgo } from "@/components/time-ago";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Archive, CheckCircle2, Coins, Flame, MessageSquarePlus, Send, Shield } from "lucide-react";
+import { Archive, Flame, MessageSquarePlus, Send, Shield } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState, Modal } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { approveTopUp, closeOwnTicket, createTicket, replyTicket, setTicketPriority, setTicketStatus } from "@/actions/tickets";
+import { closeOwnTicket, createTicket, replyTicket, setTicketPriority, setTicketStatus } from "@/actions/tickets";
 import { archiveWorldForTicket } from "@/actions/lifecycle";
 import { Countdown } from "@/components/panel/grace-banner";
-import { formatMoney, toMajor } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
 
 export type DeskTicket = {
@@ -25,8 +24,6 @@ export type DeskTicket = {
   serverStatus: string | null;
   graceEndsAt: string | null;
   attachments: { id: string; filename: string; mime: string; size: number }[];
-  topUpAmount: number | null;
-  topUpCreditedAt: string | null;
   updatedAt: string;
   user: { id: string; name: string | null; email: string; discordUsername: string | null; walletBalance: number | null };
   serverName: string | null;
@@ -63,18 +60,13 @@ export function TicketDesk({
 }) {
   const router = useRouter();
   const { run, pending } = useAction();
-  const confirm = useConfirm();
   const [reply, setReply] = useState("");
   const [newOpen, setNewOpen] = useState(false);
   const [draft, setDraft] = useState({ subject: "", category: "SUPPORT", body: "", serverId: "" });
-  const [credit, setCredit] = useState("");
-  const [creditNote, setCreditNote] = useState("");
   const thread = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
-    if (selected?.topUpAmount) setCredit(String(toMajor(selected.topUpAmount)));
-    setCreditNote(selected ? `Top-up via ticket #${selected.id}` : "");
   }, [selected, messages.length]);
 
   // live refresh of the open thread
@@ -83,13 +75,13 @@ export function TicketDesk({
     return () => clearInterval(t);
   }, [router]);
 
-  const filters = ["ALL", "OPEN", "PENDING", "URGENT", "TOPUP", "HOLDS", "RESOLVED", "CLOSED"];
+  const filters = ["ALL", "OPEN", "PENDING", "URGENT", "HOLDS", "RESOLVED", "CLOSED"];
 
   return (
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
       <div className="card flex min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-white/10 p-3">
-          <h2 className="font-bold text-white">{mode === "staff" ? "Support & Top-Up Desk" : "My tickets"}</h2>
+          <h2 className="font-bold text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
           {mode === "staff" && (
             <div className="flex rounded-lg border border-white/10 text-xs" role="group" aria-label="View">
               <span className="rounded-l-lg bg-brand/20 px-2 py-1 text-brand" data-testid="view-list" aria-current="true">List</span>
@@ -120,7 +112,6 @@ export function TicketDesk({
                   <StatusBadge status={t.status} />
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
-                  {t.category === "TOPUP" && <span className="badge bg-amber-500/15 text-amber-300"><Coins className="h-3 w-3" />{t.topUpAmount ? formatMoney(t.topUpAmount, currency) : "Top-up"}</span>}
                   {t.category === "WORLD_BACKUP" && <span className="badge bg-red-500/15 text-red-300"><Archive className="h-3 w-3" />World hold</span>}
                   {mode === "staff" && <span className="truncate">{t.user.name ?? t.user.email}</span>}
                   <span className="ml-auto shrink-0"><TimeAgo date={t.updatedAt} /></span>
@@ -179,27 +170,6 @@ export function TicketDesk({
                   <button className="btn-primary btn-sm" disabled={pending} onClick={() => run(() => archiveWorldForTicket(selected.id))}>
                     <Archive className="h-3.5 w-3.5" /> Archive world now
                   </button>
-                )}
-              </div>
-            )}
-            {mode === "staff" && selected.category === "TOPUP" && isAdmin && (
-              <div className="border-b border-white/10 bg-amber-500/5 p-4">
-                {selected.topUpCreditedAt ? (
-                  <p className="flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Credited on {dateTime(selected.topUpCreditedAt)}</p>
-                ) : (
-                  <form
-                    className="flex flex-wrap items-end gap-2"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (await confirm({ title: `Credit ${credit} ${currency}?`, body: `Adds the amount to ${selected.user.email}'s wallet and closes the ticket. This cannot be undone.`, confirmLabel: "Approve top-up", danger: false })) void run(() => approveTopUp(selected.id, Number(credit), creditNote));
-                    }}
-                  >
-                    <label className="block"><span className="label">Amount received ({currency})</span><input className="input w-36" type="number" step="0.01" min="0.01" value={credit} onChange={(e) => setCredit(e.target.value)} required /></label>
-                    <label className="block flex-1"><span className="label">Ledger note</span><input className="input" value={creditNote} onChange={(e) => setCreditNote(e.target.value)} /></label>
-                    <button className="btn-primary" disabled={pending || !(Number(credit) > 0)}>
-                      <Coins className="h-4 w-4" /> Approve & Credit {Number(credit) > 0 ? formatMoney(Math.round(Number(credit) * 100), currency) : ""}
-                    </button>
-                  </form>
                 )}
               </div>
             )}
@@ -285,7 +255,7 @@ export function TicketDesk({
             </label>
           </div>
           <label className="block"><span className="label">Message</span><textarea className="input min-h-32" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} required minLength={3} /></label>
-          <p className="text-xs text-zinc-500">Need to add funds? Use <span className="text-brand">Add Funds / Top Up</span> on the Wallet page — it opens a top-up ticket with the payment instructions.</p>
+          <p className="text-xs text-zinc-500">Need to add funds? Use <span className="text-brand">Add Funds</span> on the Wallet page to pay online — your wallet is credited automatically.</p>
           <button className="btn-primary w-full" disabled={pending}>Open ticket</button>
         </form>
       </Modal>

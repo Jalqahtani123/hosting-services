@@ -18,7 +18,7 @@ export function diagnose(kind: CrashKindName, restarted: boolean, loopStopped: b
     return {
       title: restarted ? "Out of memory — restarted automatically" : "Out of memory",
       body: "Your server ran out of RAM (Java OutOfMemoryError), so Java had to stop. Too many players, chunks or heavy plugins for the memory you have.",
-      tips: ["Lower view-distance / simulation-distance in Properties", "Pre-generate the world with the Chunky plugin", "Remove heavy plugins or mods you don't use", "Upgrade RAM in Billing & Renewal"],
+      tips: ["Lower view-distance / simulation-distance in Properties", "Pre-generate the world with the Chunky plugin", "Remove heavy plugins or mods you don't use", "Upgrade RAM in Billing & Domain"],
     };
   }
   return {

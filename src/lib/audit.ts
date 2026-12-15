@@ -48,11 +48,16 @@ export type AuditAction =
   | "staff.status"
   | "network.update"
   | "plan_config.update"
+  | "package.create"
+  | "package.update"
+  | "package.delete"
+  | "package.reorder"
   | "server.port_change"
   | "dns.repair"
   | "PLAYER_INVENTORY_EDITED"
   | "crafty.provision"
-  | "server.bulk";
+  | "server.bulk"
+  | "server.subdomain";
 
 export async function audit(
   actorId: string | null | undefined,

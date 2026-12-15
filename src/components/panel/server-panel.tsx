@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Menu } from "lucide-react";
 import { FileManager } from "../server/file-manager";
@@ -15,6 +15,7 @@ import { useTelemetry } from "../server/hooks";
 import type { CtrlProps } from "../server/types";
 import { TOOLS, TOOL_IDS, toolLock, type ToolId } from "./tools";
 import { LeftRail } from "./left-rail";
+import { ToolTabs } from "./tool-tabs";
 import { PanelHeader } from "./header";
 import { RightSidebar } from "./right-sidebar";
 import { CommandPalette } from "./command-palette";
@@ -57,16 +58,29 @@ function Panel(props: Props) {
   const locks = useMemo(() => Object.fromEntries(TOOLS.map((t) => [t.id, toolLock(t.id, live, perms)])) as Record<ToolId, string | null>, [live, perms]);
   const requested = params.get("tool") as ToolId | null;
   const fallback = TOOLS.find((t) => !locks[t.id])?.id ?? "billing";
-  const tool: ToolId = requested && TOOL_IDS.includes(requested) && !locks[requested] ? requested : locks.console ? fallback : "console";
+  const urlTool: ToolId = requested && TOOL_IDS.includes(requested) && !locks[requested] ? requested : locks.console ? fallback : "console";
+  // The tab responds instantly (optimistic); the URL commits in a transition, which drives the slim loading bar.
+  const [navPending, startNav] = useTransition();
+  const [tool, setOptimisticTool] = useOptimistic(urlTool);
+  // Direction of the content transition comes from the tab order; the first paint never animates.
+  const [paneNav, setPaneNav] = useState<{ tool: ToolId; dir: -1 | 0 | 1 }>({ tool, dir: 0 });
+  if (paneNav.tool !== tool) {
+    const from = TOOLS.findIndex((t) => t.id === paneNav.tool);
+    const to = TOOLS.findIndex((t) => t.id === tool);
+    setPaneNav({ tool, dir: to >= from ? 1 : -1 });
+  }
 
   const pick = useCallback(
     (id: ToolId) => {
       const sp = new URLSearchParams(params.toString());
       sp.set("tool", id);
-      router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+      startNav(() => {
+        setOptimisticTool(id);
+        router.replace(`${pathname}?${sp.toString()}`, { scroll: false });
+      });
       setRailOpen(false);
     },
-    [params, pathname, router],
+    [params, pathname, router, setOptimisticTool],
   );
 
   useEffect(() => {
@@ -111,11 +125,13 @@ function Panel(props: Props) {
             <div className="flex-1 bg-black/60" onClick={() => setRailOpen(false)} />
           </div>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          <div className="route-bar absolute inset-x-0 top-0 z-30 h-0.5 overflow-hidden" data-active={navPending} data-testid="route-bar" role="progressbar" aria-hidden={!navPending} aria-label="Loading"><i /></div>
           <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2 lg:hidden">
             <button className="btn-ghost btn-sm" onClick={() => setRailOpen(true)} aria-label="Open server menu"><Menu className="h-4 w-4" /> Menu</button>
             <span className="truncate text-sm text-slate-400">{def.label}</span>
           </div>
+          <ToolTabs tool={tool} locks={locks} onPick={pick} />
           <ServerCrumbs serverId={server.id} serverName={server.name} tool={tool} servers={props.servers} backHref={props.backHref} />
           <PanelHeader
             server={server}
@@ -156,6 +172,7 @@ function Panel(props: Props) {
             {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
               <main className="min-w-0 space-y-5">
+                <div key={tool} data-dir={paneNav.dir || undefined} className="tab-pane min-w-0 space-y-5" data-testid="tab-pane">
                 {tool === "console" && (
                   <>
                     {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
@@ -209,13 +226,14 @@ function Panel(props: Props) {
                 )}
                 {tool === "billing" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Renewal">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and subdomain.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Domain">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and custom domain.</ToolHeader>
                     <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files} />
                   </>
                 )}
+                </div>
               </main>
               <aside>
-                <RightSidebar server={server} latest={latest} locks={locks} onPick={pick} />
+                <RightSidebar server={server} latest={latest} locks={locks} onPick={pick} domainSuffix={props.domainSuffix} />
               </aside>
             </div>
           </div>

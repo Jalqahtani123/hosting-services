@@ -7,9 +7,9 @@ import { toMinor } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
-/** Starts a Stripe Checkout Session for a wallet top-up and returns the hosted payment page URL. */
+/** Starts a Stripe Checkout Session (QAR) for a wallet top-up and returns the hosted payment page URL. */
 export async function POST(req: Request) {
-  if (!stripeConfigured()) return NextResponse.json({ error: "Instant Apple Pay / card checkout isn't enabled yet — use the transfer tab." }, { status: 503 });
+  if (!stripeConfigured()) return NextResponse.json({ error: "Stripe payments aren't enabled yet" }, { status: 503 });
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Please sign in" }, { status: 401 });
   const body = (await req.json().catch(() => ({}))) as { amount?: number };
@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const invalid = validateTopUpAmount(user, settings, amount);
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
   try {
-    const url = await createCheckoutSession(user, amount, settings.currency);
+    const url = await createCheckoutSession(user, amount);
     return NextResponse.json({ url });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Stripe error" }, { status: 502 });

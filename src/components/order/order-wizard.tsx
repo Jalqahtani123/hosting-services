@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Globe, Hash, Loader2, Rocket, Tag, Wallet, XCircle } from "lucide-react";
+import { CheckCircle2, Cpu, Globe, Hash, HardDrive, Loader2, MemoryStick, Rocket, Tag, Users, Wallet, XCircle } from "lucide-react";
 import type { StoreData } from "@/lib/store-types";
 import { computeQuote, type PromoLike } from "@/lib/pricing";
 import { formatMoney, toMajor } from "@/lib/money";
 import { clampRam, monthlyPriceMinor, vcpuFor, nvmeFor, type SoftwareKey } from "@/lib/plan-config";
+import { packageSoldOut, packagesEnabled, sliderEnabled, type StorePackage } from "@/lib/packages";
+import { orderAvailability } from "@/lib/order-availability";
 import { SOFTWARE_CARDS, softwareKeyFor, versionsForKey } from "@/lib/plan-software";
 import { translate } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
@@ -16,6 +18,7 @@ import { WaitlistForm } from "@/components/storefront/waitlist-form";
 import { RamSlider, WorkloadChips, OrderSummaryCard, type SummaryLine } from "@/components/order/ram-picker";
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
+import { validateSubdomain } from "@/lib/subdomain-rules";
 import { checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
@@ -61,6 +64,11 @@ export function OrderWizard({
     return wanted && allowed.includes(wanted) ? wanted : allowed.includes("PAPER") ? "PAPER" : allowed[0];
   };
 
+  const showPackages = packagesEnabled(cfg.packageMode) && data.packages.length > 0;
+  const showSlider = sliderEnabled(cfg.packageMode) && available >= cfg.minRamGb;
+  const orderablePackages = data.packages.filter((p) => !packageSoldOut(p, available));
+  const [pkgId, setPkgId] = useState<string | null>(() => (showPackages && !(showSlider && initial.ramGb) && orderablePackages[0] ? orderablePackages[0].id : null));
+  const pkg: StorePackage | null = showPackages ? data.packages.find((p) => p.id === pkgId) ?? null : null;
   const [ram, setRam] = useState(() => clampRam(initial.ramGb ?? initialPreset?.recommendedRamGb ?? 4, cfg, available));
   const [softwareKey, setSoftwareKey] = useState<SoftwareKey>(firstKey);
   const [version, setVersion] = useState(() => {
@@ -92,26 +100,44 @@ export function OrderWizard({
       setSubStatus({ state: "idle" });
       return;
     }
+    const local = validateSubdomain(subdomain);
+    if (local) {
+      setSubStatus({ state: "bad", reason: local });
+      return;
+    }
     setSubStatus({ state: "checking" });
+    let stale = false;
     const timer = setTimeout(async () => {
       const res = await checkSubdomain(subdomain);
-      setSubStatus(res.available ? { state: "ok" } : { state: "bad", reason: res.reason });
+      if (!stale) setSubStatus(res.available ? { state: "ok" } : { state: "bad", reason: res.reason });
     }, 400);
-    return () => clearTimeout(timer);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
   }, [subdomain, addressMode]);
 
+  const specRam = pkg ? pkg.ramGb : ram;
   const quote = useMemo(() => {
-    const base = { label: tr("cfg.line.ram", { gb: ram }), amount: monthlyPriceMinor(ram, cfg) };
+    const base = pkg ? { label: tr("cfg.pkgPackage", { name: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name }), amount: pkg.priceMinor } : { label: tr("cfg.line.ram", { gb: ram }), amount: monthlyPriceMinor(ram, cfg) };
     const lines = [
       ...(addressMode === "subdomain" && subFee > 0 ? [{ label: tr("cfg.line.sub"), amount: subFee }] : []),
     ];
     return computeQuote(base, lines, promo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ram, cfg, addressMode, subFee, promo, lang]);
+  }, [ram, pkg, cfg, addressMode, subFee, promo, lang]);
 
   const extraLines: SummaryLine[] = [...quote.lines.slice(1), ...(quote.discount > 0 ? [{ label: `${tr("cfg.promo")} ${promo?.code ?? ""}`, amount: quote.discount, tone: "discount" as const }] : [])];
-  const poolShort = available < cfg.minRamGb;
-  const capacityProblem = capacity.outOfStock || poolShort ? tr("cfg.noCapacity") : null;
+  const minOrderRamGb = Math.min(showSlider || !showPackages ? cfg.minRamGb : Infinity, ...data.packages.map((p) => p.ramGb));
+  const availability = orderAvailability({
+    remainingSlots: capacity.remainingSlots,
+    remainingRamGb: capacity.remainingRamGb,
+    spotsRemaining: capacity.spotsRemaining,
+    minOrderRamGb: Number.isFinite(minOrderRamGb) ? minOrderRamGb : cfg.minRamGb,
+  });
+  const nothingToOrder = !showSlider && orderablePackages.length === 0;
+  const waitlisted = capacity.outOfStock || availability.state === "waitlist" || nothingToOrder;
+  const capacityProblem = waitlisted ? tr("cfg.noCapacity") : null;
   const overCap = settings.maxOrderAmount !== null && quote.total > settings.maxOrderAmount;
   const missing = wallet !== null ? Math.max(0, quote.total - wallet) : 0;
   const insufficient = wallet !== null && missing > 0;
@@ -146,6 +172,7 @@ export function OrderWizard({
     const res = await placeOrder({
       name,
       ramGb: ram,
+      packageId: pkg?.id ?? null,
       software: softwareKey,
       version,
       presetId,
@@ -161,20 +188,75 @@ export function OrderWizard({
     } else if (!res.ok) toast("error", res.error);
   }
 
+  if (waitlisted) {
+    return (
+      <div className="min-w-0 space-y-6" data-testid="order-waitlist">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CapacityBadge capacity={capacity} lang={lang} />
+        </div>
+        <WaitlistForm capacity={capacity} lang={lang} />
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
         </div>
-        {capacity.outOfStock && <WaitlistForm capacity={capacity} lang={lang} />}
 
-        <Step n={1} title={tr("cfg.step1")}>
-          <RamSlider cfg={cfg} available={available} value={ram} onChange={setRam} lang={lang} disabled={!!capacityProblem} />
-          <div className="mt-4">
-            <WorkloadChips cfg={cfg} available={available} value={ram} onChange={setRam} lang={lang} />
-          </div>
-          {available < cfg.maxRamGb && !capacity.outOfStock && <p className="mt-3 text-xs text-zinc-500">{tr("cfg.poolLeft", { gb: available })}</p>}
+        <Step n={1} title={showPackages ? tr("cfg.pkgStep") : tr("cfg.step1")}>
+          {showPackages && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-testid="package-cards" role="radiogroup" aria-label={tr("cfg.pkgStep")}>
+              {data.packages.map((p) => {
+                const soldOut = packageSoldOut(p, available);
+                const selected = pkgId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={soldOut}
+                    onClick={() => setPkgId(p.id)}
+                    data-testid={`package-card-${p.id}`}
+                    data-soldout={soldOut}
+                    className={cn("relative min-w-0 rounded-xl border p-4 text-start transition", selected ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5", soldOut && "cursor-not-allowed opacity-50 hover:bg-transparent")}
+                  >
+                    <div className="truncate text-base font-bold text-white">{lang === "ar" && p.nameAr ? p.nameAr : p.name}</div>
+                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{p.description}</div>}
+                    <div className="mt-2 text-2xl font-black tabular-nums text-white" dir="ltr">
+                      {formatMoney(p.priceMinor, currency)} <span className="text-xs font-medium text-zinc-500">{tr("cfg.perMonth")}</span>
+                    </div>
+                    <ul className="mt-3 space-y-1 text-xs text-zinc-300">
+                      <li className="flex items-center gap-2"><MemoryStick className="h-3.5 w-3.5 shrink-0 text-brand" /><span className="tabular-nums" dir="ltr">{p.ramGb} GB RAM</span></li>
+                      <li className="flex items-center gap-2"><Cpu className="h-3.5 w-3.5 shrink-0 text-brand" /><span className="tabular-nums" dir="ltr">{p.vcpu} vCPU</span></li>
+                      <li className="flex items-center gap-2"><Users className="h-3.5 w-3.5 shrink-0 text-brand" /><span className="tabular-nums">{tr("cfg.pkgPlayers", { n: p.maxPlayers })}</span></li>
+                      <li className="flex items-center gap-2"><HardDrive className="h-3.5 w-3.5 shrink-0 text-brand" /><span className="tabular-nums" dir="ltr">{p.storageGb} GB NVMe</span></li>
+                    </ul>
+                    {soldOut && <span className="badge mt-3 bg-amber-500/15 text-amber-300">{tr("cfg.pkgSoldOut")}</span>}
+                    {selected && <span className="badge absolute -top-2 end-3 bg-brand text-zinc-950">{tr("cfg.pkgSelected")}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {showSlider && (
+            <div className={cn(showPackages && "mt-6 rounded-xl border p-4 transition", showPackages && (pkg ? "border-white/10" : "border-brand bg-brand/5"))} data-testid="custom-ram-section" onPointerDown={() => showPackages && setPkgId(null)}>
+              {showPackages && (
+                <>
+                  <h3 className="font-bold text-white">{tr("cfg.customRam")}</h3>
+                  <p className="mb-3 text-xs text-zinc-400">{tr("cfg.customRamHint")}</p>
+                </>
+              )}
+              <RamSlider cfg={cfg} available={available} value={ram} onChange={(v) => { setPkgId(null); setRam(v); }} lang={lang} />
+              <div className="mt-4">
+                <WorkloadChips cfg={cfg} available={available} value={ram} onChange={(v) => { setPkgId(null); setRam(v); }} lang={lang} />
+              </div>
+              {available < cfg.maxRamGb && <p className="mt-3 text-xs text-zinc-500">{tr("cfg.poolLeft", { gb: available })}</p>}
+            </div>
+          )}
         </Step>
 
         <Step n={2} title={tr("cfg.step2")}>
@@ -216,7 +298,7 @@ export function OrderWizard({
                     onClick={() => {
                       setPresetId(p.id);
                       if (versions.includes(p.version)) setVersion(p.version);
-                      if (p.recommendedRamGb > ram) setRam(clampRam(p.recommendedRamGb, cfg, available));
+                      if (showSlider && !pkg && p.recommendedRamGb > ram) setRam(clampRam(p.recommendedRamGb, cfg, available));
                     }}
                     className={cn("rounded-xl border p-3 text-start text-sm", presetId === p.id ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
                   >
@@ -256,7 +338,7 @@ export function OrderWizard({
                   value={subdomain}
                   onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                   placeholder="myserver"
-                  maxLength={32}
+                  maxLength={24}
                   aria-label={tr("cfg.subdomainLabel")}
                   data-testid="subdomain-input"
                 />
@@ -309,20 +391,26 @@ export function OrderWizard({
       </div>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
-        <OrderSummaryCard cfg={cfg} ram={ram} currency={currency} lang={lang} lines={extraLines} total={quote.total}>
-          <span className="sr-only" data-testid="summary-spec" data-vcpu={vcpuFor(ram, cfg.vcpuTiers)} data-nvme={nvmeFor(ram, cfg)} />
+        <OrderSummaryCard
+          cfg={cfg}
+          ram={specRam}
+          currency={currency}
+          lang={lang}
+          lines={extraLines}
+          total={quote.total}
+          override={pkg ? { vcpu: pkg.vcpu, nvmeGb: pkg.storageGb, maxPlayers: pkg.maxPlayers, monthlyMinor: pkg.priceMinor, label: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name } : undefined}
+        >
+          <span className="sr-only" data-testid="summary-spec" data-vcpu={pkg ? pkg.vcpu : vcpuFor(ram, cfg.vcpuTiers)} data-nvme={pkg ? pkg.storageGb : nvmeFor(ram, cfg)} />
         </OrderSummaryCard>
       </aside>
       <TopUpModal
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
         initialAmount={topUpAmount}
-        stayOnPage
         config={{
-          instructions: settings.topUpInstructions,
           currency,
           minTopUp: settings.minTopUp,
-          stripeEnabled: settings.stripeEnabled,
+          gateways: settings.gateways,
           maxWalletCap: settings.maxWalletCap,
           maxOrderAmount: settings.maxOrderAmount,
           balance: wallet ?? undefined,

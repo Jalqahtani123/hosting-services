@@ -154,7 +154,7 @@ export async function adminEditServer(serverId: string, input: z.input<typeof ed
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
     if (d.subdomain) {
-      const err = validateSubdomain(d.subdomain);
+      const err = validateSubdomain(d.subdomain, 32);
       if (err) return fail(err);
     }
     const before = await prisma.server.findUniqueOrThrow({ where: { id: serverId }, include: { owner: { select: { role: true } } } });
@@ -211,7 +211,7 @@ async function importOne(adminId: string, input: ImportInput): Promise<string> {
       : null;
   if (!owner) throw new Error(`Owner not found (${d.ownerEmail ?? d.ownerId ?? "none given"})`);
   if (d.subdomain) {
-    const err = validateSubdomain(d.subdomain);
+    const err = validateSubdomain(d.subdomain, 32);
     if (err) throw new Error(`Subdomain: ${err}`);
     if (await prisma.server.findUnique({ where: { subdomain: d.subdomain } })) throw new Error(`Subdomain ${d.subdomain} is already taken`);
   }

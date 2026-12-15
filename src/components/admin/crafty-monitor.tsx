@@ -191,6 +191,8 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                     </div>
                     <span className="badge bg-white/10 text-zinc-200">{site.plan}</span>
                   </div>
+                  {site.vcpu.state === "enforced" && <span className="badge bg-emerald-500/15 text-emerald-300" data-testid="vcpu-enforced">vCPU Enforced ({site.vcpu.vcpu} vCPU)</span>}
+                  {site.vcpu.state === "not-enforced" && <span className="badge bg-amber-500/15 text-amber-300" data-testid="vcpu-not-enforced" title="The stored startup command has no matching -XX:ActiveProcessorCount flag.">vCPU not enforced</span>}
                   <div className="text-zinc-400">{site.staffOnly ? "Staff only — not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
                   <div className="flex flex-wrap gap-1.5">
                     <Link className="btn-ghost btn-sm w-fit" href={`/dashboard/servers/${site.serverId}`}>Open website control panel</Link>

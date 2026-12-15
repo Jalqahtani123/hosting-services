@@ -68,13 +68,12 @@ test("ticket helper sees only permitted tools and masked customer data", async (
     await expect(page).not.toHaveURL(new RegExp(`${url}$`));
   }
   await page.goto(BASE + "/admin/tickets");
-  await page.getByText("Top-up request: 100 QAR").first().click();
+  await page.getByText("Billing question: wallet receipt").first().click();
   await expect(page).toHaveURL(/ticket=\d+/);
   await expect(page.getByText("p***@example.com").first()).toBeVisible();
   const html = await page.content();
   expect(html).not.toContain("player@example.com");
   expect(html).toContain("p***@example.com");
-  await expect(page.getByRole("button", { name: /Approve & Credit/ })).toHaveCount(0);
 });
 
 test("admin grants Servers view; staff then sees servers with masked IPs and no wallet minting", async ({ page }) => {

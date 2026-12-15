@@ -97,6 +97,20 @@ function containerName(server: ServerWithNode) {
   return `mc-${server.id}`;
 }
 
+/**
+ * Hard memory cgroup limit in bytes. The JVM heap (-Xmx) is exactly the purchased RAM, but a Minecraft server also
+ * needs off-heap memory (metaspace, Netty buffers, threads), so the container limit carries 25% headroom;
+ * a limit equal to the heap would get full-heap servers OOM-killed.
+ */
+export function dockerMemoryBytes(ramGb: number): number {
+  return Math.round(ramGb * 1.25 * 1024 ** 3);
+}
+
+/** HostConfig.NanoCpus = vcpuCount × 1e9 (falls back to cpuCores for servers created before vcpuCount existed). */
+export function dockerNanoCpus(server: { vcpuCount?: number | null; cpuCores: number }): number {
+  return Math.max(1, server.vcpuCount ?? server.cpuCores) * 1_000_000_000;
+}
+
 export function buildContainerSpec(server: ServerWithNode) {
   const info = SOFTWARE_INFO[server.software];
   const items = Array.isArray(server.preset?.items) ? (server.preset!.items as { kind?: string; modrinth?: string; url?: string }[]) : [];
@@ -128,7 +142,8 @@ export function buildContainerSpec(server: ServerWithNode) {
   }
 
   const port = containerPort(server);
-  const memBytes = Math.round(server.ramGb * 1.25 * 1024 ** 3);
+  // Hard memory cgroup limit = the RAM the customer bought; vCPU limit = the enforced vCPU count (legacy rows fall back to cpuCores).
+  const memBytes = dockerMemoryBytes(server.ramGb);
   // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container and is published on the
   // server's paired Bedrock port (BEDROCK_PORT_RANGE_START + offset); older servers fall back to the Java port.
   const bedrock = server.bedrockEnabled && info.kind === "server";
@@ -149,7 +164,7 @@ export function buildContainerSpec(server: ServerWithNode) {
       PortBindings: bindings,
       Memory: memBytes,
       MemorySwap: memBytes,
-      NanoCpus: server.cpuCores * 1_000_000_000,
+      NanoCpus: dockerNanoCpus(server),
       // The panel's crash watchdog owns restarts (max 3 in 10 min) and brings servers back after a host reboot.
       RestartPolicy: { Name: "no" },
     },

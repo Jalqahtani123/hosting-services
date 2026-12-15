@@ -7,9 +7,9 @@ import type { JvmPreset, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { assertServerPerm, powerPermission } from "@/lib/access";
-import { powerServer, subdomainAvailable } from "@/lib/servers";
+import { powerServer } from "@/lib/servers";
 import { fileStore, type FileEntry } from "@/lib/files";
-import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
+import { parseProperties, updateProperties, capMaxPlayers, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { createBackup, deleteBackup, restoreBackup } from "@/lib/backups";
 import { isValidCron } from "@/lib/cron";
 import { versionsFor, SOFTWARE_INFO } from "@/lib/minecraft";
@@ -17,8 +17,6 @@ import { InsufficientFundsError } from "@/lib/wallet";
 import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
-import { syncServerDns } from "@/lib/dns";
-import { dnsToast } from "@/lib/dns-payload";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import type { PowerAction } from "@/lib/provisioner";
 
@@ -74,7 +72,8 @@ export async function saveServerProperties(serverId: string, updates: Record<str
     }
     const store = fileStore(server);
     const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
-    await store.write("/server.properties", updateProperties(text, clean));
+    // max-players can never exceed what the server was sold with (clamped here, not just in the slider)
+    await store.write("/server.properties", updateProperties(text, capMaxPlayers(clean, server.maxPlayers)));
     await logActivity(serverId, user.id, "properties.save", Object.keys(updates).join(", "));
     return ok(undefined, "server.properties saved — restart to apply");
   });
@@ -323,7 +322,7 @@ export async function renewServer(serverId: string): Promise<ActionResult> {
     try {
       await renewFromWallet(server, user.id);
     } catch (err) {
-      if (err instanceof InsufficientFundsError) return fail("Insufficient balance — open a Top-Up ticket to add funds.");
+      if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
       throw err;
     }
     await audit(user.id, "server.renew", { type: "server", id: serverId }, { amount: server.monthlyPrice });
@@ -341,22 +340,5 @@ export async function setAutoRenew(serverId: string, autoRenew: boolean): Promis
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "billing.autorenew", autoRenew ? "on" : "off");
     return ok(undefined, autoRenew ? "Auto-renew enabled" : "Auto-renew disabled");
-  });
-}
-
-export async function changeSubdomain(serverId: string, subdomain: string): Promise<ActionResult> {
-  return safe(async () => {
-    const user = await requireUser();
-    const { server, perms } = await assertServerPerm(serverId, user, "settings");
-    if (perms.staff && user.role !== "ADMIN") return fail("Only the owner or an admin can change the subdomain");
-    if (!server.subdomain) return fail("This server has no subdomain add-on");
-    const name = subdomain.trim().toLowerCase();
-    const avail = await subdomainAvailable(name, serverId);
-    if (!avail.available) return fail(avail.reason ?? "Unavailable");
-    await prisma.server.update({ where: { id: serverId }, data: { subdomain: name } });
-    const dns = await syncServerDns(serverId);
-    revalidatePath(path(serverId));
-    await logActivity(serverId, user.id, "server.subdomain", subdomain);
-    return ok(undefined, dnsToast(dns.status, "Subdomain", dns.error));
   });
 }

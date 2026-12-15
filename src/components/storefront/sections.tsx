@@ -146,6 +146,24 @@ function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const available = ctx.capacity.remainingRamGb;
   const [ram, setRam] = useState(() => clampRam(4, cfg, available));
   const blocked = ctx.capacity.outOfStock || available < cfg.minRamGb;
+  if (blocked) {
+    return (
+      <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
+        <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
+        <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />
+      </section>
+    );
+  }
+  if (cfg.packageMode === "PACKAGES_ONLY") {
+    return (
+      <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
+        <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
+        <div className="text-center">
+          <Cta preview={ctx.preview} href="/order" className="btn-primary px-8 py-3">{tr(ctx, "cfg.continue")}</Cta>
+        </div>
+      </section>
+    );
+  }
   return (
     <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
       <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />

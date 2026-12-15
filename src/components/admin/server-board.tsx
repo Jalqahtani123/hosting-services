@@ -25,7 +25,7 @@ type Row = {
   numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
   provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
   billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean;
-  bedrockPort: number | null; dnsStatus: string | null; dnsError: string | null;
+  bedrockPort: number | null; dnsStatus: string | null; dnsError: string | null; vcpu: import("@/lib/vcpu-status").VcpuStatus;
 };
 type U = { id: string; name: string | null; email: string };
 type N = { id: string; name: string; flag: string; region: string; status: string; maxSlots: number; maxRamGb: number; provisioner: string };
@@ -213,7 +213,10 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                       </div>
                     )}
                   </td>
-                  <td className="text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB{!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
+                  <td className="text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB
+                    {s.vcpu.state === "enforced" && <div><span className="badge bg-emerald-500/15 text-emerald-300 !px-1.5" data-testid="vcpu-enforced">vCPU Enforced ({s.vcpu.vcpu} vCPU)</span></div>}
+                    {s.vcpu.state === "not-enforced" && <div><span className="badge bg-amber-500/15 text-amber-300 !px-1.5" data-testid="vcpu-not-enforced">vCPU not enforced</span></div>}
+                    {!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
                   <td className="text-xs">
                     {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "—"}
                     {s.billingState === "GRACE_PERIOD" && s.graceEndsAt ? (

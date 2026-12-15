@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronRight, Info, Users, Wrench } from "lucide-react";
+import { ChevronRight, Info, Plug, Users, Wrench } from "lucide-react";
 import type { Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
 import { TOOLS, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
+import { ConnectAddresses } from "./connect-card";
 
 const QUICK: ToolId[] = ["files", "plugins", "players", "backups", "properties", "java"];
 
@@ -21,17 +22,20 @@ function Card({ icon, title, right, children }: { icon: React.ReactNode; title: 
   );
 }
 
-export function RightSidebar({ server, latest, locks, onPick }: { server: CtrlServer; latest: Telemetry | null; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void }) {
+export function RightSidebar({ server, latest, locks, onPick, domainSuffix }: { server: CtrlServer; latest: Telemetry | null; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void; domainSuffix: string }) {
   const names = latest?.playerNames ?? [];
   const online = latest?.players ?? 0;
   const max = latest?.maxPlayers || 0;
   return (
     <div className="space-y-4">
-      <Card icon={<Users className="h-4 w-4" />} title="Players online" right={<span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-300">{online}/{max || "—"}</span>}>
+      <Card icon={<Plug className="h-4 w-4" />} title="Connect">
+        <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
+      </Card>
+      <Card icon={<Users className="h-4 w-4" />} title="Players online" right={<span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs tabular-nums text-emerald-300" data-testid="players-count">{online}/{max || "—"}</span>}>
         {names.length ? (
           <ul className="space-y-1.5">
             {names.map((n) => (
-              <li key={n} className="flex items-center gap-2 text-sm text-slate-200">
+              <li key={n} className="flex items-center gap-2 text-sm tabular-nums text-slate-200">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`https://mc-heads.net/avatar/${encodeURIComponent(n)}/24`} alt="" className="h-6 w-6 rounded bg-white/5" loading="lazy" />
                 {n}
@@ -39,7 +43,7 @@ export function RightSidebar({ server, latest, locks, onPick }: { server: CtrlSe
             ))}
           </ul>
         ) : (
-          <div className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs text-slate-500">
+          <div className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-xs tabular-nums text-slate-500">
             {online > 0 ? `${online} player(s) online` : "No players online right now."}
           </div>
         )}
@@ -54,7 +58,7 @@ export function RightSidebar({ server, latest, locks, onPick }: { server: CtrlSe
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between">
               <dt className="text-slate-400">{k}</dt>
-              <dd className="font-mono text-white">{v}</dd>
+              <dd className="font-mono tabular-nums text-white">{v}</dd>
             </div>
           ))}
         </dl>
