@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { Clock, Coffee, HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { CopyButton } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { HelpTip } from "@/components/ui/help-tip";
+import { ServerBadges } from "@/components/ui/badges";
 import { serverPower } from "@/actions/server";
 import { setJavaVersion } from "@/actions/tools";
 import { JAVA_VERSIONS, recommendedJava } from "@/lib/java";
@@ -14,6 +17,7 @@ import type { CtrlServer } from "../server/types";
 import { useImageOk } from "./use-image-ok";
 import { DnsBadge } from "./dns-badge";
 import { HowToJoin } from "./how-to-join";
+import { HeaderSparklines } from "./header-sparklines";
 
 const STATUS_STYLE: Record<string, string> = {
   RUNNING: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
@@ -37,21 +41,25 @@ export function PanelHeader({
   server,
   status,
   latest,
+  history,
   iconUrl,
   domainSuffix,
   canPower,
   canSettings,
   isStaff,
+  isOwner,
   welcome,
 }: {
   server: CtrlServer;
   status: string;
   latest: Telemetry | null;
+  history: Telemetry[];
   iconUrl: string;
   domainSuffix: string;
   canPower: boolean;
   canSettings: boolean;
   isStaff: boolean;
+  isOwner: boolean;
   welcome: boolean;
 }) {
   const router = useRouter();
@@ -69,6 +77,7 @@ export function PanelHeader({
     setJoinOpen(true);
   }, [welcome, server.id]);
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [now, setNow] = useState<number | null>(null);
   const icon = useImageOk(iconUrl);
   useEffect(() => {
@@ -95,6 +104,7 @@ export function PanelHeader({
         )}
         <div>
           <h1 className="text-xl font-black text-white">{server.name}</h1>
+          <ServerBadges className="mt-0.5" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
             Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External")}
             <DnsBadge server={server} isStaff={isStaff} />
@@ -128,6 +138,7 @@ export function PanelHeader({
           </span>
         </div>
       </div>
+      <HeaderSparklines history={history} running={running} />
       <div className="ml-auto flex flex-wrap items-center gap-2">
         <button className="btn-ghost btn-sm" onClick={() => setJoinOpen(true)} title="Step-by-step: how players connect">
           <HelpCircle className="h-3.5 w-3.5" /> How to join
@@ -145,16 +156,16 @@ export function PanelHeader({
           <button
             className="btn btn-sm bg-red-500/90 text-white hover:bg-red-500"
             disabled={!canPower || pending || status === "STOPPED" || status === "INSTALLING"}
-            onClick={() => confirm("Kill the server instantly? Use this only if Stop doesn't work — unsaved progress may be lost.") && go("kill")}
+            onClick={async () => (await confirm({ title: "Kill the server instantly?", body: "Use this only if Stop doesn't work — unsaved progress may be lost.", confirmLabel: "Kill server" })) && go("kill")}
             title="Force off without saving (last resort)"
           >
             <Skull className="h-3.5 w-3.5" /> Kill
           </button>
         </div>
-        <label className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title="The Java version this server runs on. Automatic is right for most servers.">
+        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title="The Java version this server runs on. Automatic is right for most servers.">
           <Coffee className="h-4 w-4 text-indigo-300" />
           <span>
-            <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime</span>
+            <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime <HelpTip label="What is the Java runtime?">Java is the engine that runs Minecraft. “Automatic” picks the right one for your Minecraft version (for example Java 21 for 1.21). Only change it if a plugin or mod tells you it needs a specific version — then restart the server.</HelpTip></span>
             <select
               className="bg-transparent text-sm font-semibold text-white outline-none disabled:opacity-60"
               value={server.javaVersion ?? "auto"}
@@ -168,7 +179,7 @@ export function PanelHeader({
               ))}
             </select>
           </span>
-        </label>
+        </div>
       </div>
       <HowToJoin
         open={joinOpen}

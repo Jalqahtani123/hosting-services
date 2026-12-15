@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { AlertOctagon, Bell, CheckCircle2, Info, X } from "lucide-react";
-import { markNotificationsRead } from "@/actions/lifecycle";
+import { useEffect, useRef, useState } from "react";
+import { AlertOctagon, Bell, CheckCircle2, Info, Settings2, X } from "lucide-react";
+import { markNotificationsRead, notificationFeed } from "@/actions/lifecycle";
+import { Toggle } from "@/components/ui/primitives";
+import { DEFAULT_NOTIF_PREFS, NOTIF_PREFS_KEY, browserBody, newNotifications, parseNotifPrefs, type FeedItem, type NotifPrefs } from "@/lib/notif-feed";
 import { cn } from "@/lib/utils";
 import { TimeAgo } from "@/components/time-ago";
 import type { DashNotice } from "./types";
@@ -51,11 +53,156 @@ export function NoticeList({ notices }: { notices: DashNotice[] }) {
   );
 }
 
-export function NotificationBell({ count }: { count: number }) {
+/** Short two-note WebAudio chime (no audio file needed). Silent if the browser blocks audio. */
+export function playChime() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    [880, 1320].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, now + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.28);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.3);
+    });
+    setTimeout(() => void ctx.close().catch(() => undefined), 800);
+  } catch {
+    /* audio unavailable */
+  }
+}
+
+/** Bell with a popover: latest unread notices, "mark all read" and sound / browser-alert preferences. Polls every 30 s. */
+export function NotificationBell({ count: initialCount }: { count: number }) {
+  const [count, setCount] = useState(initialCount);
+  const [items, setItems] = useState<FeedItem[]>([]);
+  const [open, setOpen] = useState(false);
+  const [prefs, setPrefs] = useState<NotifPrefs>(DEFAULT_NOTIF_PREFS);
+  const [perm, setPerm] = useState<string>("default");
+  const seen = useRef<Set<string> | null>(null);
+  const prefsRef = useRef(prefs);
+  const box = useRef<HTMLDivElement>(null);
+  prefsRef.current = prefs;
+
+  useEffect(() => {
+    setPrefs(parseNotifPrefs(localStorage.getItem(NOTIF_PREFS_KEY)));
+    setPerm(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const feed = await notificationFeed();
+        if (!alive) return;
+        const fresh = newNotifications(seen.current, feed.items);
+        seen.current = new Set(feed.items.map((i) => i.id).concat(Array.from(seen.current ?? [])));
+        setCount(feed.count);
+        setItems(feed.items);
+        if (fresh.length) {
+          if (prefsRef.current.sound) playChime();
+          if (prefsRef.current.browser && typeof Notification !== "undefined" && Notification.permission === "granted") {
+            for (const n of fresh.slice(0, 3)) {
+              try {
+                new Notification(n.title, { body: browserBody(n), tag: n.id });
+              } catch {
+                /* some browsers only allow notifications from a service worker */
+              }
+            }
+          }
+        }
+      } catch {
+        /* offline: try again next tick */
+      }
+    };
+    void poll();
+    const t = setInterval(poll, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  const save = (next: NotifPrefs) => {
+    setPrefs(next);
+    try {
+      localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(next));
+    } catch {
+      /* private mode */
+    }
+  };
+  const toggleBrowser = async (on: boolean) => {
+    if (!on) return save({ ...prefs, browser: false });
+    if (typeof Notification === "undefined") return;
+    const result = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    setPerm(result);
+    save({ ...prefs, browser: result === "granted" });
+  };
+
   return (
-    <Link href="/dashboard" className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-zinc-300 hover:text-white" aria-label={`${count} unread notices`}>
-      <Bell className="h-4 w-4" />
-      {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{count}</span>}
-    </Link>
+    <div className="relative" ref={box}>
+      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-zinc-300 hover:text-white" aria-label={`${count} unread notices`}>
+        <Bell className="h-4 w-4" />
+        {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
+      </button>
+      {open && (
+        <div data-testid="notification-popover" className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+            <span className="text-sm font-semibold text-white">Notifications</span>
+            {count > 0 && (
+              <button
+                type="button"
+                className="text-xs text-brand hover:underline"
+                onClick={() => {
+                  setItems([]);
+                  setCount(0);
+                  void markNotificationsRead();
+                }}
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+          <ul className="max-h-72 overflow-y-auto scrollbar-thin">
+            {items.map((n) => (
+              <li key={n.id} className="border-b border-white/5 px-4 py-2.5 last:border-0">
+                <div className="text-sm font-medium text-white">{n.title}</div>
+                <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{browserBody(n, 160)}</p>
+                <div className="mt-1 flex items-center gap-3 text-[11px] text-zinc-500">
+                  <TimeAgo date={n.createdAt} />
+                  {n.link && <Link href={n.link} onClick={() => setOpen(false)} className="text-brand hover:underline">Open →</Link>}
+                </div>
+              </li>
+            ))}
+            {!items.length && <li className="px-4 py-6 text-center text-sm text-zinc-500">You&apos;re all caught up.</li>}
+          </ul>
+          <div className="space-y-2.5 border-t border-white/10 bg-black/20 px-4 py-3" data-testid="notification-settings">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500"><Settings2 className="h-3 w-3" /> Alerts</div>
+            <Toggle checked={prefs.sound} onChange={(v) => { save({ ...prefs, sound: v }); if (v) playChime(); }} label="Play a sound for new notifications" />
+            <Toggle checked={prefs.browser && perm === "granted"} disabled={perm === "unsupported" || perm === "denied"} onChange={(v) => void toggleBrowser(v)} label="Browser notifications" />
+            {perm === "denied" && <p className="text-[11px] text-amber-300">Notifications are blocked in your browser settings for this site.</p>}
+            {perm === "unsupported" && <p className="text-[11px] text-zinc-500">This browser does not support notifications.</p>}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

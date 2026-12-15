@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Layers, Save } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { saveStartup } from "@/actions/server";
 import { BEDROCK_SOFTWARE, JAVA_SOFTWARE, SOFTWARE_INFO, versionsFor } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,7 @@ import { PanelCard, ToolHeader } from "./tool-header";
 
 export function VersionsTool({ server }: { server: CtrlServer }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [software, setSoftware] = useState(server.software as Software);
   const [version, setVersion] = useState(server.version);
   const list = server.edition === "JAVA" ? JAVA_SOFTWARE : BEDROCK_SOFTWARE;
@@ -50,8 +52,8 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
           <button
             className="btn-primary"
             disabled={!changed || pending}
-            onClick={() =>
-              confirm(`Switch to ${SOFTWARE_INFO[software].label} ${version}? The change is applied the next time the server starts.`) &&
+            onClick={async () =>
+              (await confirm({ title: `Switch to ${SOFTWARE_INFO[software].label} ${version}?`, body: "The change is applied the next time the server starts.", confirmLabel: "Apply version", danger: false })) &&
               run(() => saveStartup(server.id, { jvmPreset: server.jvmPreset, customJvmArgs: server.customJvmArgs ?? "", software, version }))
             }
           >

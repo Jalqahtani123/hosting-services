@@ -12,6 +12,7 @@ import { customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./po
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
 import { craftyConfigured } from "./crafty";
+import { notifyUser } from "./notify";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -123,6 +124,8 @@ export async function provisionServer(serverId: string, { start = true } = {}) {
       include: { node: true, preset: true },
     });
     if (start) await powerServer(updated.id, "start");
+    // "Your server is ready" bell notification (no email: the order confirmation already went out).
+    await notifyUser(updated.ownerId, { title: `✅ ${updated.name} is ready`, body: start ? "Your server finished installing and is starting up." : "Your server finished installing. Press Start when you are ready.", level: "success", link: `/dashboard/servers/${updated.id}`, serverId: updated.id, email: false }).catch(() => undefined);
   } catch (err) {
     console.error(`[provision] ${serverId} failed`, err);
     await prisma.server.update({ where: { id: serverId }, data: { status: "CRASHED" } });

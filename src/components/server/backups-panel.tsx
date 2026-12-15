@@ -6,6 +6,7 @@ import { Archive, CalendarClock, Download, History, Lock, Plus, Trash2, Unlock, 
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Toggle, EmptyState } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { backupCreate, backupDelete, backupRestore, backupToggleLock, deleteTask, saveTask } from "@/actions/server";
 import { CRON_PRESETS } from "@/lib/cron";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
@@ -29,14 +30,23 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [dragId, setDragId] = useState<string | null>(null);
-  const [confirmRestore, setConfirmRestore] = useState<CtrlBackup | null>(null);
+  const confirm = useConfirm();
   const used = backups.length;
+
+  async function askRestore(b: CtrlBackup) {
+    const yes = await confirm({
+      title: "Restore backup?",
+      body: <>This replaces <strong>all current server files</strong> with “{b.name}”. Anything not in the backup is lost.</>,
+      confirmLabel: "Restore now",
+    });
+    if (yes) await run(() => backupRestore(server.id, b.id));
+  }
 
   function onEnd(e: DragEndEvent) {
     setDragId(null);
     if (e.over?.id !== "restore-zone") return;
     const b = backups.find((x) => x.id === String(e.active.id));
-    if (b && b.status === "READY") setConfirmRestore(b);
+    if (b && b.status === "READY") void askRestore(b);
   }
 
   return (
@@ -63,6 +73,11 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
                   {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />} Create backup
                 </button>
               </div>
+              {used === 0 && server.backupSlots > 0 && (
+                <div className="mb-3">
+                  <EmptyState testId="empty-backups" icon={<Archive className="h-6 w-6" />} title="No backups yet">A backup is a full copy of your server. Create one before big changes so you can roll back in one click.</EmptyState>
+                </div>
+              )}
               <div className="grid gap-2 sm:grid-cols-2">
                 {Array.from({ length: Math.max(server.backupSlots, used) }).map((_, i) => {
                   const b = backups[i];
@@ -82,8 +97,8 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
                         <button className="btn-ghost btn-sm" onClick={() => run(() => backupToggleLock(server.id, b.id))} title={b.locked ? "Unlock" : "Lock"}>
                           {b.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                         </button>
-                        <button className="btn-ghost btn-sm" onClick={() => b.status === "READY" && setConfirmRestore(b)} title="Restore"><History className="h-3.5 w-3.5" /></button>
-                        <button className="btn-ghost btn-sm hover:!text-red-300" disabled={b.locked} onClick={() => confirm(`Delete ${b.name}?`) && run(() => backupDelete(server.id, b.id))} title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm" onClick={() => b.status === "READY" && void askRestore(b)} title="Restore"><History className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm hover:!text-red-300" disabled={b.locked} onClick={async () => (await confirm({ title: `Delete ${b.name}?`, body: "This backup is removed permanently.", confirmLabel: "Delete backup" })) && run(() => backupDelete(server.id, b.id))} title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </div>
                   );
@@ -102,24 +117,6 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
           <DragOverlay>{dragId && backups.find((b) => b.id === dragId) ? <div className="card p-3 shadow-2xl"><BackupCard b={backups.find((b) => b.id === dragId)!} /></div> : null}</DragOverlay>
         </DndContext>
       )}
-      <Modal open={!!confirmRestore} onClose={() => setConfirmRestore(null)} title="Restore backup?">
-        <p className="text-sm text-zinc-300">
-          This replaces <strong>all current server files</strong> with “{confirmRestore?.name}”. Anything not in the backup is lost.
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <button className="btn-ghost" onClick={() => setConfirmRestore(null)}>Cancel</button>
-          <button
-            className="btn-danger"
-            disabled={pending}
-            onClick={async () => {
-              if (confirmRestore) await run(() => backupRestore(server.id, confirmRestore.id));
-              setConfirmRestore(null);
-            }}
-          >
-            {pending && <Loader2 className="h-4 w-4 animate-spin" />} Restore now
-          </button>
-        </div>
-      </Modal>
       {canSettings && showSchedules && <Schedules serverId={server.id} tasks={tasks} />}
     </div>
   );
@@ -129,6 +126,7 @@ type Draft = { id?: string; name: string; cron: string; action: string; payload:
 
 export function Schedules({ serverId, tasks }: { serverId: string; tasks: CtrlTask[] }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [draft, setDraft] = useState<Draft | null>(null);
   return (
     <div className="card card-pad">
@@ -156,7 +154,7 @@ export function Schedules({ serverId, tasks }: { serverId: string; tasks: CtrlTa
                 <td className="text-xs text-zinc-400">{t.enabled ? dateTime(t.nextRun) : "paused"}</td>
                 <td className="text-right">
                   <button className="btn-ghost btn-sm" onClick={() => setDraft({ id: t.id, name: t.name, cron: t.cron, action: t.action, payload: t.payload ?? "", enabled: t.enabled })}>Edit</button>
-                  <button className="btn-ghost btn-sm ml-1 hover:!text-red-300" onClick={() => confirm("Delete this schedule?") && run(() => deleteTask(serverId, t.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button className="btn-ghost btn-sm ml-1 hover:!text-red-300" onClick={async () => (await confirm({ title: `Delete schedule “${t.name}”?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))}><Trash2 className="h-3.5 w-3.5" /></button>
                 </td>
               </tr>
             ))}

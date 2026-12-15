@@ -2,6 +2,7 @@
 
 import { Coffee, Package, Store } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { applyPreset } from "@/actions/files-extra";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { PanelCard, ToolHeader } from "./tool-header";
@@ -10,6 +11,7 @@ export type StorePresetLite = { id: string; name: string; icon: string; descript
 
 export function PresetStoreTool({ serverId, presets, edition, ramGb, running, currentPresetId }: { serverId: string; presets: StorePresetLite[]; edition: string; ramGb: number; running: boolean; currentPresetId: string | null }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const list = presets.filter((p) => p.edition === edition);
   return (
     <div className="space-y-5">
@@ -37,7 +39,7 @@ export function PresetStoreTool({ serverId, presets, edition, ramGb, running, cu
             <button
               className="btn-primary mt-auto"
               disabled={pending || running || currentPresetId === p.id}
-              onClick={() => confirm(`Install ${p.name}? A backup is taken first; software becomes ${SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label} ${p.version}.`) && run(() => applyPreset(serverId, p.id))}
+              onClick={async () => (await confirm({ title: `Install ${p.name}?`, body: `A backup is taken first; software becomes ${SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label} ${p.version}.`, confirmLabel: "Install preset", danger: false })) && run(() => applyPreset(serverId, p.id))}
             >
               {currentPresetId === p.id ? "Installed" : "Install preset"}
             </button>

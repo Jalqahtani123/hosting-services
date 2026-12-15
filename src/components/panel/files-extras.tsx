@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, KeyRound, Link2, Loader2, Server as ServerIcon } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { CopyButton, Toggle } from "@/components/ui/primitives";
 import { getSftpDetails, importFromUrl, resetSftpPassword, type SftpDetails } from "@/actions/files-extra";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils";
 /** SFTP connection card + "Import from direct URL", shown above the file manager. */
 export function FilesExtras({ serverId, onImported }: { serverId: string; onImported: () => void }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState<SftpDetails | null>(null);
   const [password, setPassword] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
                     className="btn-ghost btn-sm"
                     disabled={pending}
                     onClick={async () => {
-                      if (details.hasPassword && !confirm("Create a new SFTP password? The old one stops working immediately.")) return;
+                      if (details.hasPassword && !(await confirm({ title: "Create a new SFTP password?", body: "The old one stops working immediately.", confirmLabel: "Create new password" }))) return;
                       const r = await run(() => resetSftpPassword(serverId), { refresh: false });
                       if (r.ok && r.data) {
                         setPassword(r.data.password);

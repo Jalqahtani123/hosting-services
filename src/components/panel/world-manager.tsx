@@ -5,14 +5,16 @@ import { Download, Globe2, Loader2, RotateCcw, Upload } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
 import { Modal } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getWorldInfo, resetWorldAction } from "@/actions/tools";
 import { dateTime } from "@/lib/utils";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 type Info = { levelName: string; seed: string; dims: { name: string; sizeMb: number; modifiedAt: string }[]; totalMb: number };
 
-export function WorldManagerTool({ serverId, canEdit }: { serverId: string; canEdit: boolean }) {
+export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: string; serverName: string; canEdit: boolean }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const toast = useToast();
   const [info, setInfo] = useState<Info | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +29,8 @@ export function WorldManagerTool({ serverId, canEdit }: { serverId: string; canE
     void load();
   }, [serverId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function sendWorld(file: File) {
-    if (!confirm(`Replace the current world with ${file.name}? The server stops while the world is swapped. Download a copy of the current world first if you want to keep it.`)) return;
+  async function sendWorld(file: File) {
+    if (!(await confirm({ title: `Replace the current world with ${file.name}?`, body: "The server stops while the world is swapped. Download a copy of the current world first if you want to keep it.", confirmLabel: "Replace world" }))) return;
     const form = new FormData();
     form.append("world", file);
     const xhr = new XMLHttpRequest();
@@ -100,7 +102,7 @@ export function WorldManagerTool({ serverId, canEdit }: { serverId: string; canE
           <button className="btn-ghost" disabled={!canEdit || upload !== null} onClick={() => input.current?.click()}>
             {upload !== null ? <><Loader2 className="h-4 w-4 animate-spin" /> {Math.round(upload * 100)}%</> : <><Upload className="h-4 w-4" /> Upload .zip</>}
           </button>
-          <input ref={input} type="file" accept=".zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) sendWorld(f); e.target.value = ""; }} />
+          <input ref={input} type="file" accept=".zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendWorld(f); e.target.value = ""; }} />
         </PanelCard>
         <PanelCard className="flex flex-col gap-3 border-red-500/20">
           <h3 className="font-semibold text-white">Reset world</h3>
@@ -127,6 +129,8 @@ export function WorldManagerTool({ serverId, canEdit }: { serverId: string; canE
             className="btn-danger"
             disabled={pending}
             onClick={async () => {
+              const yes = await confirm({ title: "Delete and reset the world?", body: <>This permanently deletes <b>{info?.levelName ?? "the world"}</b>. Type the server name to confirm.</>, confirmLabel: "Delete & reset world", typed: serverName });
+              if (!yes) return;
               const r = await run(() => resetWorldAction(serverId, seedMode === "keep" ? null : seedMode === "random" ? "" : seed));
               if (r.ok) {
                 setResetOpen(false);

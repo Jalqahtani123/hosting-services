@@ -6,6 +6,8 @@ import { ChevronRight, Download, File, FilePlus, Folder, FolderPlus, Home, Loade
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useToast } from "@/components/ui/toast";
 import { Modal, Toggle } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { CodeEditor } from "./code-editor";
 import { createFolder, deleteFiles, listFiles, readFile, renameFile, writeFile } from "@/actions/server";
 import type { FileEntry } from "@/lib/files";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
@@ -23,6 +25,7 @@ function parent(p: string) {
 
 export function FileManager({ serverId }: { serverId: string }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const sensors = useDndSensors();
   const [dir, setDir] = useState("/");
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -175,7 +178,7 @@ export function FileManager({ serverId }: { serverId: string }) {
             <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</button>
             <input ref={fileInput} type="file" multiple hidden onChange={(e) => { uploadFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
             {selected.size > 0 && (
-              <button className="btn-danger btn-sm" onClick={async () => confirm(`Delete ${selected.size} item(s)?`) && act(() => deleteFiles(serverId, [...selected]))}>
+              <button className="btn-danger btn-sm" onClick={async () => (await confirm({ title: `Delete ${selected.size} item(s)?`, body: "Deleted files cannot be recovered unless you have a backup.", confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [...selected]))}>
                 <Trash2 className="h-3.5 w-3.5" /> Delete ({selected.size})
               </button>
             )}
@@ -243,7 +246,7 @@ export function FileManager({ serverId }: { serverId: string }) {
                         {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}
                         {!e.isDir && <a className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title="Download"><Download className="h-3.5 w-3.5" /></a>}
                         <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Rename" onClick={async () => { const n = prompt("New name", e.name); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
-                        <button className="rounded p-1.5 text-zinc-400 hover:bg-red-500/20 hover:text-red-300" title="Delete" onClick={async () => confirm(`Delete ${e.name}?`) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button className="rounded p-1.5 text-zinc-400 hover:bg-red-500/20 hover:text-red-300" title="Delete" onClick={async () => (await confirm({ title: `Delete ${e.name}?`, body: e.isDir ? "The folder and everything inside it is removed." : undefined, confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </td>
                   </tr>
@@ -258,14 +261,16 @@ export function FileManager({ serverId }: { serverId: string }) {
         <p className="border-t border-white/5 px-4 py-2 text-xs text-zinc-500">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
       </div>
       <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-amber-400" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
-      <Modal open={!!editor} onClose={() => (editor && editor.content !== editor.original && !confirm("Discard unsaved changes?") ? undefined : setEditor(null))} title={editor?.path ?? ""} wide>
+      <Modal open={!!editor} onClose={async () => {
+        if (editor && editor.content !== editor.original && !(await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard" }))) return;
+        setEditor(null);
+      }} title={editor?.path ?? ""} wide>
         {editor && (
           <div className="space-y-3">
-            <textarea
-              className="input h-[60vh] font-mono text-xs leading-relaxed"
-              spellCheck={false}
+            <CodeEditor
+              filename={editor.path}
               value={editor.content}
-              onChange={(e) => setEditor({ ...editor, content: e.target.value })}
+              onChange={(v) => setEditor({ ...editor, content: v })}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key === "s") {
                   e.preventDefault();

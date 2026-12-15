@@ -42,3 +42,49 @@ export function ServerPanelSkeleton() {
     </div>
   );
 }
+
+/** Storefront pages: hero strip + card grid. */
+export function StoreSkeleton({ cards = 6, hero = true }: { cards?: number; hero?: boolean }) {
+  return (
+    <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-10" role="status" aria-label="Loading">
+      {hero && (
+        <div className="space-y-4 py-6 text-center">
+          <Bone className="mx-auto h-5 w-40" />
+          <Bone className="mx-auto h-12 w-full max-w-xl" />
+          <Bone className="mx-auto h-5 w-full max-w-md" />
+          <div className="flex justify-center gap-3"><Bone className="h-11 w-40" /><Bone className="h-11 w-32" /></div>
+        </div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: cards }, (_, i) => <Bone key={i} className="h-40" />)}
+      </div>
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
+/** Configurator / checkout style pages: form column + summary column. */
+export function FormPageSkeleton() {
+  return (
+    <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_340px]" role="status" aria-label="Loading">
+      <div className="space-y-4">
+        <Bone className="h-8 w-64" />
+        {[0, 1, 2].map((i) => <Bone key={i} className="h-32" />)}
+      </div>
+      <Bone className="h-80" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
+/** A single printable document (receipt). */
+export function DocumentSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-4 p-6" role="status" aria-label="Loading">
+      <Bone className="h-8 w-48" />
+      <Bone className="h-56" />
+      <Bone className="h-10 w-40" />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}

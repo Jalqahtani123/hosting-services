@@ -37,6 +37,7 @@ export type CtrlServer = {
   dnsError: string | null;
   listed: boolean;
   listingBlurb: string | null;
+  listingBannerUrl: string | null;
   presetId: string | null;
 };
 

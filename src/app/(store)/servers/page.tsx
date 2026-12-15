@@ -27,7 +27,7 @@ export default async function ServersDirectoryPage() {
     const ip = s.numericIp ?? s.node?.publicIp ?? process.env.PUBLIC_IP ?? null;
     const address = s.subdomain ? `${s.subdomain}.${settings.domainSuffix}` : ip && s.port ? (s.port === 25565 ? ip : `${ip}:${s.port}`) : null;
     const online = s.status === "RUNNING";
-    return { id: s.id, name: s.name, blurb: s.listingBlurb, address, online, players: s.lastPlayers ?? 0, max: s.lastMaxPlayers, software: SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label ?? s.software, version: s.version, flag: s.node?.flag ?? "🇶🇦" };
+    return { id: s.id, name: s.name, blurb: s.listingBlurb, banner: s.listingBannerUrl, address, online, players: s.lastPlayers ?? 0, max: s.lastMaxPlayers, software: SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label ?? s.software, version: s.version, flag: s.node?.flag ?? "🇶🇦" };
   });
   return (
     <>
@@ -40,7 +40,11 @@ export default async function ServersDirectoryPage() {
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="directory-list">
           {rows.map((r) => (
-            <div key={r.id} className="card flex flex-col gap-3 p-5">
+            <div key={r.id} className="card flex flex-col gap-3 overflow-hidden p-5">
+              {r.banner && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={r.banner} alt="" data-testid="directory-banner" loading="lazy" referrerPolicy="no-referrer" className="-mx-5 -mt-5 h-28 w-[calc(100%+2.5rem)] max-w-none object-cover" />
+              )}
               <div className="flex items-start justify-between gap-2">
                 <h2 className="min-w-0 truncate text-lg font-bold text-white">{r.flag} {r.name}</h2>
                 <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-emerald-500/15 text-emerald-300" : "bg-white/5 text-zinc-400")}>

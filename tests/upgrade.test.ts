@@ -175,3 +175,22 @@ describe("plugin update checker", () => {
     expect(parsePaperJar("server.jar")).toBeNull();
   });
 });
+
+import { upgradeBreakdown } from "@/lib/upgrade-quote";
+describe("upgradeBreakdown", () => {
+  it("builds daily rates and line items for an upgrade", () => {
+    const b = upgradeBreakdown({ newMonthly: 3000, monthlyDelta: 1000, daysLeft: 15, charge: 500, refund: 0 });
+    expect(b.remainingPct).toBe(50);
+    expect(b.oldDaily).toBe(67);
+    expect(b.newDaily).toBe(100);
+    expect(b.net).toBe(500);
+    expect(b.lines[0].amount).toBe(1000);
+    expect(b.lines[1].amount).toBe(1500);
+  });
+  it("reports a credit for a downgrade and clamps days", () => {
+    const b = upgradeBreakdown({ newMonthly: 1000, monthlyDelta: -500, daysLeft: 99, charge: 0, refund: 500 });
+    expect(b.daysLeft).toBe(30);
+    expect(b.net).toBe(-500);
+    expect(b.lines[2].label).toMatch(/Credited/);
+  });
+});

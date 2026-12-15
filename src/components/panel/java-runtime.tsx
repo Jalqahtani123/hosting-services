@@ -9,6 +9,7 @@ import { JAVA_INFO, JAVA_VERSIONS, javaCompatibility, recommendedJava } from "@/
 import { JVM_PRESETS } from "@/lib/jvm";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
+import { HelpTip } from "@/components/ui/help-tip";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEdit: boolean }) {
@@ -25,6 +26,10 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         one for {server.version}.
       </ToolHeader>
       <PanelCard className="space-y-3">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
+          Choose a Java version
+          <HelpTip label="Which Java version should I pick?">Newer Minecraft versions need newer Java (1.21 needs Java 21, 1.18–1.20 need Java 17, older ones run on Java 8 or 11). A wrong choice can stop the server from starting — if in doubt leave it on Automatic.</HelpTip>
+        </div>
         <button
           disabled={!canEdit || pending}
           onClick={() => run(() => setJavaVersion(server.id, null))}

@@ -6,6 +6,8 @@ import { PingTester } from "@/components/status/ping-tester";
 import { getLocale, t } from "@/lib/i18n";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { UptimeBars } from "@/components/status/uptime-bars";
+import { uptimeTip } from "@/lib/uptime-tooltip";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -75,11 +77,10 @@ export default async function StatusPage() {
                   </span>
                 </div>
               </div>
-              <div className="flex h-9 gap-[3px]" role="img" aria-label={`${n.name} uptime, last 30 days`}>
-                {bars.map((b) => (
-                  <div key={b.day.toISOString()} className={cn("flex-1 rounded-sm", barColor(b.pct))} title={`${b.day.toISOString().slice(0, 10)}: ${b.pct === null ? "no data" : `${b.pct.toFixed(2)}% up`}`} />
-                ))}
-              </div>
+              <UptimeBars
+                label={`${n.name} uptime, last 30 days`}
+                bars={bars.map((b) => ({ key: b.day.toISOString(), color: barColor(b.pct), ...uptimeTip(b.day, b.pct, lang) }))}
+              />
               <div className="mt-1 flex justify-between text-[11px] text-zinc-500"><span>{t(lang, "status.30ago")}</span><span>{t(lang, "status.today")}</span></div>
             </div>
           );

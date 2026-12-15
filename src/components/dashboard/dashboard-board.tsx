@@ -228,8 +228,13 @@ export function DashboardBoard(props: Props) {
           </button>
         </div>
         {props.servers.length === 0 ? (
-          <EmptyState icon={<Rocket className="h-8 w-8" />} title="No servers yet">
-            <Link href="/dashboard/deploy" className="text-brand hover:underline">Deploy your first server</Link> using your wallet balance.
+          <EmptyState
+            testId="empty-servers"
+            icon={<Rocket className="h-8 w-8" />}
+            title="No active servers yet — configure your custom Doha server in seconds"
+            action={<Link href="/dashboard/deploy" className="btn-primary"><Rocket className="h-4 w-4" /> Deploy your first server</Link>}
+          >
+            Pick your RAM, CPU and storage, pay from your wallet, and your server boots in Doha with a ready-to-share address.
           </EmptyState>
         ) : (
           <DndContext sensors={sensors} collisionDetection={boardCollision} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd}>
@@ -304,8 +309,12 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
                 </span>
               </li>
             ))}
-            {p.transactions.length === 0 && <li className="py-3 text-zinc-500">No transactions yet.</li>}
           </ul>
+          {p.transactions.length === 0 && (
+            <div data-testid="empty-transactions" className="mt-4">
+              <EmptyState icon={<Wallet className="h-6 w-6" />} title="No transactions yet">Top up your wallet to deploy or renew a server — every charge and credit will show up here.</EmptyState>
+            </div>
+          )}
           <TopUpModal open={topUp} onClose={() => setTopUp(false)} config={settings.topUp} />
         </WidgetFrame>
       );
@@ -359,8 +368,12 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
                 </Link>
               </li>
             ))}
-            {p.tickets.length === 0 && <li className="py-3 text-zinc-500">No tickets yet.</li>}
           </ul>
+          {p.tickets.length === 0 && (
+            <div data-testid="empty-tickets" className="mt-2">
+              <EmptyState icon={<Ticket className="h-6 w-6" />} title="No tickets yet" action={<Link href="/dashboard/support" className="btn-ghost btn-sm">Open the support desk</Link>}>Questions about billing or your server? Our team replies here.</EmptyState>
+            </div>
+          )}
         </WidgetFrame>
       );
     default:

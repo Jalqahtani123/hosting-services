@@ -34,6 +34,8 @@ import { TOOL_ICONS } from "./icons";
 import { CrashBanner } from "./crash-banner";
 import { FilesExtras } from "./files-extras";
 import { PresetStoreTool } from "./preset-store";
+import { ServerCrumbs } from "./server-crumbs";
+import { GlobalChrome } from "../global-chrome";
 
 type Props = CtrlProps & { backHref: string; backLabel: string };
 
@@ -114,15 +116,18 @@ function Panel(props: Props) {
             <button className="btn-ghost btn-sm" onClick={() => setRailOpen(true)} aria-label="Open server menu"><Menu className="h-4 w-4" /> Menu</button>
             <span className="truncate text-sm text-slate-400">{def.label}</span>
           </div>
+          <ServerCrumbs serverId={server.id} serverName={server.name} tool={tool} servers={props.servers} backHref={props.backHref} />
           <PanelHeader
             server={server}
             status={status}
             latest={latest}
+            history={history}
             iconUrl={iconUrl}
             domainSuffix={props.domainSuffix}
             canPower={perms.power && !locks.console}
             canSettings={perms.settings}
             isStaff={perms.staff}
+            isOwner={perms.owner}
             welcome={params.get("welcome") === "1"}
           />
           <div className="space-y-4 p-4 lg:p-6">
@@ -153,7 +158,7 @@ function Panel(props: Props) {
                 {tool === "console" && (
                   <>
                     {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
-                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} />
+                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} />
                     <LiveResources history={history} cpuCores={server.cpuCores} ramGb={server.ramGb} storageGb={server.storageGb} />
                   </>
                 )}
@@ -168,7 +173,7 @@ function Panel(props: Props) {
                 {tool === "presets" && (
                   <PresetStoreTool serverId={server.id} presets={props.presets} edition={server.edition} ramGb={server.ramGb} running={status === "RUNNING" || status === "STARTING"} currentPresetId={server.presetId} />
                 )}
-                {tool === "world" && <WorldManagerTool serverId={server.id} canEdit={perms.settings && status !== "SUSPENDED"} />}
+                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.settings && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation — save, then restart to apply.</ToolHeader>
@@ -204,7 +209,7 @@ function Panel(props: Props) {
                 {tool === "billing" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Renewal">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and subdomain.</ToolHeader>
-                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} />
+                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files} />
                   </>
                 )}
               </main>
@@ -215,6 +220,7 @@ function Panel(props: Props) {
           </div>
         </div>
       </div>
+      <GlobalChrome canAdmin={perms.staff} palette={false} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} />
     </div>
   );

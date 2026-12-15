@@ -4,6 +4,7 @@ import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Loader2, Puzzle, Search, Trash2, Upload } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/primitives";
 import { installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } from "@/actions/tools";
@@ -17,6 +18,7 @@ import { PanelCard, ToolHeader } from "./tool-header";
 
 export function PluginsTool({ serverId, software }: { serverId: string; software: string }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const toast = useToast();
   const modded = software === "FABRIC" || software === "FORGE" || software === "NEOFORGE";
   const word = modded ? "mod" : "plugin";
@@ -96,7 +98,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
               <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-slate-500 line-through"}`}>{f.name}</span>
               <span className="text-xs text-slate-500">{formatBytes(f.size)}</span>
               <OptimisticToggle checked={f.enabled} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
-              <button className="rounded p-1.5 text-slate-500 hover:text-red-400" title="Delete" onClick={async () => { if (confirm(`Delete ${f.name}?`)) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
+              <button className="rounded p-1.5 text-slate-500 hover:text-red-400" title="Delete" onClick={async () => { if (await confirm({ title: `Delete ${f.name}?`, confirmLabel: "Delete" })) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>

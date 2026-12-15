@@ -7,6 +7,8 @@ import { dateTime, cn } from "@/lib/utils";
 import { SimpleMarkdown } from "@/components/markdown";
 import { WalletTopUpButton } from "@/components/wallet/topup-button";
 import { topUpConfig } from "@/lib/topup";
+import { Receipt } from "lucide-react";
+import { EmptyState } from "@/components/ui/primitives";
 import Link from "next/link";
 import { referralStats } from "@/lib/referrals";
 import { ReferralCard } from "@/components/wallet/referral-card";
@@ -83,9 +85,15 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
                   <td className="text-right"><Link href={`/dashboard/receipts/${t.id}`} className="text-xs text-brand hover:underline">Receipt</Link></td>
                 </tr>
               ))}
-              {txs.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-zinc-500">No transactions yet.</td></tr>}
             </tbody>
           </table>
+          {txs.length === 0 && (
+            <div className="p-5">
+              <EmptyState testId="empty-transactions" icon={<Receipt className="h-7 w-7" />} title="No transactions yet">
+                Top up your wallet to deploy or renew a server. Every charge, credit and refund will appear in this ledger with a printable receipt.
+              </EmptyState>
+            </div>
+          )}
         </div>
       </div>
     </div>

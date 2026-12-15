@@ -122,3 +122,14 @@ export async function markNotificationsRead(ids?: string[]): Promise<ActionResul
     return ok();
   });
 }
+
+/** Poll target for the notification bell (every 30 s): unread count + the newest unread notices. */
+export async function notificationFeed(): Promise<{ count: number; items: { id: string; title: string; body: string; level: string; link: string | null; createdAt: string }[] }> {
+  const user = await getSessionUser();
+  if (!user) return { count: 0, items: [] };
+  const [count, rows] = await Promise.all([
+    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
+    prisma.notification.findMany({ where: { userId: user.id, readAt: null }, orderBy: { createdAt: "desc" }, take: 8 }),
+  ]);
+  return { count, items: rows.map((n) => ({ id: n.id, title: n.title, body: n.body, level: n.level, link: n.link, createdAt: n.createdAt.toISOString() })) };
+}

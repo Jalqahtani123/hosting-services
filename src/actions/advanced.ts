@@ -1,5 +1,6 @@
 "use server";
 
+import { parseBannerUrl } from "@/lib/listing-banner";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
@@ -289,12 +290,14 @@ export async function getActivity(serverId: string, before?: string): Promise<Ac
 
 /* ───────────── Public directory opt-in ───────────── */
 
-export async function setListing(serverId: string, listed: boolean, blurb: string): Promise<ActionResult> {
+export async function setListing(serverId: string, listed: boolean, blurb: string, bannerUrl = ""): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
     await assertServerPerm(serverId, user, "settings");
     const text = blurb.replace(/[\r\n]+/g, " ").trim().slice(0, 140);
-    await prisma.server.update({ where: { id: serverId }, data: { listed, listingBlurb: text || null } });
+    const banner = parseBannerUrl(bannerUrl);
+    if (banner.error) return fail(banner.error);
+    await prisma.server.update({ where: { id: serverId }, data: { listed, listingBlurb: text || null, listingBannerUrl: banner.url } });
     await logActivity(serverId, user.id, "server.listing", listed ? "Listed in the public directory" : "Hidden from the public directory");
     revalidatePath(page(serverId));
     revalidatePath("/servers");

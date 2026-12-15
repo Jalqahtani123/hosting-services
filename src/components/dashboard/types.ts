@@ -15,6 +15,9 @@ export type DashServer = {
   isExternal: boolean;
   billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED";
   graceEndsAt: string | null;
+  dnsStatus: string | null;
+  /** false for servers shared with the viewer as a sub-user */
+  isOwner: boolean;
 };
 
 export type DashNotice = { id: string; title: string; body: string; level: string; link: string | null; createdAt: string };

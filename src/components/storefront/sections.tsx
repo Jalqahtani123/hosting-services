@@ -1,5 +1,6 @@
 "use client";
 
+import { PingChip } from "./ping-chip";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, Cpu, Database, HardDrive, MemoryStick, Archive, Check, MessageCircle, Sparkles, Info, AlertTriangle, PartyPopper } from "lucide-react";
@@ -50,7 +51,8 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
       <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-accent/20 blur-3xl" />
       <div className="relative mx-auto max-w-6xl px-6 py-24 text-center sm:py-32">
-        <CapacityBadge capacity={ctx.capacity} className="mb-6" lang={ctx.lang} />
+        <CapacityBadge capacity={ctx.capacity} className="mb-3" lang={ctx.lang} />
+        <div className="mb-6 flex justify-center"><PingChip lang={ctx.lang ?? "en"} /></div>
         <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight text-white sm:text-6xl">{p.title}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-300">{p.subtitle}</p>
         {ctx.capacity.outOfStock ? (

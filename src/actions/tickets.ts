@@ -79,6 +79,9 @@ export async function replyTicket(ticketId: number, body: string): Promise<Actio
       prisma.ticketMessage.create({ data: { ticketId, authorId: user.id, body: text, isStaff: staff } }),
       prisma.ticket.update({ where: { id: ticketId }, data: { status: staff ? "PENDING" : "OPEN" } }),
     ]);
+    if (staff && ticket.userId !== user.id) {
+      void notifyUser(ticket.userId, { title: `Support replied to ticket #${ticketId}`, body: `${text.slice(0, 200)}${text.length > 200 ? "…" : ""}\n\nOpen the ticket to reply.`, level: "info", link: `/dashboard/support?ticket=${ticketId}` }).catch((e) => console.error("[tickets] notify failed", e));
+    }
     if (!staff) void notifyDiscord("ticket", `💬 Reply on ticket #${ticketId}`, `**${user.name ?? user.email}**: ${text.slice(0, 500)}`);
     revalidatePath("/dashboard/support");
     revalidatePath("/admin/tickets");

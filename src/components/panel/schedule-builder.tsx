@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BellRing, CalendarClock, Clock, Loader2, Pause, Pencil, Play, Plus, Save, Trash2 } from "lucide-react";
 import { Modal, Toggle, EmptyState } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { deleteTask, saveTask } from "@/actions/server";
 import { saveScheduleBuilder } from "@/actions/advanced";
 import { buildCron, describeCron, specFromCron, type ScheduleSpec } from "@/lib/schedule-builder";
@@ -94,6 +95,7 @@ function draftFromTask(t: CtrlTask, children: CtrlTask[]): Draft {
 
 export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string; tasks: CtrlTask[]; canEdit: boolean }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [draft, setDraft] = useState<Draft | null>(null);
   const now = useNow();
   const parents = tasks.filter((t) => !t.parentId);
@@ -200,7 +202,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                     >
                       {t.enabled ? <><Pause className="h-3.5 w-3.5" /> Pause</> : <><Play className="h-3.5 w-3.5" /> Resume</>}
                     </button>
-                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={() => confirm(`Delete "${t.name}"?`) && run(() => deleteTask(serverId, t.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => (await confirm({ title: `Delete "${t.name}"?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 )}
               </div>

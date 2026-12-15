@@ -237,12 +237,13 @@ export function ProgressBar({ value, max, tone = "brand" }: { value: number; max
   );
 }
 
-export function EmptyState({ icon, title, children }: { icon?: ReactNode; title: string; children?: ReactNode }) {
+export function EmptyState({ icon, title, children, action, testId }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode; testId?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
+    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
       {icon && <div className="mb-3 text-zinc-500">{icon}</div>}
       <div className="font-semibold text-zinc-200">{title}</div>
-      {children && <div className="mt-1 text-sm text-zinc-400">{children}</div>}
+      {children && <div className="mt-1 max-w-md text-sm text-zinc-400">{children}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

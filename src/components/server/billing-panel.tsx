@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarCheck, Copy, Globe2, RefreshCcw } from "lucide-react";
+import { CalendarCheck, Copy, Globe2, RefreshCcw, Eraser, TriangleAlert, Wrench } from "lucide-react";
 import { Toggle } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { HelpTip } from "@/components/ui/help-tip";
+import { parseBannerUrl } from "@/lib/listing-banner";
+import { reinstallServerSoftware, wipeServerFiles } from "@/actions/danger";
 import { useAction } from "@/components/ui/use-action";
 import { listFreeCustomerPorts, switchServerPort } from "@/actions/network";
 import { changeSubdomain, renameServer, renewServer, setAutoRenew } from "@/actions/server";
@@ -12,8 +16,12 @@ import { formatMoney } from "@/lib/money";
 import { dateTime } from "@/lib/utils";
 import type { CtrlServer } from "./types";
 
-export function BillingPanel({ server, currency, walletBalance, domainSuffix, canSettings, canBilling, isStaff = false }: { server: CtrlServer; currency: string; walletBalance: number; domainSuffix: string; canSettings: boolean; canBilling: boolean; isStaff?: boolean }) {
+export function BillingPanel({ server, currency, walletBalance, domainSuffix, canSettings, canBilling, isStaff = false, canFiles = false }: { server: CtrlServer; currency: string; walletBalance: number; domainSuffix: string; canSettings: boolean; canBilling: boolean; isStaff?: boolean; canFiles?: boolean }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
+  const [banner, setBanner] = useState(server.listingBannerUrl ?? "");
+  const [bannerBroken, setBannerBroken] = useState(false);
+  const bannerCheck = parseBannerUrl(banner);
   const [name, setName] = useState(server.name);
   const [sub, setSub] = useState(server.subdomain ?? "");
   const [listed, setListed] = useState(server.listed);
@@ -59,7 +67,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
               />
               <div className="flex items-center justify-between rounded-xl border border-white/10 p-3 text-sm">
                 <span className="text-zinc-300">Wallet: <span className="font-mono text-white">{formatMoney(walletBalance, currency)}</span></span>
-                <button className="btn-primary btn-sm" disabled={pending || walletBalance < server.monthlyPrice} onClick={() => confirm(`Renew for 30 days for ${formatMoney(server.monthlyPrice, currency)}?`) && run(() => renewServer(server.id))}>
+                <button className="btn-primary btn-sm" disabled={pending || walletBalance < server.monthlyPrice} onClick={async () => (await confirm({ title: `Renew for 30 days?`, body: `${formatMoney(server.monthlyPrice, currency)} is charged from your wallet.`, confirmLabel: "Renew now", danger: false })) && run(() => renewServer(server.id))}>
                   <RefreshCcw className="h-3.5 w-3.5" /> Renew 30 days
                 </button>
               </div>
@@ -127,7 +135,53 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           <p className="text-sm text-zinc-400">Show this server on our public <a href="/servers" className="text-brand hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
           <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
           <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description — e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
-          <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => setListing(server.id, listed, blurb))}>Save listing</button>
+          <div>
+            <input className="input" value={banner} onChange={(e) => { setBanner(e.target.value); setBannerBroken(false); }} placeholder="Optional banner image — https://… (wide image, e.g. 800×200)" aria-label="Directory banner image URL" data-testid="listing-banner-input" />
+            {bannerCheck.error && <p className="mt-1 text-xs text-amber-300">{bannerCheck.error}</p>}
+          </div>
+          {bannerCheck.url && !bannerBroken && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-white/10 object-cover" />
+          )}
+          {bannerCheck.url && bannerBroken && <p className="text-xs text-amber-300">That image could not be loaded — check the link.</p>}
+          <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>Save listing</button>
+        </div>
+      )}
+      {canFiles && !server.isExternal && server.provisioner !== "EXTERNAL" && (
+        <div className="card card-pad space-y-4 border-red-500/30 lg:col-span-2" data-testid="danger-zone">
+          <h3 className="flex items-center gap-2 text-lg font-bold text-red-300"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2 rounded-xl border border-white/10 p-4">
+              <div className="flex items-center gap-1.5 font-semibold text-white">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
+              <p className="text-sm text-zinc-400">Keeps all files; re-creates the runtime. The server is stopped first.</p>
+              <button
+                className="btn-ghost btn-sm"
+                data-testid="reinstall-server"
+                disabled={pending || server.status === "INSTALLING" || server.status === "SUSPENDED"}
+                onClick={async () => {
+                  const yes = await confirm({ title: "Reinstall server software?", body: "Your files are kept. The server is stopped and its runtime re-created. Type the server name to confirm.", confirmLabel: "Reinstall", typed: server.name });
+                  if (yes) await run(() => reinstallServerSoftware(server.id, server.name));
+                }}
+              >
+                <Wrench className="h-3.5 w-3.5" /> Reinstall software
+              </button>
+            </div>
+            <div className="space-y-2 rounded-xl border border-red-500/30 p-4">
+              <div className="flex items-center gap-1.5 font-semibold text-white">Wipe all files <HelpTip label="What does wipe do?">Deletes EVERYTHING in the server folder: worlds, plugins, configs. We take an automatic backup first, so you can restore it from the Backups tool. If no backup slot is available the wipe is refused.</HelpTip></div>
+              <p className="text-sm text-zinc-400">Deletes everything in the server folder after an automatic backup.</p>
+              <button
+                className="btn-danger btn-sm"
+                data-testid="wipe-server"
+                disabled={pending || server.status === "INSTALLING" || server.status === "SUSPENDED"}
+                onClick={async () => {
+                  const yes = await confirm({ title: "Wipe all files?", body: "Everything in the server folder is deleted (a backup is taken first). Type the server name to confirm.", confirmLabel: "Wipe everything", typed: server.name });
+                  if (yes) await run(() => wipeServerFiles(server.id, server.name));
+                }}
+              >
+                <Eraser className="h-3.5 w-3.5" /> Wipe all files
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {isStaff && (

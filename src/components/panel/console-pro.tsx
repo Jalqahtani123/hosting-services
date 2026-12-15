@@ -5,21 +5,12 @@ import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Search,
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { groupLines, LINE_PREFIX as PREFIX } from "@/lib/console-groups";
+import { CONSOLE_FILTERS, QUICK_COMMANDS, completePlayer, filterCounts, matchesFilter, type ConsoleFilter } from "@/lib/console-filter";
 import { LEVEL_CLASS, useConsole } from "../server/hooks";
 import { VirtualList, type VirtualListHandle } from "@/components/ui/virtual-list";
 
 const groupKey = (g: { key: string }) => g.key;
 
-const QUICK = [
-  { label: "/list", cmd: "list" },
-  { label: "/tps", cmd: "tps" },
-  { label: "/plugins", cmd: "plugins" },
-  { label: "/save-all", cmd: "save-all" },
-  { label: "whitelist list", cmd: "whitelist list" },
-  { label: "time set day", cmd: "time set day" },
-  { label: "weather clear", cmd: "weather clear" },
-  { label: "say ...", cmd: "say ", arg: true },
-];
 
 function hhmmss(ts: number) {
   return new Date(ts + 3 * 3600_000).toISOString().slice(11, 19);
@@ -38,11 +29,12 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
-export function ConsolePro({ serverId, canSend, tps, running }: { serverId: string; canSend: boolean; tps: number | null; running: boolean }) {
+export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[] }) {
   const { lines, error, send } = useConsole(serverId, 1500, 10_000);
   const toast = useToast();
   const [mode, setMode] = useState<"terminal" | "lite">("lite");
-  const [filter, setFilter] = useState<"all" | "warn" | "error">("all");
+  const [filter, setFilter] = useState<ConsoleFilter>("all");
+  const tab = useRef<{ original: string; applied: string; n: number } | null>(null);
   const [showTime, setShowTime] = useState(false);
   const [showFilters, setShowFilters] = useState(true);
   const [query, setQuery] = useState("");
@@ -58,11 +50,11 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
 
   const groups = useMemo(() => groupLines(lines.filter((l) => l.ts > cleared)), [lines, cleared]);
   const oomSeen = useMemo(() => lines.some((l) => l.ts > cleared && /OutOfMemoryError/.test(l.text)), [lines, cleared]);
-  const counts = useMemo(() => ({ warn: groups.filter((g) => g.level === "warn").length, error: groups.filter((g) => g.level === "error").length }), [groups]);
+  const counts = useMemo(() => filterCounts(groups), [groups]);
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return groups.filter(
-      (g) => (filter === "all" || g.level === filter) && (!q || g.head.text.toLowerCase().includes(q) || g.rest.some((r) => r.text.toLowerCase().includes(q))),
+      (g) => matchesFilter(g, filter) && (!q || g.head.text.toLowerCase().includes(q) || g.rest.some((r) => r.text.toLowerCase().includes(q))),
     );
   }, [groups, filter, query]);
 
@@ -129,13 +121,12 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
             <Search className="absolute left-3 top-2 h-4 w-4 text-slate-500" />
             <input className="input !py-1.5 pl-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
           </div>
-          {([
-            ["all", "All", null],
-            ["warn", "Warnings", counts.warn],
-            ["error", "Errors", counts.error],
-          ] as const).map(([id, label, n]) => (
-            <button key={id} onClick={() => setFilter(id)} className={cn("rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400 hover:text-white")}>
-              {label} {n !== null && <span className={cn("ml-1 rounded px-1", id === "error" ? "bg-red-500/20 text-red-300" : "bg-amber-500/20 text-amber-300")}>{n}</span>}
+          {CONSOLE_FILTERS.map(({ id, label }) => (
+            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400 hover:text-white")}>
+              {label}{" "}
+              {id !== "all" && counts[id] > 0 && (
+                <span className={cn("ml-1 rounded px-1 tabular-nums", id === "errors" ? "bg-red-500/20 text-red-300" : id === "warnings" ? "bg-amber-500/20 text-amber-300" : "bg-sky-500/20 text-sky-300")}>{counts[id]}</span>
+              )}
             </button>
           ))}
           <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400")} title="Show the time of each line (Qatar time)">
@@ -189,7 +180,7 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
         <div className="space-y-2 border-t border-white/5 px-4 py-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">⚡ Quick</span>
-            {QUICK.map((q) => (
+            {QUICK_COMMANDS.map((q) => (
               <button
                 key={q.label}
                 className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-200 transition hover:border-indigo-400/60 hover:text-white"
@@ -218,6 +209,19 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
               onKeyDown={(e) => {
+                if (e.key === "Tab" && !e.shiftKey && cmd.trim()) {
+                  // complete the last word with an online player name; pressing Tab again cycles through the matches
+                  const cont = tab.current && cmd === tab.current.applied;
+                  const source = cont ? tab.current!.original : cmd;
+                  const n = cont ? tab.current!.n + 1 : 0;
+                  const res = completePlayer(source, playerNames, n);
+                  if (res) {
+                    e.preventDefault();
+                    tab.current = { original: source, applied: res.value, n };
+                    setCmd(res.value);
+                  }
+                  return;
+                }
                 if (e.key === "ArrowUp" && history.length) {
                   e.preventDefault();
                   const i = Math.min(history.length - 1, hIndex + 1);
@@ -230,7 +234,7 @@ export function ConsolePro({ serverId, canSend, tps, running }: { serverId: stri
                   setCmd(i >= 0 ? history[i] : "");
                 }
               }}
-              placeholder={running ? "Type a command, e.g. say Hello everyone (↑ for history)" : "Start the server to send commands"}
+              placeholder={running ? "Type a command, e.g. say Hello everyone (↑ history, Tab names)" : "Start the server to send commands"}
               aria-label="Console command"
               autoComplete="off"
             />

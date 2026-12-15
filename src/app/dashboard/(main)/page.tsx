@@ -7,7 +7,7 @@ import { DashboardBoard } from "@/components/dashboard/dashboard-board";
 import type { DashServer } from "@/components/dashboard/types";
 import type { Server } from "@prisma/client";
 
-function toDash(s: Server): DashServer {
+function toDash(s: Server, ownerId: string): DashServer {
   return {
     id: s.id,
     name: s.name,
@@ -25,6 +25,8 @@ function toDash(s: Server): DashServer {
     isExternal: s.isExternal,
     billingState: s.billingState,
     graceEndsAt: s.graceEndsAt?.toISOString() ?? null,
+    dnsStatus: s.dnsStatus,
+    isOwner: s.ownerId === ownerId,
   };
 }
 
@@ -44,8 +46,8 @@ export default async function DashboardPage() {
   return (
     <DashboardBoard
       notices={notices.map((n) => ({ id: n.id, title: n.title, body: n.body, level: n.level, link: n.link, createdAt: n.createdAt.toISOString() }))}
-      servers={servers.map(toDash)}
-      shared={shared.map(toDash)}
+      servers={servers.map((s) => toDash(s, user.id))}
+      shared={shared.map((s) => toDash(s, user.id))}
       groups={groups.map((g) => ({ id: g.id, name: g.name, color: g.color, collapsed: g.collapsed }))}
       layout={orderedIds(user.dashboardLayout, DASHBOARD_WIDGETS)}
       balance={user.walletBalance}

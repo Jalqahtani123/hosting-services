@@ -1,0 +1,236 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { BookOpen, Clock, CornerDownLeft, FileText, Network, Search, Server, Ticket, User } from "lucide-react";
+import { commandSearch } from "@/actions/search";
+import { flattenGroups, groupItems, pushRecent, type PaletteItem, type PaletteKind } from "@/lib/command-search";
+import { SHORTCUT_ROWS, isTypingTarget, stepSequence, type SequenceState } from "@/lib/shortcuts";
+import { Modal } from "@/components/ui/primitives";
+import { cn } from "@/lib/utils";
+
+const KIND_ICON: Record<PaletteKind, typeof Search> = { page: FileText, server: Server, ticket: Ticket, mode: Network, user: User };
+const RECENT_KEY = "cmdk:recent:v1";
+export const OPEN_PALETTE_EVENT = "open-command-palette";
+
+function loadRecent(): PaletteItem[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(raw) ? raw.filter((x) => x && typeof x.id === "string" && typeof x.href === "string").slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Global command palette (Ctrl/Cmd+K), `?` shortcut cheat-sheet and `g x` navigation sequences. Mounted once per app shell. */
+export function GlobalChrome({ canAdmin, palette = true }: { canAdmin: boolean; palette?: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const seq = useRef<SequenceState>({ pending: false, at: 0 });
+  // Inside a server panel the panel's own (tool) palette owns Ctrl+K; never double-open.
+  const insideServer = pathname.startsWith("/dashboard/servers/");
+  const paletteOn = palette && !insideServer;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        if (!paletteOn) return;
+        e.preventDefault();
+        setOpen((v) => !v);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target as HTMLElement | null)) return;
+      if (e.key === "?") {
+        e.preventDefault();
+        setSheet((v) => !v);
+        return;
+      }
+      if (e.key.length !== 1) return;
+      const res = stepSequence(seq.current, e.key, Date.now(), canAdmin);
+      seq.current = res.state;
+      if (res.href) {
+        e.preventDefault();
+        router.push(res.href);
+      }
+    };
+    const onOpen = () => paletteOn && setOpen(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+    };
+  }, [paletteOn, canAdmin, router]);
+
+  return (
+    <>
+      {paletteOn && open && <PaletteDialog onClose={() => setOpen(false)} />}
+      <ShortcutSheet open={sheet} onClose={() => setSheet(false)} canAdmin={canAdmin} />
+    </>
+  );
+}
+
+function PaletteDialog({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<PaletteItem[]>([]);
+  const [recent, setRecent] = useState<PaletteItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [i, setI] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const seqNo = useRef(0);
+
+  useEffect(() => {
+    setRecent(loadRecent());
+    requestAnimationFrame(() => input.current?.focus());
+  }, []);
+
+  useEffect(() => {
+    const n = ++seqNo.current;
+    setLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await commandSearch(q);
+        if (n === seqNo.current) setItems(res);
+      } catch {
+        if (n === seqNo.current) setItems([]);
+      } finally {
+        if (n === seqNo.current) setLoading(false);
+      }
+    }, q ? 160 : 0);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const groups = useMemo(() => {
+    const g = groupItems(items);
+    if (!q.trim() && recent.length) return [{ kind: "recent" as const, label: "Recent", items: recent }, ...g];
+    return g;
+  }, [items, recent, q]);
+  const flat = useMemo(() => flattenGroups(groups), [groups]);
+  useEffect(() => setI(0), [q, flat.length]);
+
+  const go = useCallback(
+    (item: PaletteItem) => {
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(pushRecent(loadRecent(), item)));
+      } catch {
+        /* private mode */
+      }
+      onClose();
+      router.push(item.href);
+    },
+    [onClose, router],
+  );
+
+  let n = -1;
+  return (
+    <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-black/60 p-4 pt-[10vh] backdrop-blur-sm" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-white/10 px-4">
+          <Search className="h-4 w-4 text-zinc-500" />
+          <input
+            ref={input}
+            data-testid="command-input"
+            className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-zinc-500"
+            placeholder="Search pages, servers, tickets…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Search"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setI((x) => Math.min(flat.length - 1, x + 1));
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setI((x) => Math.max(0, x - 1));
+              } else if (e.key === "Enter" && flat[i]) {
+                e.preventDefault();
+                go(flat[i]);
+              } else if (e.key === "Escape") onClose();
+            }}
+          />
+          <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-zinc-400">ESC</kbd>
+        </div>
+        <div className="max-h-[60vh] overflow-y-auto p-2 scrollbar-thin">
+          {groups.map((g) => (
+            <div key={g.kind} className="mb-1">
+              <div className="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                {g.kind === "recent" && <Clock className="h-3 w-3" />} {g.label}
+              </div>
+              {g.items.map((item) => {
+                n += 1;
+                const idx = n;
+                const Icon = KIND_ICON[item.kind] ?? BookOpen;
+                return (
+                  <button
+                    key={`${g.kind}:${item.id}`}
+                    type="button"
+                    data-testid="command-result"
+                    aria-selected={idx === i}
+                    onMouseEnter={() => setI(idx)}
+                    onClick={() => go(item)}
+                    className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm", idx === i ? "bg-brand/15 text-white" : "text-zinc-300")}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-brand" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{item.label}</span>
+                      {item.sub && <span className="block truncate text-xs text-zinc-500">{item.sub}</span>}
+                    </span>
+                    {idx === i && <CornerDownLeft className="h-3.5 w-3.5 text-zinc-500" />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {!flat.length && <p className="px-3 py-8 text-center text-sm text-zinc-500">{loading ? "Searching…" : q ? `Nothing matches “${q}”.` : "Start typing to search."}</p>}
+        </div>
+        <div className="flex items-center gap-3 border-t border-white/10 px-4 py-2 text-[11px] text-zinc-500">
+          <span>↑↓ navigate</span>
+          <span>↵ open</span>
+          <span>esc close</span>
+          <span className="ms-auto">Press ? for all shortcuts</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: () => void; canAdmin: boolean }) {
+  const rows = SHORTCUT_ROWS.filter((r) => !r.adminOnly || canAdmin);
+  return (
+    <Modal open={open} onClose={onClose} title="Keyboard shortcuts">
+      <div data-testid="shortcut-sheet" className="space-y-5">
+        {(["Global", "Console"] as const).map((group) => (
+          <div key={group}>
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">{group}</div>
+            <ul className="space-y-1.5">
+              {rows.filter((r) => r.group === group).map((r) => (
+                <li key={r.label} className="flex items-center justify-between gap-3 text-sm text-zinc-300">
+                  <span>{r.label}</span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {r.keys.map((k, idx) => (
+                      <kbd key={idx} className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-white">{k}</kbd>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+/** Small header button that opens the palette on touch devices / for mouse users. */
+export function PaletteButton() {
+  return (
+    <button type="button" className="btn-ghost btn-sm" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
+      <Search className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Search</span>
+      <kbd className="hidden rounded border border-white/10 px-1 text-[10px] text-zinc-400 md:inline">Ctrl K</kbd>
+    </button>
+  );
+}

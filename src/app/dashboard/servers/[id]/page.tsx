@@ -82,6 +82,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         dnsError: server.dnsError,
         listed: server.listed,
         listingBlurb: server.listingBlurb,
+        listingBannerUrl: server.listingBannerUrl,
         presetId: server.presetId,
       }}
       perms={access.perms}

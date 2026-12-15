@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Cpu, MemoryStick, HardDrive, AlertOctagon } from "lucide-react";
 import { Countdown } from "@/components/panel/grace-banner";
 import { StatusBadge } from "@/components/ui/status";
+import { ServerBadges } from "@/components/ui/badges";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import type { DashServer } from "./types";
 
@@ -16,6 +17,7 @@ export function ServerCard({ server, domainSuffix, handle }: { server: DashServe
           <StatusBadge status={server.status} />
         </div>
         <div className="mt-1 truncate font-mono text-xs text-zinc-400">{address}</div>
+        <ServerBadges className="mt-2" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, isOwner: server.isOwner }} />
         <div className="mt-3 flex flex-wrap gap-3 text-xs text-zinc-400">
           <span className="inline-flex items-center gap-1"><MemoryStick className="h-3.5 w-3.5" />{server.ramGb} GB</span>
           <span className="inline-flex items-center gap-1"><Cpu className="h-3.5 w-3.5" />{server.cpuCores} vCPU</span>
