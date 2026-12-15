@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { GATEWAY_INFO, MIN_ONLINE_PAYMENT, NO_GATEWAY_NOTICE, type GatewayId } from "@/lib/gateways";
 import { formatMoney, toMajor, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { PolicyNotice } from "@/components/policy-page";
 
 const PRESETS = [10, 25, 50, 100, 250];
 
@@ -116,6 +117,7 @@ export function TopUpModal({
                 );
               })}
             </div>
+            <PolicyNotice className="text-center text-xs text-zinc-500" />
             <p className="text-center text-xs text-zinc-500">Your wallet is credited automatically as soon as the payment is confirmed. Card details are entered on the payment provider&apos;s page, never on this site.</p>
           </>
         )}

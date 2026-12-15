@@ -1,6 +1,6 @@
 name: Docker image
 
-# Builds the panel image and publishes it to GitHub Container Registry:
+# Builds the panel and fallback images (linux/amd64 only, no emulation) and publishes them to GitHub Container Registry:
 #   ghcr.io/<owner>/mc-hosting-web:latest      (every push to main)
 #   ghcr.io/<owner>/mc-hosting-web:sha-<short> (pin / roll back to a specific build)
 
@@ -50,9 +50,6 @@ jobs:
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mc-hosting-web" >> "$GITHUB_OUTPUT"
 
-      # arm64 is built under emulation for ARM-based ZimaOS / CasaOS boxes.
-      - uses: docker/setup-qemu-action@v4
-
       - uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
@@ -78,7 +75,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -96,8 +93,6 @@ jobs:
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mc-hosting-fallback" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-qemu-action@v4
-
       - uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
@@ -111,7 +106,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: ./fallback
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: |
             ${{ steps.image.outputs.name }}:latest

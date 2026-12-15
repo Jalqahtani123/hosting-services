@@ -178,3 +178,13 @@ export async function fetchSkipCashPayment(paymentId: string, env: Record<string
     return null;
   }
 }
+
+export type RemoteOutcome = "paid" | "failed" | "pending" | "unverified";
+
+/** What SkipCash's own answer for a payment id means for us. A null answer (unreachable, odd reply) is never treated as paid. */
+export function classifyRemote(remote: { statusId: number } | null): RemoteOutcome {
+  if (!remote) return "unverified";
+  if (remote.statusId === SKIPCASH_STATUS.PAID) return "paid";
+  if (remote.statusId === SKIPCASH_STATUS.CANCELED || remote.statusId === SKIPCASH_STATUS.FAILED || remote.statusId === SKIPCASH_STATUS.REJECTED) return "failed";
+  return "pending";
+}

@@ -6,7 +6,7 @@ import { prisma } from "./prisma";
 import { serverDataDir } from "./server-paths";
 import { DEFAULT_PROPERTIES, clampMaxPlayers, parseProperties, updateProperties } from "./properties";
 import { parsePresetItems } from "./catalog";
-import { defaultPort } from "./minecraft";
+import { applyPortLock, lockedPortProperties } from "./port-lock";
 import { dockerPing, rconPassword } from "./provisioner/docker";
 import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
@@ -66,7 +66,7 @@ export async function prepareLocalFiles(server: ServerWithNode) {
   const stored = await fs.readFile(propsPath, "utf8").catch(() => null);
   const existing = stored ?? DEFAULT_PROPERTIES;
   const updates: Record<string, string> = {
-    "server-port": String(server.provisioner === "DOCKER" ? defaultPort(server.software) : server.port ?? 25565),
+    ...lockedPortProperties(server),
     motd: parseProperties(existing).motd === "A Minecraft Server" ? `${server.name} \\u2022 powered by our hosting` : parseProperties(existing).motd ?? server.name,
   };
   if (server.provisioner === "DOCKER") {
@@ -113,12 +113,25 @@ async function prepareBedrockFiles(server: ServerWithNode, dir: string) {
   const propsPath = path.join(dir, "server.properties");
   const stored = await fs.readFile(propsPath, "utf8").catch(() => null);
   const existing = stored ?? "";
-  const updates: Record<string, string> = { "server-name": parseProperties(existing)["server-name"] ?? server.name, "server-port": "19132", "server-portv6": "19133" };
+  const updates: Record<string, string> = { "server-name": parseProperties(existing)["server-name"] ?? server.name, ...lockedPortProperties(server) };
   if (server.maxPlayers) {
     const requested = stored ? parseProperties(existing)["max-players"] : undefined;
     updates["max-players"] = String(requested === undefined ? server.maxPlayers : clampMaxPlayers(requested, server.maxPlayers));
   }
   await fs.writeFile(propsPath, updateProperties(existing, updates));
+}
+
+/** Puts the assigned port back in server.properties before every start / restart, whatever the customer edited. Never blocks a start. */
+async function enforcePortLockOnDisk(server: ServerWithNode) {
+  try {
+    const file = path.join(serverDataDir(server), "server.properties");
+    const text = await fs.readFile(file, "utf8").catch(() => null);
+    if (text === null) return;
+    const fixed = applyPortLock(text, server);
+    if (fixed !== text) await fs.writeFile(file, fixed);
+  } catch (err) {
+    console.error("[servers] port lock skipped", err);
+  }
 }
 
 /** Installs the server on its backend and boots it. Safe to run in the background. */
@@ -167,6 +180,7 @@ export async function powerServer(serverId: string, action: PowerAction): Promis
       include: { node: true, preset: true },
     });
   }
+  if ((action === "start" || action === "restart") && usesLocalFiles(server.provisioner)) await enforcePortLockOnDisk(server);
   const status = await adapter.power(server, action);
   await prisma.server.update({
     where: { id: serverId },

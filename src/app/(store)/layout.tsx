@@ -58,8 +58,15 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       <main className="flex-1">{children}</main>
       <footer className="border-t border-white/5 px-4 py-8 text-center text-sm text-zinc-500">
         {!s.logoUrl && <BrandMark className="mx-auto mb-3 h-12 opacity-90" />}
-        © {new Date().getFullYear()} {s.brandName} · {t(lang, "footer.text", { currency: s.currency })} ·{" "}
-        <Link href="/status" className="hover:text-zinc-300">{t(lang, "nav.status")}</Link>
+        <div>
+          © {new Date().getFullYear()} {s.brandName} · {t(lang, "footer.text", { currency: s.currency })} ·{" "}
+          <Link href="/status" className="hover:text-zinc-300">{t(lang, "nav.status")}</Link>
+        </div>
+        <nav className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1" aria-label="Policies">
+          <Link href="/terms" className="hover:text-zinc-300">Terms</Link>
+          <Link href="/privacy" className="hover:text-zinc-300">Privacy</Link>
+          <Link href="/refunds" className="hover:text-zinc-300">Refunds</Link>
+        </nav>
       </footer>
     </div>
   );

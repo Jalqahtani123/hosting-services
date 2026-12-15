@@ -14,6 +14,8 @@ import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
 import { PAYMENT_PROOFS } from "@/lib/payment-proof";
+import { ImagePicker, uploadTicketImages } from "./image-picker";
+import { useToast } from "@/components/ui/toast";
 
 export type DeskTicket = {
   id: number;
@@ -44,6 +46,7 @@ export function TicketDesk({
   basePath,
   servers = [],
   filter,
+  showClosed = false,
 }: {
   mode: "user" | "staff";
   tickets: DeskTicket[];
@@ -58,10 +61,16 @@ export function TicketDesk({
   basePath: string;
   servers?: { id: string; name: string }[];
   filter?: string;
+  /** Staff: closed tickets are listed too (the "Show archived / closed" toggle) */
+  showClosed?: boolean;
 }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [reply, setReply] = useState("");
+  const [replyFiles, setReplyFiles] = useState<File[]>([]);
+  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const toast = useToast();
   const [newOpen, setNewOpen] = useState(false);
   const [draft, setDraft] = useState({ subject: "", category: "SUPPORT", body: "", serverId: "" });
   const thread = useRef<HTMLDivElement>(null);
@@ -76,7 +85,8 @@ export function TicketDesk({
     return () => clearInterval(t);
   }, [router]);
 
-  const filters = ["ALL", "OPEN", "PENDING", "URGENT", "HOLDS", "RESOLVED", "CLOSED"];
+  const filters = ["ALL", "OPEN", "PENDING", "URGENT", "HOLDS", "RESOLVED", ...(showClosed ? ["CLOSED"] : [])];
+  const archivedQs = showClosed ? "&archived=1" : "";
 
   return (
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
@@ -94,16 +104,23 @@ export function TicketDesk({
           )}
         </div>
         {mode === "staff" && (
-          <div className="flex flex-wrap gap-1 border-b border-white/5 p-2">
+          <div className="flex flex-wrap items-center gap-1 border-b border-white/5 p-2">
             {filters.map((f) => (
-              <Link key={f} href={`${basePath}?filter=${f}`} className={cn("rounded-md px-2 py-0.5 text-xs", (filter ?? "OPEN") === f ? "bg-brand/20 text-brand" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
+              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs", (filter ?? "OPEN") === f ? "bg-brand/20 text-brand" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
             ))}
+            <Link
+              href={`${basePath}?filter=${showClosed && filter === "CLOSED" ? "OPEN" : filter ?? "OPEN"}${showClosed ? "" : "&archived=1"}`}
+              className="ms-auto rounded-md px-2 py-0.5 text-xs text-zinc-500 hover:bg-white/10 hover:text-zinc-300"
+              data-testid="toggle-archived"
+            >
+              {showClosed ? "Hide archived / closed" : "Show archived / closed"}
+            </Link>
           </div>
         )}
         <ul className="min-h-0 flex-1 divide-y divide-white/5 overflow-y-auto scrollbar-thin">
           {tickets.map((t) => (
             <li key={t.id}>
-              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-brand/10")}>
+              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-brand/10")}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-white">
                     {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Urgent" />}
@@ -200,24 +217,35 @@ export function TicketDesk({
             </div>
             {(mode === "staff" ? canReply : selected.status !== "CLOSED") && (
               <form
-                className="flex gap-2 border-t border-white/10 p-3"
+                className="space-y-2 border-t border-white/10 p-3"
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const r = await run(() => replyTicket(selected.id, reply), { silent: true });
-                  if (r.ok) setReply("");
+                  setUploading(true);
+                  const r = await run(() => replyTicket(selected.id, reply.trim() || "Attached screenshot(s)."), { silent: true });
+                  if (r.ok) {
+                    const err = await uploadTicketImages(selected.id, replyFiles);
+                    if (err) toast("error", `Reply sent, but the images were not: ${err}`);
+                    setReply("");
+                    setReplyFiles([]);
+                    router.refresh();
+                  }
+                  setUploading(false);
                 }}
               >
-                <textarea
-                  className="input min-h-11 resize-none"
-                  rows={2}
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  placeholder="Write a reply…"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
-                  }}
-                />
-                <button className="btn-primary" disabled={pending || !reply.trim()}><Send className="h-4 w-4" /></button>
+                <div className="flex gap-2">
+                  <textarea
+                    className="input min-h-11 resize-none"
+                    rows={2}
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder="Write a reply…"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
+                    }}
+                  />
+                  <button className="btn-primary" disabled={pending || uploading || (!reply.trim() && replyFiles.length === 0)} aria-label="Send reply"><Send className="h-4 w-4" /></button>
+                </div>
+                <ImagePicker files={replyFiles} onChange={setReplyFiles} compact />
               </form>
             )}
           </>
@@ -229,12 +257,17 @@ export function TicketDesk({
           className="space-y-4"
           onSubmit={async (e) => {
             e.preventDefault();
+            setUploading(true);
             const r = await run(() => createTicket({ subject: draft.subject, category: draft.category as "SUPPORT", body: draft.body, serverId: draft.serverId || null }));
             if (r.ok && r.data) {
+              const err = await uploadTicketImages(r.data.id, newFiles);
+              if (err) toast("error", `Ticket opened, but the images were not saved: ${err}. Add them in a reply.`);
               setNewOpen(false);
               setDraft({ subject: "", category: "SUPPORT", body: "", serverId: "" });
+              setNewFiles([]);
               router.push(`${basePath}?ticket=${r.data.id}`);
             }
+            setUploading(false);
           }}
         >
           <label className="block"><span className="label">Subject</span><input className="input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} required minLength={3} /></label>
@@ -258,16 +291,20 @@ export function TicketDesk({
           <label className="block"><span className="label">Message</span><textarea className="input min-h-32" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} required minLength={3} /></label>
           {draft.category === "BILLING" ? (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100" data-testid="payment-proof-checklist">
-              <p className="font-semibold">Money taken but no wallet credit? Put all 5 of these in your message:</p>
+              <p className="font-semibold">Money taken but no wallet credit? Send all 5 of these:</p>
               <ol className="mt-2 list-decimal space-y-1 ps-5 text-amber-50/90">
                 {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}
               </ol>
-              <p className="mt-2 text-xs text-amber-100/70">For the screenshot, paste a link to the image (Discord, Imgur or similar). We can&apos;t credit you without all five.</p>
+              <p className="mt-2 text-xs text-amber-100/70">Attach the screenshot below, or paste a link to it in your message. We can&apos;t credit you without all five.</p>
             </div>
           ) : (
             <p className="text-xs text-zinc-500">Need to add funds? Use Add Funds on the Wallet page. Your wallet updates by itself after you pay.</p>
           )}
-          <button className="btn-primary w-full" disabled={pending}>Open ticket</button>
+          <div>
+            <span className="label">Screenshots</span>
+            <ImagePicker files={newFiles} onChange={setNewFiles} />
+          </div>
+          <button className="btn-primary w-full" disabled={pending || uploading}>{uploading ? "Opening..." : "Open ticket"}</button>
         </form>
       </Modal>
     </div>

@@ -30,7 +30,7 @@ function toDesk(t: Row, viewer?: DeskViewer): DeskTicket {
     serverId: serverVisible ? t.serverId : null,
     serverStatus: server?.status ?? null,
     graceEndsAt: server?.graceEndsAt?.toISOString() ?? null,
-    attachments: !viewer || viewer.isAdmin || viewer.perms.canViewTopUpReceipts ? t.attachments : [],
+    attachments: !viewer || viewer.isAdmin || viewer.perms.canViewTopUpReceipts || viewer.perms.canViewTickets ? t.attachments : [],
     updatedAt: t.updatedAt.toISOString(),
     user: mask ? { ...t.user, email: maskEmailForStaff(t.user.email, mask), walletBalance: maskWalletForStaff(t.user.walletBalance, mask) } : t.user,
     serverName: server?.name ?? null,

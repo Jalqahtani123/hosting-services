@@ -111,6 +111,8 @@ export function dockerNanoCpus(server: { vcpuCount?: number | null; cpuCores: nu
   return Math.max(1, server.vcpuCount ?? server.cpuCores) * 1_000_000_000;
 }
 
+export const LOG_CONFIG = { Type: "json-file", Config: { "max-size": "10m", "max-file": "3" } } as const;
+
 export function buildContainerSpec(server: ServerWithNode) {
   const info = SOFTWARE_INFO[server.software];
   const items = Array.isArray(server.preset?.items) ? (server.preset!.items as { kind?: string; modrinth?: string; url?: string }[]) : [];
@@ -175,6 +177,8 @@ export function buildContainerSpec(server: ServerWithNode) {
       // Customer servers are standalone containers, not part of the panel's compose project. unless-stopped keeps them up
       // when mc-host-web restarts, updates or crashes, and brings them back after a host reboot. Only an explicit stop keeps one down.
       RestartPolicy: { Name: "unless-stopped" },
+      // Runaway server logs must never fill the host disk: 3 files of 10 MB per container.
+      LogConfig: LOG_CONFIG,
     },
   };
 }

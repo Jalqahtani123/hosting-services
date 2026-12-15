@@ -20,6 +20,7 @@ import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
 import { slugFromName } from "@/lib/server-slug";
+import { PolicyNotice } from "@/components/policy-page";
 import { checkServerName, checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
@@ -416,6 +417,7 @@ export function OrderWizard({
                     {tr("cfg.deploy", { price: formatMoney(quote.total, currency) })}
                   </button>
                 )}
+                <PolicyNotice className="text-center text-xs text-zinc-500" />
                 {formError && <p className="text-center text-xs text-amber-400">{formError}</p>}
                 {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-amber-400">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
               </>

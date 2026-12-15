@@ -6,12 +6,13 @@ import { formatMoney } from "@/lib/money";
 import { dateTime, cn } from "@/lib/utils";
 import { WalletTopUpButton } from "@/components/wallet/topup-button";
 import { GatewayNotice } from "@/components/wallet/topup-modal";
-import { GATEWAY_INFO, availableGateways } from "@/lib/gateways";
+import { GATEWAY_INFO, availableGateways, skipCashKeysPresent } from "@/lib/gateways";
 import { topUpConfig } from "@/lib/topup";
 import { Receipt } from "lucide-react";
 import { EmptyState } from "@/components/ui/primitives";
 import Link from "next/link";
 import { linkBase } from "@/lib/request-origin";
+import { reconcilePendingSkipCash } from "@/lib/payments";
 import { PAYMENT_PROOFS } from "@/lib/payment-proof";
 import { referralStats } from "@/lib/referrals";
 import { ReferralCard } from "@/components/wallet/referral-card";
@@ -29,8 +30,13 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default async function WalletPage({ searchParams }: { searchParams: Promise<{ paid?: string; cancelled?: string }> }) {
-  const user = await requireUser();
+  let user = await requireUser();
   const sp = await searchParams;
+  // Back from the SkipCash page: ask SkipCash (by payment id) about anything still pending before the balance is read.
+  if (sp.paid && skipCashKeysPresent(process.env)) {
+    const credited = await reconcilePendingSkipCash(user.id).catch((e) => (console.error("[wallet] skipcash reconcile", e), 0));
+    if (credited) user = (await prisma.user.findUnique({ where: { id: user.id } })) ?? user;
+  }
   const [s, txs, referral] = await Promise.all([
     getSettings(),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
@@ -75,7 +81,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
       <div className="card card-pad border-amber-500/20" data-testid="missing-credit-help">
         <h2 className="font-bold text-white">Paid but your balance did not change?</h2>
         <p className="mt-1 text-sm text-zinc-300">
-          If your bank or card was charged and your DriftPVP wallet is still the same, <Link href="/dashboard/support" className="text-brand hover:underline">open a Support Ticket</Link> and send all five of these. We check the payment and credit you.
+          If your bank or card was charged and your DriftPVP wallet is still the same, <Link href="/dashboard/support" className="text-brand hover:underline">open a Support Ticket</Link> and send all five of these. You can attach the screenshot right in the ticket. We check the payment and credit you.
         </p>
         <ol className="mt-3 list-decimal space-y-1 ps-5 text-sm text-zinc-300">
           {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}

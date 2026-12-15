@@ -9,17 +9,20 @@ import { TicketBoard } from "@/components/tickets/ticket-board";
 
 export const metadata: Metadata = { title: "Support desk" };
 
-export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ ticket?: string; filter?: string; view?: string }> }) {
+export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ ticket?: string; filter?: string; view?: string; archived?: string }> }) {
   const { user, perms } = await pageGate("canViewTickets", "canViewTopUpReceipts", "canManageGraceHolds");
   const isAdmin = user.role === "ADMIN";
   const scope = ticketScope(perms, isAdmin);
-  const { ticket, filter = "OPEN", view } = await searchParams;
+  const { ticket, filter: rawFilter = "OPEN", view, archived } = await searchParams;
+  // Closed (archived) tickets stay out of the queue unless the toggle is on or the CLOSED filter is picked on purpose.
+  const showClosed = archived === "1" || rawFilter === "CLOSED";
+  const filter = rawFilter;
   const board = view === "board" && !ticket;
   const where: Prisma.TicketWhereInput =
     board
       ? { status: { not: "CLOSED" } }
       : filter === "ALL"
-      ? {}
+      ? (showClosed ? {} : { status: { not: "CLOSED" } })
       : filter === "HOLDS"
           ? { category: "WORLD_BACKUP", status: { in: ["OPEN", "PENDING"] } }
           : filter === "URGENT"
@@ -47,5 +50,5 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
       </div>
     );
   }
-  return <TicketDesk mode="staff" {...desk} currency={s.currency} isAdmin={isAdmin} canReply={perms.canReplyTickets} canArchive={perms.canManageGraceHolds} basePath="/admin/tickets" filter={filter} />;
+  return <TicketDesk mode="staff" {...desk} currency={s.currency} isAdmin={isAdmin} canReply={perms.canReplyTickets} canArchive={perms.canManageGraceHolds} basePath="/admin/tickets" filter={filter} showClosed={showClosed} />;
 }

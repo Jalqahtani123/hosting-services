@@ -9,7 +9,7 @@ import { formatMoney } from "./money";
 import { requestOrigin } from "./request-origin";
 import { decidePaymentCredit } from "./payment-decision";
 import { GATEWAY_CURRENCY, type GatewayId } from "./gateways";
-import { createSkipCashPayment, splitName } from "./skipcash";
+import { classifyRemote, createSkipCashPayment, fetchSkipCashPayment, splitName } from "./skipcash";
 
 const PROVIDER_LABEL: Record<GatewayId, { note: string; line: string; via: string }> = {
   STRIPE: { note: "Online top-up (Apple Pay / Google Pay / card via Stripe)", line: "Wallet top-up via Stripe", via: "Stripe" },
@@ -73,4 +73,33 @@ export async function startSkipCashCheckout(user: { id: string; name: string | n
   });
   await prisma.payment.create({ data: { provider: "SKIPCASH", providerRef: paymentId, userId: user.id, amount, currency: GATEWAY_CURRENCY } });
   return payUrl;
+}
+
+/**
+ * Settles a SkipCash payment ONLY after asking SkipCash itself, by payment id, whether it is paid. Neither a redirect
+ * query string nor a webhook body is enough on its own. "unverified" means SkipCash could not be reached: nothing is credited.
+ * Credits stay idempotent through settleOnlinePayment.
+ */
+export async function verifyAndSettleSkipCash(paymentId: string): Promise<SettleResult | "pending" | "unverified"> {
+  const remote = await fetchSkipCashPayment(paymentId);
+  const outcome = classifyRemote(remote);
+  if (outcome === "unverified" || outcome === "pending") return outcome;
+  if (outcome === "failed") {
+    await failPendingPayment(paymentId);
+    return "failed";
+  }
+  return settleOnlinePayment({ provider: "SKIPCASH", providerRef: paymentId, paid: true, amount: remote!.amount, currency: null });
+}
+
+/** Re-checks this user's recent pending SkipCash payments (the customer just came back from the payment page, or the webhook was missed). */
+export async function reconcilePendingSkipCash(userId: string): Promise<number> {
+  const pending = await prisma.payment.findMany({
+    where: { userId, provider: "SKIPCASH", status: "PENDING", createdAt: { gt: new Date(Date.now() - 48 * 3_600_000) } },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    select: { providerRef: true },
+  });
+  let credited = 0;
+  for (const p of pending) if ((await verifyAndSettleSkipCash(p.providerRef)) === "credited") credited++;
+  return credited;
 }

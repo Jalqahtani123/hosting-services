@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { skipCashKeysPresent } from "@/lib/gateways";
-import { SKIPCASH_STATUS, decimalToMinor, fetchSkipCashPayment, parseWebhookPayload, skipCashConfig, verifyWebhookSignature } from "@/lib/skipcash";
-import { failPendingPayment, settleOnlinePayment } from "@/lib/payments";
+import { SKIPCASH_STATUS, parseWebhookPayload, skipCashConfig, verifyWebhookSignature } from "@/lib/skipcash";
+import { failPendingPayment, verifyAndSettleSkipCash } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -42,10 +42,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true, result: "ignored" });
   }
 
-  // Defence in depth: ask SkipCash directly. If it answers and disagrees, don't credit; if it can't be reached the signature stands.
-  const remote = await fetchSkipCashPayment(hook.PaymentId);
-  if (remote && remote.statusId !== SKIPCASH_STATUS.PAID) return NextResponse.json({ received: true, result: "ignored" });
-
-  const result = await settleOnlinePayment({ provider: "SKIPCASH", providerRef: hook.PaymentId, paid: true, amount: decimalToMinor(hook.Amount), currency: null });
+  // Never credit on the webhook body alone: SkipCash is asked for this payment id and must say it is paid.
+  // If it can't be reached we answer 503 so the delivery is retried, and the customer's wallet page re-checks too.
+  const result = await verifyAndSettleSkipCash(hook.PaymentId);
+  if (result === "unverified") return NextResponse.json({ error: "Could not verify with SkipCash, try again" }, { status: 503 });
   return NextResponse.json({ received: true, result });
 }

@@ -3,7 +3,7 @@ export const PAYMENT_PROOFS = [
   "Payment or transaction reference ID",
   "Exact amount paid (in QAR) and the date and time of payment",
   "Payment method used (Apple Pay, Google Pay, NAPS, or Card)",
-  "Screenshot of the bank deduction or the payment confirmation receipt",
+  "Screenshot of the bank deduction or the payment confirmation receipt (attach the image, or paste a link)",
   "Your DriftPVP account email address",
 ] as const;
 

@@ -203,7 +203,6 @@ networks:
 x-casaos:
   architectures:
     - amd64
-    - arm64
   main: mc-host-web
   author: self
   category: Gaming
