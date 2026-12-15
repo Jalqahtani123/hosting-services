@@ -7,7 +7,10 @@ import { PAGE } from "./page.mjs";
 const SOCKET = process.env.DOCKER_SOCKET || "/var/run/docker.sock";
 const PORT = Number(process.env.PORT) || 3085;
 const EMAIL = (process.env.ADMIN_EMAIL || "").trim();
-const PASSWORD = process.env.FALLBACK_ADMIN_PASSWORD || process.env.CRON_SECRET || "";
+// The .env.example placeholder is a publicly known string: it must never work as a password.
+const PLACEHOLDER_PASSWORDS = new Set(["your-fallback-password", "your-strong-admin-password"]);
+const rawPassword = process.env.FALLBACK_ADMIN_PASSWORD || process.env.CRON_SECRET || "";
+const PASSWORD = PLACEHOLDER_PASSWORDS.has(rawPassword) ? "" : rawPassword;
 
 function docker(method, path, timeout = 8000) {
   return new Promise((resolve, reject) => {

@@ -467,6 +467,8 @@ model Plan {
   storageGb   Int
   databases   Int      @default(0)
   backupSlots Int      @default(2)
+  /// Seeded by Demo Mode; removed (when unused) by "Disable Demo Mode & Clean Up"
+  isDemo      Boolean  @default(false)
   /// Ordered list of feature strings (draggable in the Plan Studio)
   features    Json     @default("[]")
   highlight   Boolean  @default(false)
@@ -657,6 +659,8 @@ model TicketMessage {
 
 model SiteSettings {
   id                  String   @id @default("default")
+  /// Set by "Disable Demo Mode & Clean Up": overrides DEMO_MODE / test keys until re-enabled
+  demoDisabled        Boolean  @default(false)
   brandName           String   @default("DriftPVP Hosting")
   logoUrl             String?
   faviconUrl          String?

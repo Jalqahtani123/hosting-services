@@ -44,6 +44,8 @@ export type AuditAction =
   | "waitlist.update"
   | "world.archive"
   | "ADMIN_PURGED_DEMO_DATA"
+  | "ADMIN_DISABLED_DEMO_MODE"
+  | "ADMIN_ENABLED_DEMO_MODE"
   | "staff.create"
   | "staff.permissions"
   | "staff.status"

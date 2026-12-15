@@ -11,6 +11,7 @@ import { oauthEnabled } from "@/auth.config";
 import { discordRoleSyncEnabled } from "@/lib/discord-roles";
 import { offsiteConfig } from "@/lib/offsite";
 import { sftpEnabled } from "@/lib/sftp-server";
+import { demoModeFlag, isDemoActive, isSandboxMode } from "@/lib/sandbox-mode";
 import { collectHealthPills } from "@/lib/health-probes";
 
 export const metadata: Metadata = { title: "Operations" };
@@ -28,6 +29,7 @@ export default async function OperationsPage() {
   return (
     <Operations
       health={health}
+      demo={{ active: isDemoActive(process.env, s.demoDisabled), disabledByAdmin: s.demoDisabled, envWouldEnable: isSandboxMode(process.env), envFlag: demoModeFlag(process.env) }}
       env={{ mode: process.env.PROVISIONER_MODE || "docker", docker, pterodactyl: pteroConfigured(), integrations: { "Cloudflare DNS": cloudflareConfigured(), "Stripe checkout": stripeConfigured(), "Discord login": oauthEnabled.discord, "Discord role sync": discordRoleSyncEnabled(), "S3 / R2 off-site": !!offsiteConfig(), "Built-in SFTP": sftpEnabled() } }}
       nodes={nodes.map((n) => {
         const c = counts.find((x) => x.nodeId === n.id);

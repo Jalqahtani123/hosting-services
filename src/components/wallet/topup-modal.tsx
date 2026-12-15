@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { GATEWAY_INFO, MIN_ONLINE_PAYMENT, NO_GATEWAY_NOTICE, type GatewayId } from "@/lib/gateways";
 import { formatMoney, toMajor, toMinor } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { SandboxBadge } from "@/components/sandbox-badge";
 import { PolicyNotice } from "@/components/policy-page";
 
 const PRESETS = [10, 25, 50, 100, 250];
@@ -24,6 +25,8 @@ export type TopUpConfig = {
   maxWalletCap: number | null;
   maxOrderAmount: number | null;
   balance?: number;
+  /** Test keys or DEMO_MODE are active: no real money moves */
+  sandbox?: boolean;
 };
 
 /** Shown instead of any payment buttons when no gateway has keys. */
@@ -81,6 +84,7 @@ export function TopUpModal({
   return (
     <Modal open={open} onClose={onClose} title="Add funds to your wallet" wide>
       <div className="space-y-5" data-testid="topup-modal">
+        {config.sandbox && <SandboxBadge />}
         {config.gateways.length === 0 ? (
           <GatewayNotice />
         ) : (

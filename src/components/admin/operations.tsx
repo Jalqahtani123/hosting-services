@@ -2,6 +2,8 @@
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import type { Pill } from "@/lib/integration-health";
+import { SandboxBadge } from "@/components/sandbox-badge";
+import { DemoModeCard, type DemoState } from "./demo-mode-card";
 import { PurgeDemoCard } from "./purge-demo";
 import Link from "next/link";
 import { useState } from "react";
@@ -110,7 +112,7 @@ function HealthPills({ pills }: { pills: (Pill & { key: string })[] }) {
   );
 }
 
-export function Operations({ env, nodes, webhooks, health }: { env: { mode: string; docker: boolean; pterodactyl: boolean; integrations: Record<string, boolean> }; nodes: NodeRow[]; webhooks: Webhooks; health: (Pill & { key: string })[] }) {
+export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode: string; docker: boolean; pterodactyl: boolean; integrations: Record<string, boolean> }; nodes: NodeRow[]; webhooks: Webhooks; health: (Pill & { key: string })[]; demo: DemoState }) {
   const [tab, setTab] = useState<"nodes" | "webhooks">("nodes");
   const [exp, setExp] = useState({ from: "", to: "" });
   const txHref = `/api/admin/export/transactions.csv${exp.from || exp.to ? `?${new URLSearchParams({ ...(exp.from ? { from: exp.from } : {}), ...(exp.to ? { to: exp.to } : {}) })}` : ""}`;
@@ -118,7 +120,7 @@ export function Operations({ env, nodes, webhooks, health }: { env: { mode: stri
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-white">Operations</h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-black text-white">Operations {demo.active && <SandboxBadge className="text-xs font-semibold" />}</h1>
           <p className="text-sm text-zinc-400">Host nodes, integration health, exports and Discord notifications.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -127,6 +129,7 @@ export function Operations({ env, nodes, webhooks, health }: { env: { mode: stri
         </div>
       </div>
       <HealthPills pills={health} />
+      <DemoModeCard state={demo} />
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="badge bg-white/10 text-zinc-200">PROVISIONER_MODE = {env.mode}</span>
         <span className={cn("badge", env.docker ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>

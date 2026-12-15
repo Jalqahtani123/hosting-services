@@ -16,7 +16,9 @@ export const GATEWAY_CURRENCY = "QAR";
 export type GatewayEnv = Record<string, string | undefined>;
 
 function has(env: GatewayEnv, key: string): boolean {
-  return typeof env[key] === "string" && env[key]!.trim().length > 0;
+  const v = env[key]?.trim() ?? "";
+  // Template placeholders from .env.example (sk_test_your_copied_key_here, whsec_your_copied_secret_here) do not count as keys.
+  return v.length > 0 && !/your_copied|_here$/i.test(v);
 }
 
 export function stripeKeysPresent(env: GatewayEnv): boolean {

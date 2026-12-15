@@ -37,9 +37,7 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    TZ=Asia/Qatar \
-    SERVERS_DATA_DIR=/app/data/servers \
-    BACKUPS_DATA_DIR=/app/data/backups
+    TZ=Asia/Qatar
 
 COPY --from=prisma-cli /opt/prisma-cli /opt/prisma-cli
 COPY --from=builder --chown=node:node /app/.next/standalone ./
@@ -47,9 +45,10 @@ COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/prisma/schema.prisma /app/prisma/seed.js ./prisma/
 COPY --from=builder --chown=node:node /app/prisma/migrations ./prisma/migrations
+COPY --chown=node:node .env.example /app/.env.example
 COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN mkdir -p /app/data/servers /app/data/backups /app/data/uploads && chown -R node:node /app/data
+RUN mkdir -p /DATA/AppData/driftpvp-servers /DATA/AppData/mc-hosting/backups /DATA/AppData/mc-hosting/uploads && chown -R node:node /DATA/AppData
 
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \

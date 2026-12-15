@@ -10,6 +10,8 @@ import { audit } from "@/lib/audit";
 import { sendCommand } from "@/lib/servers";
 import { previewDemoData, purgeDemoData, type DemoDataReport } from "@/lib/purge";
 import { PURGE_CONFIRMATION } from "@/lib/demo-data";
+import { cleanupDemo, seedDemo, withEnvVar } from "@/lib/demo-mode";
+import { promises as fsp } from "node:fs";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import { repairDnsDrift, scanDnsDrift, type DnsDriftReport } from "@/lib/dns";
 
@@ -171,5 +173,45 @@ export async function repairAllDns(): Promise<ActionResult<DnsDriftReport>> {
     revalidatePath("/admin/operations");
     const msg = `Repaired ${result.repaired} server(s)${result.orphansRemoved ? `, removed ${result.orphansRemoved} orphan record(s)` : ""}${result.failed ? `, ${result.failed} failed` : ""}`;
     return result.failed ? fail(`${msg}: ${result.errors[0]}`) : ok(report, msg);
+  });
+}
+
+const ENV_FILE = () => process.env.APP_ENV_FILE || "/DATA/AppData/mc-hosting/.env";
+
+/** Best effort: keeps DEMO_MODE in the persistent .env in step with the Admin button so a restart does not undo it. */
+async function writeDemoFlag(value: "true" | "false"): Promise<boolean> {
+  try {
+    const file = ENV_FILE();
+    const cur = await fsp.readFile(file, "utf8");
+    await fsp.writeFile(file, withEnvVar(cur, "DEMO_MODE", value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** One click: hides every demo banner and removes only the plans tagged as demo. Users, wallets and servers are never touched. */
+export async function disableDemoMode(): Promise<ActionResult<{ removed: number; kept: number; envUpdated: boolean }>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    await prisma.siteSettings.upsert({ where: { id: "default" }, update: { demoDisabled: true }, create: { id: "default", demoDisabled: true } });
+    const r = await cleanupDemo(prisma, () => {});
+    const envUpdated = await writeDemoFlag("false");
+    await audit(admin.id, "ADMIN_DISABLED_DEMO_MODE", { type: "system", id: "demo-mode" }, { ...r, envUpdated });
+    revalidatePath("/", "layout");
+    return ok({ ...r, envUpdated }, `Demo Mode off: ${r.removed} demo plan(s) removed${r.kept ? `, ${r.kept} kept because customers use them` : ""}${envUpdated ? "" : ". Also set DEMO_MODE=false in your .env"}`);
+  });
+}
+
+/** Turns Demo Mode back on (only effective while DEMO_MODE / test keys allow it) and re-adds starter plans if there are none. */
+export async function enableDemoMode(): Promise<ActionResult<{ plans: number }>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    await prisma.siteSettings.upsert({ where: { id: "default" }, update: { demoDisabled: false }, create: { id: "default", demoDisabled: false } });
+    await writeDemoFlag("true");
+    const r = await seedDemo(prisma, () => {});
+    await audit(admin.id, "ADMIN_ENABLED_DEMO_MODE", { type: "system", id: "demo-mode" }, r);
+    revalidatePath("/", "layout");
+    return ok(r, "Demo Mode on");
   });
 }

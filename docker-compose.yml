@@ -20,111 +20,16 @@ services:
       # host:container — the panel always listens on 3000 inside; reach it on 3084 (LAN) or via your tunnel
       - "3084:3000"
       # Built-in SFTP for customers (FileZilla / WinSCP). Forward 2022/tcp on your router.
-      - "${SFTP_PORT:-2022}:${SFTP_PORT:-2022}"
-    environment:
-      # ── Core ──
-      DATABASE_URL: postgresql://mchost:${POSTGRES_PASSWORD:-change-this-db-password}@mc-host-db:5432/mchost?schema=public
-      AUTH_SECRET: ${AUTH_SECRET:-replace-with-openssl-rand-base64-32}
-      # Public URL. Redirects always follow the host the browser used (LAN IP:3084 or the tunnel domain);
-      # AUTH_URL is only the fallback for emails / background links. Never set it to localhost.
-      AUTH_URL: ${AUTH_URL:-https://servers.driftpvp.fun}
-      AUTH_TRUST_HOST: "true" # required behind Cloudflare Tunnel / reverse proxies (HTTPS termination)
-      TZ: Asia/Qatar
-      # ── Owner account (first start only, when no ADMIN exists) ──
-      # Leave ADMIN_PASSWORD empty and a strong random password is generated and printed ONCE in the
-      # container log (boxed "OWNER ACCOUNT CREATED" block). ADMIN_EMAIL empty = owner@<DOMAIN_SUFFIX>.
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      # The public IPv4 players connect to (your router's WAN IP). Defaults to the DriftPVP node IP.
-      PUBLIC_IP: ${PUBLIC_IP:-130.94.60.160}
-      DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
-      BRAND_NAME: ${BRAND_NAME:-DriftPVP Hosting}
-      # ── Port pool (forward these on your router) ──
-      # Customer hosting pool. Everything below 25600 TCP / 19160 UDP stays reserved for your own
-      # network servers (Velocity, Lobby, Practice, BoxPvP, Lifesteal) and is never sold.
-      PORT_RANGE_START: ${PORT_RANGE_START:-25600}
-      PORT_RANGE_END: ${PORT_RANGE_END:-25699}
-      BEDROCK_PORT_RANGE_START: ${BEDROCK_PORT_RANGE_START:-19160}
-      BEDROCK_PORT_RANGE_END: ${BEDROCK_PORT_RANGE_END:-19259}
-      # ── Cloudflare DNS: A + SRV per subdomain (optional) ──
-      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
-      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
-      # ── OAuth (leave empty to hide the buttons) ──
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      APPLE_ID: ${APPLE_ID:-}
-      APPLE_SECRET: ${APPLE_SECRET:-}
-      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
-      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
-      # ── Discord "Client" role sync (optional) ──
-      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
-      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
-      DISCORD_CLIENT_ROLE_ID: ${DISCORD_CLIENT_ROLE_ID:-}
-      # ── Online payments (blank = gateway off). Webhooks: /api/webhooks/stripe and /api/webhooks/skipcash ──
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      SKIPCASH_CLIENT_ID: ${SKIPCASH_CLIENT_ID:-}
-      SKIPCASH_KEY_ID: ${SKIPCASH_KEY_ID:-}
-      SKIPCASH_KEY_SECRET: ${SKIPCASH_KEY_SECRET:-}
-      SKIPCASH_WEBHOOK_SECRET: ${SKIPCASH_WEBHOOK_SECRET:-}
-      SKIPCASH_SANDBOX: ${SKIPCASH_SANDBOX:-}
-      SKIPCASH_API_URL: ${SKIPCASH_API_URL:-}
-      # ── Provisioner: docker (default) | pterodactyl | mock. Customer servers are standalone Docker containers. ──
-      PROVISIONER_MODE: ${PROVISIONER_MODE:-docker}
-      # Server folders: <SERVERS_DATA_DIR>/customer_<name>/ (archived ones in _archived/). The SAME path is mounted inside this
-      # container and on the host, because containers started through docker.sock resolve bind-mount sources on the HOST.
-      SERVERS_DATA_DIR: /DATA/AppData/driftpvp-servers
-      HOST_SERVERS_DIR: /DATA/AppData/driftpvp-servers
-      BACKUPS_DATA_DIR: /DATA/AppData/mc-hosting/backups
-      UPLOADS_DATA_DIR: /app/uploads # historical ticket attachments + SFTP host key (persistent volume below)
-      SERVER_TZ: Asia/Qatar
-      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
-      # ── Built-in SFTP ──
-      SFTP_ENABLED: ${SFTP_ENABLED:-true}
-      SFTP_PORT: ${SFTP_PORT:-2022}
-      SFTP_PUBLIC_HOST: ${SFTP_PUBLIC_HOST:-}
-      SFTP_PUBLIC_PORT: ${SFTP_PUBLIC_PORT:-}
-      # ── Off-site backups: S3 / Cloudflare R2 (optional) ──
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
-      S3_BUCKET: ${S3_BUCKET:-}
-      S3_REGION: ${S3_REGION:-auto}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      S3_PREFIX: ${S3_PREFIX:-mc-hosting/}
-      # ── Pterodactyl / Pelican (only for PROVISIONER_MODE=pterodactyl or remote nodes) ──
-      PTERODACTYL_URL: ${PTERODACTYL_URL:-}
-      PTERODACTYL_APP_KEY: ${PTERODACTYL_APP_KEY:-}
-      PTERODACTYL_CLIENT_KEY: ${PTERODACTYL_CLIENT_KEY:-}
-      PTERODACTYL_OWNER_ID: ${PTERODACTYL_OWNER_ID:-1}
-      PTERODACTYL_NEST_ID: ${PTERODACTYL_NEST_ID:-1}
-      PTERODACTYL_DEFAULT_EGG: ${PTERODACTYL_DEFAULT_EGG:-}
-      PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
-      # ── Crafty Controller (OPTIONAL — only feeds the read-only owner-network view; customer orders never need it) ──
-      CRAFTY_URL: ${CRAFTY_URL:-}
-      CRAFTY_API_TOKEN: ${CRAFTY_API_TOKEN:-}
-      CRAFTY_ALLOW_SELF_SIGNED_TLS: ${CRAFTY_ALLOW_SELF_SIGNED_TLS:-true}
-      # Optional: Crafty's servers folder mounted below — enables binary-safe files, SFTP, world tools and the inventory editor
-      CRAFTY_SERVERS_DIR: ${CRAFTY_SERVERS_DIR:-}
-      CRAFTY_NODE_ID: ${CRAFTY_NODE_ID:-zimaos-local}
-      # ── External cron trigger for /api/cron/lifecycle (optional) ──
-      CRON_SECRET: ${CRON_SECRET:-}
-      # ── Downtime protection: after the website was offline (restart, update, crash) nothing is switched off, suspended
-      # or deleted automatically for this many hours once it is back. Customer containers never depend on this container. ──
-      DOWNTIME_GRACE_HOURS: ${DOWNTIME_GRACE_HOURS:-6}
-      DOWNTIME_OUTAGE_MINUTES: ${DOWNTIME_OUTAGE_MINUTES:-5}
-      # ── Optional SMTP for password-reset emails ──
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-}
+      - "2022:2022"
+    # First boot copies the bundled .env.example to /DATA/AppData/mc-hosting/.env; edit it there and restart.
+    # DATABASE_URL, AUTH_TRUST_HOST, DOMAIN_SUFFIX, DOWNTIME_*, TZ, PROVISIONER_MODE and the data folders are built in.
+    env_file:
+      - path: /DATA/AppData/mc-hosting/.env
+        required: false
     volumes:
       - /DATA/AppData/driftpvp-servers:/DATA/AppData/driftpvp-servers
-      - /DATA/AppData/mc-hosting/backups:/DATA/AppData/mc-hosting/backups
-      - /DATA/AppData/mc-hosting/uploads:/app/uploads
-      # Optional (Crafty mode): mount Crafty Controller's servers folder at the SAME path inside this container
-      # and set CRAFTY_SERVERS_DIR to it, e.g. CRAFTY_SERVERS_DIR=/DATA/AppData/crafty/servers
-      # - /DATA/AppData/crafty/servers:/DATA/AppData/crafty/servers
+      # Holds .env, backups/ and uploads/ at the same path inside and outside the container
+      - /DATA/AppData/mc-hosting:/DATA/AppData/mc-hosting
       # REQUIRED for customer servers: lets the panel start and manage itzg/minecraft-server and
       # itzg/minecraft-bedrock-server containers on this ZimaOS host (Docker Engine API).
       - /var/run/docker.sock:/var/run/docker.sock
@@ -132,15 +37,57 @@ services:
       - mc-hosting
     x-casaos:
       envs:
+        - container: POSTGRES_PASSWORD
+          description:
+            en_us: "Database password (the connection string is built from it)"
         - container: AUTH_SECRET
           description:
-            en_us: "Random secret for sessions — generate with: openssl rand -base64 32"
-        - container: PROVISIONER_MODE
-          description:
-            en_us: "docker (default: standalone itzg containers for customer servers), or pterodactyl"
+            en_us: "Random secret for sessions: openssl rand -base64 32"
         - container: AUTH_URL
           description:
-            en_us: "Optional public URL for email links, e.g. https://servers.driftpvp.fun — redirects follow the browser's host either way"
+            en_us: "Public URL, e.g. https://servers.driftpvp.fun"
+        - container: PUBLIC_IP
+          description:
+            en_us: "Public IPv4 players connect to"
+        - container: ADMIN_EMAIL
+          description:
+            en_us: "Owner account email (first start)"
+        - container: ADMIN_PASSWORD
+          description:
+            en_us: "Owner password (empty = generated and printed once in the log)"
+        - container: FALLBACK_ADMIN_PASSWORD
+          description:
+            en_us: "Password for the emergency panel on port 3085"
+        - container: CLOUDFLARE_API_TOKEN
+          description:
+            en_us: "Cloudflare DNS token (optional)"
+        - container: CLOUDFLARE_ZONE_ID
+          description:
+            en_us: "Cloudflare zone id (optional)"
+        - container: STRIPE_SECRET_KEY
+          description:
+            en_us: "Stripe secret key (sk_test_ = Sandbox / Test Mode)"
+        - container: STRIPE_WEBHOOK_SECRET
+          description:
+            en_us: "Stripe webhook signing secret"
+        - container: SKIPCASH_API_URL
+          description:
+            en_us: "SkipCash API URL (skipcashtest = Sandbox / Test Mode)"
+        - container: SKIPCASH_CLIENT_ID
+          description:
+            en_us: "SkipCash client id"
+        - container: SKIPCASH_KEY_ID
+          description:
+            en_us: "SkipCash key id"
+        - container: SKIPCASH_KEY_SECRET
+          description:
+            en_us: "SkipCash key secret"
+        - container: SKIPCASH_WEBHOOK_SECRET
+          description:
+            en_us: "SkipCash webhook secret"
+        - container: DEMO_MODE
+          description:
+            en_us: "true = test payments + demo plans; false = live production"
       ports:
         - container: "3000"
           description:
@@ -165,11 +112,11 @@ services:
     restart: unless-stopped
     ports:
       - "3085:3085"
+    env_file:
+      - path: /DATA/AppData/mc-hosting/.env
+        required: false
     environment:
       PORT: "3085"
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      FALLBACK_ADMIN_PASSWORD: ${FALLBACK_ADMIN_PASSWORD:-}
-      CRON_SECRET: ${CRON_SECRET:-}
       TZ: Asia/Qatar
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -183,10 +130,16 @@ services:
     environment:
       POSTGRES_DB: mchost
       POSTGRES_USER: mchost
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-this-db-password}
       TZ: Asia/Qatar
+    # POSTGRES_PASSWORD comes from the same persistent .env the web service uses (read-only, parsed not executed),
+    # falling back to the placeholder so a first boot with no file still matches mc-host-web.
+    entrypoint:
+      - sh
+      - -c
+      - 'p=$$(sed -n "s/^POSTGRES_PASSWORD=//p" /conf/.env 2>/dev/null | head -n 1 | tr -d "\r\"" ); export POSTGRES_PASSWORD="$${POSTGRES_PASSWORD:-$${p:-change-this-db-password}}"; exec docker-entrypoint.sh postgres'
     volumes:
       - /DATA/AppData/mc-hosting/postgres:/var/lib/postgresql/data
+      - /DATA/AppData/mc-hosting:/conf:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mchost -d mchost"]
       interval: 10s
