@@ -8,6 +8,7 @@ import { prisma } from "./lib/prisma";
 import { notifyDiscord } from "./lib/discord";
 import { attachReferral } from "./lib/referrals";
 import { syncDiscordRole } from "./lib/discord-roles";
+import { shouldBlockOAuthLink } from "./lib/oauth-link-policy";
 import { checkSecondFactor } from "./lib/totp";
 import { createUserSession, secondFactorAllowed, secondFactorFailed, secondFactorReset, touchUserSession } from "./lib/user-sessions";
 
@@ -42,10 +43,26 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ],
   callbacks: {
     ...authConfig.callbacks,
-    async signIn({ user }) {
+    async signIn({ user, account }): Promise<boolean | string> {
       if (!user?.email) return false;
-      const db = await prisma.user.findUnique({ where: { email: user.email.toLowerCase() }, select: { status: true, isActive: true } });
+      const email = user.email.toLowerCase();
+      const db = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true, status: true, isActive: true } });
       if (db?.status === "SUSPENDED" || db?.isActive === false) return "/login?error=suspended";
+      // Never attach a brand-new OAuth identity to an ADMIN by email match alone; an admin who is already signed in may link manually.
+      if (db && account && (account.type === "oauth" || account.type === "oidc")) {
+        const existing = await prisma.account.findUnique({
+          where: { provider_providerAccountId: { provider: account.provider, providerAccountId: account.providerAccountId } },
+          select: { id: true },
+        });
+        if (!existing && db.role === "ADMIN") {
+          const session = await auth();
+          // A session still waiting for its 2FA code is not proof of identity.
+          const sessionUserId = session?.user && !session.user.mfaPending ? (session.user.id ?? null) : null;
+          if (shouldBlockOAuthLink({ provider: account.provider, hasExistingAccount: false, targetRole: db.role, sessionUserId, targetUserId: db.id })) {
+            return "/login?error=AdminLinkBlocked";
+          }
+        }
+      }
       return true;
     },
     async jwt({ token, user, trigger, session }) {

@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "./prisma";
 import { aRecord, fqdn, srvRecord } from "./dns-payload";
-import { DNS_COMMENT, diffDns, orphanIds, serversToRepair, type CfRecord, type DriftRow } from "./dns-drift";
+import { DNS_COMMENT, diffDns, orphanIds, serversToRepair, stalePendingDnsIds, type CfRecord, type DriftRow } from "./dns-drift";
 
 /**
  * Cloudflare DNS automation for <subdomain>.<domainSuffix>:
@@ -85,6 +85,20 @@ export async function syncServerDns(serverId: string): Promise<{ status: string;
   }
 }
 
+/** Marks a server's DNS as PENDING before a sync starts (no-op when Cloudflare is off or there is no subdomain). */
+export async function markDnsPending(serverId: string): Promise<void> {
+  if (!cloudflareConfigured()) return;
+  await prisma.server.updateMany({ where: { id: serverId, subdomain: { not: null } }, data: { dnsStatus: "PENDING", dnsError: null } });
+}
+
+/** Re-runs the sync for servers whose PENDING status went stale (the original sync died or timed out). */
+export async function retryStalePendingDns(now = Date.now()): Promise<string[]> {
+  const pending = await prisma.server.findMany({ where: { dnsStatus: "PENDING" }, select: { id: true, dnsStatus: true, updatedAt: true } });
+  const ids = stalePendingDnsIds(pending, now);
+  for (const id of ids) await syncServerDns(id);
+  return ids;
+}
+
 /** Called before a server is deleted: removes its records using the stored ids. */
 export async function removeServerDns(server: { dnsARecordId: string | null; dnsSrvRecordId: string | null }) {
   if (!cloudflareConfigured()) return;
@@ -145,7 +159,9 @@ export async function repairDnsDrift(): Promise<{ repaired: number; failed: numb
   const errors: string[] = [];
   let repaired = 0;
   let failed = 0;
-  for (const id of serversToRepair(report.rows)) {
+  const stale = await retryStalePendingDns();
+  const toRepair = serversToRepair(report.rows).filter((id) => !stale.includes(id));
+  for (const id of toRepair) {
     const res = await syncServerDns(id);
     if (res.status === "ACTIVE" || res.status === "REMOVED") repaired++;
     else {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DNS_COMMENT, diffDns, orphanIds, serversToRepair, type CfRecord, type DesiredServer } from "@/lib/dns-drift";
+import { DNS_COMMENT, DNS_PENDING_STALE_MS, diffDns, orphanIds, serversToRepair, stalePendingDnsIds, type CfRecord, type DesiredServer } from "@/lib/dns-drift";
 import { dnsToast } from "@/lib/dns-payload";
 
 const D = "example.com";
@@ -48,5 +48,20 @@ describe("dns toast", () => {
     expect(dnsToast("ACTIVE", "Port")).toBe("VPS IP & Cloudflare DNS synced");
     expect(dnsToast("DISABLED", "Port")).toBe("Port changed — DNS automation is off");
     expect(dnsToast("ERROR", "Subdomain", "boom")).toBe("Subdomain changed, but DNS update failed: boom");
+  });
+});
+
+describe("stalePendingDnsIds", () => {
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const at = (msAgo: number) => new Date(now - msAgo);
+  it("retries only PENDING servers older than the stale threshold", () => {
+    const rows = [
+      { id: "fresh", dnsStatus: "PENDING", updatedAt: at(60_000) },
+      { id: "stale", dnsStatus: "PENDING", updatedAt: at(DNS_PENDING_STALE_MS + 1) },
+      { id: "edge", dnsStatus: "PENDING", updatedAt: at(DNS_PENDING_STALE_MS) },
+      { id: "active", dnsStatus: "ACTIVE", updatedAt: at(DNS_PENDING_STALE_MS * 10) },
+      { id: "none", dnsStatus: null, updatedAt: at(DNS_PENDING_STALE_MS * 10) },
+    ];
+    expect(stalePendingDnsIds(rows, now)).toEqual(["stale"]);
   });
 });

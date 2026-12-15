@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { pageGate } from "@/lib/page-gate";
 import { maskEmailForStaff, maskIp } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
+import { portPoolView } from "@/lib/ports";
 import { getSettings } from "@/lib/settings";
 import { ServerBoard } from "@/components/admin/server-board";
 
@@ -32,6 +33,7 @@ export default async function AdminServersPage() {
         bedrockPort: x.bedrockPort, dnsStatus: x.dnsStatus, dnsError: x.dnsError,
       }))}
       users={isAdmin ? users : [...new Map(servers.map((x) => [x.ownerId, { id: x.ownerId, name: x.owner.name, email: maskEmailForStaff(x.owner.email, perms) }])).values()]}
+      portPool={portPoolView(nodes)}
       nodes={nodes.map((n) => ({ id: n.id, name: n.name, flag: n.flag, region: n.region, status: n.status, maxSlots: n.maxSlots, maxRamGb: n.maxRamGb, provisioner: n.provisioner }))}
     />
   );

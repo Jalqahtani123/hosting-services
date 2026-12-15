@@ -91,3 +91,11 @@ export function serversToRepair(rows: DriftRow[]): string[] {
 export function orphanIds(rows: DriftRow[]): string[] {
   return rows.filter((r) => r.kind === "orphan" && r.recordId).map((r) => r.recordId!);
 }
+
+/** A sync that has been PENDING for longer than this is assumed lost (crash / timeout) and is retried. */
+export const DNS_PENDING_STALE_MS = 5 * 60_000;
+
+/** Ids of servers stuck in PENDING since before the stale threshold (uses the row's updatedAt). */
+export function stalePendingDnsIds(servers: { id: string; dnsStatus: string | null; updatedAt: Date }[], now = Date.now()): string[] {
+  return servers.filter((s) => s.dnsStatus === "PENDING" && now - s.updatedAt.getTime() > DNS_PENDING_STALE_MS).map((s) => s.id);
+}

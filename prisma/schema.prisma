@@ -356,7 +356,7 @@ model Server {
   /// Cloudflare DNS records for <subdomain>.<domainSuffix>
   dnsARecordId     String?
   dnsSrvRecordId   String?
-  /// ACTIVE | ERROR | DISABLED
+  /// PENDING (sync started, retried after 5 min if stuck) | ACTIVE | ERROR | DISABLED
   dnsStatus        String?
   dnsError         String?
   /// What the owner last asked for — the crash watchdog restarts servers that should be running

@@ -5,10 +5,12 @@ export type DnsBadgeModel = { tone: DnsBadgeTone; label: string; title?: string 
 
 /**
  * ACTIVE -> "DNS Live"; ERROR -> the error (staff can re-sync); Cloudflare off / never synced -> a neutral note.
- * "pending" is only ever shown while a sync request is genuinely in flight (`syncing`).
+ * PENDING (checkout / re-sync still running or timed out) and an in-flight request (`syncing`) -> "syncing".
+ * "DNS automation off" is only for Cloudflare off / no subdomain (status DISABLED, null).
  */
 export function dnsBadgeModel(input: { status: string | null | undefined; error?: string | null; syncing?: boolean; isStaff: boolean }): DnsBadgeModel {
   if (input.syncing) return { tone: "syncing", label: "Syncing DNS…", title: "Updating the A + SRV records on Cloudflare" };
+  if (input.status === "PENDING") return { tone: "syncing", label: "Syncing DNS — use IP:port meanwhile", title: "Cloudflare records are still being created; the numeric IP and port always work" };
   if (input.status === "ACTIVE") return { tone: "live", label: "DNS Live", title: "A + SRV records are live on Cloudflare" };
   if (input.status === "ERROR") {
     const err = (input.error ?? "").trim();

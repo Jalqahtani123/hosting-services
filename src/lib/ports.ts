@@ -81,3 +81,22 @@ export function ownerPortConflict(port: number | null | undefined, ownerIsStaff:
   if (ownerIsStaff || port === null || port === undefined) return null;
   return isOwnerReservedPort(port, pool) ? `Port ${port} is reserved for the network's own servers — customer servers use ${pool.start}–${pool.end}.` : null;
 }
+
+/** Serializable view of the customer pool for client forms: the global pool plus each node's clamped customer range (null = none). */
+export type PortPoolView = { start: number; end: number; nodes: Record<string, { from: number; to: number } | null> };
+
+export function portPoolView(nodes: { id: string; portRangeFrom: number; portRangeTo: number }[], pool: PortPool = portPoolConfig()): PortPoolView {
+  return { start: pool.start, end: pool.end, nodes: Object.fromEntries(nodes.map((n) => [n.id, customerRangeForNode(n, pool)])) };
+}
+
+/**
+ * Advisory text for an admin-entered port that sits outside the customer range (the node's, else the global pool).
+ * Empty / non-numeric / unset ports give null. This never blocks saving.
+ */
+export function outsidePoolWarning(port: unknown, view: PortPoolView, nodeId?: string | null): string | null {
+  if (typeof port !== "number" || !Number.isInteger(port) || port <= 0) return null;
+  const range = nodeId && nodeId in view.nodes ? view.nodes[nodeId] : { from: view.start, to: view.end };
+  if (range && port >= range.from && port <= range.to) return null;
+  const r = range ?? { from: view.start, to: view.end };
+  return `Outside customer pool ${r.from}–${r.to} — players may not reach it`;
+}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
+import { AlertTriangle, AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
@@ -18,6 +18,7 @@ import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney } from "@/lib/money";
 import { JAVA_VERSIONS, SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn, shortDate } from "@/lib/utils";
+import { outsidePoolWarning, type PortPoolView } from "@/lib/ports";
 
 type Row = {
   id: string; name: string; status: string; software: string; version: string; ramGb: number; cpuCores: number; storageGb: number; backupSlots: number;
@@ -51,7 +52,7 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   );
 }
 
-export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean; viewAll: boolean; console: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[] }) {
+export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes, portPool }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean; viewAll: boolean; console: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[]; portPool: PortPoolView }) {
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const confirm = useConfirm();
@@ -201,10 +202,10 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                       <div className="flex items-center gap-1">
                         <span className="text-brand">{s.subdomain}.{domainSuffix}</span>
                         <span
-                          title={s.dnsError ?? (s.dnsStatus === "ACTIVE" ? "A + SRV live" : "DNS not automated")}
+                          title={s.dnsError ?? (s.dnsStatus === "ACTIVE" ? "A + SRV live" : s.dnsStatus === "PENDING" ? "DNS sync in progress" : "DNS not automated")}
                           className={cn("badge whitespace-nowrap !px-1.5", s.dnsStatus === "ACTIVE" ? "bg-emerald-500/15 text-emerald-300" : s.dnsStatus === "ERROR" ? "bg-red-500/15 text-red-300" : "bg-amber-500/15 text-amber-300")}
                         >
-                          {s.dnsStatus === "ACTIVE" ? "DNS" : s.dnsStatus === "ERROR" ? "DNS!" : "no DNS"}
+                          {s.dnsStatus === "ACTIVE" ? "DNS" : s.dnsStatus === "ERROR" ? "DNS!" : s.dnsStatus === "PENDING" ? "DNS…" : "no DNS"}
                         </span>
                         <button className="rounded p-0.5 text-zinc-500 hover:text-white" title="Re-sync DNS" aria-label={`Re-sync DNS for ${s.name}`} onClick={() => run(() => resyncDns(s.id))}>
                           <RotateCw className="h-3 w-3" />
@@ -422,8 +423,8 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
           </form>
         )}
       </Modal>
-      {isAdmin && <ImportModal open={importOpen} onClose={() => setImportOpen(false)} users={users} nodes={nodes} />}
-      {edit && <EditModal server={edit} onClose={() => setEdit(null)} currency={currency} />}
+      {isAdmin && <ImportModal open={importOpen} onClose={() => setImportOpen(false)} users={users} nodes={nodes} portPool={portPool} />}
+      {edit && <EditModal server={edit} onClose={() => setEdit(null)} currency={currency} portPool={portPool} />}
     </div>
   );
 }
@@ -437,7 +438,18 @@ const JSON_EXAMPLE = JSON.stringify(
   2,
 );
 
-function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: () => void; users: U[]; nodes: N[] }) {
+/** Amber, wrapping advisory badge for the Field hint under a port input; null (no hint) when the port is inside the pool. */
+function portWarning(port: number, view: PortPoolView, nodeId: string | null) {
+  const text = outsidePoolWarning(port, view, nodeId);
+  if (!text) return null;
+  return (
+    <span className="badge max-w-full items-start whitespace-normal !rounded-xl bg-amber-500/15 py-1 text-left leading-snug text-amber-300" role="status" data-testid="port-pool-warning">
+      <AlertTriangle className="mt-px h-3 w-3 shrink-0" /> {text}
+    </span>
+  );
+}
+
+function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean; onClose: () => void; users: U[]; nodes: N[]; portPool: PortPoolView }) {
   const { run, pending } = useAction();
   const [tab, setTab] = useState<"single" | "bulk">("single");
   const [f, setF] = useState({
@@ -462,7 +474,7 @@ function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: 
         >
           <Field label="Server name"><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} required /></Field>
           <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => set("numericIp", e.target.value)} required placeholder="203.0.113.10" /></Field>
-          <Field label="Port"><input className="input font-mono" type="number" min={1} max={65535} value={f.port || ""} onChange={(e) => set("port", Number(e.target.value))} required /></Field>
+          <Field label="Port" hint={portWarning(f.port, portPool, f.nodeId || null)}><input className="input font-mono" type="number" min={1} max={65535} value={f.port || ""} onChange={(e) => set("port", Number(e.target.value))} required /></Field>
           <Field label="Custom subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => set("subdomain", e.target.value.toLowerCase())} placeholder="optional" /></Field>
           <Field label="RAM (GB)"><input className="input" type="number" min={1} value={f.ramGb} onChange={(e) => set("ramGb", Number(e.target.value))} /></Field>
           <Field label="vCPU"><input className="input" type="number" min={1} value={f.cpuCores} onChange={(e) => set("cpuCores", Number(e.target.value))} /></Field>
@@ -532,7 +544,7 @@ function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: 
   );
 }
 
-function EditModal({ server, onClose, currency }: { server: Row; onClose: () => void; currency: string }) {
+function EditModal({ server, onClose, currency, portPool }: { server: Row; onClose: () => void; currency: string; portPool: PortPoolView }) {
   const { run, pending } = useAction();
   const [f, setF] = useState({
     name: server.name, ramGb: server.ramGb, cpuCores: server.cpuCores, storageGb: server.storageGb, backupSlots: server.backupSlots, monthlyPrice: server.monthlyPrice / 100,
@@ -557,7 +569,7 @@ function EditModal({ server, onClose, currency }: { server: Row; onClose: () => 
         <Field label="Backup slots"><input className="input" type="number" min={0} value={f.backupSlots} onChange={(e) => setF({ ...f, backupSlots: Number(e.target.value) })} /></Field>
         <Field label={`Monthly price (${currency})`}><input className="input" type="number" step="0.5" min={0} value={f.monthlyPrice} onChange={(e) => setF({ ...f, monthlyPrice: Number(e.target.value) })} /></Field>
         <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => setF({ ...f, numericIp: e.target.value })} /></Field>
-        <Field label="Port"><input className="input font-mono" type="number" min={1} max={65535} value={f.port || ""} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
+        <Field label="Port" hint={portWarning(f.port, portPool, server.nodeId)}><input className="input font-mono" type="number" min={1} max={65535} value={f.port || ""} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
         <Field label="Subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => setF({ ...f, subdomain: e.target.value.toLowerCase() })} /></Field>
         <Field label="Expires / renews on"><input className="input" type="date" value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></Field>
         <div className="sm:col-span-2 flex items-end"><Toggle checked={f.countsTowardPool} onChange={(v) => setF({ ...f, countsTowardPool: v })} label="Counts toward capacity pool" /></div>

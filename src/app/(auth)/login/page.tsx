@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: "Sign in" };
 const ERRORS: Record<string, string> = {
   suspended: "Your account has been suspended. Contact support on Discord.",
   revoked: "Your session ended (signed out from another device, or the account changed). Please sign in again.",
-  OAuthAccountNotLinked: "That email is already registered with another sign-in method.",
+  OAuthAccountNotLinked: "This email already has an account. Sign in with your password, then link Discord from Account settings.",
+  AdminLinkBlocked: "For security, admin accounts can't be linked automatically. Sign in with your password, then link the provider from Account settings.",
   AccessDenied: "Access denied.",
   Configuration: "Sign-in is misconfigured — check the OAuth environment variables.",
 };

@@ -13,6 +13,11 @@ describe("dns badge wording", () => {
       expect(m.label.toLowerCase()).not.toContain("pending");
     }
   });
+  it("PENDING (checkout sync running or timed out) is a syncing state, never 'automation off'", () => {
+    for (const isStaff of [true, false]) {
+      expect(dnsBadgeModel({ status: "PENDING", isStaff })).toMatchObject({ tone: "syncing", label: "Syncing DNS — use IP:port meanwhile" });
+    }
+  });
   it("ERROR shows the message to staff and a calm note to customers", () => {
     expect(dnsBadgeModel({ status: "ERROR", error: "Zone not found", isStaff: true }).label).toContain("Zone not found");
     const c = dnsBadgeModel({ status: "ERROR", error: "Zone not found", isStaff: false });

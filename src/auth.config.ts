@@ -43,7 +43,7 @@ export default {
           Discord({
             clientId: process.env.DISCORD_CLIENT_ID,
             clientSecret: process.env.DISCORD_CLIENT_SECRET,
-            allowDangerousEmailAccountLinking: true,
+            // No email-based auto-linking: Discord only attaches to an account from a signed-in session (Account settings).
           }),
         ]
       : []),
