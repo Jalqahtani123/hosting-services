@@ -54,7 +54,8 @@ async function main() {
   const in30 = new Date(Date.now() + 30 * 86_400_000);
   // Docker is now the default mode; demo fixtures stay simulated (MOCK) unless a backend was chosen explicitly, so the e2e
   // suite keeps working until it gets a fake Docker engine.
-  const kind = !process.env.PROVISIONER_MODE || provisionerFromEnv() === "CRAFTY" ? "MOCK" : provisionerFromEnv();
+  // QA_REAL_NODE=1 (scripts/qa-reset.sh): the node stays a real DOCKER node and only the demo fixture servers are simulated.
+  const kind = process.env.QA_REAL_NODE === "1" || !process.env.PROVISIONER_MODE || provisionerFromEnv() === "CRAFTY" ? "MOCK" : provisionerFromEnv();
 
   const practice = await prisma.server.create({
     data: {

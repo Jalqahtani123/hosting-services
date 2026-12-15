@@ -137,6 +137,8 @@ export function buildContainerSpec(server: ServerWithNode) {
     );
     if (server.jvmPreset === "AIKAR") env.push("USE_AIKAR_FLAGS=true");
     const xx = server.jvmPreset === "AIKAR" ? jvmFlags("NONE", server.customJvmArgs) : jvmFlags(server.jvmPreset, server.customJvmArgs);
+    // The JVM sizes its GC / compiler thread pools from the host's cores unless told otherwise; pin it to the purchased vCPUs.
+    if (!xx.some((f) => f.startsWith("-XX:ActiveProcessorCount="))) xx.push(`-XX:ActiveProcessorCount=${Math.max(1, server.vcpuCount ?? server.cpuCores)}`);
     if (xx.length) env.push(`JVM_XX_OPTS=${xx.join(" ")}`);
     if (modrinth.length) env.push(`MODRINTH_PROJECTS=${modrinth.join(",")}`);
     if (urls.length) env.push(`PLUGINS=${urls.join(",")}`);
@@ -322,10 +324,10 @@ export const dockerAdapter: ProvisionerAdapter = {
       const sp = raw.indexOf(" ");
       const ts = Date.parse(raw.slice(0, sp));
       const text = raw.slice(sp + 1).replace(/\x1b\[[0-9;]*m/g, "");
-      if (Number.isNaN(ts)) continue;
+      // Docker's `since` has whole-second granularity, so it re-sends lines already delivered: skip anything not newer than the cursor.
+      if (Number.isNaN(ts) || ts <= since) continue;
       // keep ordering strictly increasing so the client can page with `since`
       const t = Math.max(ts, last + 1);
-      if (t <= since) continue;
       last = t;
       lines.push({ ts: t, text, level: classifyLine(text) });
     }

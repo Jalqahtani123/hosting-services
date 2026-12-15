@@ -97,7 +97,7 @@ export function PanelHeader({
   const canJava = canSettings && (server.provisioner === "DOCKER" || server.provisioner === "MOCK");
 
   return (
-    <div className="flex flex-wrap items-center gap-4 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-4 py-4 backdrop-blur lg:px-6">
+    <div data-testid="panel-header" className="flex flex-wrap items-center gap-4 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-4 py-4 backdrop-blur lg:px-6">
       <div className="flex items-center gap-3">
         {icon.ok ? (
           // eslint-disable-next-line @next/next/no-img-element

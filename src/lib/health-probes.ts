@@ -38,7 +38,7 @@ export async function collectHealthPills(opts: { discordConfigured: boolean }): 
     craftyConfigured() ? timed(() => listCraftyServers()) : Promise.resolve(null),
     cloudflareConfigured()
       ? timed(async () => {
-          const res = await fetch(`https://api.cloudflare.com/client/v4/zones/${process.env.CLOUDFLARE_ZONE_ID}`, {
+          const res = await fetch(`${process.env.CLOUDFLARE_API_BASE || "https://api.cloudflare.com/client/v4"}/zones/${process.env.CLOUDFLARE_ZONE_ID}`, {
             headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
             signal: AbortSignal.timeout(3000),
           });

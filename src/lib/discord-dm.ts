@@ -1,6 +1,9 @@
 /** Best-effort Discord direct messages through the bot REST API. Never throws. */
 
-const API = "https://discord.com/api/v10";
+/** DISCORD_API_BASE overrides the endpoint (test harness only). */
+function api(): string {
+  return process.env.DISCORD_API_BASE || "https://discord.com/api/v10";
+}
 const TIMEOUT_MS = 6000;
 /** Discord caps a message at 2000 characters. */
 export const DISCORD_MAX_CONTENT = 2000;
@@ -17,7 +20,7 @@ export function buildDiscordDmPayloads(recipientId: string, text: string): { cha
 export type DiscordDmResult = { attempted: boolean; delivered: boolean; error?: string };
 
 async function call(path: string, body: unknown, token: string): Promise<{ status: number; json: { id?: string } }> {
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetch(`${api()}${path}`, {
     method: "POST",
     headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),

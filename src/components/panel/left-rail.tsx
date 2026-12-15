@@ -97,6 +97,7 @@ export function LeftRail({
                   title={lock ?? undefined}
                   onClick={() => !lock && onPick(t.id)}
                   data-pill-active={active}
+                  data-testid={`rail-tab-${t.id}`}
                   className={cn(
                     "relative z-10 mb-0.5 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                     active ? (box ? "text-white" : "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/20") : "text-slate-300 hover:bg-white/5 hover:text-white",

@@ -15,7 +15,7 @@ export function cloudflareConfigured(): boolean {
 type CfResult<T> = { success: boolean; errors?: { code: number; message: string }[]; result: T };
 
 async function cf<T>(method: string, path: string, body?: unknown): Promise<{ status: number; json: CfResult<T> }> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4/zones/${process.env.CLOUDFLARE_ZONE_ID}${path}`, {
+  const res = await fetch(`${process.env.CLOUDFLARE_API_BASE || "https://api.cloudflare.com/client/v4"}/zones/${process.env.CLOUDFLARE_ZONE_ID}${path}`, {
     method,
     headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
