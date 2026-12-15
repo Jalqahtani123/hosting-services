@@ -233,7 +233,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
         server = await run();
         break;
       } catch (err) {
-        if (err instanceof InsufficientFundsError) return fail("Insufficient balance — open a Top-Up ticket to add funds.");
+        if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034" && attempt < 2) continue;
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return fail("That subdomain or port was just taken — please try again.");
         throw err;

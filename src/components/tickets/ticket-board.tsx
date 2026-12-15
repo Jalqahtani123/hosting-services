@@ -4,26 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { Archive, Coins, Flame, Info } from "lucide-react";
+import { Archive, Flame, Info } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
 import { TimeAgo } from "@/components/time-ago";
 import { moveTicketToColumn } from "@/actions/admin/ticket-board";
 import { BOARD_COLUMNS, columnOf, isDroppable, moveFor, type BoardColumn } from "@/lib/ticket-board";
-import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { DeskTicket } from "./ticket-desk";
 
 const META: Record<BoardColumn, { label: string; hint: string }> = {
   OPEN: { label: "Open", hint: "Status open · normal priority" },
   URGENT: { label: "Urgent", hint: "Priority urgent" },
-  TOPUP: { label: "Top-up", hint: "Filter column: uncredited top-up requests" },
   HOLD: { label: "Hold", hint: "Filter column: world-backup holds" },
   RESOLVED: { label: "Resolved", hint: "Status resolved" },
 };
 
-/** Drag-and-drop triage board. TOP-UP and HOLD are category filter columns — tickets cannot be dropped there. */
+/** Drag-and-drop triage board. HOLD is a category filter column — tickets cannot be dropped there. */
 export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets: DeskTicket[]; currency: string; canReply: boolean; basePath: string }) {
   const router = useRouter();
   const sensors = useDndSensors();
@@ -40,7 +38,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
 
   const view = useMemo(() => tickets.map((t) => ({ ...t, ...(local[t.id] ?? {}) })), [tickets, local]);
   const byCol = useMemo(() => {
-    const m: Record<BoardColumn, DeskTicket[]> = { OPEN: [], URGENT: [], TOPUP: [], HOLD: [], RESOLVED: [] };
+    const m: Record<BoardColumn, DeskTicket[]> = { OPEN: [], URGENT: [], HOLD: [], RESOLVED: [] };
     for (const t of view) {
       const c = columnOf(t);
       if (c) m[c].push(t);
@@ -56,7 +54,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
     const col = String(e.over.id).replace("col:", "") as BoardColumn;
     if (!(BOARD_COLUMNS as readonly string[]).includes(col)) return;
     if (!isDroppable(col)) {
-      toast("error", "TOP-UP and HOLD are filter columns — tickets can't be dropped there.");
+      toast("error", "HOLD is a filter column — tickets can't be dropped there.");
       return;
     }
     const t = view.find((x) => x.id === id);
@@ -75,10 +73,10 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
     <div className="space-y-3" data-testid="ticket-board">
       <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-300">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-        <span>Drag a card to <b>Open</b> (status open, normal priority), <b>Urgent</b> (priority urgent) or <b>Resolved</b>. <b>Top-up</b> and <b>Hold</b> are category filter columns: they show tickets by type and can&apos;t receive drops. {canReply ? "" : "You have read-only access — moving tickets needs the reply permission."}</span>
+        <span>Drag a card to <b>Open</b> (status open, normal priority), <b>Urgent</b> (priority urgent) or <b>Resolved</b>. <b>Hold</b> is a category filter column: it shows world-backup holds and can&apos;t receive drops. {canReply ? "" : "You have read-only access — moving tickets needs the reply permission."}</span>
       </p>
       <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={(e: DragStartEvent) => setDragId(Number(String(e.active.id).replace("ticket:", "")))} onDragEnd={onEnd} onDragCancel={() => setDragId(null)}>
-        <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-5">
+        <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-4">
           {BOARD_COLUMNS.map((col) => {
             const droppable = isDroppable(col);
             return (
@@ -112,7 +110,6 @@ function CardBody({ t, currency, basePath }: { t: DeskTicket; currency: string; 
         <span className="truncate">#{t.id} {t.subject}</span>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
-        {t.category === "TOPUP" && <span className="badge bg-amber-500/15 text-amber-300"><Coins className="h-3 w-3" />{t.topUpAmount ? formatMoney(t.topUpAmount, currency) : "Top-up"}</span>}
         {t.category === "WORLD_BACKUP" && <span className="badge bg-red-500/15 text-red-300"><Archive className="h-3 w-3" />World hold</span>}
         <span className="truncate">{t.user.name ?? t.user.email}</span>
         <span className="ms-auto shrink-0"><TimeAgo date={t.updatedAt} /></span>

@@ -78,7 +78,7 @@ async function main() {
 
   let balance = 0;
   const ledger = [
-    { type: "DEPOSIT" as const, amount: q(150), note: "Received transfer via Discord ticket #101", actorId: admin.id },
+    { type: "DEPOSIT" as const, amount: q(150), note: "Online top-up (NAPS / Visa / Mastercard via SkipCash)", reference: "SKIPCASH:seed-demo-1" },
     { type: "SERVER_PURCHASE" as const, amount: -q(68), note: "Order: DriftPVP Practice (PvP Pro + subdomain)", serverId: practice.id },
     { type: "SERVER_PURCHASE" as const, amount: -q(25), note: "Order: Lobby Proxy (Starter)" },
     { type: "ADMIN_ADJUSTMENT" as const, amount: q(43), note: "Welcome bonus credit", actorId: admin.id },
@@ -88,8 +88,8 @@ async function main() {
     await prisma.walletTransaction.create({ data: { userId: demo.id, ...t, balanceAfter: balance, createdAt: new Date(Date.now() - (ledger.length - i) * 86_400_000) } });
   }
   await prisma.user.update({ where: { id: demo.id }, data: { walletBalance: balance } });
-  const ticket = await prisma.ticket.create({ data: { userId: demo.id, subject: "Top-up request: 100 QAR", category: "TOPUP", status: "OPEN", topUpAmount: q(100) } });
-  await prisma.ticketMessage.create({ data: { ticketId: ticket.id, authorId: demo.id, body: "Hi! I just sent 100 QAR by bank transfer, reference TOPUP-1042. Thanks!" } });
+  const ticket = await prisma.ticket.create({ data: { userId: demo.id, subject: "Billing question: wallet receipt", category: "BILLING", status: "OPEN" } });
+  await prisma.ticketMessage.create({ data: { ticketId: ticket.id, authorId: demo.id, body: "Hi! Could you tell me where I can download the receipt for my last wallet top-up? Thanks!" } });
   await prisma.scheduledTask.create({ data: { serverId: practice.id, name: "Nightly restart (05:00 Qatar)", cron: "0 5 * * *", action: "RESTART" } });
   console.log("[seed-test] Fixtures ready: admin@example.com / ChangeMe123!, staff@example.com / Staff123!, player@example.com / Player123!");
 }

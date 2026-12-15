@@ -323,7 +323,7 @@ export async function renewServer(serverId: string): Promise<ActionResult> {
     try {
       await renewFromWallet(server, user.id);
     } catch (err) {
-      if (err instanceof InsufficientFundsError) return fail("Insufficient balance — open a Top-Up ticket to add funds.");
+      if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
       throw err;
     }
     await audit(user.id, "server.renew", { type: "server", id: serverId }, { amount: server.monthlyPrice });

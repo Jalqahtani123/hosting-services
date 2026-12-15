@@ -4,7 +4,8 @@ import { requireUser, isStaff } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { formatMoney } from "@/lib/money";
-import { dateTime } from "@/lib/utils";
+import { fullDateTime } from "@/lib/utils";
+import { GATEWAY_NAME, parseGatewayReference } from "@/lib/gateways";
 import { PrintButton } from "@/components/print-button";
 import Link from "next/link";
 
@@ -32,6 +33,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
   const lines = Array.isArray(tx.details) && tx.details.length ? (tx.details as { label: string; amount: number }[]) : [{ label: tx.note ?? TYPE_LABEL[tx.type], amount: Math.abs(tx.amount) }];
   const total = Math.abs(tx.amount);
   const credit = tx.amount > 0;
+  const gateway = tx.type === "DEPOSIT" ? parseGatewayReference(tx.reference) : null;
   return (
     <div className="min-h-screen bg-zinc-100 px-4 py-10 text-zinc-900 print:bg-white print:p-0">
       <div className="mx-auto max-w-2xl">
@@ -48,7 +50,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
             <div className="text-right text-sm">
               <div className="text-lg font-bold">{credit ? "RECEIPT" : "INVOICE / RECEIPT"}</div>
               <div className="font-mono text-zinc-500">#{tx.id.slice(-10).toUpperCase()}</div>
-              <div className="text-zinc-500">{dateTime(tx.createdAt)} (Qatar)</div>
+              <div className="text-zinc-500">{fullDateTime(tx.createdAt)} (Asia/Qatar, UTC+3)</div>
             </div>
           </header>
           <section className="grid grid-cols-2 gap-4 py-6 text-sm">
@@ -61,7 +63,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
               <div className="text-xs uppercase tracking-wide text-zinc-500">Type</div>
               <div className="font-semibold">{TYPE_LABEL[tx.type] ?? tx.type}</div>
               {tx.server && <div className="text-zinc-600">Server: {tx.server.name}</div>}
-              {tx.reference && <div className="font-mono text-xs text-zinc-500">Ref: {tx.reference}</div>}
+              {gateway && <div className="text-zinc-600" data-testid="receipt-provider">Paid via {GATEWAY_NAME[gateway.provider]}</div>}
+              {tx.reference && <div className="break-all font-mono text-xs text-zinc-500" data-testid="receipt-reference">Ref: {gateway ? gateway.ref : tx.reference}</div>}
             </div>
           </section>
           <table className="w-full text-sm">
@@ -91,7 +94,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
             </tfoot>
           </table>
           <footer className="mt-8 border-t border-zinc-200 pt-4 text-xs text-zinc-500">
-            Paid with account wallet credit. All amounts in {s.currency}. Keep this receipt for your records.
+            {gateway ? `Paid online via ${GATEWAY_NAME[gateway.provider]} and credited to the account wallet.` : "Paid with account wallet credit."} All amounts in {s.currency}. Keep this receipt for your records.
           </footer>
         </article>
       </div>

@@ -79,3 +79,10 @@ export function arrayMove<T>(arr: T[], from: number, to: number): T[] {
 export function uid(prefix = "id"): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
+
+/** "15 Dec 2026, 14:05" in Qatar time (UTC+3, deterministic on server and client). */
+export function fullDateTime(date: Date | string | null | undefined): string {
+  if (!date) return "—";
+  const d = toAppTime(date);
+  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+}

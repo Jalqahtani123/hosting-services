@@ -3,7 +3,7 @@ import { prisma } from "./prisma";
 import { getSettings, toPublicSettings } from "./settings";
 import { getCapacity } from "./capacity";
 import type { StoreData, StoreSettings } from "./store-types";
-import { stripeConfigured } from "./stripe";
+import { availableGateways } from "./gateways";
 import type { Lang } from "./i18n-dict";
 import { getPlanConfig } from "./plan-config-server";
 
@@ -41,11 +41,10 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
     currency: p.currency,
     domainSuffix: p.domainSuffix,
     discordInviteUrl: p.discordInviteUrl,
-    topUpInstructions: p.topUpInstructions,
     minTopUp: p.minTopUp,
     maxOrderAmount: p.maxOrderAmount,
     maxWalletCap: p.maxWalletCap,
-    stripeEnabled: stripeConfigured(),
+    gateways: availableGateways(process.env),
     homepageSections: p.homepageSections,
     homepageSectionsAr: s.homepageSectionsAr && typeof s.homepageSectionsAr === "object" && !Array.isArray(s.homepageSectionsAr) ? (s.homepageSectionsAr as Record<string, Record<string, unknown>>) : {},
   };

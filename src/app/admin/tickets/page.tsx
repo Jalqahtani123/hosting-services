@@ -20,9 +20,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
       ? { status: { not: "CLOSED" } }
       : filter === "ALL"
       ? {}
-      : filter === "TOPUP"
-        ? { category: "TOPUP", topUpCreditedAt: null }
-        : filter === "HOLDS"
+      : filter === "HOLDS"
           ? { category: "WORLD_BACKUP", status: { in: ["OPEN", "PENDING"] } }
           : filter === "URGENT"
             ? { priority: { in: ["URGENT", "HIGH"] }, status: { in: ["OPEN", "PENDING"] } }
@@ -37,7 +35,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-black text-white">Support &amp; Top-Up Desk</h1>
+            <h1 className="text-2xl font-black text-white">Support desk</h1>
             <p className="text-sm text-zinc-400">Triage board — drag tickets between columns.</p>
           </div>
           <div className="flex rounded-lg border border-white/10 text-sm" role="group" aria-label="View">

@@ -4,8 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { formatMoney } from "@/lib/money";
 import { dateTime, cn } from "@/lib/utils";
-import { SimpleMarkdown } from "@/components/markdown";
 import { WalletTopUpButton } from "@/components/wallet/topup-button";
+import { GatewayNotice } from "@/components/wallet/topup-modal";
+import { GATEWAY_INFO, availableGateways } from "@/lib/gateways";
 import { topUpConfig } from "@/lib/topup";
 import { Receipt } from "lucide-react";
 import { EmptyState } from "@/components/ui/primitives";
@@ -28,12 +29,12 @@ const TYPE_LABEL: Record<string, string> = {
 export default async function WalletPage({ searchParams }: { searchParams: Promise<{ paid?: string; cancelled?: string }> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const [s, txs, pending, referral] = await Promise.all([
+  const [s, txs, referral] = await Promise.all([
     getSettings(),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
-    prisma.ticket.findMany({ where: { userId: user.id, category: "TOPUP", topUpCreditedAt: null, status: { in: ["OPEN", "PENDING"] } } }),
     referralStats(user.id),
   ]);
+  const gateways = availableGateways(process.env);
   const deposits = txs.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
   const spent = txs.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
   return (
@@ -56,16 +57,17 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           <div className="mt-6">
             <WalletTopUpButton config={topUpConfig(user, s)} />
           </div>
-          {pending.length > 0 && (
-            <p className="mt-3 text-xs text-amber-300">
-              {pending.length} top-up request(s) awaiting staff confirmation: {pending.map((p) => `#${p.id}`).join(", ")}
-            </p>
-          )}
         </div>
         <div className="card card-pad">
-          <h2 className="mb-2 font-bold text-white">How to top up</h2>
-          <SimpleMarkdown text={s.topUpInstructions} className="text-zinc-300" copyable />
-          <p className="mt-4 text-xs text-zinc-500">Bank transfers are confirmed by staff. We never ask for card details in chat or tickets.</p>
+          <h2 className="mb-2 font-bold text-white">Online payment</h2>
+          {gateways.length === 0 ? (
+            <GatewayNotice />
+          ) : (
+            <ul className="space-y-2 text-sm text-zinc-300" data-testid="wallet-methods">
+              {gateways.map((g) => <li key={g}><b className="text-white">{GATEWAY_INFO[g].label}</b> — {GATEWAY_INFO[g].methods}</li>)}
+            </ul>
+          )}
+          <p className="mt-4 text-xs text-zinc-500">Your wallet is credited automatically once the payment is confirmed and a receipt appears in the ledger below. We never ask for card details in chat or tickets.</p>
         </div>
       </div>
       <ReferralCard {...referral} />
