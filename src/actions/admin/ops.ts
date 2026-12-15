@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { sendCommand } from "@/lib/servers";
 import { previewDemoData, purgeDemoData, type DemoDataReport } from "@/lib/purge";
@@ -98,7 +99,7 @@ export async function deletePromo(id: string): Promise<ActionResult> {
 /** 1-click maintenance broadcast: `/say` a message on every running server of a node (optionally flipping it to MAINTENANCE). */
 export async function broadcastNode(nodeId: string, message: string, enterMaintenance: boolean): Promise<ActionResult> {
   return safe(async () => {
-    const admin = await requireAdmin();
+    const { user: admin } = await requirePermission("canBroadcastMaintenance");
     const text = message.replace(/[\r\n]+/g, " ").trim().slice(0, 200);
     if (!text) return fail("Write a message to broadcast");
     const node = await prisma.node.findUnique({ where: { id: nodeId } });
@@ -116,6 +117,7 @@ export async function broadcastNode(nodeId: string, message: string, enterMainte
     if (enterMaintenance && node.status !== "MAINTENANCE") await prisma.node.update({ where: { id: nodeId }, data: { status: "MAINTENANCE" } });
     await audit(admin.id, "node.update", { type: "node", id: nodeId }, { broadcast: text, sent, maintenance: enterMaintenance });
     revalidatePath("/admin/operations");
+    revalidatePath("/admin/servers");
     revalidatePath("/status");
     return ok(undefined, `Broadcast sent to ${sent} running server(s)${enterMaintenance ? " · node in maintenance (new orders skip it)" : ""}`);
   });

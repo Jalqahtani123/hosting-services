@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { maskEmailForStaff, maskWalletForStaff, type StaffPermissionSet } from "@/lib/rbac-types";
 import type { DeskMessage, DeskTicket } from "./ticket-desk";
 
 const include = {
@@ -11,7 +12,11 @@ const include = {
 
 type Row = Prisma.TicketGetPayload<{ include: typeof include }>;
 
-function toDesk(t: Row): DeskTicket {
+/** When set, the viewer is staff: customer email / wallet are masked and receipts need canViewTopUpReceipts. */
+export type DeskViewer = { perms: StaffPermissionSet; isAdmin: boolean };
+
+function toDesk(t: Row, viewer?: DeskViewer): DeskTicket {
+  const mask = viewer && !viewer.isAdmin ? viewer.perms : null;
   return {
     id: t.id,
     subject: t.subject,
@@ -21,16 +26,16 @@ function toDesk(t: Row): DeskTicket {
     serverId: t.serverId,
     serverStatus: t.server?.status ?? null,
     graceEndsAt: t.server?.graceEndsAt?.toISOString() ?? null,
-    attachments: t.attachments,
+    attachments: !viewer || viewer.isAdmin || viewer.perms.canViewTopUpReceipts ? t.attachments : [],
     topUpAmount: t.topUpAmount,
     topUpCreditedAt: t.topUpCreditedAt?.toISOString() ?? null,
     updatedAt: t.updatedAt.toISOString(),
-    user: t.user,
+    user: mask ? { ...t.user, email: maskEmailForStaff(t.user.email, mask), walletBalance: maskWalletForStaff(t.user.walletBalance, mask) } : t.user,
     serverName: t.server?.name ?? null,
   };
 }
 
-export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: number | null, guard: (t: Row) => boolean) {
+export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: number | null, guard: (t: Row) => boolean, viewer?: DeskViewer) {
   // URGENT world-backup holds float to the top, then newest activity.
   const rows = await prisma.ticket.findMany({ where, include, orderBy: [{ priority: "desc" }, { updatedAt: "desc" }], take: 200 });
   let selected: Row | null = null;
@@ -47,5 +52,14 @@ export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: numbe
         })
       ).map((m) => ({ id: m.id, body: m.body, isStaff: m.isStaff, createdAt: m.createdAt.toISOString(), author: m.isStaff ? `${m.author.name ?? "Staff"} (staff)` : m.author.name ?? m.author.email }))
     : [];
-  return { tickets: rows.map(toDesk), selected: selected ? toDesk(selected) : null, messages };
+  return { tickets: rows.map((r) => toDesk(r, viewer)), selected: selected ? toDesk(selected, viewer) : null, messages };
+}
+
+/** Which ticket categories a staff member may open, from their permissions (null = all). */
+export function ticketScope(perms: StaffPermissionSet, isAdmin: boolean): Prisma.TicketWhereInput | null {
+  if (isAdmin || perms.canViewTickets) return null;
+  const cats: ("TOPUP" | "WORLD_BACKUP")[] = [];
+  if (perms.canViewTopUpReceipts) cats.push("TOPUP");
+  if (perms.canManageGraceHolds) cats.push("WORLD_BACKUP");
+  return { category: { in: cats } };
 }

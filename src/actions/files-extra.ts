@@ -21,19 +21,20 @@ export type SftpDetails = { mode: "builtin" | "pterodactyl" | "unavailable"; hos
 export async function getSftpDetails(serverId: string): Promise<ActionResult<SftpDetails>> {
   return safe<SftpDetails>(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "files");
+    const { server, perms } = await assertServerPerm(serverId, user, "files");
+    const maskHost = (h: string) => (perms.seeNetwork || !h ? h : "***.***.***.***");
     const node = server.nodeId ? await prisma.node.findUnique({ where: { id: server.nodeId } }) : null;
     if (server.provisioner === "PTERODACTYL" && server.pterodactylUuid) {
       type S = { attributes: { sftp_details: { ip: string; port: number } } };
       type A = { attributes: { username: string } };
       const [s, a] = await Promise.all([ptero<S>("client", `/servers/${server.pterodactylUuid}`), ptero<A>("client", "/account")]);
-      return ok({ mode: "pterodactyl", host: s.attributes.sftp_details.ip, port: s.attributes.sftp_details.port, username: `${a.attributes.username}.${server.pterodactylUuid}`, hasPassword: true, reason: "Use your panel account password." });
+      return ok({ mode: "pterodactyl", host: maskHost(s.attributes.sftp_details.ip), port: s.attributes.sftp_details.port, username: `${a.attributes.username}.${server.pterodactylUuid}`, hasPassword: true, reason: "Use your panel account password." });
     }
     if ((server.provisioner !== "MOCK" && server.provisioner !== "DOCKER") || !sftpEnabled()) {
       return ok({ mode: "unavailable", host: "", port: 0, username: "", hasPassword: false, reason: sftpEnabled() ? "SFTP isn't available for this server type." : "SFTP is turned off by the host (SFTP_ENABLED=false)." });
     }
     const info = sftpPublicInfo(node?.publicIp ?? null);
-    return ok({ mode: "builtin", ...info, username: server.id, hasPassword: !!server.sftpPasswordHash });
+    return ok({ mode: "builtin", ...info, host: maskHost(info.host), username: server.id, hasPassword: !!server.sftpPasswordHash });
   });
 }
 

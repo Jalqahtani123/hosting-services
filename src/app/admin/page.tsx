@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/session";
+import { getEffectivePermissions, maskEmailForStaff, maskIp } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { getCapacity } from "@/lib/capacity";
@@ -14,6 +15,8 @@ export const metadata: Metadata = { title: "Admin" };
 
 export default async function AdminHome() {
   const user = await requireStaff();
+  const perms = getEffectivePermissions(user);
+  const walletHidden = !perms.canViewWalletBalances;
   await runLifecycle().catch((err) => console.error("[admin] lifecycle", err));
   const since7 = new Date(Date.now() - 7 * 86_400_000);
   const since30 = new Date(Date.now() - 30 * 86_400_000);
@@ -35,12 +38,12 @@ export default async function AdminHome() {
   ]);
   const g = cap.global;
   const kpis: Record<string, Kpi> = {
-    credits: { label: "Wallet credits issued", value: formatMoney(credits._sum.amount ?? 0, s.currency), sub: "all-time deposits & credits", tone: "brand" },
+    credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? "Hidden by Admin" : "all-time deposits & credits", tone: "brand" },
     servers: { label: "Active servers", value: String(servers), sub: `${running} running now`, tone: "accent" },
     ram: { label: "Allocated RAM", value: `${g.maxRamGb ? Math.round((g.usedRamGb / g.maxRamGb) * 100) : 0}%`, sub: `${g.usedRamGb} / ${g.maxRamGb} GB in pool`, tone: g.usedRamGb / (g.maxRamGb || 1) > 0.85 ? "warn" : "brand" },
     tickets: { label: "Open top-up / support tickets", value: String(openTickets), sub: `${topups} top-up request(s) waiting`, tone: topups ? "warn" : "accent", href: "/admin/tickets" },
     signups: { label: "Recent signups", value: String(signups), sub: "last 7 days", tone: "accent", href: "/admin/users" },
-    revenue: { label: "Wallet spend (30 days)", value: formatMoney(-(purchases._sum.amount ?? 0), s.currency), sub: "purchases + renewals", tone: "brand" },
+    revenue: { label: "Wallet spend (30 days)", hidden: walletHidden, value: walletHidden ? "" : formatMoney(-(purchases._sum.amount ?? 0), s.currency), sub: walletHidden ? "Hidden by Admin" : "purchases + renewals", tone: "brand" },
   };
   const disk = hostDisk();
   return (
@@ -67,19 +70,19 @@ export default async function AdminHome() {
         gracePeriodDays: s.gracePeriodDays,
         inGrace,
       }}
-      waitlist={waitlist.map((w) => ({ id: w.id, email: w.email, name: w.name, discord: w.discord, notifiedAt: w.notifiedAt?.toISOString() ?? null, createdAt: w.createdAt.toISOString() }))}
+      waitlist={waitlist.map((w) => ({ id: w.id, email: maskEmailForStaff(w.email, perms), name: w.name, discord: w.discord, notifiedAt: w.notifiedAt?.toISOString() ?? null, createdAt: w.createdAt.toISOString() }))}
       nodes={nodes.map((n) => {
         const c = cap.nodes.find((x) => x.id === n.id)!;
         return {
-          id: n.id, name: n.name, region: n.region, flag: n.flag, publicIp: n.publicIp, internalHost: n.internalHost, provisioner: n.provisioner,
+          id: n.id, name: n.name, region: n.region, flag: n.flag, publicIp: maskIp(n.publicIp, perms) ?? "", internalHost: maskIp(n.internalHost, perms), provisioner: n.provisioner,
           externalRef: n.externalRef, maxSlots: n.maxSlots, maxRamGb: n.maxRamGb, portRangeFrom: n.portRangeFrom, portRangeTo: n.portRangeTo, status: n.status,
           usedSlots: c.usedSlots, usedRamGb: c.usedRamGb,
         };
       })}
       kpis={kpis}
       layout={orderedIds(user.adminLayout, ADMIN_KPIS)}
-      recentUsers={recentUsers.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() }))}
-      audit={audit.map((a) => ({ id: a.id, action: a.action, actor: a.actor ? a.actor.name ?? a.actor.email : "system", createdAt: a.createdAt.toISOString(), targetType: a.targetType }))}
+      recentUsers={recentUsers.map((u) => ({ ...u, email: maskEmailForStaff(u.email, perms), createdAt: u.createdAt.toISOString() }))}
+      audit={audit.map((a) => ({ id: a.id, action: a.action, actor: a.actor ? a.actor.name ?? maskEmailForStaff(a.actor.email, perms) : "system", createdAt: a.createdAt.toISOString(), targetType: a.targetType }))}
     />
     </>
   );

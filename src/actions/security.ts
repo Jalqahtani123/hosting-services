@@ -7,6 +7,7 @@ import { auth, signOut, unstable_update } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireUser } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
+import { ForbiddenError, rootAdminId } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { checkSecondFactor, decryptSecret, encryptSecret } from "@/lib/totp";
 import { generateBackupCodes, generateSecret, hashBackupCode, otpauthUrl, verifyTotp } from "@/lib/totp-core";
@@ -113,9 +114,14 @@ export async function revokeOtherSessions(): Promise<ActionResult> {
 
 /* ───────────── Admin ───────────── */
 
+async function assertNotRootUnlessSelf(callerId: string, targetId: string) {
+  if (callerId !== targetId && targetId === (await rootAdminId())) throw new ForbiddenError("403 Forbidden: the Owner account cannot be targeted");
+}
+
 export async function adminResetTwoFactor(userId: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
+    await assertNotRootUnlessSelf(admin.id, userId);
     await prisma.user.update({ where: { id: userId }, data: { totpEnabled: false, totpSecret: null, totpBackupCodes: [] } });
     await prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
     await audit(admin.id, "user.update", { type: "user", id: userId }, { twoFactor: "reset by admin", sessions: "revoked" });
@@ -127,6 +133,7 @@ export async function adminResetTwoFactor(userId: string): Promise<ActionResult>
 export async function adminRevokeSessions(userId: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
+    await assertNotRootUnlessSelf(admin.id, userId);
     const res = await prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
     await audit(admin.id, "user.update", { type: "user", id: userId }, { sessions: `revoked ${res.count}` });
     return ok(undefined, `Signed out ${res.count} session(s)`);

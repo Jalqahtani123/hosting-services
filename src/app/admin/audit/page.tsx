@@ -9,20 +9,28 @@ export const metadata: Metadata = { title: "Audit log" };
 
 const PAGE = 50;
 
-export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string; q?: string; page?: string }> }) {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string; q?: string; page?: string; actor?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const where: Prisma.AuditLogWhereInput = {
     ...(sp.action ? { action: { startsWith: sp.action } } : {}),
+    ...(sp.actor === "CUSTOMERS" ? { actor: { is: { role: "USER" as const } } } : sp.actor ? { actorId: sp.actor } : {}),
     ...(sp.q ? { OR: [{ targetId: sp.q }, { actor: { email: { contains: sp.q, mode: "insensitive" } } }] } : {}),
   };
+  const [teamMembers, actorRow] = await Promise.all([
+    prisma.user.findMany({ where: { role: { in: ["ADMIN", "STAFF"] } }, select: { id: true, name: true, email: true, role: true, staffTitle: true }, orderBy: [{ role: "asc" }, { createdAt: "asc" }] }),
+    sp.actor && sp.actor !== "CUSTOMERS" ? prisma.user.findUnique({ where: { id: sp.actor }, select: { id: true, name: true, email: true, role: true, staffTitle: true, isActive: true } }) : Promise.resolve(null),
+  ]);
+  const activity = actorRow
+    ? await prisma.auditLog.groupBy({ by: ["action"], where: { actorId: actorRow.id }, _count: { _all: true }, _max: { createdAt: true }, orderBy: { _count: { action: "desc" } }, take: 12 })
+    : [];
   const [rows, total] = await Promise.all([
     prisma.auditLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE, take: PAGE, include: { actor: { select: { name: true, email: true } } } }),
     prisma.auditLog.count({ where }),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE));
-  const qs = (p: number) => `?${new URLSearchParams({ ...(sp.action ? { action: sp.action } : {}), ...(sp.q ? { q: sp.q } : {}), page: String(p) })}`;
+  const qs = (p: number) => `?${new URLSearchParams({ ...(sp.action ? { action: sp.action } : {}), ...(sp.actor ? { actor: sp.actor } : {}), ...(sp.q ? { q: sp.q } : {}), page: String(p) })}`;
   return (
     <div className="space-y-5">
       <div>
@@ -32,11 +40,35 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <form className="flex flex-wrap gap-2">
         <select name="action" defaultValue={sp.action ?? ""} className="input !w-auto" aria-label="Action">
           <option value="">All actions</option>
-          {["wallet", "user", "server", "capacity", "settings", "appearance", "plan", "addon", "preset", "node", "promo", "ticket"].map((a) => <option key={a} value={a}>{a}.*</option>)}
+          {["wallet", "user", "staff", "server", "capacity", "settings", "appearance", "plan", "addon", "preset", "node", "network", "crafty", "dns", "promo", "ticket"].map((a) => <option key={a} value={a}>{a}.*</option>)}
+        </select>
+        <select name="actor" defaultValue={sp.actor ?? ""} className="input !w-auto" aria-label="Actor" data-testid="audit-actor">
+          <option value="">All actors</option>
+          <option value="CUSTOMERS">Customers</option>
+          {teamMembers.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.email} · {m.role === "ADMIN" ? "Owner" : m.staffTitle ?? "Staff"}</option>)}
         </select>
         <input name="q" defaultValue={sp.q ?? ""} className="input max-w-xs" placeholder="Actor email or target id" aria-label="Search" />
         <button className="btn-ghost">Filter</button>
       </form>
+      {actorRow && (
+        <div className="card card-pad space-y-3" data-testid="staff-activity">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-white">{actorRow.name ?? actorRow.email}</h2>
+              <p className="text-xs text-zinc-400">{actorRow.role === "ADMIN" ? "Owner" : actorRow.staffTitle ?? "Staff member"}{actorRow.isActive ? "" : " · suspended"} · activity summary</p>
+            </div>
+            <span className="badge bg-white/10 tabular-nums">{total} event(s)</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {activity.map((a) => (
+              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-white/10 px-3 py-1.5 text-xs hover:bg-white/5">
+                <span className="font-mono text-brand">{a.action}</span> <span className="tabular-nums text-zinc-300">×{a._count._all}</span>
+              </Link>
+            ))}
+            {activity.length === 0 && <span className="text-sm text-zinc-500">No recorded activity yet.</span>}
+          </div>
+        </div>
+      )}
       <div className="card overflow-x-auto">
         <table className="data-table">
           <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>

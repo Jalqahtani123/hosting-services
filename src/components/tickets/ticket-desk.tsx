@@ -27,7 +27,7 @@ export type DeskTicket = {
   topUpAmount: number | null;
   topUpCreditedAt: string | null;
   updatedAt: string;
-  user: { id: string; name: string | null; email: string; discordUsername: string | null; walletBalance: number };
+  user: { id: string; name: string | null; email: string; discordUsername: string | null; walletBalance: number | null };
   serverName: string | null;
 };
 
@@ -40,6 +40,8 @@ export function TicketDesk({
   messages,
   currency,
   isAdmin,
+  canReply = true,
+  canArchive = true,
   basePath,
   servers = [],
   filter,
@@ -50,6 +52,10 @@ export function TicketDesk({
   messages: DeskMessage[];
   currency: string;
   isAdmin?: boolean;
+  /** Staff without canReplyTickets get a read-only thread */
+  canReply?: boolean;
+  /** Staff without canManageGraceHolds cannot archive worlds */
+  canArchive?: boolean;
   basePath: string;
   servers?: { id: string; name: string }[];
   filter?: string;
@@ -130,13 +136,13 @@ export function TicketDesk({
                 <h3 className="truncate text-lg font-bold text-white">#{selected.id} · {selected.subject}</h3>
                 <div className="text-xs text-zinc-400">
                   {selected.category}{selected.serverName ? ` · ${selected.serverName}` : ""}
-                  {mode === "staff" && ` · ${selected.user.email}${selected.user.discordUsername ? ` · Discord: ${selected.user.discordUsername}` : ""} · wallet ${formatMoney(selected.user.walletBalance, currency)}`}
+                  {mode === "staff" && ` · ${selected.user.email}${selected.user.discordUsername ? ` · Discord: ${selected.user.discordUsername}` : ""} · wallet ${selected.user.walletBalance === null ? "Hidden by Admin" : formatMoney(selected.user.walletBalance, currency)}`}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <StatusBadge status={selected.status} />
                 {mode === "staff" ? (
-                  <>
+                  canReply && <>
                     <select className="input !w-auto !py-1 text-xs" value={selected.priority} onChange={(e) => run(() => setTicketPriority(selected.id, e.target.value as "NORMAL"))} aria-label="Priority">
                       {["NORMAL", "HIGH", "URGENT"].map((s) => <option key={s}>{s}</option>)}
                     </select>
@@ -161,7 +167,7 @@ export function TicketDesk({
                     "Archive the customer's world folder now so you can send it to them later."
                   )}
                 </div>
-                {selected.serverStatus !== "TERMINATED" && selected.serverId && (
+                {canArchive && selected.serverStatus !== "TERMINATED" && selected.serverId && (
                   <button className="btn-primary btn-sm" disabled={pending} onClick={() => run(() => archiveWorldForTicket(selected.id))}>
                     <Archive className="h-3.5 w-3.5" /> Archive world now
                   </button>
@@ -213,7 +219,7 @@ export function TicketDesk({
                 </div>
               ))}
             </div>
-            {(selected.status !== "CLOSED" || mode === "staff") && (
+            {(mode === "staff" ? canReply : selected.status !== "CLOSED") && (
               <form
                 className="flex gap-2 border-t border-white/10 p-3"
                 onSubmit={async (e) => {

@@ -3,21 +3,30 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck } from "lucide-react";
+import { Crown, Eye, EyeOff, KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, setUserRole, setUserStatus, type UserDetail } from "@/actions/admin/users";
+import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, type UserDetail } from "@/actions/admin/users";
+import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
+import { PermissionMatrix } from "@/components/admin/permission-matrix";
+import { CreateStaffButton } from "@/components/admin/staff-create";
+import { normalizePermissions, type StaffPermissionSet } from "@/lib/rbac-types";
+import { permissionsEqual } from "@/lib/staff-input";
 import { toMajor } from "@/lib/money";
 import { adminResetTwoFactor, adminRevokeSessions } from "@/actions/security";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime, shortDate } from "@/lib/utils";
 
-type Row = { id: string; name: string | null; email: string; role: string; status: string; walletBalance: number; servers: number; providers: string[]; createdAt: string };
+type Row = { id: string; name: string | null; email: string; role: string; status: string; isActive: boolean; staffTitle: string | null; isRoot: boolean; walletBalance: number | null; totalSpent: number | null; servers: number; providers: string[]; createdAt: string };
+
+function Hidden() {
+  return <span className="badge border border-white/10 bg-white/5 text-zinc-400" title="Your Admin has not granted access to this"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
+}
 
 const PROVIDER_STYLE: Record<string, string> = { google: "bg-sky-500/15 text-sky-300", apple: "bg-zinc-200/15 text-zinc-100", email: "bg-emerald-500/15 text-emerald-300" };
 
-export function UserManager({ isAdmin, viewerId, currency, users, total, filters }: { isAdmin: boolean; viewerId: string; currency: string; users: Row[]; total: number; filters: { q: string; role: string; status: string; provider: string } }) {
+export function UserManager({ isAdmin, viewerId, canInspect, currency, users, total, filters }: { isAdmin: boolean; viewerId: string; canInspect: boolean; currency: string; users: Row[]; total: number; filters: { q: string; role: string; status: string; provider: string } }) {
   const router = useRouter();
   const [f, setF] = useState(filters);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -29,9 +38,17 @@ export function UserManager({ isAdmin, viewerId, currency, users, total, filters
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-black text-white">Users & wallets</h1>
-        <p className="text-sm text-zinc-400">{total} user(s). Click a row to open the wallet & account drawer.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-white">Users & wallets</h1>
+          <p className="text-sm text-zinc-400">{total} user(s). Click a row to open the {isAdmin ? "wallet & account" : "read-only account"} drawer.{!isAdmin && " Some details are hidden by your Admin."}</p>
+        </div>
+        {isAdmin && <CreateStaffButton />}
+      </div>
+      <div className="flex flex-wrap gap-2" data-testid="role-chips">
+        {([["", "All"], ["USER", "Customers"], ["STAFF", "Staff"]] as const).map(([v, label]) => (
+          <button key={label} type="button" onClick={() => { const next = { ...f, role: v }; setF(next); apply(next); }} className={cn("rounded-full border px-3.5 py-1 text-sm font-medium transition", f.role === v ? "border-brand bg-brand/15 text-brand" : "border-white/10 text-zinc-300 hover:bg-white/5")}>{label}</button>
+        ))}
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>
         <div className="relative min-w-64 flex-1">
@@ -39,7 +56,6 @@ export function UserManager({ isAdmin, viewerId, currency, users, total, filters
           <input className="input pl-9" placeholder="Search name, email or Discord…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} aria-label="Search users" />
         </div>
         {([
-          ["role", ["", "USER", "STAFF", "ADMIN"], "All roles"],
           ["status", ["", "ACTIVE", "SUSPENDED"], "All statuses"],
           ["provider", ["", "google", "apple", "email"], "All providers"],
         ] as const).map(([key, opts, all]) => (
@@ -57,9 +73,21 @@ export function UserManager({ isAdmin, viewerId, currency, users, total, filters
               <tr key={u.id} className="cursor-pointer hover:bg-white/5" onClick={() => setOpenId(u.id)}>
                 <td><div className="font-medium text-white">{u.name ?? "—"}</div><div className="text-xs text-zinc-500">{u.email}</div></td>
                 <td><div className="flex flex-wrap gap-1">{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div></td>
-                <td><StatusBadge status={u.role} /></td>
-                <td>{u.servers}</td>
-                <td className="text-right font-mono">{formatMoney(u.walletBalance, currency)}</td>
+                <td>
+                  <div className="flex flex-wrap items-center gap-1">
+                    {u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-violet-500/30 bg-violet-500/15 text-violet-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}
+                    {(!u.isActive || u.status === "SUSPENDED") && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}
+                  </div>
+                </td>
+                <td className="tabular-nums">{u.servers}</td>
+                <td className="text-right">
+                  {u.walletBalance === null ? <Hidden /> : (
+                    <>
+                      <div className="font-mono">{formatMoney(u.walletBalance, currency)}</div>
+                      {u.role === "USER" && u.totalSpent !== null && u.totalSpent > 0 && <span className="badge mt-0.5 bg-emerald-500/10 text-emerald-300" title="Lifetime value: total spent on servers, renewals and upgrades" data-testid="user-ltv">LTV {formatMoney(u.totalSpent, currency)}</span>}
+                    </>
+                  )}
+                </td>
                 <td><StatusBadge status={u.status} /></td>
                 <td className="text-xs text-zinc-400">{shortDate(u.createdAt)}</td>
               </tr>
@@ -69,13 +97,13 @@ export function UserManager({ isAdmin, viewerId, currency, users, total, filters
         </table>
       </div>
       <Drawer open={!!openId} onClose={() => setOpenId(null)} title="User details">
-        {openId && <UserDrawer key={openId} userId={openId} isAdmin={isAdmin} isSelf={openId === viewerId} currency={currency} />}
+        {openId && <UserDrawer key={openId} userId={openId} isAdmin={isAdmin} canInspect={canInspect} isSelf={openId === viewerId} currency={currency} />}
       </Drawer>
     </div>
   );
 }
 
-function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isAdmin: boolean; isSelf: boolean; currency: string }) {
+function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId: string; isAdmin: boolean; canInspect: boolean; isSelf: boolean; currency: string }) {
   const { run, pending } = useAction();
   const [u, setU] = useState<UserDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -87,11 +115,18 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
   const [resetLink, setResetLink] = useState<string | null>(null);
   const [suspendServers, setSuspendServers] = useState(true);
   const [limits, setLimits] = useState({ maxOrderAmount: "", maxWalletCap: "" });
+  const [perms, setPerms] = useState<StaffPermissionSet>(normalizePermissions({}));
+  const [savedPerms, setSavedPerms] = useState<StaffPermissionSet>(normalizePermissions({}));
+  const [title, setTitle] = useState("");
 
   async function load() {
     const r = await getUserDetail(userId);
     if (r.ok && r.data) {
       setU(r.data);
+      const np = normalizePermissions(r.data.staffPermissions);
+      setPerms(np);
+      setSavedPerms(np);
+      setTitle(r.data.staffTitle ?? "");
       setProfile({ name: r.data.name ?? "", email: r.data.email, discordUsername: r.data.discordUsername ?? "" });
       setLimits({
         maxOrderAmount: r.data.maxOrderAmount === null ? "" : String(toMajor(r.data.maxOrderAmount)),
@@ -122,14 +157,18 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
         <div className="min-w-0">
           <div className="truncate text-lg font-bold text-white">{u.name ?? u.email}</div>
           <div className="truncate text-sm text-zinc-400">{u.email}</div>
-          <div className="mt-1 flex gap-1"><StatusBadge status={u.role} /><StatusBadge status={u.status} />{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div>
+          <div className="mt-1 flex flex-wrap gap-1">{u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-violet-500/30 bg-violet-500/15 text-violet-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}<StatusBadge status={u.status} />{!u.isActive && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div>
         </div>
       </div>
       <div className="rounded-2xl bg-gradient-to-br from-brand/15 to-accent/15 p-4">
         <div className="text-xs text-zinc-300">Wallet balance</div>
-        <div className="text-3xl font-black text-white">{formatMoney(u.walletBalance, currency)}</div>
+        {u.walletBalance === null ? <div className="mt-1"><Hidden /></div> : <div className="text-3xl font-black text-white">{formatMoney(u.walletBalance, currency)}</div>}
+        {u.role === "USER" && u.totalSpent !== null && <div className="mt-1 text-xs text-zinc-300">Lifetime value <b className="text-white">{formatMoney(u.totalSpent, currency)}</b> · {u.servers.length} active server(s)</div>}
       </div>
-      <Tabs tabs={[{ id: "wallet", label: "Wallet" }, { id: "account", label: "Role & access" }, { id: "profile", label: "Profile" }]} value={tab} onChange={setTab} />
+      {canInspect && u.role === "USER" && (
+        <Link href={`/admin/users/${u.id}/view`} className="btn-ghost w-full" data-testid="inspect-panel"><Eye className="h-4 w-4" /> Inspect panel (read-only)</Link>
+      )}
+      <Tabs tabs={[{ id: "wallet", label: "Wallet" }, { id: "account", label: "Role & access" }, ...(isAdmin ? [{ id: "profile" as const, label: "Profile" }] : [])]} value={tab} onChange={setTab} />
 
       {tab === "wallet" && (
         <div className="space-y-4">
@@ -145,7 +184,7 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
               </div>
             </div>
           )}
-          <form
+          {isAdmin && <form
             className="space-y-2 rounded-xl border border-white/10 p-3"
             onSubmit={async (e) => {
               e.preventDefault();
@@ -166,20 +205,24 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
                 <input className="input font-mono" type="number" min={0} step="0.5" value={limits.maxWalletCap} disabled={!isAdmin} onChange={(e) => setLimits({ ...limits, maxWalletCap: e.target.value })} placeholder="global" aria-label="Max wallet balance" />
               </label>
             </div>
-            {isAdmin && <button className="btn-ghost btn-sm" disabled={pending}>Save limits</button>}
-          </form>
+            <button className="btn-ghost btn-sm" disabled={pending}>Save limits</button>
+          </form>}
           <div>
             <div className="mb-2 text-xs uppercase tracking-wide text-zinc-500">Transaction log</div>
             <ul className="divide-y divide-white/5 text-sm">
               {u.transactions.map((t) => (
                 <li key={t.id} className="flex items-start justify-between gap-3 py-2">
                   <span className="min-w-0">
-                    <span className="block text-zinc-200">{t.note ?? t.type}</span>
+                    <span className="block text-zinc-200">{t.note ?? (t.amount === null ? "Transaction" : t.type)}</span>
                     <span className="text-xs text-zinc-500">{t.type} · {dateTime(t.createdAt)}{t.actor ? ` · by ${t.actor}` : ""}</span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className={cn("block font-mono", t.amount >= 0 ? "text-emerald-400" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, currency)}</span>
-                    <span className="text-[11px] text-zinc-500">bal {formatMoney(t.balanceAfter, currency)}</span>
+                    {t.amount === null || t.balanceAfter === null ? <Hidden /> : (
+                      <>
+                        <span className={cn("block font-mono", t.amount >= 0 ? "text-emerald-400" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, currency)}</span>
+                        <span className="text-[11px] text-zinc-500">bal {formatMoney(t.balanceAfter, currency)}</span>
+                      </>
+                    )}
                   </span>
                 </li>
               ))}
@@ -192,15 +235,45 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
       {tab === "account" && (
         <div className="space-y-4">
           <Field label="Role">
-            <div className="grid grid-cols-3 gap-2">
-              {(["USER", "STAFF", "ADMIN"] as const).map((r) => (
-                <button key={r} disabled={!isAdmin || pending || (isSelf && r !== "ADMIN")} onClick={async () => { const res = await run(() => setUserRole(userId, r)); if (res.ok) await load(); }} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold", u.role === r ? "border-brand bg-brand/15 text-brand" : "border-white/10 text-zinc-300 hover:bg-white/5 disabled:opacity-40")}>
-                  <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />{r}
-                </button>
-              ))}
-            </div>
+            {u.role === "ADMIN" ? (
+              <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-200" data-testid="owner-lock">
+                <Crown className="h-4 w-4" /> <b>Owner</b> <span className="text-xs text-red-300/80">· locked — the Owner account cannot be changed or duplicated</span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {([["USER", "Customer (USER)"], ["STAFF", "Staff Member (STAFF)"]] as const).map(([r, label]) => (
+                  <button key={r} disabled={!isAdmin || pending || isSelf} onClick={async () => { if (u.role === r) return; const res = await run(() => updateUserRoleAction(userId, r)); if (res.ok) await load(); }} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold", u.role === r ? "border-brand bg-brand/15 text-brand" : "border-white/10 text-zinc-300 hover:bg-white/5 disabled:opacity-40")} data-testid={`role-${r}`}>
+                    <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />{label}
+                  </button>
+                ))}
+              </div>
+            )}
           </Field>
-          {isAdmin && !isSelf && (
+          {isAdmin && u.role === "STAFF" && (
+            <div className="space-y-4 rounded-2xl border border-white/10 p-4" data-testid="staff-editor">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-white">Account active</div>
+                  <div className="text-xs text-zinc-500">Switching off signs them out of every device immediately.</div>
+                </div>
+                <span data-testid="staff-active-toggle">
+                  <OptimisticToggle checked={u.isActive} label={u.isActive ? "Active" : "Suspended"} action={(v) => setStaffActiveAction(userId, v)} onDone={() => void load()} />
+                </span>
+              </div>
+              <Field label="Title"><input className="input" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Support lead" aria-label="Staff title" /></Field>
+              <PermissionMatrix value={perms} onChange={setPerms} />
+              {(!permissionsEqual(perms, savedPerms) || title !== (u.staffTitle ?? "")) && (
+                <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-between gap-2 rounded-b-2xl border-t border-white/10 bg-zinc-950/95 px-4 py-3 backdrop-blur" data-testid="save-permissions-bar">
+                  <span className="text-xs text-zinc-400">Unsaved changes</span>
+                  <span className="flex gap-2">
+                    <button className="btn-ghost btn-sm" onClick={() => { setPerms(savedPerms); setTitle(u.staffTitle ?? ""); }}>Discard</button>
+                    <button className="btn-primary btn-sm" disabled={pending} data-testid="save-permissions" onClick={async () => { const r = await run(() => updateStaffPermissionsAction(userId, perms.presetName, perms, title)); if (r.ok) await load(); }}>Save permissions</button>
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+          {isAdmin && !isSelf && u.role === "USER" && (
             <div className="space-y-2 rounded-xl border border-white/10 p-3">
               <div className="text-sm font-semibold text-white">Account status</div>
               {u.status === "ACTIVE" ? (
@@ -213,7 +286,7 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
               )}
             </div>
           )}
-          {isAdmin && (
+          {isAdmin && u.role !== "ADMIN" && (
             <div className="space-y-2 rounded-xl border border-white/10 p-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-white"><KeyRound className="h-4 w-4" /> Password reset</div>
               <button className="btn-ghost w-full" disabled={pending} onClick={async () => { const r = await run(() => adminResetPassword(userId, "link")); if (r.ok && r.data?.link) setResetLink(r.data.link); }}>Generate & email reset link</button>
@@ -234,7 +307,7 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
             <ul className="space-y-1 text-sm">
               {u.servers.map((s) => (
                 <li key={s.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                  <Link href={`/dashboard/servers/${s.id}`} className="text-zinc-200 hover:text-brand">{s.name}</Link>
+                  {canInspect ? <Link href={`/dashboard/servers/${s.id}`} className="text-zinc-200 hover:text-brand">{s.name}</Link> : <span className="text-zinc-200">{s.name}</span>}
                   <span className="flex items-center gap-2 text-xs text-zinc-400">{s.ramGb} GB <StatusBadge status={s.status} /></span>
                 </li>
               ))}
@@ -244,7 +317,7 @@ function UserDrawer({ userId, isAdmin, isSelf, currency }: { userId: string; isA
         </div>
       )}
 
-      {tab === "profile" && (
+      {tab === "profile" && isAdmin && (
         <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); const r = await run(() => adminUpdateProfile(userId, { ...profile, discordUsername: profile.discordUsername || null })); if (r.ok) await load(); }}>
           <Field label="Name"><input className="input" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} disabled={!isAdmin} /></Field>
           <Field label="Email"><input className="input" type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} disabled={!isAdmin} /></Field>

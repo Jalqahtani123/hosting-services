@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireStaff, requireUser, requireAdmin, isStaff } from "@/lib/session";
+import { requireUser, requireAdmin, isStaff } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
 import { notifyDiscord } from "@/lib/discord";
 import { adjustWallet } from "@/lib/wallet";
 import { audit } from "@/lib/audit";
@@ -71,6 +72,7 @@ export async function replyTicket(ticketId: number, body: string): Promise<Actio
     if (text.length < 1 || text.length > 5000) return fail("Message must be 1–5000 characters");
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId } });
     const staff = isStaff(user);
+    if (staff && ticket && ticket.userId !== user.id) await requirePermission("canReplyTickets");
     if (!ticket || (!staff && ticket.userId !== user.id)) return fail("Ticket not found");
     if (ticket.status === "CLOSED" && !staff) return fail("This ticket is closed — open a new one");
     await prisma.$transaction([
@@ -96,7 +98,7 @@ export async function closeOwnTicket(ticketId: number): Promise<ActionResult> {
 
 export async function setTicketPriority(ticketId: number, priority: "NORMAL" | "HIGH" | "URGENT"): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const { user: staff } = await requirePermission("canReplyTickets");
     if (!["NORMAL", "HIGH", "URGENT"].includes(priority)) return fail("Invalid priority");
     await prisma.ticket.update({ where: { id: ticketId }, data: { priority } });
     await audit(staff.id, "ticket.update", { type: "ticket", id: String(ticketId) }, { priority });
@@ -107,7 +109,7 @@ export async function setTicketPriority(ticketId: number, priority: "NORMAL" | "
 
 export async function setTicketStatus(ticketId: number, status: "OPEN" | "PENDING" | "RESOLVED" | "CLOSED"): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const { user: staff } = await requirePermission("canReplyTickets");
     await prisma.ticket.update({ where: { id: ticketId }, data: { status } });
     await audit(staff.id, "ticket.update", { type: "ticket", id: String(ticketId) }, { status });
     revalidatePath("/admin/tickets");

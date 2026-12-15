@@ -3,9 +3,13 @@
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import type { Role } from "@prisma/client";
+import { Prisma, type Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin, requireStaff } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
+import { requireAnyPermission, rootAdminId, assertAssignableRole, ForbiddenError, normalizePermissions, type StaffPermissionSet } from "@/lib/rbac";
+import { buildUserDetail, totalSpent as sumSpent, type UserDetailDTO } from "@/lib/user-dto";
+import { parseStaffCreateInput, type StaffCreateInput } from "@/lib/staff-input";
+import { requestOrigin } from "@/lib/request-origin";
 import { audit } from "@/lib/audit";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { createResetLink } from "@/lib/reset";
@@ -15,30 +19,12 @@ import { formatMoney, toMinor } from "@/lib/money";
 import { effectiveLimits } from "@/lib/limits";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
-export type UserDetail = {
-  id: string;
-  name: string | null;
-  email: string;
-  image: string | null;
-  role: Role;
-  status: "ACTIVE" | "SUSPENDED";
-  walletBalance: number;
-  maxOrderAmount: number | null;
-  maxWalletCap: number | null;
-  discordUsername: string | null;
-  providers: string[];
-  hasPassword: boolean;
-  totpEnabled: boolean;
-  activeSessions: number;
-  createdAt: string;
-  lastLoginAt: string | null;
-  servers: { id: string; name: string; status: string; ramGb: number }[];
-  transactions: { id: string; type: string; amount: number; balanceAfter: number; note: string | null; createdAt: string; actor: string | null }[];
-};
+export type UserDetail = UserDetailDTO;
 
 export async function getUserDetail(userId: string): Promise<ActionResult<UserDetail>> {
   return safe(async () => {
-    await requireStaff();
+    const { user: viewer, perms } = await requireAnyPermission("canViewCustomerEmail", "canViewWalletBalances");
+    const isAdmin = viewer.role === "ADMIN";
     const u = await prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -48,36 +34,35 @@ export async function getUserDetail(userId: string): Promise<ActionResult<UserDe
       },
     });
     if (!u) return fail("User not found");
-    const activeSessions = await prisma.userSession.count({ where: { userId: u.id, revokedAt: null } });
-    return ok({
-      totpEnabled: u.totpEnabled,
-      activeSessions,
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      image: u.image,
-      role: u.role,
-      status: u.status,
-      walletBalance: u.walletBalance,
-      maxOrderAmount: u.maxOrderAmount,
-      maxWalletCap: u.maxWalletCap,
-      discordUsername: u.discordUsername,
-      providers: [...new Set([...u.accounts.map((a) => a.provider), ...(u.passwordHash ? ["email"] : [])])],
-      hasPassword: !!u.passwordHash,
-      createdAt: u.createdAt.toISOString(),
-      lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
-      servers: u.servers,
-      transactions: u.walletTransactions.map((t) => ({
-        id: t.id,
-        type: t.type,
-        amount: t.amount,
-        balanceAfter: t.balanceAfter,
-        note: t.note,
-        createdAt: t.createdAt.toISOString(),
-        actor: t.actor ? t.actor.name ?? t.actor.email : null,
-      })),
-    });
+    const [activeSessions, spendRows, rootId] = await Promise.all([
+      prisma.userSession.count({ where: { userId: u.id, revokedAt: null } }),
+      prisma.walletTransaction.findMany({ where: { userId: u.id, type: { in: ["SERVER_PURCHASE", "RENEWAL", "UPGRADE"] }, amount: { lt: 0 } }, select: { type: true, amount: true } }),
+      rootAdminId(),
+    ]);
+    return ok(
+      buildUserDetail(
+        {
+          id: u.id, name: u.name, email: u.email, image: u.image, role: u.role, status: u.status, isActive: u.isActive,
+          staffTitle: u.staffTitle, staffPermissions: u.staffPermissions, walletBalance: u.walletBalance,
+          maxOrderAmount: u.maxOrderAmount, maxWalletCap: u.maxWalletCap, discordUsername: u.discordUsername,
+          providers: [...new Set([...u.accounts.map((a) => a.provider), ...(u.passwordHash ? ["email"] : [])])],
+          hasPassword: !!u.passwordHash, totpEnabled: u.totpEnabled, activeSessions, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
+          totalSpent: sumSpent(spendRows), servers: u.servers,
+          transactions: u.walletTransactions.map((t) => ({ id: t.id, type: t.type, amount: t.amount, balanceAfter: t.balanceAfter, note: t.note, createdAt: t.createdAt, actor: t.actor ? t.actor.name ?? (isAdmin ? t.actor.email : "Staff") : null })),
+        },
+        perms,
+        isAdmin,
+        rootId,
+      ),
+    );
   });
+}
+
+/** The root owner and any ADMIN account can never be changed through staff-management actions. */
+async function assertNotAdminTarget(userId: string) {
+  const [target, rootId] = await Promise.all([prisma.user.findUniqueOrThrow({ where: { id: userId } }), rootAdminId()]);
+  if (target.role === "ADMIN" || target.id === rootId) throw new ForbiddenError("403 Forbidden: the Owner account cannot be changed here");
+  return target;
 }
 
 export async function adminAdjustWallet(userId: string, amountMajor: number, direction: "credit" | "debit", note: string): Promise<ActionResult> {
@@ -113,13 +98,16 @@ export async function adminAdjustWallet(userId: string, amountMajor: number, dir
   });
 }
 
-export async function setUserRole(userId: string, role: Role): Promise<ActionResult> {
+export async function updateUserRoleAction(userId: string, role: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
-    if (!["USER", "STAFF", "ADMIN"].includes(role)) return fail("Invalid role");
-    if (userId === admin.id && role !== "ADMIN") return fail("You cannot remove your own admin role");
-    const before = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    await prisma.user.update({ where: { id: userId }, data: { role } });
+    assertAssignableRole(role);
+    const before = await assertNotAdminTarget(userId);
+    if (userId === admin.id) return fail("You cannot change your own role");
+    await prisma.user.update({
+      where: { id: userId },
+      data: role === "USER" ? { role, staffPermissions: Prisma.JsonNull, staffTitle: null } : { role, staffPermissions: before.staffPermissions ?? (normalizePermissions({}) as unknown as Prisma.InputJsonValue) },
+    });
     await audit(admin.id, "user.role", { type: "user", id: userId }, { from: before.role, to: role });
     revalidatePath("/admin/users");
     return ok(undefined, `Role set to ${role}`);
@@ -130,6 +118,7 @@ export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDE
   return safe(async () => {
     const admin = await requireAdmin();
     if (userId === admin.id) return fail("You cannot suspend yourself");
+    await assertNotAdminTarget(userId);
     await prisma.user.update({ where: { id: userId }, data: { status } });
     if (status === "SUSPENDED") {
       await prisma.session.deleteMany({ where: { userId } });
@@ -197,5 +186,65 @@ export async function setUserLimits(userId: string, limits: { maxOrderAmount: nu
     await audit(admin.id, "user.limits", { type: "user", id: userId }, data);
     revalidatePath("/admin/users");
     return ok(undefined, "Spend limits saved");
+  });
+}
+
+/* ───────────── Staff accounts (ADMIN only) ───────────── */
+
+export type StaffCreated = { loginUrl: string; email: string };
+
+export async function createStaffAccountAction(input: unknown): Promise<ActionResult<StaffCreated>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const parsed = parseStaffCreateInput(input);
+    if (!parsed.ok) return fail(parsed.error);
+    const d: StaffCreateInput = parsed.data;
+    if (await prisma.user.findUnique({ where: { email: d.email } })) return fail("That email is already registered");
+    const created = await prisma.user.create({
+      data: {
+        // The role is ALWAYS STAFF here — never taken from the client.
+        role: "STAFF",
+        name: d.displayName,
+        email: d.email,
+        passwordHash: await bcrypt.hash(d.password, 12),
+        staffTitle: d.staffTitle || null,
+        staffPermissions: d.permissions as unknown as Prisma.InputJsonValue,
+        createdByAdminId: admin.id,
+        isActive: true,
+        emailVerified: new Date(),
+      },
+      select: { id: true },
+    });
+    await audit(admin.id, "staff.create", { type: "user", id: created.id }, { email: d.email, title: d.staffTitle, preset: d.presetName, permissions: d.permissions as unknown as Prisma.InputJsonValue });
+    revalidatePath("/admin/users");
+    return ok({ loginUrl: `${await requestOrigin()}/login`, email: d.email }, "Staff account created");
+  });
+}
+
+export async function updateStaffPermissionsAction(userId: string, presetName: string, permissions: Partial<StaffPermissionSet>, staffTitle?: string): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const target = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (target.role !== "STAFF") return fail("Permissions can only be edited for staff accounts");
+    const next = normalizePermissions({ ...permissions, presetName });
+    const title = staffTitle === undefined ? target.staffTitle : staffTitle.trim().slice(0, 60) || null;
+    await prisma.user.update({ where: { id: userId }, data: { staffPermissions: next as unknown as Prisma.InputJsonValue, staffTitle: title } });
+    await audit(admin.id, "staff.permissions", { type: "user", id: userId }, { before: normalizePermissions(target.staffPermissions) as unknown as Prisma.InputJsonValue, after: next as unknown as Prisma.InputJsonValue, title });
+    revalidatePath("/admin/users");
+    return ok(undefined, "Permissions saved");
+  });
+}
+
+export async function setStaffActiveAction(userId: string, active: boolean): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const target = await assertNotAdminTarget(userId);
+    if (target.role === "ADMIN" || userId === admin.id) return fail("This account cannot be switched off");
+    await prisma.user.update({ where: { id: userId }, data: { isActive: active } });
+    let revoked = 0;
+    if (!active) revoked = (await prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } })).count;
+    await audit(admin.id, "staff.status", { type: "user", id: userId }, { active, sessionsRevoked: revoked, role: target.role });
+    revalidatePath("/admin/users");
+    return ok(undefined, active ? "Account is active" : `Account suspended — ${revoked} session(s) signed out`);
   });
 }

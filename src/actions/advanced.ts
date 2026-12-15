@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireStaff, requireUser } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
 import { assertServerPerm, getServerAccess } from "@/lib/access";
 import { fileStore } from "@/lib/files";
 import { parseProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
@@ -219,7 +220,7 @@ const TEMPLATE_PROPS = ["difficulty", "gamemode", "pvp", "view-distance", "simul
 
 export async function saveServerAsTemplate(serverId: string, name: string): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const { user: staff } = await requirePermission("canCloneTemplates");
     const server = await prisma.server.findUniqueOrThrow({ where: { id: serverId }, include: { preset: true } });
     const title = name.trim().slice(0, 60) || `${server.name} template`;
     let properties: Record<string, string> = {};

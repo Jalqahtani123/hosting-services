@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, requireAdmin, requireStaff, requireUser } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
 import { getServerAccess } from "@/lib/access";
 import { archiveWorld, notifyWaitlist, openHoldTicket } from "@/lib/lifecycle";
 import { notifyDiscord } from "@/lib/discord";
@@ -50,7 +51,7 @@ export async function requestWorldBackupHold(serverId: string): Promise<ActionRe
 /** Staff: archive a server's files now (from a World Backup Hold ticket). */
 export async function archiveWorldForTicket(ticketId: number): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const { user: staff } = await requirePermission("canManageGraceHolds");
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, include: { server: true } });
     if (!ticket?.server) return fail("This ticket is not linked to a server");
     if (ticket.server.status === "TERMINATED") return fail("The server was already deleted — check earlier messages for the automatic archive");

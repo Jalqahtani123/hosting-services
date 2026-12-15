@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { requireUser, isStaff } from "@/lib/session";
 import { getServerAccess } from "@/lib/access";
+import { getEffectivePermissions, maskEmailForStaff } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { nextRun } from "@/lib/cron";
@@ -36,6 +37,9 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
     prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const staffView = access.perms.staff && !access.perms.owner;
+  const viewerPerms = getEffectivePermissions(user);
+  const maskNet = staffView && !access.perms.seeNetwork;
+  const maskOwner = staffView && user.role !== "ADMIN";
   return (
     <ServerPanel
       backHref={staffView ? "/admin/servers" : "/dashboard"}
@@ -52,7 +56,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         storageGb: server.storageGb,
         databases: server.databases,
         backupSlots: server.backupSlots,
-        numericIp: server.numericIp,
+        numericIp: maskNet && server.numericIp ? "***.***.***.***" : server.numericIp,
         port: server.port,
         subdomain: server.subdomain,
         provisioner: server.provisioner,
@@ -66,7 +70,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         suspendedReason: server.suspendedReason,
         nodeName: server.node?.name ?? null,
         nodeFlag: server.node?.flag ?? null,
-        ownerEmail: server.owner.email,
+        ownerEmail: maskOwner ? maskEmailForStaff(server.owner.email, viewerPerms) : server.owner.email,
         javaVersion: server.javaVersion,
         bedrockEnabled: server.bedrockEnabled,
         billingState: server.billingState,
@@ -96,7 +100,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
       subUsers={subUsers.map((u) => ({ id: u.id, email: u.email, linked: !!u.userId, canConsole: u.canConsole, canFiles: u.canFiles, canPower: u.canPower, canBackups: u.canBackups, canSettings: u.canSettings }))}
       currency={settings.currency}
       domainSuffix={settings.domainSuffix}
-      walletBalance={server.owner.walletBalance}
+      walletBalance={maskOwner && !viewerPerms.canViewWalletBalances ? 0 : server.owner.walletBalance}
       servers={mine.map((s) => ({ id: s.id, name: s.name, status: s.status }))}
       holdTicketId={hold?.id ?? null}
       presets={presets.map((p) => ({

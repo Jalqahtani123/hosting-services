@@ -8,6 +8,8 @@ import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
+import { broadcastNode } from "@/actions/admin/ops";
+import { Megaphone } from "lucide-react";
 import { saveServerAsTemplate } from "@/actions/advanced";
 import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setStaffOnly } from "@/actions/admin/servers";
 import { Countdown } from "@/components/panel/grace-banner";
@@ -47,7 +49,7 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   );
 }
 
-export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, nodes }: { isAdmin: boolean; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[] }) {
+export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[] }) {
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [view, setView] = useState<View>("table");
@@ -59,6 +61,7 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
   const [userSearch, setUserSearch] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [edit, setEdit] = useState<Row | null>(null);
+  const [cast, setCast] = useState<{ id: string; text: string; maintenance: boolean } | null>(null);
 
   const filtered = useMemo(
     () =>
@@ -103,9 +106,10 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
           <h1 className="text-2xl font-black text-white">Servers & nodes</h1>
           <p className="text-sm text-zinc-400">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
         </div>
-        {isAdmin && (
-          <button className="btn-primary" onClick={() => setImportOpen(true)}><Plus className="h-4 w-4" /> Add existing server</button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {perms.broadcast && <button className="btn-ghost" data-testid="broadcast-node" onClick={() => setCast({ id: nodes[0]?.id ?? "", text: "Node rebooting in 5 minutes for maintenance — please find a safe spot and log off. Back shortly!", maintenance: false })}><Megaphone className="h-4 w-4" /> Broadcast to node</button>}
+          {isAdmin && <button className="btn-primary" onClick={() => setImportOpen(true)}><Plus className="h-4 w-4" /> Add existing server</button>}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Tabs
@@ -170,21 +174,21 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
                   <td className="text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1">
                       <Link href={`/dashboard/servers/${s.id}`} className="btn-ghost btn-sm" title="Open control center"><ExternalLink className="h-3.5 w-3.5" /></Link>
-                      {s.provisioner !== "EXTERNAL" && s.status !== "SUSPENDED" && (
+                      {perms.power && s.provisioner !== "EXTERNAL" && s.status !== "SUSPENDED" && (
                         <>
                           <button className="btn-ghost btn-sm" title="Start" disabled={pending} onClick={() => run(() => adminPower(s.id, "start"))}><Play className="h-3.5 w-3.5" /></button>
                           <button className="btn-ghost btn-sm" title="Restart" disabled={pending} onClick={() => run(() => adminPower(s.id, "restart"))}><RotateCw className="h-3.5 w-3.5" /></button>
                           <button className="btn-ghost btn-sm" title="Stop" disabled={pending} onClick={() => run(() => adminPower(s.id, "stop"))}><Square className="h-3.5 w-3.5" /></button>
                         </>
                       )}
-                      <button
+                      {isAdmin && <button
                         className={cn("btn-ghost btn-sm", s.staffOnly && "text-violet-300")}
                         title={s.staffOnly ? "Staff only — click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
-                      </button>
-                      {!s.isExternal && (
+                      </button>}
+                      {perms.template && !s.isExternal && (
                         <button className="btn-ghost btn-sm" title="Save as store template" aria-label={`Save ${s.name} as template`} onClick={() => { const n = prompt("Template name", `${s.name} template`); if (n) void run(() => saveServerAsTemplate(s.id, n), { refresh: false }); }}>
                           <CopyPlus className="h-3.5 w-3.5" />
                         </button>
@@ -310,6 +314,26 @@ export function ServerBoard({ isAdmin, currency, domainSuffix, servers, users, n
               </button>
             </div>
           </>
+        )}
+      </Modal>
+      <Modal open={!!cast} onClose={() => setCast(null)} title="Broadcast to node">
+        {cast && (
+          <form
+            className="space-y-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await run(() => broadcastNode(cast.id, cast.text, cast.maintenance));
+              if (r.ok) setCast(null);
+            }}
+          >
+            <p className="text-sm text-zinc-400">Sent as <code>/say [Maintenance] …</code> to every running server on the node.</p>
+            <select className="input" value={cast.id} onChange={(e) => setCast({ ...cast, id: e.target.value })} aria-label="Node">
+              {nodes.map((n) => <option key={n.id} value={n.id}>{n.flag} {n.name}</option>)}
+            </select>
+            <textarea className="input min-h-20" maxLength={200} value={cast.text} onChange={(e) => setCast({ ...cast, text: e.target.value })} aria-label="Broadcast message" />
+            <Toggle checked={cast.maintenance} onChange={(v) => setCast({ ...cast, maintenance: v })} label="Also put the node in maintenance mode" />
+            <button className="btn-primary w-full" disabled={pending || !cast.id}><Megaphone className="h-4 w-4" /> Send broadcast</button>
+          </form>
         )}
       </Modal>
       {isAdmin && <ImportModal open={importOpen} onClose={() => setImportOpen(false)} users={users} nodes={nodes} />}

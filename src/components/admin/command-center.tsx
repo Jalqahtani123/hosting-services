@@ -15,7 +15,7 @@ import { saveNode } from "@/actions/admin/ops";
 import { cn } from "@/lib/utils";
 import { BillingRulesCard, type BillingRules, type WaitlistRow } from "./billing-rules";
 
-export type Kpi = { label: string; value: string; sub: string; tone: "brand" | "accent" | "warn"; href?: string };
+export type Kpi = { label: string; value: string; hidden?: boolean; sub: string; tone: "brand" | "accent" | "warn"; href?: string };
 
 type NodeRow = {
   id: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "CRAFTY" | "EXTERNAL";
@@ -188,7 +188,7 @@ export function CommandCenter({
                         <span data-testid="kpi-label" className="text-xs font-medium uppercase tracking-wide text-zinc-400">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("mt-2 text-3xl font-black", k.tone === "brand" ? "text-brand" : k.tone === "accent" ? "text-accent" : "text-amber-300")}>{k.value}</div>
+                      <div className={cn("mt-2 text-3xl font-black", k.tone === "brand" ? "text-brand" : k.tone === "accent" ? "text-accent" : "text-amber-300")}>{k.hidden ? <span className="badge border border-white/10 bg-white/5 text-sm font-medium text-zinc-400" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
                       <div className="mt-1 text-sm text-zinc-400">{k.sub}</div>
                       {k.href && <Link href={k.href} className="mt-3 inline-block text-xs text-zinc-300 hover:text-brand">Open →</Link>}
                     </div>

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ProvisionerKind, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin, requireStaff } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { allocatePorts, loadServer, powerServer, provisionServer, suspendServer, terminateServer, unsuspendServer, validateSubdomain } from "@/lib/servers";
 import { syncServerDns } from "@/lib/dns";
@@ -21,7 +22,7 @@ function refresh() {
 
 export async function adminPower(serverId: string, action: PowerAction): Promise<ActionResult> {
   return safe(async () => {
-    await requireStaff();
+    await requirePermission("canPowerServers");
     const status = await powerServer(serverId, action);
     refresh();
     return ok(undefined, `Server ${status.toLowerCase()}`);
@@ -285,10 +286,10 @@ export async function bulkImportServers(text: string, format: "json" | "csv"): P
   });
 }
 
-/** Internal servers: hidden from the storefront and never counted as a customer hosting spot. */
+/** Internal servers: hidden from the storefront and never counted as a customer hosting spot (ADMIN only). */
 export async function setStaffOnly(serverId: string, staffOnly: boolean): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const staff = await requireAdmin();
     await prisma.server.update({ where: { id: serverId }, data: { staffOnly } });
     await audit(staff.id, "server.staff_only", { type: "server", id: serverId }, { staffOnly });
     if (staffOnly) await notifyWaitlist();
@@ -301,7 +302,7 @@ export async function setStaffOnly(serverId: string, staffOnly: boolean): Promis
 /** Re-creates / repairs the Cloudflare A + SRV records for a server (staff & admin). */
 export async function resyncDns(serverId: string): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const { user: staff } = await requirePermission("canViewAllServers");
     const res = await syncServerDns(serverId);
     await audit(staff.id, "server.update", { type: "server", id: serverId }, { dnsResync: res.status });
     refresh();
