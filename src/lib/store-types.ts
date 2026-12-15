@@ -1,5 +1,6 @@
 import type { HomepageSection } from "./sections";
 import type { PlanConfig } from "./plan-config";
+import type { StorePackage } from "./packages";
 
 /** Serializable shapes passed from server components to client storefront / checkout components. */
 
@@ -74,5 +75,7 @@ export type StoreData = {
   /** Visible network modes ordered by sortOrder */
   network: StoreNetworkMode[];
   planConfig: PlanConfig;
+  /** Visible packages (empty unless the package mode shows them) */
+  packages: StorePackage[];
   lang?: import("./i18n-dict").Lang;
 };

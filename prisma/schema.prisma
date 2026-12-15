@@ -346,6 +346,10 @@ model Server {
   version          String          @default("1.21.11")
   ramGb            Int
   cpuCores         Int             @default(2)
+  /// Enforced vCPU count (JVM -XX:ActiveProcessorCount / container NanoCpus); null = legacy server, not enforced by the panel
+  vcpuCount        Int?
+  /// Enforced max-players (server.properties is written from it and the editor cannot exceed it); null = legacy server
+  maxPlayers       Int?
   storageGb        Int             @default(20)
   databases        Int             @default(0)
   backupSlots      Int             @default(2)
@@ -433,12 +437,19 @@ model Plan {
   id          String   @id @default(cuid())
   slug        String   @unique
   name        String
+  /// Arabic display name (Package studio)
+  nameAr      String?
+  description String?
   tagline     String?
   badge       String?
   /// Monthly price in minor units
   price       Int
   ramGb       Int
+  /// vCPU cores enforced on the provisioned server
   cpuCores    Int
+  /// Max concurrent players, written to server.properties and capped in the editor
+  maxPlayers  Int      @default(20)
+  /// NVMe storage in GB
   storageGb   Int
   databases   Int      @default(0)
   backupSlots Int      @default(2)
@@ -864,6 +875,10 @@ model CustomPlanConfig {
   customSubdomainPriceQar Int      @default(0)
   dedicatedPortIncluded   Boolean  @default(true)
   /// [{ maxRam, vcpu }] ascending — first tier whose maxRam >= selected RAM
+  /// "PACKAGES_AND_SLIDER" | "PACKAGES_ONLY" | "SLIDER_ONLY"
+  packageMode             String   @default("SLIDER_ONLY")
+  /// max-players granted per GB of RAM on slider-built servers
+  maxPlayersPerGb         Int      @default(10)
   vcpuTiersJson           Json     @default("[{\"maxRam\":3,\"vcpu\":2},{\"maxRam\":6,\"vcpu\":3},{\"maxRam\":12,\"vcpu\":4},{\"maxRam\":999,\"vcpu\":6}]")
   allowedSoftwareJson     Json     @default("[\"PAPER\",\"PURPUR\",\"VANILLA\",\"FABRIC\",\"FORGE\",\"BEDROCK_GEYSER\"]")
   /// Quick-start chips on the configurator: [{ label, labelAr, ramGb }]

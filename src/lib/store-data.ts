@@ -5,7 +5,7 @@ import { getCapacity } from "./capacity";
 import type { StoreData, StoreSettings } from "./store-types";
 import { stripeConfigured } from "./stripe";
 import type { Lang } from "./i18n-dict";
-import { getPlanConfig } from "./plan-config-server";
+import { getPackages, getPlanConfig } from "./plan-config-server";
 
 /** Visible network showcase modes in display order (customer-safe fields only). */
 export async function getNetworkModes(): Promise<StoreData["network"]> {
@@ -59,6 +59,7 @@ export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
     getNetworkModes(),
     getPlanConfig(),
   ]);
+  const packages = planConfig.packageMode === "SLIDER_ONLY" ? [] : await getPackages().catch(() => []);
   return {
     settings: toStoreSettings(settings),
     presets: presets.map((p) => ({
@@ -76,6 +77,7 @@ export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
     lang,
     network,
     planConfig,
+    packages,
     capacity: {
       maxSlots: cap.global.maxSlots,
       maxRamGb: cap.global.maxRamGb,

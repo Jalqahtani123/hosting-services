@@ -1,15 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Loader2, Plus, Save, Trash2, Undo2 } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { StickySaveBar } from "@/components/ui/sticky-save-bar";
 import { Field, Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
 import { OrderSummaryCard, RamSlider } from "@/components/order/ram-picker";
 import { savePlanConfig } from "@/actions/admin/plan-config";
-import { SOFTWARE_KEYS, clampRam, normalizeTiers, validatePlanConfig, type PlanConfig, type SoftwareKey } from "@/lib/plan-config";
+import { PACKAGE_MODES, SOFTWARE_KEYS, clampRam, normalizeTiers, validatePlanConfig, type PackageMode, type PlanConfig, type SoftwareKey } from "@/lib/plan-config";
 import { translate } from "@/lib/i18n-dict";
 
 const SW_LABEL: Record<SoftwareKey, string> = { PAPER: "Paper", PURPUR: "Purpur", VANILLA: "Vanilla", FABRIC: "Fabric", FORGE: "Forge", BEDROCK_GEYSER: "Bedrock / Geyser" };
+
+const MODE_INFO: Record<PackageMode, { title: string; body: string }> = {
+  SLIDER_ONLY: { title: "Slider only", body: "Customers build their own server with the RAM slider." },
+  PACKAGES_ONLY: { title: "Packages only", body: "Customers pick one of your visible packages. No slider." },
+  PACKAGES_AND_SLIDER: { title: "Packages + slider", body: "Packages first, then a Custom RAM slider underneath." },
+};
 
 function Num({ label, value, onChange, min = 0, suffix, testid, hint }: { label: string; value: number; onChange: (v: number) => void; min?: number; suffix?: string; testid?: string; hint?: string }) {
   return (
@@ -22,7 +29,7 @@ function Num({ label, value, onChange, min = 0, suffix, testid, hint }: { label:
   );
 }
 
-export function PlanFormula({ initial, currency }: { initial: PlanConfig; currency: string }) {
+export function PlanFormula({ initial, currency, children }: { initial: PlanConfig; currency: string; children?: ReactNode }) {
   const { run, pending } = useAction();
   const [saved, setSaved] = useState(initial);
   const [cfg, setCfg] = useState(initial);
@@ -31,7 +38,7 @@ export function PlanFormula({ initial, currency }: { initial: PlanConfig; curren
   const set = <K extends keyof PlanConfig>(k: K, v: PlanConfig[K]) => setCfg((c) => ({ ...c, [k]: v }));
 
   const dirty = useMemo(() => JSON.stringify(cfg) !== JSON.stringify(saved), [cfg, saved]);
-  const allNumbers = [cfg.pricePerGbQar, cfg.minRamGb, cfg.maxRamGb, cfg.ramStepGb, cfg.nvmeGbPerRamGb, cfg.backupSlotsIncluded, cfg.customSubdomainPriceQar, ...cfg.vcpuTiers.flatMap((t) => [t.maxRam, t.vcpu]), ...cfg.workloadChips.map((c) => c.ramGb)].every((n) => Number.isFinite(n) && n >= 0);
+  const allNumbers = [cfg.maxPlayersPerGb, cfg.pricePerGbQar, cfg.minRamGb, cfg.maxRamGb, cfg.ramStepGb, cfg.nvmeGbPerRamGb, cfg.backupSlotsIncluded, cfg.customSubdomainPriceQar, ...cfg.vcpuTiers.flatMap((t) => [t.maxRam, t.vcpu]), ...cfg.workloadChips.map((c) => c.ramGb)].every((n) => Number.isFinite(n) && n >= 0);
   const problem = !allNumbers ? "Fill in every number" : validatePlanConfig(cfg);
   const draftForPreview: PlanConfig = useMemo(() => (allNumbers && !problem ? { ...cfg, vcpuTiers: normalizeTiers(cfg.vcpuTiers) } : saved), [cfg, saved, allNumbers, problem]);
   const ram = clampRam(previewRam, draftForPreview);
@@ -48,8 +55,35 @@ export function PlanFormula({ initial, currency }: { initial: PlanConfig; curren
   return (
     <section className="space-y-5" data-testid="plan-formula">
       <div>
-        <h2 className="text-xl font-black text-white">Custom plan formula &amp; limits</h2>
-        <p className="mt-1 text-sm text-zinc-400">Customers pick RAM only — price, vCPU and NVMe follow this formula. Changes apply to the storefront and checkout immediately after saving.</p>
+        <h2 className="text-xl font-black text-white">Package &amp; Pricing Studio</h2>
+        <p className="mt-1 text-sm text-zinc-400">Choose what customers can order, manage fixed packages, and tune the RAM-slider formula. Changes apply to the storefront and checkout right after saving.</p>
+      </div>
+
+      <div className="card card-pad space-y-3" data-testid="package-mode">
+        <h3 className="font-bold text-white">What customers can order</h3>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="radiogroup" aria-label="Package mode">
+          {PACKAGE_MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={cfg.packageMode === m}
+              data-testid={`mode-${m}`}
+              onClick={() => set("packageMode", m)}
+              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5"}`}
+            >
+              <div className="font-semibold text-white">{MODE_INFO[m].title}</div>
+              <div className="mt-0.5 text-xs text-zinc-400">{MODE_INFO[m].body}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {children}
+
+      <div>
+        <h3 className="text-lg font-bold text-white">Custom RAM slider formula &amp; limits</h3>
+        <p className="mt-1 text-sm text-zinc-400">Slider customers pick RAM only — price, vCPU, NVMe and player slots follow this formula.</p>
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
@@ -58,6 +92,7 @@ export function PlanFormula({ initial, currency }: { initial: PlanConfig; curren
             <Num label="Min RAM" suffix="GB" min={1} value={cfg.minRamGb} onChange={(v) => set("minRamGb", v)} testid="min-ram" />
             <Num label="Max RAM" suffix="GB" min={1} value={cfg.maxRamGb} onChange={(v) => set("maxRamGb", v)} testid="max-ram" />
             <Num label="RAM step" suffix="GB" min={1} value={cfg.ramStepGb} onChange={(v) => set("ramStepGb", v)} testid="ram-step" />
+            <Num label="Max players per GB" hint="Slider servers get RAM × this" min={1} value={cfg.maxPlayersPerGb} onChange={(v) => set("maxPlayersPerGb", v)} testid="max-players-per-gb" />
             <Num label="NVMe per GB of RAM" suffix="GB" min={1} value={cfg.nvmeGbPerRamGb} onChange={(v) => set("nvmeGbPerRamGb", v)} testid="nvme-per-gb" />
             <Num label="Backups included" value={cfg.backupSlotsIncluded} onChange={(v) => set("backupSlotsIncluded", v)} testid="backups-included" />
             <Num label={`Custom subdomain fee (${currency})`} hint="0 = free" value={cfg.customSubdomainPriceQar} onChange={(v) => set("customSubdomainPriceQar", v)} testid="subdomain-fee" />
@@ -136,17 +171,9 @@ export function PlanFormula({ initial, currency }: { initial: PlanConfig; curren
         </div>
       </div>
 
-      <div className="sticky bottom-3 z-20" data-testid="plan-formula-savebar">
-        <div className={`flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur transition ${dirty ? "border-amber-400/40 bg-zinc-900/95" : "border-white/10 bg-zinc-900/70"}`}>
-          <span className={`text-sm ${dirty ? "font-semibold text-amber-300" : "text-zinc-500"}`}>{dirty ? "You have unsaved changes" : "All changes saved"}</span>
-          {problem && dirty && <span className="text-xs text-red-300">{problem}</span>}
-          <div className="ms-auto flex gap-2">
-            <button type="button" className="btn-ghost" disabled={!dirty || pending} onClick={() => setCfg(saved)}><Undo2 className="h-4 w-4" /> Discard</button>
-            <button type="button" className="btn-primary" disabled={!dirty || pending || !!problem} onClick={save} data-testid="plan-formula-save">
-              {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save formula
-            </button>
-          </div>
-        </div>
+      {problem && dirty && <p className="text-center text-xs text-red-300" data-testid="plan-formula-problem">{problem}</p>}
+      <div data-testid="plan-formula-savebar">
+        <StickySaveBar dirty={dirty} saving={pending} onSave={() => (problem ? undefined : void save())} onDiscard={() => setCfg(saved)} />
       </div>
     </section>
   );
