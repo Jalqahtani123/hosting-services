@@ -16,6 +16,7 @@ import { WaitlistForm } from "@/components/storefront/waitlist-form";
 import { RamSlider, WorkloadChips, OrderSummaryCard, type SummaryLine } from "@/components/order/ram-picker";
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
+import { validateSubdomain } from "@/lib/subdomain-rules";
 import { checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
@@ -92,12 +93,21 @@ export function OrderWizard({
       setSubStatus({ state: "idle" });
       return;
     }
+    const local = validateSubdomain(subdomain);
+    if (local) {
+      setSubStatus({ state: "bad", reason: local });
+      return;
+    }
     setSubStatus({ state: "checking" });
+    let stale = false;
     const timer = setTimeout(async () => {
       const res = await checkSubdomain(subdomain);
-      setSubStatus(res.available ? { state: "ok" } : { state: "bad", reason: res.reason });
+      if (!stale) setSubStatus(res.available ? { state: "ok" } : { state: "bad", reason: res.reason });
     }, 400);
-    return () => clearTimeout(timer);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
   }, [subdomain, addressMode]);
 
   const quote = useMemo(() => {
@@ -256,7 +266,7 @@ export function OrderWizard({
                   value={subdomain}
                   onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                   placeholder="myserver"
-                  maxLength={32}
+                  maxLength={24}
                   aria-label={tr("cfg.subdomainLabel")}
                   data-testid="subdomain-input"
                 />
@@ -317,12 +327,10 @@ export function OrderWizard({
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
         initialAmount={topUpAmount}
-        stayOnPage
         config={{
-          instructions: settings.topUpInstructions,
           currency,
           minTopUp: settings.minTopUp,
-          stripeEnabled: settings.stripeEnabled,
+          gateways: settings.gateways,
           maxWalletCap: settings.maxWalletCap,
           maxOrderAmount: settings.maxOrderAmount,
           balance: wallet ?? undefined,

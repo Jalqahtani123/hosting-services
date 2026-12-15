@@ -35,8 +35,8 @@ services:
       # container log (boxed "OWNER ACCOUNT CREATED" block). ADMIN_EMAIL empty = owner@<DOMAIN_SUFFIX>.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      # REQUIRED: the public IPv4 players connect to (your router's WAN IP). No default.
-      PUBLIC_IP: ${PUBLIC_IP:-}
+      # The public IPv4 players connect to (your router's WAN IP). Defaults to the DriftPVP node IP.
+      PUBLIC_IP: ${PUBLIC_IP:-130.94.60.160}
       DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
       BRAND_NAME: ${BRAND_NAME:-DriftPVP Hosting}
       # ── Port pool (forward these on your router) ──
@@ -60,9 +60,15 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_CLIENT_ROLE_ID: ${DISCORD_CLIENT_ROLE_ID:-}
-      # ── Stripe-hosted Checkout for instant top-ups (optional; manual transfers only when empty) ──
+      # ── Online payments (blank = gateway off). Webhooks: /api/webhooks/stripe and /api/webhooks/skipcash ──
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      SKIPCASH_CLIENT_ID: ${SKIPCASH_CLIENT_ID:-}
+      SKIPCASH_KEY_ID: ${SKIPCASH_KEY_ID:-}
+      SKIPCASH_KEY_SECRET: ${SKIPCASH_KEY_SECRET:-}
+      SKIPCASH_WEBHOOK_SECRET: ${SKIPCASH_WEBHOOK_SECRET:-}
+      SKIPCASH_SANDBOX: ${SKIPCASH_SANDBOX:-}
+      SKIPCASH_API_URL: ${SKIPCASH_API_URL:-}
       # ── Provisioner: crafty (default) | docker | pterodactyl ──
       PROVISIONER_MODE: ${PROVISIONER_MODE:-crafty}
       # Server files live at the SAME path inside this container and on the host,
@@ -70,7 +76,7 @@ services:
       SERVERS_DATA_DIR: /DATA/AppData/mc-hosting/servers
       HOST_SERVERS_DIR: /DATA/AppData/mc-hosting/servers
       BACKUPS_DATA_DIR: /DATA/AppData/mc-hosting/backups
-      UPLOADS_DATA_DIR: /app/uploads # Fawran/QIB receipts + SFTP host key (persistent volume below)
+      UPLOADS_DATA_DIR: /app/uploads # historical ticket attachments + SFTP host key (persistent volume below)
       SERVER_TZ: Asia/Qatar
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
       # ── Built-in SFTP ──

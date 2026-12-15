@@ -85,7 +85,7 @@ for (const BASE of HOSTS) {
       // server panel tools + reloads
       const server = await prisma.server.findFirstOrThrow({ where: { name: "DriftPVP Practice" } });
       await page.goto(`${BASE}/dashboard/servers/${server.id}`);
-      for (const tool of ["Files", "Schedules", "Billing & Renewal", "Console"]) {
+      for (const tool of ["Files", "Schedules", "Billing & Domain", "Console"]) {
         await page.locator('nav[aria-label="Server tools"]').getByRole("button", { name: tool, exact: true }).click();
         await page.reload();
         await expectAt(page, origin, `/dashboard/servers/${server.id}`);

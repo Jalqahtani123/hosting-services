@@ -56,7 +56,8 @@ export type AuditAction =
   | "dns.repair"
   | "PLAYER_INVENTORY_EDITED"
   | "crafty.provision"
-  | "server.bulk";
+  | "server.bulk"
+  | "server.subdomain";
 
 export async function audit(
   actorId: string | null | undefined,

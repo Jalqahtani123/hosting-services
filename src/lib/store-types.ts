@@ -1,6 +1,7 @@
 import type { HomepageSection } from "./sections";
 import type { PlanConfig } from "./plan-config";
 import type { StorePackage } from "./packages";
+import type { GatewayId } from "./gateways";
 
 /** Serializable shapes passed from server components to client storefront / checkout components. */
 
@@ -13,11 +14,10 @@ export type StoreSettings = {
   currency: string;
   domainSuffix: string;
   discordInviteUrl: string | null;
-  topUpInstructions: string;
   minTopUp: number;
   maxOrderAmount: number | null;
   maxWalletCap: number | null;
-  stripeEnabled: boolean;
+  gateways: GatewayId[];
   homepageSections: HomepageSection[];
   /** Arabic overrides per section id (page builder → عربي) */
   homepageSectionsAr: Record<string, Record<string, unknown>>;

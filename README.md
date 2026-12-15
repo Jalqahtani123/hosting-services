@@ -1,6 +1,6 @@
 # Minecraft Hosting Platform
 
-A Minecraft server hosting & management panel for selling servers from your own ZimaOS box. It has a visual storefront (English / Arabic RTL), wallet billing (bank-transfer receipts, plus optional Stripe-hosted Apple Pay / Google Pay / card checkout), live slot/RAM capacity, a full server control panel for customers, and a drag-and-drop admin panel.
+A Minecraft server hosting & management panel for selling servers from your own ZimaOS box. It has a visual storefront (English / Arabic RTL), wallet billing (automated online payments: Stripe Apple Pay / Google Pay, SkipCash NAPS / Visa / Mastercard, with printable receipts), live slot/RAM capacity, a full server control panel for customers, and a drag-and-drop admin panel.
 
 **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 6 + PostgreSQL 16 · Auth.js v5 (Google, Apple, Discord, email/password + TOTP 2FA) · @dnd-kit · Docker
 
@@ -31,9 +31,9 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 - Server tools: drag-and-drop files, Versions, World Manager (zip download/upload/reset), visual `server.properties`, MOTD Studio, Player Manager (whitelist/OPs/bans/kick), Server Icon, Plugins (Modrinth installs), Enable Bedrock / PE (GeyserMC + Floodgate), backups with drag-to-restore, schedules, sub-users and billing
 - More tools: built-in SFTP (per-server password), Import from URL, Preset Store with auto Java, Modrinth/PaperMC update checker (backs up first), Lag Profiler, visual Doha-time scheduler with countdown warnings, Activity log, mid-cycle prorated RAM/CPU upgrades
 - Crash/OOM watchdog (auto-restart, max 3 per 10 min) with a crash diagnosis banner; high-RAM / low-TPS alerts; virtualized console (10k lines)
-- Add Funds modal (preset amounts, receipt upload → high-priority ticket, optional Stripe checkout), printable receipts, TOTP 2FA with backup codes and per-device session sign-out
+- Add Funds modal (preset amounts, Stripe and SkipCash hosted checkout), printable receipts, TOTP 2FA with backup codes and per-device session sign-out
 - In-app notices (with email copies) and a 5-day unpaid grace period with a live deletion countdown, world download and a "hold my world backup" ticket button
-- Wallet ledger, top-up tickets, support desk, account settings
+- Wallet ledger, support desk, account settings
 
 **Hosting spots & billing rules:** a strict customer-spot limit (for example 1/1 shows *Currently Full*) with a waitlist that's emailed when a spot opens, plus global and per-customer max-order and wallet caps, and a configurable grace period followed by automatic deletion that frees the spot.
 
@@ -46,7 +46,7 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 - Operations: nodes (with 1-click `/say` maintenance broadcasts), port pool, integration status, promo codes, growth & alerts (referrals, promo bar, RAM/TPS thresholds, Host Disk Guard), Discord webhooks (including billing alerts); support & top-up desk with URGENT world-backup holds and one-click archives; full audit log
 - Crafty Controller monitor (staff & admin only): live fleet status, power controls, and linking Crafty servers to customers or marking them staff-only (a setup card is shown until `CRAFTY_URL` is set)
 
-**Integrations (all optional, off when unset):** Cloudflare DNS, Stripe Checkout + signed webhook, Discord OAuth + bot role sync, S3 / Cloudflare R2 off-site backups, SMTP. See `.env.example`.
+**Integrations (all optional, off when unset):** Cloudflare DNS, Stripe Checkout + SkipCash with signed webhooks, Discord OAuth + bot role sync, S3 / Cloudflare R2 off-site backups, SMTP. See `.env.example`.
 
 **Provisioner** (`src/lib/provisioner.ts`): `crafty` (default) · `docker` (itzg/minecraft-server over the Docker Engine API) · `pterodactyl` (Pterodactyl/Pelican); `mock` exists for automated tests only. Imported servers can also be marked `EXTERNAL`.
 

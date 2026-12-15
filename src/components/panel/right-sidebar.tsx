@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronRight, Info, Users, Wrench } from "lucide-react";
+import { ChevronRight, Info, Plug, Users, Wrench } from "lucide-react";
 import type { Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
 import { TOOLS, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
+import { ConnectAddresses } from "./connect-card";
 
 const QUICK: ToolId[] = ["files", "plugins", "players", "backups", "properties", "java"];
 
@@ -21,12 +22,15 @@ function Card({ icon, title, right, children }: { icon: React.ReactNode; title: 
   );
 }
 
-export function RightSidebar({ server, latest, locks, onPick }: { server: CtrlServer; latest: Telemetry | null; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void }) {
+export function RightSidebar({ server, latest, locks, onPick, domainSuffix }: { server: CtrlServer; latest: Telemetry | null; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void; domainSuffix: string }) {
   const names = latest?.playerNames ?? [];
   const online = latest?.players ?? 0;
   const max = latest?.maxPlayers || 0;
   return (
     <div className="space-y-4">
+      <Card icon={<Plug className="h-4 w-4" />} title="Connect">
+        <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
+      </Card>
       <Card icon={<Users className="h-4 w-4" />} title="Players online" right={<span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs text-emerald-300">{online}/{max || "—"}</span>}>
         {names.length ? (
           <ul className="space-y-1.5">
