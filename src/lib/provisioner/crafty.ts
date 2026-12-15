@@ -14,7 +14,7 @@ type LogState = { lines: string[]; buffer: LogLine[]; lastTs: number };
 const g = globalThis as unknown as { __craftyLogState?: Map<string, LogState> };
 
 function id(server: ServerWithNode): string {
-  if (!server.craftyId) throw new ProvisionerError("This server is not linked to a Crafty Controller server");
+  if (!server.craftyId) throw new ProvisionerError("This server is not linked to its game host yet — please contact support");
   return server.craftyId;
 }
 

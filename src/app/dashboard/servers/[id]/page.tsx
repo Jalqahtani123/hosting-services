@@ -102,7 +102,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
       subUsers={subUsers.map((u) => ({ id: u.id, email: u.email, linked: !!u.userId, canConsole: u.canConsole, canFiles: u.canFiles, canPower: u.canPower, canBackups: u.canBackups, canSettings: u.canSettings }))}
       currency={settings.currency}
       domainSuffix={settings.domainSuffix}
-      walletBalance={maskOwner && !viewerPerms.canViewWalletBalances ? 0 : server.owner.walletBalance}
+      walletBalance={access.perms.owner || user.role === "ADMIN" || (staffView && viewerPerms.canViewWalletBalances) ? server.owner.walletBalance : 0}
       servers={mine.map((s) => ({ id: s.id, name: s.name, status: s.status }))}
       holdTicketId={hold?.id ?? null}
       presets={presets.map((p) => ({

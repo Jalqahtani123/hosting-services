@@ -203,8 +203,19 @@ export async function upgradeServer(serverId: string, requestedRamGb: number): P
             const t = await adjustWallet(tx, { userId: server.ownerId, amount: -quote.charge, type: "UPGRADE", note: `Plan change: ${server.name}`, serverId, actorId: user.id });
             await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated upgrade — ${label}`, amount: quote.charge }] } });
           } else if (quote.refund > 0) {
-            const t = await adjustWallet(tx, { userId: server.ownerId, amount: quote.refund, type: "REFUND", note: `Plan change credit: ${server.name}`, serverId, actorId: user.id });
-            await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated downgrade credit — ${label}`, amount: quote.refund }] } });
+            // Never credit back more than was actually paid for this server in the current cycle (promo-discounted
+            // orders, earlier refunds, or a since-raised per-GB price must not turn a downgrade into free wallet money).
+            const cycleStart = server.expiresAt ? new Date(server.expiresAt.getTime() - 30 * 86_400_000) : new Date(0);
+            const paid = await tx.walletTransaction.aggregate({
+              where: { serverId, createdAt: { gte: cycleStart }, type: { in: ["SERVER_PURCHASE", "RENEWAL", "UPGRADE", "REFUND"] } },
+              _sum: { amount: true },
+            });
+            const refund = Math.min(quote.refund, Math.max(0, -(paid._sum.amount ?? 0)));
+            quote.refund = refund;
+            if (refund > 0) {
+              const t = await adjustWallet(tx, { userId: server.ownerId, amount: refund, type: "REFUND", note: `Plan change credit: ${server.name}`, serverId, actorId: user.id });
+              await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated downgrade credit — ${label}`, amount: refund }] } });
+            }
           }
           await tx.server.update({ where: { id: serverId }, data: { ramGb, cpuCores, monthlyPrice: quote.newMonthly, startupDirty: true } });
         },

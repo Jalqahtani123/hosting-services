@@ -19,7 +19,8 @@ export function provisionerFromEnv(): ProvisionerKind {
   if (m === "crafty") return "CRAFTY";
   if (m === "docker") return "DOCKER";
   if (m === "pterodactyl" || m === "pelican") return "PTERODACTYL";
-  return "MOCK";
+  // MOCK only when asked for explicitly (tests); a typo must never put a simulated node into production.
+  return m === "mock" ? "MOCK" : "CRAFTY";
 }
 
 const intEnv = (v: string | undefined, d: number) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : d);

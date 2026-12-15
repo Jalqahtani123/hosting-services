@@ -429,10 +429,10 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
 }
 
 const CSV_EXAMPLE = `name,numericIp,port,subdomain,ramGb,cpuCores,storageGb,software,version,ownerEmail,nodeId,containerId,pterodactylId,pterodactylUuid,countsTowardPool,monthlyPrice
-Old Survival,203.0.113.10,25565,oldsurvival,4,2,40,PAPER,1.20.4,owner@example.invalid,,,,,false,0`;
+Old Survival,203.0.113.10,25600,oldsurvival,4,2,40,PAPER,1.20.4,owner@example.invalid,,,,,false,0`;
 
 const JSON_EXAMPLE = JSON.stringify(
-  [{ name: "Old Survival", numericIp: "203.0.113.10", port: 25565, subdomain: "oldsurvival", ramGb: 4, cpuCores: 2, storageGb: 40, software: "PAPER", version: "1.20.4", ownerEmail: "owner@example.invalid", pterodactylUuid: null, countsTowardPool: false, monthlyPrice: 0 }],
+  [{ name: "Old Survival", numericIp: "203.0.113.10", port: 25600, subdomain: "oldsurvival", ramGb: 4, cpuCores: 2, storageGb: 40, software: "PAPER", version: "1.20.4", ownerEmail: "owner@example.invalid", pterodactylUuid: null, countsTowardPool: false, monthlyPrice: 0 }],
   null,
   2,
 );
@@ -441,7 +441,7 @@ function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: 
   const { run, pending } = useAction();
   const [tab, setTab] = useState<"single" | "bulk">("single");
   const [f, setF] = useState({
-    name: "", numericIp: "", port: 25565, subdomain: "", ramGb: 4, cpuCores: 2, storageGb: 20, software: "PAPER", version: "1.21.11", nodeId: "",
+    name: "", numericIp: "", port: 0, subdomain: "", ramGb: 4, cpuCores: 2, storageGb: 20, software: "PAPER", version: "1.21.11", nodeId: "",
     containerId: "", pterodactylId: "", pterodactylUuid: "", ownerId: users[0]?.id ?? "", countsTowardPool: false, monthlyPrice: 0,
   });
   const [format, setFormat] = useState<"csv" | "json">("csv");
@@ -462,7 +462,7 @@ function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: 
         >
           <Field label="Server name"><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} required /></Field>
           <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => set("numericIp", e.target.value)} required placeholder="203.0.113.10" /></Field>
-          <Field label="Port"><input className="input font-mono" type="number" value={f.port} onChange={(e) => set("port", Number(e.target.value))} required /></Field>
+          <Field label="Port"><input className="input font-mono" type="number" min={1} max={65535} value={f.port || ""} onChange={(e) => set("port", Number(e.target.value))} required /></Field>
           <Field label="Custom subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => set("subdomain", e.target.value.toLowerCase())} placeholder="optional" /></Field>
           <Field label="RAM (GB)"><input className="input" type="number" min={1} value={f.ramGb} onChange={(e) => set("ramGb", Number(e.target.value))} /></Field>
           <Field label="vCPU"><input className="input" type="number" min={1} value={f.cpuCores} onChange={(e) => set("cpuCores", Number(e.target.value))} /></Field>
@@ -536,7 +536,7 @@ function EditModal({ server, onClose, currency }: { server: Row; onClose: () => 
   const { run, pending } = useAction();
   const [f, setF] = useState({
     name: server.name, ramGb: server.ramGb, cpuCores: server.cpuCores, storageGb: server.storageGb, backupSlots: server.backupSlots, monthlyPrice: server.monthlyPrice / 100,
-    countsTowardPool: server.countsTowardPool, numericIp: server.numericIp ?? "", port: server.port ?? 25565, subdomain: server.subdomain ?? "", expiresAt: server.expiresAt?.slice(0, 10) ?? "",
+    countsTowardPool: server.countsTowardPool, numericIp: server.numericIp ?? "", port: server.port ?? 0, subdomain: server.subdomain ?? "", expiresAt: server.expiresAt?.slice(0, 10) ?? "",
   });
   return (
     <Modal open onClose={onClose} title={`Edit ${server.name}`} wide>
@@ -557,7 +557,7 @@ function EditModal({ server, onClose, currency }: { server: Row; onClose: () => 
         <Field label="Backup slots"><input className="input" type="number" min={0} value={f.backupSlots} onChange={(e) => setF({ ...f, backupSlots: Number(e.target.value) })} /></Field>
         <Field label={`Monthly price (${currency})`}><input className="input" type="number" step="0.5" min={0} value={f.monthlyPrice} onChange={(e) => setF({ ...f, monthlyPrice: Number(e.target.value) })} /></Field>
         <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => setF({ ...f, numericIp: e.target.value })} /></Field>
-        <Field label="Port"><input className="input font-mono" type="number" value={f.port} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
+        <Field label="Port"><input className="input font-mono" type="number" min={1} max={65535} value={f.port || ""} onChange={(e) => setF({ ...f, port: Number(e.target.value) })} /></Field>
         <Field label="Subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => setF({ ...f, subdomain: e.target.value.toLowerCase() })} /></Field>
         <Field label="Expires / renews on"><input className="input" type="date" value={f.expiresAt} onChange={(e) => setF({ ...f, expiresAt: e.target.value })} /></Field>
         <div className="sm:col-span-2 flex items-end"><Toggle checked={f.countsTowardPool} onChange={(v) => setF({ ...f, countsTowardPool: v })} label="Counts toward capacity pool" /></div>

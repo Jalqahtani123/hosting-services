@@ -7,7 +7,7 @@ import { audit } from "@/lib/audit";
 import { getCapacity } from "@/lib/capacity";
 import { sendMail } from "@/lib/mail";
 import { getSettings } from "@/lib/settings";
-import { requestOrigin } from "@/lib/request-origin";
+import { linkBase } from "@/lib/request-origin";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 /** Emails only the oldest un-notified waitlist entry that a spot is open (the “Notify now” button emails everyone). */
@@ -19,7 +19,7 @@ export async function notifyNextWaitlistPlayer(): Promise<ActionResult> {
     const next = await prisma.waitlistEntry.findFirst({ where: { notifiedAt: null }, orderBy: { createdAt: "asc" } });
     if (!next) return ok(undefined, "Nobody new is waiting");
     const s = await getSettings();
-    const base = await requestOrigin();
+    const base = await linkBase(); // emails always carry the public URL, never the admin's LAN host
     // Claim first so a double click can't email the same player twice.
     const claimed = await prisma.waitlistEntry.updateMany({ where: { id: next.id, notifiedAt: null }, data: { notifiedAt: new Date() } });
     if (!claimed.count) return ok(undefined, "Already notified");

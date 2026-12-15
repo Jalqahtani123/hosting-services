@@ -58,7 +58,20 @@ export function configuredOrigin(env: Record<string, string | undefined> = proce
  */
 export function getRequestOrigin(h?: HeaderBag, env?: Record<string, string | undefined>): string {
   const configured = configuredOrigin(env);
-  return originFromHeaders(h, configured) ?? configured ?? "";
+  const fromHeaders = originFromHeaders(h, configured);
+  // A proxy that rewrites Host to the container/loopback address (localhost:3000, 127.0.0.1:3084, 0.0.0.0) must not
+  // leak that internal origin into redirects: use the configured public URL instead when it is a real (non-loopback) one.
+  if (fromHeaders && configured && isLoopbackOrigin(fromHeaders) && !isLoopbackOrigin(configured)) return configured;
+  return fromHeaders ?? configured ?? "";
+}
+
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    return host === "localhost" || host === "0.0.0.0" || host === "[::1]" || host === "::1" || /^127\./.test(host);
+  } catch {
+    return false;
+  }
 }
 
 /** Absolute URL for `path` on the request's own origin (path must start with "/"). */

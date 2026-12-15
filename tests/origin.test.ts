@@ -19,6 +19,15 @@ describe("getRequestOrigin", () => {
     expect(getRequestOrigin(h({ host: "servers.driftpvp.fun", "x-forwarded-proto": "http" }), env)).toBe("http://servers.driftpvp.fun");
     expect(getRequestOrigin(h({ host: "localhost:3000", "x-forwarded-host": "192.168.100.236:3084" }), env)).toBe("http://192.168.100.236:3084");
   });
+  it("never redirects to a loopback/container origin when a public URL is configured", () => {
+    const env = { AUTH_PUBLIC_URL: "https://servers.driftpvp.fun" };
+    expect(getRequestOrigin(h({ host: "localhost:3000" }), env)).toBe("https://servers.driftpvp.fun");
+    expect(getRequestOrigin(h({ host: "127.0.0.1:3084" }), env)).toBe("https://servers.driftpvp.fun");
+    expect(getRequestOrigin(h({ host: "0.0.0.0:3000" }), env)).toBe("https://servers.driftpvp.fun");
+    expect(getRequestOrigin(h({ host: "192.168.100.236:3084" }), env)).toBe("http://192.168.100.236:3084");
+    // local development (public URL itself on loopback) keeps the request's own host
+    expect(getRequestOrigin(h({ host: "localhost:3000" }), { AUTH_PUBLIC_URL: "http://localhost:3080" })).toBe("http://localhost:3000");
+  });
   it("takes the first value of comma-separated proxy chains", () => {
     expect(getRequestOrigin(h({ "x-forwarded-host": "servers.driftpvp.fun, 10.0.0.5:3000", "x-forwarded-proto": "https,http" }), {})).toBe("https://servers.driftpvp.fun");
   });

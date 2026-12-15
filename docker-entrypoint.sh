@@ -21,6 +21,10 @@ if [ "$(id -u)" = "0" ]; then
 fi
 
 # ── Phase 2 (node): migrate, seed once, start ──
+case "${AUTH_SECRET:-}" in
+  ""|replace-with-openssl-rand-base64-32)
+    echo "[entrypoint] WARNING: AUTH_SECRET is empty or still the placeholder — anyone who knows it can forge sessions. Set it to the output of: openssl rand -base64 32" >&2 ;;
+esac
 PRISMA="node /opt/prisma-cli/node_modules/prisma/build/index.js"
 
 echo "[entrypoint] Applying database migrations…"
