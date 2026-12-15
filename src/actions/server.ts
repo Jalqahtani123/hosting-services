@@ -7,7 +7,7 @@ import type { JvmPreset, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { assertServerPerm } from "@/lib/access";
-import { powerServer, subdomainAvailable } from "@/lib/servers";
+import { powerServer } from "@/lib/servers";
 import { fileStore, type FileEntry } from "@/lib/files";
 import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { createBackup, deleteBackup, restoreBackup } from "@/lib/backups";
@@ -17,8 +17,6 @@ import { InsufficientFundsError } from "@/lib/wallet";
 import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
-import { syncServerDns } from "@/lib/dns";
-import { dnsToast } from "@/lib/dns-payload";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import type { PowerAction } from "@/lib/provisioner";
 
@@ -341,21 +339,5 @@ export async function setAutoRenew(serverId: string, autoRenew: boolean): Promis
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "billing.autorenew", autoRenew ? "on" : "off");
     return ok(undefined, autoRenew ? "Auto-renew enabled" : "Auto-renew disabled");
-  });
-}
-
-export async function changeSubdomain(serverId: string, subdomain: string): Promise<ActionResult> {
-  return safe(async () => {
-    const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
-    if (!server.subdomain) return fail("This server has no subdomain add-on");
-    const name = subdomain.trim().toLowerCase();
-    const avail = await subdomainAvailable(name, serverId);
-    if (!avail.available) return fail(avail.reason ?? "Unavailable");
-    await prisma.server.update({ where: { id: serverId }, data: { subdomain: name } });
-    const dns = await syncServerDns(serverId);
-    revalidatePath(path(serverId));
-    await logActivity(serverId, user.id, "server.subdomain", subdomain);
-    return ok(undefined, dnsToast(dns.status, "Subdomain", dns.error));
   });
 }

@@ -16,7 +16,7 @@ import { craftyConfigured } from "@/lib/crafty";
 import { getPlanConfig } from "@/lib/plan-config-server";
 import { SOFTWARE_KEYS, buildOrderSpec } from "@/lib/plan-config";
 import { SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
-import { markDnsPending, syncServerDns } from "@/lib/dns";
+import { syncDnsBounded } from "@/lib/dns";
 import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
 import { syncDiscordRole } from "@/lib/discord-roles";
 import { audit } from "@/lib/audit";
@@ -72,7 +72,6 @@ function nodeProvisioningProblem(node: Node): string | null {
   return PROVISIONING_OFFLINE;
 }
 
-const DNS_SYNC_TIMEOUT_MS = 6000;
 
 const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please try again later";
 
@@ -244,12 +243,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     else void provisionServer(server.id).catch(() => undefined);
     // Sync Cloudflare now (bounded) so the panel shows the final DNS state on first load; checkout never hangs on it.
     if (subdomain) {
-      // PENDING first: if the cap below is hit the badge says "Syncing DNS" and the background sync settles it to ACTIVE / ERROR.
-      await markDnsPending(server.id).catch((err) => console.error("[order] DNS pending mark failed", err));
-      await Promise.race([
-        syncServerDns(server.id).catch((err) => console.error("[order] DNS sync failed", err)),
-        new Promise((resolve) => setTimeout(resolve, DNS_SYNC_TIMEOUT_MS)),
-      ]);
+      await syncDnsBounded(server.id);
     }
     void notifyReferral(server.referral);
     void syncDiscordRole(user.id);

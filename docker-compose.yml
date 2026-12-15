@@ -35,8 +35,8 @@ services:
       # container log (boxed "OWNER ACCOUNT CREATED" block). ADMIN_EMAIL empty = owner@<DOMAIN_SUFFIX>.
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      # REQUIRED: the public IPv4 players connect to (your router's WAN IP). No default.
-      PUBLIC_IP: ${PUBLIC_IP:-}
+      # The public IPv4 players connect to (your router's WAN IP). Defaults to the DriftPVP node IP.
+      PUBLIC_IP: ${PUBLIC_IP:-130.94.60.160}
       DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
       BRAND_NAME: ${BRAND_NAME:-DriftPVP Hosting}
       # ── Port pool (forward these on your router) ──

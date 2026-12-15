@@ -12,6 +12,7 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { defaultHomepageSections } from "../src/lib/sections";
 import { BUILTIN_LIBRARY } from "../src/lib/catalog";
+import { desiredPublicIp, repairedNodeIp, STALE_NODE_IPS } from "../src/lib/node-ip";
 import { DEFAULT_BEDROCK_RANGE_END, DEFAULT_BEDROCK_RANGE_START, DEFAULT_PORT_RANGE_END, DEFAULT_PORT_RANGE_START } from "../src/lib/ports";
 
 export function provisionerFromEnv(): ProvisionerKind {
@@ -153,7 +154,7 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
         name: "ZimaOS Local",
         region: "Doha, Qatar",
         flag: "🇶🇦",
-        publicIp: process.env.PUBLIC_IP?.trim() || "127.0.0.1",
+        publicIp: desiredPublicIp(process.env.PUBLIC_IP),
         provisioner: provisionerFromEnv(),
         maxSlots: 10,
         maxRamGb: 24,
@@ -166,7 +167,18 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
       },
     });
     log("[seed] Node “ZimaOS Local” created.");
-    if (!process.env.PUBLIC_IP?.trim()) log("[seed] WARNING: PUBLIC_IP is not set — the node advertises 127.0.0.1. Set PUBLIC_IP to your WAN IP (or edit the node in Admin → Operations) before selling servers.");
+  }
+
+  // 2a. Repair the primary node's public IP on every boot: an empty / 127.0.0.1 / old 204.40.203.20 value becomes PUBLIC_IP
+  // (default 130.94.60.160). An IP an admin chose on purpose is never overridden.
+  const primary = await prisma.node.findFirst({ where: { name: "ZimaOS Local" }, orderBy: { createdAt: "asc" } });
+  if (primary) {
+    const fixed = repairedNodeIp(primary.publicIp, process.env.PUBLIC_IP);
+    if (fixed) {
+      await prisma.node.update({ where: { id: primary.id }, data: { publicIp: fixed } });
+      const moved = await prisma.server.updateMany({ where: { nodeId: primary.id, numericIp: { in: [...STALE_NODE_IPS] } }, data: { numericIp: fixed } });
+      log(`[seed] Node “ZimaOS Local” public IP repaired: ${primary.publicIp || "(empty)"} → ${fixed}${moved.count ? ` (${moved.count} server address(es) updated — re-sync DNS in Admin → Operations)` : ""}.`);
+    }
   }
 
   // 2b. A node must never advertise MOCK in production: when a real backend is configured, move MOCK nodes onto it

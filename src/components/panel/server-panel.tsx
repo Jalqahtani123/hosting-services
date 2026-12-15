@@ -208,13 +208,13 @@ function Panel(props: Props) {
                 )}
                 {tool === "billing" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Renewal">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and subdomain.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Domain">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and custom domain.</ToolHeader>
                     <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files} />
                   </>
                 )}
               </main>
               <aside>
-                <RightSidebar server={server} latest={latest} locks={locks} onPick={pick} />
+                <RightSidebar server={server} latest={latest} locks={locks} onPick={pick} domainSuffix={props.domainSuffix} />
               </aside>
             </div>
           </div>

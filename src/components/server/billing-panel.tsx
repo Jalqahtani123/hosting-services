@@ -9,9 +9,10 @@ import { parseBannerUrl } from "@/lib/listing-banner";
 import { reinstallServerSoftware, wipeServerFiles } from "@/actions/danger";
 import { useAction } from "@/components/ui/use-action";
 import { listFreeCustomerPorts, switchServerPort } from "@/actions/network";
-import { changeSubdomain, renameServer, renewServer, setAutoRenew } from "@/actions/server";
+import { renameServer, renewServer, setAutoRenew } from "@/actions/server";
 import { saveServerAsTemplate, setListing } from "@/actions/advanced";
 import { UpgradeWizard } from "../panel/upgrade-wizard";
+import { DomainCard } from "../panel/domain-card";
 import { formatMoney } from "@/lib/money";
 import { dateTime } from "@/lib/utils";
 import type { CtrlServer } from "./types";
@@ -24,7 +25,6 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
   const [bannerBroken, setBannerBroken] = useState(false);
   const bannerCheck = parseBannerUrl(banner);
   const [name, setName] = useState(server.name);
-  const [sub, setSub] = useState(server.subdomain ?? "");
   const [listed, setListed] = useState(server.listed);
   const [autoRenew, setAutoRenewLocal] = useState(server.autoRenew);
   const [blurb, setBlurb] = useState(server.listingBlurb ?? "");
@@ -77,6 +77,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           )}
         </div>
       )}
+      <DomainCard server={server} domainSuffix={domainSuffix} canEdit={canSettings} isStaff={isStaff} />
       {canSettings && (
         <div className="card card-pad space-y-4">
           <h3 className="text-lg font-bold text-white">General</h3>
@@ -84,15 +85,6 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
             <input className="input min-w-0" value={name} onChange={(e) => setName(e.target.value)} aria-label="Server name" />
             <button className="btn-ghost">Rename</button>
           </form>
-          {server.subdomain && (
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => changeSubdomain(server.id, sub)); }}>
-              <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-xl border border-white/10 bg-zinc-950/70">
-                <input className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none" value={sub} onChange={(e) => setSub(e.target.value.toLowerCase())} aria-label="Subdomain" />
-                <span className="shrink-0 pe-3 font-mono text-sm text-zinc-500">.{domainSuffix}</span>
-              </div>
-              <button className="btn-ghost">Change</button>
-            </form>
-          )}
           {switchable && (
             <form
               className="space-y-2 rounded-xl border border-white/10 p-3"

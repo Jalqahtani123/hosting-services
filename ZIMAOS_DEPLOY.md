@@ -79,7 +79,7 @@ Set these before the first start. Everything else in `.env.example` is optional.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *Optional.* Owner login created on first start. There is **no default password**: leave `ADMIN_PASSWORD` empty and a strong random one is generated and printed **once** in the container log (a boxed `OWNER ACCOUNT CREATED` block; read it with `docker logs mc-host-web`). Change it right away in **Dashboard → Account**. `ADMIN_EMAIL` empty = `owner@<DOMAIN_SUFFIX>`. |
 | `AUTH_URL` | *Optional.* Public URL such as `https://servers.driftpvp.fun`, used only for links in emails and notices. Redirects always stay on the host the browser used (see below). Never set it to `localhost`. |
 | `AUTH_TRUST_HOST` | `true` (already set in the compose file; required behind Cloudflare Tunnel) |
-| `PUBLIC_IP` | **Required.** The public IPv4 players connect to (your router's WAN IP). There is no default; if it is empty the node advertises `127.0.0.1` and players cannot connect. |
+| `PUBLIC_IP` | The public IPv4 players connect to (your router's WAN IP). Defaults to `130.94.60.160`. On every boot the "ZimaOS Local" node is repaired to this value when it is empty, `127.0.0.1` or the old `204.40.203.20`; an IP you chose yourself in Admin → Operations is never overwritten. |
 | `DOMAIN_SUFFIX` | Domain for customer subdomains, e.g. `driftpvp.fun` |
 | `PORT_RANGE_START` / `PORT_RANGE_END` | Customer Java pool, default `25600`–`25699`. Each paid server gets the lowest port that is free in the database, in Crafty and in Docker. |
 | `BEDROCK_PORT_RANGE_START` / `BEDROCK_PORT_RANGE_END` | Customer Bedrock/Geyser UDP pool, default `19160`–`19259` (Java `25600` ↔ Bedrock `19160`, `25601` ↔ `19161`, …) |
@@ -142,6 +142,8 @@ Ports below the customer pool are **owner-reserved**: checkout, customer port sw
 
 - an `A` record `myserver.driftpvp.fun → <PUBLIC_IP>` (DNS-only / grey cloud, TTL 60), and
 - an `SRV` record `_minecraft._tcp.myserver.driftpvp.fun → 0 5 <port> myserver.driftpvp.fun`, so players type just `myserver.driftpvp.fun`.
+
+Customers choose or rename their own `<name>.driftpvp.fun` in **Billing & Domain → Domain** (3–24 characters, `a-z 0-9 -`, reserved names blocked, unique, live availability check, 3 changes per 24 h per server). Saving marks DNS as *syncing* and updates the same A + SRV records in place, so the old name stops resolving. The header and **How to join** always show both the domain and `130.94.60.160:<port>` with copy buttons, and **Test connection** checks TCP reachability, DNS (A + SRV), MOTD, players and version of that one server.
 
 Records are updated when the subdomain, IP or port changes (including node migrations), and removed when the server is deleted. The server header shows **Live • DNS Active** once both records exist. If Cloudflare refuses a change, the badge turns red with the reason, and Admin/Staff get a **Re-sync DNS** button (also on the admin server board). Without a token, customers are told to use the numeric `IP:port`, which always works.
 
@@ -258,7 +260,7 @@ More tools:
 - **Lag Profiler:** a 0–100 health score from live TPS, RAM, CPU and settings, with "Fix it" links. When the spark plugin is installed it can also run a 30-second spark profile.
 - **Schedules:** a visual builder (every day / chosen days / every few hours, in Doha time) for restarts, backups, saves and commands, with 15 / 10 / 5 / 1-minute chat warnings and an optional 10-second countdown.
 - **Activity:** who did what (owner, sub-users, staff, SFTP logins).
-- **Billing & Renewal → Upgrade or downgrade:** change RAM / vCPU mid-month. Only the difference for the days left is charged (or refunded to the wallet), within the node's free RAM and your caps. Owners can also list the server on the public **/servers** directory here.
+- **Billing & Domain → Upgrade or downgrade:** change RAM / vCPU mid-month. Only the difference for the days left is charged (or refunded to the wallet), within the node's free RAM and your caps. Owners can also list the server on the public **/servers** directory here.
 - Staff and admins can **Save as template** (server board or Billing tab) to turn a server into a hidden store preset.
 
 ## 11. Wallet top-ups
@@ -313,7 +315,7 @@ Server files, backup archives and uploads (receipts, SFTP host key) are plain fo
 - **Promo bar:** **Admin → Operations → Growth & alerts** shows a bar above the storefront (English + Arabic text) tied to a promo code. It shows how many uses are left and hides itself when the code is used up, expired or disabled.
 - **Referrals:** every customer gets a `?ref=CODE` link on their Wallet page. When a referred friend places their first paid order, the referrer gets the reward and the friend a bonus (amounts are set in Growth & alerts; default 10 / 5 QAR). Each friend counts once.
 - **Discord:** with `DISCORD_CLIENT_ID/SECRET` customers can sign in with Discord, or link it from **Account**. With the bot variables set, linked customers get your **Client** role while they own an active server, and lose it when they don't (checked every 10 minutes and on every order or deletion). Invite the bot with the **Manage Roles** permission and drag its role above the Client role.
-- **Public server directory:** `/servers` lists servers whose owners opted in (Billing & Renewal tab), with live player counts and a copy-address button.
+- **Public server directory:** `/servers` lists servers whose owners opted in (Billing & Domain tab), with live player counts and a copy-address button.
 - **Node maintenance broadcast:** **Admin → Operations → Nodes → Broadcast** sends `/say [Maintenance] …` to every running server on a node, and can put the node into maintenance mode (new orders skip it; `/status` shows it).
 - **Two-factor authentication:** customers and staff can turn on an authenticator app in **Account → Security** and get 8 one-time backup codes. After 5 wrong codes the account waits 10 minutes. **Account** also lists every signed-in device with **Sign out** / **Sign out all others**. Admins can remove a user's 2FA and sign them out everywhere from **Users & wallets → Role & access**.
 

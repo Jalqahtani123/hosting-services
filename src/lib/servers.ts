@@ -11,6 +11,7 @@ import { rconPassword } from "./provisioner/docker";
 import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
+import { validateSubdomain } from "./subdomain-rules";
 import { craftyConfigured } from "./crafty";
 import { notifyUser } from "./notify";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
@@ -45,16 +46,10 @@ export async function allocatePorts(
   return pair;
 }
 
-const RESERVED = new Set(["www", "mail", "admin", "panel", "api", "play", "mc", "smtp", "ftp", "ns1", "ns2", "status", "dashboard", "support"]);
+export { validateSubdomain };
 
-export function validateSubdomain(name: string): string | null {
-  if (!/^[a-z0-9](?:[a-z0-9-]{1,30}[a-z0-9])$/.test(name)) return "Use 3–32 lowercase letters, numbers or dashes (no leading/trailing dash).";
-  if (RESERVED.has(name)) return "That subdomain is reserved.";
-  return null;
-}
-
-export async function subdomainAvailable(name: string, excludeServerId?: string): Promise<{ available: boolean; reason?: string }> {
-  const invalid = validateSubdomain(name);
+export async function subdomainAvailable(name: string, excludeServerId?: string, max?: number): Promise<{ available: boolean; reason?: string }> {
+  const invalid = validateSubdomain(name, max);
   if (invalid) return { available: false, reason: invalid };
   const taken = await prisma.server.findFirst({ where: { subdomain: name, ...(excludeServerId ? { id: { not: excludeServerId } } : {}) } });
   return taken ? { available: false, reason: "Already taken." } : { available: true };

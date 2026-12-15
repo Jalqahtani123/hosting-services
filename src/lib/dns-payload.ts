@@ -1,5 +1,8 @@
 /** Cloudflare DNS record bodies for a Minecraft subdomain (pure — unit-tested). */
 
+/** Cap on how long a request waits for Cloudflare before answering (the sync keeps running in the background). */
+export const DNS_SYNC_TIMEOUT_MS = 6000;
+
 export function fqdn(subdomain: string, domain: string) {
   return `${subdomain}.${domain}`.toLowerCase();
 }
