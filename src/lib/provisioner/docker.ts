@@ -97,9 +97,13 @@ function containerName(server: ServerWithNode) {
   return `mc-${server.id}`;
 }
 
-/** Memory cgroup limit in bytes for the purchased RAM. */
+/**
+ * Hard memory cgroup limit in bytes. The JVM heap (-Xmx) is exactly the purchased RAM, but a Minecraft server also
+ * needs off-heap memory (metaspace, Netty buffers, threads), so the container limit carries 25% headroom;
+ * a limit equal to the heap would get full-heap servers OOM-killed.
+ */
 export function dockerMemoryBytes(ramGb: number): number {
-  return Math.round(ramGb * 1024 ** 3);
+  return Math.round(ramGb * 1.25 * 1024 ** 3);
 }
 
 /** HostConfig.NanoCpus = vcpuCount × 1e9 (falls back to cpuCores for servers created before vcpuCount existed). */
