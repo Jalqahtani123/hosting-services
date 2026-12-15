@@ -15,6 +15,7 @@ import { sampleUptime } from "./uptime";
 import { sweepDiscordRoles } from "./discord-roles";
 import { syncOffsite } from "./offsite";
 import { runAfterTelemetry } from "./alerts";
+import { maybeRefreshNetworkShowcase } from "./network-ping";
 
 const g = globalThis as unknown as { __schedulerRunning?: boolean; __schedulerStarted?: boolean };
 
@@ -32,6 +33,7 @@ export async function runSchedulerTick(now = new Date()) {
     await runAfterTelemetry(telemetry, now);
     await sweepDiscordRoles(now.getTime());
     void syncOffsite(now.getTime());
+    maybeRefreshNetworkShowcase(now.getTime());
   } catch (err) {
     console.error("[scheduler] tick failed", err);
   } finally {

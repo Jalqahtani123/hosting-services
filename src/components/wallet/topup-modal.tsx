@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CreditCard, ImagePlus, Loader2, Smartphone, Wallet, X } from "lucide-react";
 import { Modal, Tabs } from "@/components/ui/primitives";
@@ -22,12 +22,31 @@ export type TopUpConfig = {
   balance?: number;
 };
 
-export function TopUpModal({ open, onClose, config, suggested }: { open: boolean; onClose: () => void; config: TopUpConfig; suggested?: number }) {
+export function TopUpModal({
+  open,
+  onClose,
+  config,
+  suggested,
+  initialAmount,
+  stayOnPage,
+}: {
+  open: boolean;
+  onClose: () => void;
+  config: TopUpConfig;
+  suggested?: number;
+  /** Pre-fills the amount (whole QAR, e.g. the exact amount missing at checkout) every time the modal opens */
+  initialAmount?: number;
+  /** After sending a transfer request, stay on the current page (e.g. checkout) instead of opening the ticket */
+  stayOnPage?: boolean;
+}) {
   const router = useRouter();
   const toast = useToast();
   const { currency } = config;
   const start = Math.max(toMajor(config.minTopUp), suggested ? Math.ceil(toMajor(suggested)) : 50);
-  const [amount, setAmount] = useState(String(start));
+  const [amount, setAmount] = useState(String(initialAmount !== undefined && initialAmount > 0 ? initialAmount : start));
+  useEffect(() => {
+    if (open && initialAmount !== undefined && initialAmount > 0) setAmount(String(initialAmount));
+  }, [open, initialAmount]);
   const [tab, setTab] = useState<"transfer" | "card">("transfer");
   const [method, setMethod] = useState(METHODS[0]);
   const [note, setNote] = useState("");
@@ -69,7 +88,8 @@ export function TopUpModal({ open, onClose, config, suggested }: { open: boolean
     if (!res.ok) return toast("error", json.error ?? "Could not send your request");
     toast("success", `Top-up request #${json.ticketId} sent — we'll credit your wallet once it's confirmed`);
     onClose();
-    router.push(`/dashboard/support?ticket=${json.ticketId}`);
+    if (stayOnPage) router.refresh();
+    else router.push(`/dashboard/support?ticket=${json.ticketId}`);
   }
 
   async function payInstantly() {

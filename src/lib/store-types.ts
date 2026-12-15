@@ -1,4 +1,5 @@
 import type { HomepageSection } from "./sections";
+import type { PlanConfig } from "./plan-config";
 
 /** Serializable shapes passed from server components to client storefront / checkout components. */
 
@@ -73,11 +74,34 @@ export type StoreCapacity = {
   spotsRemaining: number;
 };
 
+/** Public (customer-safe) view of a network showcase mode — never includes Crafty ids or ping hosts. */
+export type StoreNetworkMode = {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  categoryBadgeEn: string;
+  categoryBadgeAr: string;
+  descriptionEn: string;
+  descriptionAr: string;
+  accentColor: string;
+  iconName: string;
+  connectAddress: string;
+  supportedVersions: string;
+  onlinePlayers: number;
+  maxPlayers: number;
+  online: boolean;
+  isFeatured: boolean;
+};
+
 export type StoreData = {
   settings: StoreSettings;
   plans: StorePlan[];
   presets: StorePreset[];
   addons: StoreAddon[];
   capacity: StoreCapacity;
+  /** Visible network modes ordered by sortOrder */
+  network: StoreNetworkMode[];
+  planConfig: PlanConfig;
   lang?: import("./i18n-dict").Lang;
 };

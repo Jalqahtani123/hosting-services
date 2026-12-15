@@ -6,12 +6,17 @@ import { getLocale, t } from "@/lib/i18n";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { CopyButton } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
+import { getNetworkModes } from "@/lib/store-data";
+import { defaultSectionProps } from "@/lib/sections";
+import { DEFAULT_SECTION_AR } from "@/lib/i18n-dict";
+import { NetworkShowcaseSection } from "@/components/storefront/network-showcase";
 
 export const metadata: Metadata = { title: "Server directory" };
 export const dynamic = "force-dynamic";
 
 export default async function ServersDirectoryPage() {
-  const [lang, settings] = await Promise.all([getLocale(), getSettings()]);
+  const [lang, settings, network] = await Promise.all([getLocale(), getSettings(), getNetworkModes()]);
+  const netCopy = lang === "ar" ? (DEFAULT_SECTION_AR.NetworkShowcase as { title: string; subtitle: string }) : defaultSectionProps("NetworkShowcase");
   const servers = await prisma.server.findMany({
     where: { listed: true, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "SUSPENDED"] }, staffOnly: false },
     orderBy: [{ lastPlayers: "desc" }, { createdAt: "asc" }],
@@ -25,8 +30,10 @@ export default async function ServersDirectoryPage() {
     return { id: s.id, name: s.name, blurb: s.listingBlurb, address, online, players: s.lastPlayers ?? 0, max: s.lastMaxPlayers, software: SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label ?? s.software, version: s.version, flag: s.node?.flag ?? "🇶🇦" };
   });
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-black text-white sm:text-4xl">{t(lang, "dir.title")}</h1>
+    <>
+    <NetworkShowcaseSection heading modes={network} lang={lang} title={netCopy.title} subtitle={netCopy.subtitle} />
+    <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+      <h2 className="text-2xl font-black text-white sm:text-3xl">{t(lang, "dir.title")}</h2>
       <p className="mt-2 text-zinc-400">{t(lang, "dir.subtitle")}</p>
       {rows.length === 0 ? (
         <p className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-zinc-400" data-testid="directory-empty">{t(lang, "dir.empty")}</p>
@@ -55,5 +62,6 @@ export default async function ServersDirectoryPage() {
         </div>
       )}
     </div>
+    </>
   );
 }

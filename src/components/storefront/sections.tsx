@@ -11,6 +11,9 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
 import { localizeSections, translate } from "@/lib/i18n-dict";
 import { Slider } from "@/components/ui/primitives";
+import { NetworkShowcaseSection } from "./network-showcase";
+import { OrderSummaryCard, RamSlider, WorkloadChips } from "@/components/order/ram-picker";
+import { clampRam } from "@/lib/plan-config";
 import { CapacityBadge } from "./capacity-badge";
 import { WaitlistForm } from "./waitlist-form";
 
@@ -260,6 +263,38 @@ function CustomSliderConfigurator({ s, ctx }: { s: HomepageSection; ctx: Ctx }) 
   );
 }
 
+function NetworkShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
+  return <NetworkShowcaseSection modes={ctx.network} lang={ctx.lang} title={s.props.title} subtitle={s.props.subtitle} preview={ctx.preview} />;
+}
+
+function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
+  const cfg = ctx.planConfig;
+  const available = ctx.capacity.remainingRamGb;
+  const [ram, setRam] = useState(() => clampRam(4, cfg, available));
+  const blocked = ctx.capacity.outOfStock || available < cfg.minRamGb;
+  return (
+    <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
+      <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
+      <div className="grid gap-6 md:grid-cols-[1fr_340px]">
+        <div className="card card-pad min-w-0 space-y-6">
+          <RamSlider cfg={cfg} available={available} value={ram} onChange={setRam} lang={ctx.lang} disabled={blocked} />
+          <WorkloadChips cfg={cfg} available={available} value={ram} onChange={setRam} lang={ctx.lang} />
+          {ctx.capacity.outOfStock && <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />}
+        </div>
+        <OrderSummaryCard cfg={cfg} ram={ram} currency={ctx.settings.currency} lang={ctx.lang}>
+          {blocked ? (
+            <span className="btn-ghost w-full cursor-not-allowed opacity-70">{tr(ctx, "cfg.noCapacity")}</span>
+          ) : (
+            <Cta preview={ctx.preview} href={`/order?ram=${ram}`} className="btn-primary w-full py-3">
+              {tr(ctx, "cfg.continue")}
+            </Cta>
+          )}
+        </OrderSummaryCard>
+      </div>
+    </section>
+  );
+}
+
 function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">
@@ -340,6 +375,10 @@ export function StorefrontSections(props: Ctx) {
           switch (s.type) {
             case "HeroBanner":
               return <HeroBanner key={s.id} s={s} ctx={props} />;
+            case "NetworkShowcase":
+              return <NetworkShowcase key={s.id} s={s} ctx={props} />;
+            case "CustomRamBuilder":
+              return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
             case "AnnouncementBar":
               return <AnnouncementBar key={s.id} s={s} />;
             case "LiveCapacityBanner":

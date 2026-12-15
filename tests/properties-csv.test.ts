@@ -36,8 +36,10 @@ describe("csv importer", () => {
 });
 
 describe("storefront sections", () => {
-  it("defaults to every section type", () => {
-    expect(defaultHomepageSections().map((s) => s.type)).toEqual([...SECTION_TYPES]);
+  it("defaults to the network + RAM-builder homepage, keeping legacy types available", () => {
+    expect(defaultHomepageSections().map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "CustomRamBuilder", "GamePresetsShowcase", "FaqAccordion", "DiscordCommunityCta"]);
+    expect(SECTION_TYPES).toContain("PlanCardsGrid");
+    expect(SECTION_TYPES).toContain("CustomSliderConfigurator");
   });
 
   it("drops unknown section types and fills missing props", () => {

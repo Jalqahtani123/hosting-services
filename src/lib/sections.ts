@@ -2,6 +2,8 @@
 
 export const SECTION_TYPES = [
   "HeroBanner",
+  "NetworkShowcase",
+  "CustomRamBuilder",
   "AnnouncementBar",
   "LiveCapacityBanner",
   "PlanCardsGrid",
@@ -39,6 +41,8 @@ export type HomepageSection = {
 
 export const SECTION_LABELS: Record<SectionType, string> = {
   HeroBanner: "Hero Banner",
+  NetworkShowcase: "Active Network Showcase",
+  CustomRamBuilder: "Build-your-own Server (RAM builder)",
   AnnouncementBar: "Announcement Bar",
   LiveCapacityBanner: "Live Capacity Banner",
   PlanCardsGrid: "Plan Cards Grid",
@@ -51,6 +55,8 @@ export const SECTION_LABELS: Record<SectionType, string> = {
 /** Which editable fields each section exposes in the page builder. */
 export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   HeroBanner: ["title", "subtitle", "ctaText", "ctaHref", "secondaryText", "secondaryHref", "backgroundImage"],
+  NetworkShowcase: ["title", "subtitle"],
+  CustomRamBuilder: ["title", "subtitle"],
   AnnouncementBar: ["text", "tone", "link"],
   LiveCapacityBanner: ["title", "subtitle"],
   PlanCardsGrid: ["title", "subtitle"],
@@ -66,11 +72,15 @@ export function defaultSectionProps(type: SectionType): SectionProps {
       return {
         title: "Lag-free Minecraft hosting, built for PvP.",
         subtitle: "NVMe storage, instant setup, 1-click modpacks and a full control panel. Pay from your wallet — no cards needed.",
-        ctaText: "View Plans",
-        ctaHref: "#plans",
-        secondaryText: "Build a custom server",
-        secondaryHref: "#configurator",
+        ctaText: "Build your server",
+        ctaHref: "#configurator",
+        secondaryText: "See live network",
+        secondaryHref: "#network",
       };
+    case "NetworkShowcase":
+      return { title: "Active DriftPVP Network", subtitle: "Join our live game modes — jump in with one IP." };
+    case "CustomRamBuilder":
+      return { title: "Build your own server", subtitle: "Pick your RAM — vCPU and NVMe scale automatically. Just 5 QAR per GB." };
     case "AnnouncementBar":
       return { text: "Launch week: use code LAUNCH20 for 20% off your first month!", tone: "success", link: "" };
     case "LiveCapacityBanner":
@@ -95,8 +105,11 @@ export function defaultSectionProps(type: SectionType): SectionProps {
   }
 }
 
+/** Sections on a fresh homepage, in order. PlanCardsGrid / CustomSliderConfigurator stay available in the page builder only. */
+export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "CustomRamBuilder", "GamePresetsShowcase", "FaqAccordion", "DiscordCommunityCta"];
+
 export function defaultHomepageSections(): HomepageSection[] {
-  return SECTION_TYPES.map((type, i) => ({
+  return DEFAULT_SECTION_ORDER.map((type, i) => ({
     id: `sec_${i}_${type}`,
     type,
     visible: true,

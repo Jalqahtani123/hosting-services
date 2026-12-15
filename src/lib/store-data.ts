@@ -5,6 +5,30 @@ import { getCapacity } from "./capacity";
 import type { StoreData, StoreSettings } from "./store-types";
 import { stripeConfigured } from "./stripe";
 import type { Lang } from "./i18n-dict";
+import { getPlanConfig } from "./plan-config-server";
+
+/** Visible network showcase modes in display order (customer-safe fields only). */
+export async function getNetworkModes(): Promise<StoreData["network"]> {
+  const rows = await prisma.networkShowcaseServer.findMany({ where: { isVisible: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }).catch(() => []);
+  return rows.map((m) => ({
+    id: m.id,
+    slug: m.slug,
+    nameEn: m.nameEn,
+    nameAr: m.nameAr,
+    categoryBadgeEn: m.categoryBadgeEn,
+    categoryBadgeAr: m.categoryBadgeAr,
+    descriptionEn: m.descriptionEn,
+    descriptionAr: m.descriptionAr,
+    accentColor: m.accentColor,
+    iconName: m.iconName,
+    connectAddress: m.connectAddress,
+    supportedVersions: m.supportedVersions,
+    onlinePlayers: m.cachedOnlinePlayers,
+    maxPlayers: m.cachedMaxPlayers,
+    online: m.cachedOnline,
+    isFeatured: m.isFeatured,
+  }));
+}
 
 export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): StoreSettings {
   const p = toPublicSettings(s);
@@ -37,12 +61,14 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
 }
 
 export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
-  const [settings, plans, presets, addons, cap] = await Promise.all([
+  const [settings, plans, presets, addons, cap, network, planConfig] = await Promise.all([
     getSettings(),
     prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.planAddon.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     getCapacity(),
+    getNetworkModes(),
+    getPlanConfig(),
   ]);
   return {
     settings: toStoreSettings(settings),
@@ -75,6 +101,8 @@ export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
     })),
     addons: addons.map((a) => ({ id: a.id, slug: a.slug, kind: a.kind, name: a.name, description: a.description, price: a.price })),
     lang,
+    network,
+    planConfig,
     capacity: {
       maxSlots: cap.global.maxSlots,
       maxRamGb: cap.global.maxRamGb,

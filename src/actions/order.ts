@@ -1,15 +1,22 @@
 "use server";
 
-import { Prisma, type Edition, type Software } from "@prisma/client";
+import { Prisma, type Edition, type Node, type Software } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { getCapacity } from "@/lib/capacity";
 import { pickNode } from "@/lib/capacity-math";
-import { computeQuote, customPrice, type PromoLike } from "@/lib/pricing";
-import { SOFTWARE_INFO, versionsFor, defaultPort } from "@/lib/minecraft";
+import { computeQuote, type PromoLike } from "@/lib/pricing";
+import { SOFTWARE_INFO, defaultPort } from "@/lib/minecraft";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
-import { allocatePorts, provisionServer, subdomainAvailable } from "@/lib/servers";
+import * as serversLib from "@/lib/servers";
+import { allocatePorts, loadServer, powerServer, provisionServer, subdomainAvailable } from "@/lib/servers";
+import { installModrinth } from "@/lib/modrinth";
+import { liveUsedPorts } from "@/lib/port-scan";
+import { craftyConfigured } from "@/lib/crafty";
+import { getPlanConfig } from "@/lib/plan-config-server";
+import { SOFTWARE_KEYS, buildOrderSpec } from "@/lib/plan-config";
+import { SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
 import { syncServerDns } from "@/lib/dns";
 import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
 import { syncDiscordRole } from "@/lib/discord-roles";
@@ -47,18 +54,8 @@ export async function validatePromo(code: string): Promise<ActionResult<{ type: 
 
 const orderSchema = z.object({
   name: z.string().trim().min(3, "Server name must be at least 3 characters").max(40),
-  planSlug: z.string().optional(),
-  custom: z
-    .object({
-      ramGb: z.number().int().min(1),
-      cpuCores: z.number().int().min(1),
-      storageGb: z.number().int().min(5),
-      databases: z.number().int().min(0),
-      backupSlots: z.number().int().min(0),
-    })
-    .optional(),
-  edition: z.enum(["JAVA", "BEDROCK"]),
-  software: z.enum(["VANILLA", "PAPER", "PURPUR", "VELOCITY", "FORGE", "FABRIC", "NEOFORGE", "BEDROCK"]),
+  ramGb: z.number().finite(),
+  software: z.enum(SOFTWARE_KEYS),
   version: z.string().min(1),
   presetId: z.string().optional().nullable(),
   addressMode: z.enum(["shared", "subdomain"]),
@@ -69,6 +66,47 @@ const orderSchema = z.object({
 
 export type OrderInput = z.input<typeof orderSchema>;
 
+/** Optional `provisioningReady(node)` from @/lib/servers (added by the provisioning builder). Looked up dynamically so this file builds either way. */
+async function nodeProvisioningProblem(node: Node): Promise<string | null> {
+  const fn = (serversLib as Record<string, unknown>)["provisioning" + "Ready"] as ((n: Node) => unknown) | undefined;
+  if (typeof fn === "function") {
+    const r = await fn(node);
+    if (r === false) return PROVISIONING_OFFLINE;
+    if (r && typeof r === "object" && "ok" in r && (r as { ok: unknown }).ok === false) {
+      const reason = (r as { reason?: unknown; error?: unknown }).reason ?? (r as { error?: unknown }).error;
+      return typeof reason === "string" && reason ? reason : PROVISIONING_OFFLINE;
+    }
+    return null;
+  }
+  return node.provisioner === "CRAFTY" && !craftyConfigured() ? PROVISIONING_OFFLINE : null;
+}
+
+const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please try again later";
+
+function capacityProblem(cap: Awaited<ReturnType<typeof getCapacity>>, ramGb: number): string | null {
+  if (cap.diskPaused) return "New orders are paused for a few minutes while we free up storage on the host. Join the waitlist and we'll email you.";
+  if (cap.spots.remaining < 1) return `0 hosting spots available — currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`;
+  if (cap.remainingSlots < 1) return "Out of stock — no server slots are available right now. Join the waitlist and we'll email you.";
+  if (ramGb > cap.remainingRamGb) return `Only ${cap.remainingRamGb} GB RAM is available right now.`;
+  return null;
+}
+
+/** Bedrock crossplay: install without starting, drop Geyser + Floodgate into plugins/, then boot once. Never leaves the server stuck stopped. */
+async function provisionWithGeyser(serverId: string) {
+  try {
+    await provisionServer(serverId, { start: false });
+    try {
+      const server = await loadServer(serverId);
+      for (const slug of ["geyser", "floodgate"]) await installModrinth(server, slug);
+    } catch (err) {
+      console.error(`[order] Geyser install failed for ${serverId}`, err);
+    }
+    await powerServer(serverId, "start");
+  } catch (err) {
+    console.error(`[order] provisioning ${serverId} failed`, err);
+  }
+}
+
 export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serverId: string }>> {
   return safe(async () => {
     const user = await requireUser();
@@ -76,41 +114,31 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const o = parsed.data;
     const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
+    const cfg = await getPlanConfig();
 
-    // Software / version validation
-    if (SOFTWARE_INFO[o.software as Software].edition !== o.edition) return fail("That software is not available for this edition");
-    if (!versionsFor(o.software as Software).includes(o.version)) return fail("Unsupported version for this software");
+    // Software / version validation (allowed list comes from the admin-managed config)
+    if (!cfg.allowedSoftware.includes(o.software)) return fail("That software isn't available right now");
+    const card = SOFTWARE_CARDS[o.software];
+    if (!versionsForKey(o.software).includes(o.version)) return fail("Unsupported version for this software");
+    const software: Software = card.software;
+    const edition: Edition = SOFTWARE_INFO[software].edition;
 
-    // Resources & base price
-    let spec: { ramGb: number; cpuCores: number; storageGb: number; databases: number; backupSlots: number };
-    let baseLine: { label: string; amount: number };
-    let planId: string | null = null;
-    if (o.planSlug) {
-      const plan = await prisma.plan.findUnique({ where: { slug: o.planSlug } });
-      if (!plan || !plan.active) return fail("That plan is no longer available");
-      planId = plan.id;
-      spec = { ramGb: plan.ramGb, cpuCores: plan.cpuCores, storageGb: plan.storageGb, databases: plan.databases, backupSlots: plan.backupSlots };
-      baseLine = { label: `${plan.name} plan`, amount: plan.price };
-    } else if (o.custom) {
-      const c = o.custom;
-      if (c.cpuCores > settings.maxCpuCores || c.storageGb > settings.maxStorageGb || c.databases > settings.maxDatabases || c.backupSlots > settings.maxBackupSlots) {
-        return fail("Custom configuration exceeds the allowed limits");
-      }
-      spec = c;
-      baseLine = { label: `Custom: ${c.ramGb} GB RAM · ${c.cpuCores} vCPU · ${c.storageGb} GB NVMe`, amount: customPrice(c, settings) };
-    } else return fail("Choose a plan or a custom configuration");
+    // Resources & price are ALWAYS recomputed here from CustomPlanConfig — client numbers are only a RAM request.
+    const base = buildOrderSpec(o.ramGb, cfg);
+    const spec = { ramGb: base.ramGb, cpuCores: base.cpuCores, storageGb: base.storageGb, databases: 1, backupSlots: base.backupSlots };
+    const planId: string | null = null;
+    const baseLine = { label: `Custom: ${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
 
-    // Add-ons
-    const wanted = new Set(o.addons);
-    if (o.addressMode === "subdomain") wanted.add("custom-subdomain");
-    else wanted.delete("custom-subdomain");
-    const addons = await prisma.planAddon.findMany({ where: { slug: { in: [...wanted] }, active: true } });
+    // Add-ons (the custom subdomain is priced from CustomPlanConfig, not from a PlanAddon row)
+    const addons = await prisma.planAddon.findMany({ where: { slug: { in: o.addons }, active: true, kind: { not: "CUSTOM_SUBDOMAIN" } } });
     let subdomain: string | null = null;
+    const extraLines: { label: string; amount: number }[] = [];
     if (o.addressMode === "subdomain") {
-      if (!addons.some((a) => a.kind === "CUSTOM_SUBDOMAIN")) return fail("Custom subdomains are currently unavailable");
       subdomain = (o.subdomain ?? "").trim().toLowerCase();
       const avail = await subdomainAvailable(subdomain);
       if (!avail.available) return fail(`Subdomain: ${avail.reason}`);
+      const fee = cfg.customSubdomainPriceQar * 100;
+      if (fee > 0) extraLines.push({ label: "Custom subdomain", amount: fee });
     }
     if (addons.some((a) => a.kind === "EXTRA_BACKUPS")) spec.backupSlots += 3;
     const dedicatedIp = addons.some((a) => a.kind === "DEDICATED_IP");
@@ -119,29 +147,43 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const { promo, error: promoError } = await findPromo(o.promoCode ?? "", user.id);
     if (o.promoCode && !promo) return fail(promoError ?? "Invalid promo code");
 
-    const quote = computeQuote(baseLine, addons.map((a) => ({ label: a.name, amount: a.price })), promo);
+    const quote = computeQuote(baseLine, [...extraLines, ...addons.map((a) => ({ label: a.name, amount: a.price }))], promo);
     const { maxOrderAmount } = effectiveLimits(user, settings);
     if (maxOrderAmount !== null && quote.total > maxOrderAmount) {
       return fail(`This order (${formatMoney(quote.total, settings.currency)}) is above the maximum allowed order of ${formatMoney(maxOrderAmount, settings.currency)}. Pick a smaller plan or contact support.`);
     }
     const monthly = quote.subtotal; // renewals are billed at the undiscounted price
     const preset = o.presetId ? await prisma.serverPreset.findUnique({ where: { id: o.presetId } }) : null;
+    if (o.presetId && (!preset || !preset.active)) return fail("That preset is no longer available");
+    if (preset && preset.software !== software) return fail("That preset needs different software — pick the matching software card");
+
+    // Pre-flight (outside the transaction): choose the node, make sure we can really provision there, and
+    // collect ports that are bound live outside the database so the allocator never hands them out.
+    const pre = await getCapacity();
+    const preProblem = capacityProblem(pre, spec.ramGb);
+    if (preProblem) return fail(preProblem);
+    const allNodes = await prisma.node.findMany();
+    // EXTERNAL nodes are listing-only; Crafty nodes are orderable once Crafty is connected.
+    const isOrderable = (n: Node) => n.provisioner !== "EXTERNAL" && (n.provisioner !== "CRAFTY" || craftyConfigured());
+    const orderableIds = new Set(allNodes.filter(isOrderable).map((n) => n.id));
+    const preNodeCap = pickNode(pre.nodes.filter((n) => orderableIds.has(n.id)), spec.ramGb);
+    if (!preNodeCap) return fail("No node has enough free capacity for this server.");
+    const preNode = allNodes.find((n) => n.id === preNodeCap.id)!;
+    const notReady = await nodeProvisioningProblem(preNode);
+    if (notReady) return fail(notReady);
+    const liveUsed = await liveUsedPorts().catch(() => ({ tcp: [] as number[], udp: [] as number[] }));
 
     const run = () =>
       prisma.$transaction(
         async (tx) => {
           const cap = await getCapacity(tx);
-          if (cap.diskPaused) throw new Error("New orders are paused for a few minutes while we free up storage on the host. Join the waitlist and we'll email you.");
-          if (cap.spots.remaining < 1) throw new Error(`0 hosting spots available — currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`);
-          if (cap.remainingSlots < 1) throw new Error("Out of stock — no server slots are available right now. Join the waitlist and we'll email you.");
-          if (spec.ramGb > cap.remainingRamGb) throw new Error(`Only ${cap.remainingRamGb} GB RAM is available right now.`);
-          const nodes = await tx.node.findMany();
-          // Crafty-linked and external nodes are listing-only: orders go to nodes this panel provisions.
-          const orderable = new Set(nodes.filter((n) => n.provisioner !== "CRAFTY" && n.provisioner !== "EXTERNAL").map((n) => n.id));
-          const nodeCap = pickNode(cap.nodes.filter((n) => orderable.has(n.id)), spec.ramGb);
-          if (!nodeCap) throw new Error("No node has enough free capacity for this server.");
-          const node = nodes.find((n) => n.id === nodeCap.id)!;
-          const { port, bedrockPort } = await allocatePorts(tx, node.id, dedicatedIp ? defaultPort(o.software as Software) : undefined);
+          const problem = capacityProblem(cap, spec.ramGb);
+          if (problem) throw new Error(problem);
+          // Same node as the pre-flight check, so provisioning readiness was verified for it.
+          const nodeCap = pickNode(cap.nodes.filter((n) => n.id === preNode.id), spec.ramGb);
+          if (!nodeCap) throw new Error("Capacity changed while ordering — please try again.");
+          const node = preNode;
+          const { port, bedrockPort } = await allocatePorts(tx, node.id, dedicatedIp ? defaultPort(software) : undefined, liveUsed);
           const server = await tx.server.create({
             data: {
               name: o.name,
@@ -150,8 +192,9 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
               planId,
               presetId: preset?.id ?? null,
               status: "INSTALLING",
-              edition: o.edition as Edition,
-              software: o.software as Software,
+              edition,
+              software,
+              bedrockEnabled: card.bedrockEnabled,
               version: o.version,
               ...spec,
               numericIp: node.publicIp,
@@ -208,14 +251,15 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       }
     }
 
-    void provisionServer(server.id).catch(() => undefined);
+    if (card.bedrockEnabled) void provisionWithGeyser(server.id);
+    else void provisionServer(server.id).catch(() => undefined);
     if (subdomain) void syncServerDns(server.id);
     void notifyReferral(server.referral);
     void syncDiscordRole(user.id);
     void notifyDiscord("order", "🛒 New server order", `**${user.name ?? user.email}** ordered **${o.name}**`, [
       { name: "Total", value: formatMoney(quote.total, settings.currency), inline: true },
       { name: "Resources", value: `${spec.ramGb} GB · ${spec.cpuCores} vCPU · ${spec.storageGb} GB`, inline: true },
-      { name: "Software", value: `${SOFTWARE_INFO[o.software as Software].label} ${o.version}`, inline: true },
+      { name: "Software", value: `${card.bedrockEnabled ? "Paper + Geyser" : SOFTWARE_INFO[software].label} ${o.version}`, inline: true },
       { name: "Address", value: subdomain ? `${subdomain}.${settings.domainSuffix}` : `${server.numericIp}:${server.port}` },
       ...(dedicatedIp ? [{ name: "⚠️ Action needed", value: "Dedicated IP add-on purchased — assign an IP in the admin panel." }] : []),
     ]);

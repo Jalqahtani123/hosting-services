@@ -50,7 +50,7 @@ export default async function StatusPage() {
               : t(lang, "status.spotsFull", { used: spots.used, max: spots.max })}
           </div>
         </div>
-        <Link href={spots.remaining ? "/order" : "/#plans"} className="btn-primary">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
+        <Link href={spots.remaining ? "/order" : "/#configurator"} className="btn-primary">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
       </div>
 
       <div className="card card-pad space-y-6">

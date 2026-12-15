@@ -1,29 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Globe, Hash, Loader2, Tag, Wallet, XCircle, Rocket } from "lucide-react";
+import { CheckCircle2, Globe, Hash, Loader2, Rocket, Tag, Wallet, XCircle } from "lucide-react";
 import type { StoreData } from "@/lib/store-types";
-import { computeQuote, customPrice, type PromoLike } from "@/lib/pricing";
-import { formatMoney } from "@/lib/money";
-import { BEDROCK_SOFTWARE, JAVA_SOFTWARE, SOFTWARE_INFO, versionsFor } from "@/lib/minecraft";
+import { computeQuote, type PromoLike } from "@/lib/pricing";
+import { formatMoney, toMajor } from "@/lib/money";
+import { clampRam, monthlyPriceMinor, vcpuFor, nvmeFor, type SoftwareKey } from "@/lib/plan-config";
+import { SOFTWARE_CARDS, softwareKeyFor, versionsForKey } from "@/lib/plan-software";
+import { translate } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
-import { PlanCard, ResourceSliders, type CustomSpec } from "@/components/storefront/sections";
-import { CapacityBadge, capacityHeadline } from "@/components/storefront/capacity-badge";
+import { CapacityBadge } from "@/components/storefront/capacity-badge";
 import { WaitlistForm } from "@/components/storefront/waitlist-form";
+import { RamSlider, WorkloadChips, OrderSummaryCard, type SummaryLine } from "@/components/order/ram-picker";
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
 import { checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
-import type { Software } from "@prisma/client";
 
-export type OrderInitial = { planSlug?: string; custom?: Partial<CustomSpec>; presetId?: string };
+export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
 
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
-    <section className="card card-pad">
+    <section className="card card-pad" data-testid={`order-step-${n}`}>
       <h2 className="mb-4 flex items-center gap-3 text-lg font-bold text-white">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm text-zinc-950">{n}</span>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-sm text-zinc-950">{n}</span>
         {title}
       </h2>
       {children}
@@ -46,24 +47,28 @@ export function OrderWizard({
 }) {
   const router = useRouter();
   const toast = useToast();
-  const { settings, capacity } = data;
-  const initialPreset = data.presets.find((p) => p.id === initial.presetId);
-  const fitsPlan = data.plans.find((p) => p.slug === initial.planSlug && p.ramGb <= capacity.remainingRamGb);
+  const lang = data.lang ?? "en";
+  const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
+  const { settings, capacity, planConfig: cfg } = data;
+  const currency = settings.currency;
+  const available = capacity.remainingRamGb;
 
-  const [mode, setMode] = useState<"plan" | "custom">(initial.custom || !data.plans.length ? "custom" : "plan");
-  const [planSlug, setPlanSlug] = useState<string | undefined>(fitsPlan?.slug ?? data.plans.find((p) => p.ramGb <= capacity.remainingRamGb && (!initialPreset || p.ramGb >= initialPreset.recommendedRamGb))?.slug);
-  const [spec, setSpec] = useState<CustomSpec>({
-    ramGb: Math.max(1, Math.min(initial.custom?.ramGb ?? initialPreset?.recommendedRamGb ?? 4, capacity.remainingRamGb || 1)),
-    cpuCores: Math.min(initial.custom?.cpuCores ?? 2, settings.maxCpuCores),
-    storageGb: Math.min(initial.custom?.storageGb ?? 30, settings.maxStorageGb),
-    databases: Math.min(initial.custom?.databases ?? 1, settings.maxDatabases),
-    backupSlots: Math.min(initial.custom?.backupSlots ?? 2, settings.maxBackupSlots),
+  const initialPreset = data.presets.find((p) => p.id === initial.presetId);
+  const presetKey = initialPreset ? softwareKeyFor(initialPreset.software) : null;
+  const allowed = cfg.allowedSoftware;
+  const firstKey = (): SoftwareKey => {
+    const wanted = (initial.software as SoftwareKey | undefined) ?? (presetKey && allowed.includes(presetKey) ? presetKey : undefined);
+    return wanted && allowed.includes(wanted) ? wanted : allowed.includes("PAPER") ? "PAPER" : allowed[0];
+  };
+
+  const [ram, setRam] = useState(() => clampRam(initial.ramGb ?? initialPreset?.recommendedRamGb ?? 4, cfg, available));
+  const [softwareKey, setSoftwareKey] = useState<SoftwareKey>(firstKey);
+  const [version, setVersion] = useState(() => {
+    const list = versionsForKey(firstKey());
+    return initial.version && list.includes(initial.version) ? initial.version : list[0];
   });
-  const [edition, setEdition] = useState<"JAVA" | "BEDROCK">(initialPreset?.edition ?? "JAVA");
-  const [software, setSoftware] = useState<Software>((initialPreset?.software as Software) ?? "PAPER");
-  const [version, setVersion] = useState(initialPreset?.version ?? versionsFor("PAPER")[0]);
-  const [presetId, setPresetId] = useState<string | null>(initialPreset?.id ?? null);
-  const [name, setName] = useState("");
+  const [presetId, setPresetId] = useState<string | null>(initialPreset && presetKey === firstKey() ? initialPreset.id : null);
+  const [name, setName] = useState(initial.name ?? "");
   const [addressMode, setAddressMode] = useState<"shared" | "subdomain">("shared");
   const [subdomain, setSubdomain] = useState("");
   const [subStatus, setSubStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; reason?: string }>({ state: "idle" });
@@ -73,14 +78,15 @@ export function OrderWizard({
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [placing, setPlacing] = useState(false);
 
-  const subdomainAddon = data.addons.find((a) => a.kind === "CUSTOM_SUBDOMAIN");
   const optionalAddons = data.addons.filter((a) => a.kind !== "CUSTOM_SUBDOMAIN");
-  const plan = data.plans.find((p) => p.slug === planSlug);
+  const subFee = cfg.customSubdomainPriceQar * 100;
+  const versions = versionsForKey(softwareKey);
+  const matchingPresets = data.presets.filter((p) => p.software === SOFTWARE_CARDS[softwareKey].software && !SOFTWARE_CARDS[softwareKey].bedrockEnabled);
 
-  // keep custom RAM within the live cap
+  // keep RAM inside the live pool cap
   useEffect(() => {
-    if (spec.ramGb > capacity.remainingRamGb && capacity.remainingRamGb >= 1) setSpec((s) => ({ ...s, ramGb: capacity.remainingRamGb }));
-  }, [capacity.remainingRamGb, spec.ramGb]);
+    setRam((r) => clampRam(r, cfg, available));
+  }, [available, cfg]);
 
   // live subdomain availability
   useEffect(() => {
@@ -89,37 +95,41 @@ export function OrderWizard({
       return;
     }
     setSubStatus({ state: "checking" });
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const res = await checkSubdomain(subdomain);
       setSubStatus(res.available ? { state: "ok" } : { state: "bad", reason: res.reason });
     }, 400);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [subdomain, addressMode]);
 
   const quote = useMemo(() => {
-    const base =
-      mode === "plan" && plan
-        ? { label: `${plan.name} plan`, amount: plan.price }
-        : { label: `Custom: ${spec.ramGb} GB · ${spec.cpuCores} vCPU · ${spec.storageGb} GB`, amount: customPrice(spec, settings) };
+    const base = { label: tr("cfg.line.ram", { gb: ram }), amount: monthlyPriceMinor(ram, cfg) };
     const lines = [
-      ...(addressMode === "subdomain" && subdomainAddon ? [{ label: subdomainAddon.name, amount: subdomainAddon.price }] : []),
+      ...(addressMode === "subdomain" && subFee > 0 ? [{ label: tr("cfg.line.sub"), amount: subFee }] : []),
       ...optionalAddons.filter((a) => addons.includes(a.slug)).map((a) => ({ label: a.name, amount: a.price })),
     ];
     return computeQuote(base, lines, promo);
-  }, [mode, plan, spec, settings, addressMode, subdomainAddon, optionalAddons, addons, promo]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ram, cfg, addressMode, subFee, addons, promo, lang]);
 
-  const ram = mode === "plan" ? plan?.ramGb ?? 0 : spec.ramGb;
-  const capacityProblem = capacity.outOfStock ? `${capacityHeadline(capacity)}.` : ram > capacity.remainingRamGb ? `Only ${capacity.remainingRamGb} GB RAM available.` : null;
+  const extraLines: SummaryLine[] = [...quote.lines.slice(1), ...(quote.discount > 0 ? [{ label: `${tr("cfg.promo")} ${promo?.code ?? ""}`, amount: quote.discount, tone: "discount" as const }] : [])];
+  const poolShort = available < cfg.minRamGb;
+  const capacityProblem = capacity.outOfStock || poolShort ? tr("cfg.noCapacity") : null;
   const overCap = settings.maxOrderAmount !== null && quote.total > settings.maxOrderAmount;
-  const insufficient = wallet !== null && wallet < quote.total;
+  const missing = wallet !== null ? Math.max(0, quote.total - wallet) : 0;
+  const insufficient = wallet !== null && missing > 0;
   const formError =
     capacityProblem ??
-    (mode === "plan" && !plan ? "Choose a plan." : null) ??
-    (name.trim().length < 3 ? "Give your server a name (3+ characters)." : null) ??
-    (addressMode === "subdomain" && subStatus.state !== "ok" ? "Choose an available subdomain." : null);
+    (name.trim().length < 3 ? tr("cfg.fixName") : null) ??
+    (addressMode === "subdomain" && subStatus.state !== "ok" ? tr("cfg.fixSub") : null);
+  const topUpAmount = Math.max(Math.ceil(toMajor(missing) * 100) / 100, toMajor(settings.minTopUp));
 
-  const softwareList = edition === "JAVA" ? JAVA_SOFTWARE : BEDROCK_SOFTWARE;
-  const presets = data.presets.filter((p) => p.edition === edition);
+  function pickSoftware(key: SoftwareKey) {
+    setSoftwareKey(key);
+    const list = versionsForKey(key);
+    if (!list.includes(version)) setVersion(list[0]);
+    setPresetId(null);
+  }
 
   async function applyPromo() {
     if (!promoInput.trim()) return;
@@ -138,10 +148,8 @@ export function OrderWizard({
     setPlacing(true);
     const res = await placeOrder({
       name,
-      planSlug: mode === "plan" ? planSlug : undefined,
-      custom: mode === "custom" ? spec : undefined,
-      edition,
-      software,
+      ramGb: ram,
+      software: softwareKey,
       version,
       presetId,
       addressMode,
@@ -159,103 +167,65 @@ export function OrderWizard({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CapacityBadge capacity={capacity} />
+          <CapacityBadge capacity={capacity} lang={lang} />
         </div>
-        {capacity.outOfStock && <WaitlistForm capacity={capacity} />}
+        {capacity.outOfStock && <WaitlistForm capacity={capacity} lang={lang} />}
 
-        <Step n={1} title="Resources">
-          <div className="mb-4 inline-flex rounded-xl border border-white/10 p-1">
-            {(["plan", "custom"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={cn("rounded-lg px-4 py-1.5 text-sm font-semibold", mode === m ? "bg-brand text-zinc-950" : "text-zinc-300")}>
-                {m === "plan" ? "Pre-built plans" : "Custom sliders"}
-              </button>
-            ))}
+        <Step n={1} title={tr("cfg.step1")}>
+          <RamSlider cfg={cfg} available={available} value={ram} onChange={setRam} lang={lang} disabled={!!capacityProblem} />
+          <div className="mt-4">
+            <WorkloadChips cfg={cfg} available={available} value={ram} onChange={setRam} lang={lang} />
           </div>
-          {mode === "plan" ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {data.plans.map((p) => (
-                <PlanCard key={p.id} plan={p} ctx={data} selected={planSlug === p.slug} onSelect={() => setPlanSlug(p.slug)} />
-              ))}
-            </div>
-          ) : (
-            <ResourceSliders spec={spec} onChange={setSpec} ctx={data} />
-          )}
+          {available < cfg.maxRamGb && !capacity.outOfStock && <p className="mt-3 text-xs text-zinc-500">{tr("cfg.poolLeft", { gb: available })}</p>}
         </Step>
 
-        <Step n={2} title="Software, version & preset">
-          <div className="grid gap-4 md:grid-cols-[auto_1fr]">
-            <div>
-              <span className="label">Edition</span>
-              <div className="inline-flex rounded-xl border border-white/10 p-1">
-                {(["JAVA", "BEDROCK"] as const).map((e) => (
-                  <button
-                    key={e}
-                    onClick={() => {
-                      setEdition(e);
-                      const sw = e === "JAVA" ? "PAPER" : "BEDROCK";
-                      setSoftware(sw);
-                      setVersion(versionsFor(sw)[0]);
-                      setPresetId(null);
-                    }}
-                    className={cn("rounded-lg px-4 py-1.5 text-sm font-semibold", edition === e ? "bg-accent text-white" : "text-zinc-300")}
-                  >
-                    {e === "JAVA" ? "Java" : "Bedrock"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <span className="label">Version</span>
-              <select className="input" value={version} onChange={(e) => setVersion(e.target.value)}>
-                {versionsFor(software).map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <span className="label mt-4">Software</span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {softwareList.map((sw) => (
+        <Step n={2} title={tr("cfg.step2")}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {allowed.map((key) => (
               <button
-                key={sw}
-                onClick={() => {
-                  setSoftware(sw);
-                  if (!versionsFor(sw).includes(version)) setVersion(versionsFor(sw)[0]);
-                  setPresetId(null);
-                }}
-                className={cn("rounded-xl border p-3 text-left transition", software === sw ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
+                key={key}
+                type="button"
+                onClick={() => pickSoftware(key)}
+                data-testid={`software-${key}`}
+                aria-pressed={softwareKey === key}
+                className={cn("relative rounded-xl border p-3 text-start transition", softwareKey === key ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
               >
-                <div className="font-semibold text-white">{SOFTWARE_INFO[sw].label}</div>
-                <div className="text-xs text-zinc-400">{SOFTWARE_INFO[sw].description}</div>
+                {SOFTWARE_CARDS[key].recommended && <span className="badge absolute -top-2 end-3 bg-brand text-zinc-950">{tr("cfg.recommended")}</span>}
+                <div className="font-semibold text-white">{tr(`sw.${key}`)}</div>
+                <div className="mt-0.5 text-xs text-zinc-400">{tr(`sw.${key}.d`)}</div>
               </button>
             ))}
           </div>
-          {presets.length > 0 && (
+          <label className="mt-4 block max-w-xs">
+            <span className="label">{tr("cfg.version")}</span>
+            <select className="input" value={version} onChange={(e) => setVersion(e.target.value)} data-testid="version-select" dir="ltr">
+              {versions.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          {matchingPresets.length > 0 && (
             <>
-              <span className="label mt-4">1-click preset (optional)</span>
+              <span className="label mt-4">{tr("cfg.preset")}</span>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                <button onClick={() => setPresetId(null)} className={cn("rounded-xl border p-3 text-left text-sm", !presetId ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
-                  <div className="font-semibold text-white">⬜ Blank server</div>
-                  <div className="text-xs text-zinc-400">Start from scratch</div>
+                <button type="button" onClick={() => setPresetId(null)} className={cn("rounded-xl border p-3 text-start text-sm", !presetId ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
+                  <div className="font-semibold text-white">⬜ {tr("cfg.presetBlank")}</div>
                 </button>
-                {presets.map((p) => (
+                {matchingPresets.map((p) => (
                   <button
                     key={p.id}
+                    type="button"
                     onClick={() => {
                       setPresetId(p.id);
-                      setSoftware(p.software as Software);
-                      setVersion(p.version);
+                      if (versions.includes(p.version)) setVersion(p.version);
+                      if (p.recommendedRamGb > ram) setRam(clampRam(p.recommendedRamGb, cfg, available));
                     }}
-                    className={cn("rounded-xl border p-3 text-left text-sm", presetId === p.id ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
+                    className={cn("rounded-xl border p-3 text-start text-sm", presetId === p.id ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
                   >
-                    <div className="font-semibold text-white">
-                      {p.icon} {p.name}
-                    </div>
-                    <div className="text-xs text-zinc-400">
-                      {SOFTWARE_INFO[p.software as Software]?.label} {p.version} · {p.recommendedRamGb} GB+ recommended
-                    </div>
+                    <div className="font-semibold text-white">{p.icon} {p.name}</div>
+                    <div className="text-xs text-zinc-400">{p.recommendedRamGb} GB+</div>
                   </button>
                 ))}
               </div>
@@ -263,63 +233,55 @@ export function OrderWizard({
           )}
         </Step>
 
-        <Step n={3} title="Name & address">
+        <Step n={3} title={tr("cfg.step3")}>
           <label className="block">
-            <span className="label">Server name</span>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="My PvP Server" maxLength={40} />
+            <span className="label">{tr("cfg.name")}</span>
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("cfg.namePh")} maxLength={40} data-testid="server-name" />
           </label>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <button onClick={() => setAddressMode("shared")} className={cn("rounded-xl border p-4 text-left", addressMode === "shared" ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
-              <div className="flex items-center gap-2 font-semibold text-white">
-                <Hash className="h-4 w-4" /> Shared numeric IP — Free
-              </div>
-              <div className="mt-1 font-mono text-sm text-zinc-400">{sharedIp}:auto-assigned port</div>
+            <button type="button" onClick={() => setAddressMode("shared")} className={cn("rounded-xl border p-4 text-start", addressMode === "shared" ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
+              <div className="flex items-center gap-2 font-semibold text-white"><Hash className="h-4 w-4" /> {tr("cfg.addrShared")}</div>
+              <div className="mt-1 font-mono text-sm text-zinc-400" dir="ltr">{sharedIp}:25xxx</div>
             </button>
-            {subdomainAddon && (
-              <button onClick={() => setAddressMode("subdomain")} className={cn("rounded-xl border p-4 text-left", addressMode === "subdomain" ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
-                <div className="flex items-center gap-2 font-semibold text-white">
-                  <Globe className="h-4 w-4" /> Custom subdomain — {formatMoney(subdomainAddon.price, settings.currency)}/mo
-                </div>
-                <div className="mt-1 font-mono text-sm text-zinc-400">yourname.{settings.domainSuffix}</div>
-              </button>
-            )}
+            <button type="button" onClick={() => setAddressMode("subdomain")} data-testid="address-subdomain" className={cn("rounded-xl border p-4 text-start", addressMode === "subdomain" ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
+              <div className="flex flex-wrap items-center gap-2 font-semibold text-white">
+                <Globe className="h-4 w-4" /> {tr("cfg.addrSub")} —{" "}
+                <span className="tabular-nums">{subFee > 0 ? tr("cfg.subFee", { price: formatMoney(subFee, currency) }) : tr("cfg.subFree")}</span>
+              </div>
+              <div className="mt-1 font-mono text-sm text-zinc-400" dir="ltr">yourname.{settings.domainSuffix}</div>
+            </button>
           </div>
+          <p className="mt-2 text-xs text-zinc-500">{tr("cfg.numericNote")}</p>
           {addressMode === "subdomain" && (
             <div className="mt-3">
-              <div className="flex items-center overflow-hidden rounded-xl border border-white/10 bg-zinc-950/70 focus-within:border-brand">
+              <div className="flex items-center overflow-hidden rounded-xl border border-white/10 bg-zinc-950/70 focus-within:border-brand" dir="ltr">
                 <input
-                  className="flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
                   value={subdomain}
                   onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                   placeholder="myserver"
                   maxLength={32}
                   aria-label="Subdomain"
+                  data-testid="subdomain-input"
                 />
                 <span className="border-l border-white/10 px-3 py-2 font-mono text-sm text-zinc-400">.{settings.domainSuffix}</span>
               </div>
-              <div className="mt-1.5 h-5 text-xs">
-                {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
-                {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {subdomain}.{settings.domainSuffix} is available</span>}
-                {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 text-red-400"><XCircle className="h-3.5 w-3.5" /> {subStatus.reason}</span>}
+              <div className="mt-1.5 min-h-5 text-xs" data-testid="subdomain-status" data-state={subStatus.state}>
+                {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
+                {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
+                {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {tr("cfg.taken")}{subStatus.reason ? ` — ${subStatus.reason}` : ""}</span>}
               </div>
             </div>
           )}
           {optionalAddons.length > 0 && (
             <>
-              <span className="label mt-4">Add-ons</span>
+              <span className="label mt-4">{tr("cfg.addons")}</span>
               <div className="grid gap-2 md:grid-cols-2">
                 {optionalAddons.map((a) => (
                   <label key={a.id} className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3", addons.includes(a.slug) ? "border-brand bg-brand/10" : "border-white/10")}>
-                    <input
-                      type="checkbox"
-                      className="mt-1 accent-[var(--brand)]"
-                      checked={addons.includes(a.slug)}
-                      onChange={(e) => setAddons((x) => (e.target.checked ? [...x, a.slug] : x.filter((y) => y !== a.slug)))}
-                    />
+                    <input type="checkbox" className="mt-1 accent-[var(--brand)]" checked={addons.includes(a.slug)} onChange={(e) => setAddons((x) => (e.target.checked ? [...x, a.slug] : x.filter((y) => y !== a.slug)))} />
                     <span>
-                      <span className="block text-sm font-semibold text-white">
-                        {a.name} · {formatMoney(a.price, settings.currency)}/mo
-                      </span>
+                      <span className="block text-sm font-semibold text-white">{a.name} · <span className="tabular-nums">{formatMoney(a.price, currency)}</span>{tr("cfg.perMonth")}</span>
                       {a.description && <span className="text-xs text-zinc-400">{a.description}</span>}
                     </span>
                   </label>
@@ -328,84 +290,63 @@ export function OrderWizard({
             </>
           )}
         </Step>
+
+        <Step n={4} title={tr("cfg.step4")}>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Tag className="absolute start-3 top-2.5 h-4 w-4 text-zinc-500" />
+                <input className="input ps-9 uppercase" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder={tr("cfg.promo")} aria-label={tr("cfg.promo")} />
+              </div>
+              <button className="btn-ghost" onClick={applyPromo} type="button">{tr("cfg.apply")}</button>
+            </div>
+            <p className="text-xs text-zinc-500">{tr("cfg.renews", { price: formatMoney(quote.subtotal, currency) })}</p>
+            {wallet === null ? (
+              <Link href={loginHref} className="btn-primary w-full py-3" data-testid="deploy-button">{tr("cfg.signIn")}</Link>
+            ) : (
+              <>
+                <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm" data-testid="wallet-balance">
+                  <span className="inline-flex items-center gap-2 text-zinc-300"><Wallet className="h-4 w-4" /> {tr("cfg.wallet")}</span>
+                  <span className={cn("font-mono font-semibold tabular-nums", insufficient ? "text-red-400" : "text-brand")} dir="ltr">{formatMoney(wallet, currency)}</span>
+                </div>
+                {insufficient ? (
+                  <button type="button" className="btn-danger w-full py-3" onClick={() => setTopUpOpen(true)} data-testid="deploy-button" data-state="add-funds">
+                    <Wallet className="h-4 w-4" /> {tr("cfg.addFunds", { price: formatMoney(missing, currency) })}
+                  </button>
+                ) : (
+                  <button type="button" className="btn-primary w-full py-3" disabled={placing || !!formError || overCap} onClick={checkout} data-testid="deploy-button" data-state="deploy">
+                    {placing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
+                    {tr("cfg.deploy", { price: formatMoney(quote.total, currency) })}
+                  </button>
+                )}
+                {formError && <p className="text-center text-xs text-amber-400">{formError}</p>}
+                {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-amber-400">Orders are limited to {formatMoney(settings.maxOrderAmount, currency)} — pick less RAM or contact support.</p>}
+              </>
+            )}
+            <p className="text-center text-[11px] text-zinc-500">{tr("cfg.walletOnly")}</p>
+          </div>
+        </Step>
       </div>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
-        <div className="card card-pad space-y-4">
-          <h2 className="text-lg font-bold text-white">Order summary</h2>
-          <ul className="space-y-2 text-sm">
-            {quote.lines.map((l, i) => (
-              <li key={i} className="flex justify-between gap-3">
-                <span className="text-zinc-300">{l.label}</span>
-                <span className="font-mono text-white">{formatMoney(l.amount, settings.currency)}</span>
-              </li>
-            ))}
-            {quote.discount > 0 && (
-              <li className="flex justify-between text-emerald-400">
-                <span>Promo {promo?.code}</span>
-                <span className="font-mono">−{formatMoney(quote.discount, settings.currency)}</span>
-              </li>
-            )}
-          </ul>
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Tag className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-              <input className="input pl-9 uppercase" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder="Promo code" aria-label="Promo code" />
-            </div>
-            <button className="btn-ghost" onClick={applyPromo} type="button">
-              Apply
-            </button>
-          </div>
-          <div className="flex items-end justify-between border-t border-white/10 pt-4">
-            <span className="text-zinc-300">Due today</span>
-            <span className="text-3xl font-black text-white">{formatMoney(quote.total, settings.currency)}</span>
-          </div>
-          <p className="text-xs text-zinc-500">Renews monthly at {formatMoney(quote.subtotal, settings.currency)} from your wallet (auto-renew can be turned off).</p>
-
-          {wallet === null ? (
-            <Link href={loginHref} className="btn-primary w-full">
-              Sign in to checkout
-            </Link>
-          ) : (
-            <>
-              <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm">
-                <span className="inline-flex items-center gap-2 text-zinc-300">
-                  <Wallet className="h-4 w-4" /> Wallet balance
-                </span>
-                <span className={cn("font-mono font-semibold", insufficient ? "text-red-400" : "text-brand")}>{formatMoney(wallet, settings.currency)}</span>
-              </div>
-              {insufficient ? (
-                <button className="btn-danger w-full" onClick={() => setTopUpOpen(true)}>
-                  Insufficient Balance — Open Top-Up Ticket
-                </button>
-              ) : (
-                <button className="btn-primary w-full py-3" disabled={placing || !!capacityProblem || overCap} onClick={checkout}>
-                  {placing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-                  {capacity.spotsRemaining === 0 ? "Currently full — join the waitlist" : capacityProblem ? "Out of Stock / Waitlist" : `Pay ${formatMoney(quote.total, settings.currency)} & deploy`}
-                </button>
-              )}
-              {formError && !capacityProblem && <p className="text-center text-xs text-amber-400">{formError}</p>}
-              {overCap && settings.maxOrderAmount !== null && (
-                <p className="text-center text-xs text-amber-400">Orders are limited to {formatMoney(settings.maxOrderAmount, settings.currency)} — pick a smaller plan or contact support.</p>
-              )}
-            </>
-          )}
-          <p className="text-center text-[11px] text-zinc-500">Payment is taken from your account wallet only. No cards are accepted.</p>
-        </div>
+        <OrderSummaryCard cfg={cfg} ram={ram} currency={currency} lang={lang} lines={extraLines} total={quote.total}>
+          <span className="sr-only" data-testid="summary-spec" data-vcpu={vcpuFor(ram, cfg.vcpuTiers)} data-nvme={nvmeFor(ram, cfg)} />
+        </OrderSummaryCard>
       </aside>
       <TopUpModal
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
+        initialAmount={topUpAmount}
+        stayOnPage
         config={{
           instructions: settings.topUpInstructions,
-          currency: settings.currency,
+          currency,
           minTopUp: settings.minTopUp,
           stripeEnabled: settings.stripeEnabled,
           maxWalletCap: settings.maxWalletCap,
           maxOrderAmount: settings.maxOrderAmount,
           balance: wallet ?? undefined,
         }}
-        suggested={wallet !== null ? quote.total - wallet : undefined}
       />
     </div>
   );
