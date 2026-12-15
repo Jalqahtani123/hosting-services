@@ -138,7 +138,8 @@ export function PropertiesEditor({ server }: { server: CtrlServer }) {
               if (f.type === "range")
                 return (
                   <div key={f.key}>
-                    <Slider label={f.label} min={f.min} max={f.max} value={Number(v) || f.min} onChange={(n) => set(f.key, String(n))} />
+                    <Slider label={f.label} min={f.min} max={f.key === "max-players" && server.maxPlayers ? Math.min(f.max, server.maxPlayers) : f.max} value={Math.min(Number(v) || f.min, f.key === "max-players" && server.maxPlayers ? server.maxPlayers : Infinity)} onChange={(n) => set(f.key, String(n))} />
+                    {f.key === "max-players" && server.maxPlayers && <span className="block text-xs text-zinc-500" data-testid="max-players-cap">Your plan allows up to {server.maxPlayers} players.</span>}
                     <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
                   </div>
                 );

@@ -3,12 +3,13 @@ import { prisma } from "./prisma";
 import { portPoolConfig } from "./ports";
 import { getSettings } from "./settings";
 import { maskEmailForStaff, type StaffPermissionSet } from "./rbac-types";
+import { vcpuStatus, type VcpuStatus } from "./vcpu-status";
 import { planLabel, splitCraftyFleet, type SiteServerRow } from "./crafty-fleet";
 import type { CraftyServer } from "./crafty-parse";
 
 export type CustomerCraftyRow = {
   crafty: CraftyServer;
-  site: { serverId: string; name: string; owner: string; plan: string; expiresAt: string | null; staffOnly: boolean } | null;
+  site: { serverId: string; name: string; owner: string; plan: string; vcpu: VcpuStatus; expiresAt: string | null; staffOnly: boolean } | null;
 };
 export type OwnerCraftyRow = CraftyServer & { showcaseSlug: string | null };
 export type CraftyFeed = {
@@ -25,31 +26,32 @@ export async function buildFleetFeed(fleet: { mode: "unconfigured" | "live"; ser
   const [rows, showcases, settings] = await Promise.all([
     prisma.server.findMany({
       where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, OR: [{ craftyId: { not: null } }, { port: { not: null } }] },
-      select: { id: true, name: true, craftyId: true, port: true, monthlyPrice: true, ramGb: true, expiresAt: true, staffOnly: true, owner: { select: { name: true, email: true } } },
+      select: { id: true, name: true, craftyId: true, port: true, monthlyPrice: true, ramGb: true, cpuCores: true, vcpuCount: true, expiresAt: true, staffOnly: true, owner: { select: { name: true, email: true } } },
     }),
     prisma.networkShowcaseServer.findMany({ select: { slug: true, nameEn: true, craftyServerId: true }, orderBy: { sortOrder: "asc" } }),
     getSettings(),
   ]);
-  const site: SiteServerRow[] = rows.map((r) => ({ id: r.id, name: r.name, craftyId: r.craftyId, port: r.port, monthlyPrice: r.monthlyPrice, ramGb: r.ramGb, expiresAt: r.expiresAt, staffOnly: r.staffOnly, ownerName: r.owner.name, ownerEmail: r.owner.email }));
+  const site: SiteServerRow[] = rows.map((r) => ({ id: r.id, name: r.name, craftyId: r.craftyId, port: r.port, monthlyPrice: r.monthlyPrice, ramGb: r.ramGb, cpuCores: r.cpuCores, vcpuCount: r.vcpuCount, expiresAt: r.expiresAt, staffOnly: r.staffOnly, ownerName: r.owner.name, ownerEmail: r.owner.email }));
   const split = splitCraftyFleet(fleet.servers, site, portPoolConfig());
   const bySlug = new Map(showcases.filter((s) => s.craftyServerId).map((s) => [s.craftyServerId!, s.slug]));
   return {
     mode: fleet.mode,
     error: fleet.error,
     customer: split.customer.map(({ crafty, site: s }) => ({
-      crafty,
+      crafty: { ...crafty, executionCommand: null },
       site: s
         ? {
             serverId: s.id,
             name: s.name,
             owner: s.ownerName?.trim() || maskEmailForStaff(s.ownerEmail, perms),
             plan: planLabel(s.ramGb, s.monthlyPrice, settings.currency),
+            vcpu: vcpuStatus({ provisioner: "CRAFTY", vcpuCount: s.vcpuCount, cpuCores: s.cpuCores ?? 2, craftyCommand: crafty.executionCommand }),
             expiresAt: s.expiresAt ? new Date(s.expiresAt).toISOString() : null,
             staffOnly: s.staffOnly,
           }
         : null,
     })),
-    owner: split.owner.map((c) => ({ ...c, showcaseSlug: bySlug.get(c.id) ?? null })),
+    owner: split.owner.map((c) => ({ ...c, executionCommand: null, showcaseSlug: bySlug.get(c.id) ?? null })),
     showcases: showcases.map((s) => ({ slug: s.slug, name: s.nameEn, craftyServerId: s.craftyServerId })),
     can: { control: perms.canControlCraftyServers, link: isAdmin, showcase: perms.canManageNetworkShowcase },
   };

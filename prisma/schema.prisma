@@ -304,6 +304,8 @@ model Node {
   externalRef     String?
   maxSlots        Int             @default(10)
   maxRamGb        Int             @default(24)
+  /// Sellable vCPU (threads) on this node; null = not set. ZimaOS Local defaults to 12 (4 threads reserved for the OS)
+  maxVcpu         Int?
   portRangeFrom   Int             @default(25600)
   portRangeTo     Int             @default(25699)
   /// Paired Bedrock / Geyser UDP range (bedrockPortFrom + (javaPort - portRangeFrom))

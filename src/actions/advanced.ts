@@ -17,6 +17,7 @@ import { buildCron, shiftCronEarlier, type ScheduleSpec } from "@/lib/schedule-b
 import { quoteUpgrade } from "@/lib/upgrade-quote";
 import { getPlanConfig } from "@/lib/plan-config-server";
 import { vcpuFor } from "@/lib/plan-config";
+import { upgradedSpec } from "@/lib/packages";
 import { getCapacity } from "@/lib/capacity";
 import { effectiveLimits } from "@/lib/limits";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
@@ -160,7 +161,10 @@ async function upgradeContext(serverId: string, ramGb: number) {
   const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
   const cfg = await getPlanConfig();
   ramGb = Math.round(ramGb);
-  const cpuCores = vcpuFor(ramGb, cfg.vcpuTiers);
+  // Slider servers follow the formula; package servers keep their package's vCPU / player rule consistent (see upgradedSpec)
+  const next = upgradedSpec({ ramGb: server.ramGb, cpuCores: server.vcpuCount ?? server.cpuCores, maxPlayers: server.maxPlayers, fromPackage: !!server.planId }, ramGb, cfg, vcpuFor(ramGb, cfg.vcpuTiers));
+  const cpuCores = next.cpuCores;
+  const maxPlayers = next.maxPlayers;
   const quote = quoteUpgrade(server, { ramGb }, cfg.pricePerGbQar * 100);
   const cap = await getCapacity();
   const extraRam = ramGb - server.ramGb;
@@ -175,7 +179,7 @@ async function upgradeContext(serverId: string, ramGb: number) {
     const { maxOrderAmount } = effectiveLimits(user, settings);
     if (maxOrderAmount !== null && quote.charge > maxOrderAmount) reason = `This change costs ${formatMoney(quote.charge, settings.currency)}, above the ${formatMoney(maxOrderAmount, settings.currency)} limit.`;
   }
-  return { user, server, settings, quote, reason, freeRam, cfg, ramGb, cpuCores };
+  return { user, server, settings, quote, reason, freeRam, cfg, ramGb, cpuCores, maxPlayers };
 }
 
 export async function previewUpgrade(serverId: string, ramGb: number) {
@@ -188,9 +192,9 @@ export async function previewUpgrade(serverId: string, ramGb: number) {
 
 export async function upgradeServer(serverId: string, requestedRamGb: number): Promise<ActionResult> {
   return safe(async () => {
-    const { user, server, settings, quote, reason, ramGb, cpuCores } = await upgradeContext(serverId, requestedRamGb);
+    const { user, server, settings, quote, reason, ramGb, cpuCores, maxPlayers } = await upgradeContext(serverId, requestedRamGb);
     if (reason) return fail(reason);
-    if (ramGb === server.ramGb && cpuCores === server.cpuCores) return fail("Nothing changed");
+    if (ramGb === server.ramGb && cpuCores === server.cpuCores && maxPlayers === (server.maxPlayers ?? maxPlayers)) return fail("Nothing changed");
     const label = `${server.ramGb} GB / ${server.cpuCores} vCPU → ${ramGb} GB / ${cpuCores} vCPU (${quote.daysLeft} days left)`;
     try {
       await prisma.$transaction(
@@ -217,7 +221,7 @@ export async function upgradeServer(serverId: string, requestedRamGb: number): P
               await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated downgrade credit — ${label}`, amount: refund }] } });
             }
           }
-          await tx.server.update({ where: { id: serverId }, data: { ramGb, cpuCores, monthlyPrice: quote.newMonthly, startupDirty: true } });
+          await tx.server.update({ where: { id: serverId }, data: { ramGb, cpuCores, vcpuCount: cpuCores, maxPlayers, monthlyPrice: quote.newMonthly, startupDirty: true } });
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );

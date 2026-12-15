@@ -19,7 +19,13 @@ export default async function DeployPage({ searchParams }: { searchParams: Promi
   return (
     <div>
       <h1 className="mb-1 text-2xl font-black text-white">Add / Deploy New Server</h1>
-      <p className="mb-6 text-sm text-zinc-400">Pay a flat {data.planConfig.pricePerGbQar} {data.settings.currency} per GB straight from your wallet — vCPU and NVMe scale automatically. Capacity updates live.</p>
+      <p className="mb-6 text-sm text-zinc-400">
+        {data.planConfig.packageMode === "SLIDER_ONLY"
+          ? `Pay a flat ${data.planConfig.pricePerGbQar} ${data.settings.currency} per GB straight from your wallet — vCPU and NVMe scale automatically. Capacity updates live.`
+          : data.planConfig.packageMode === "PACKAGES_ONLY"
+            ? "Pick a package and pay straight from your wallet. Capacity updates live."
+            : `Pick a package, or build your own at ${data.planConfig.pricePerGbQar} ${data.settings.currency} per GB. Pay straight from your wallet — capacity updates live.`}
+      </p>
       <OrderWizard data={data} wallet={user.walletBalance} sharedIp={node?.publicIp ?? "0.0.0.0"} initial={initial} loginHref="/login" />
     </div>
   );

@@ -9,6 +9,8 @@ export type CtrlServer = {
   version: string;
   ramGb: number;
   cpuCores: number;
+  /** Enforced max-players (null = legacy server without a cap) */
+  maxPlayers: number | null;
   storageGb: number;
   databases: number;
   backupSlots: number;

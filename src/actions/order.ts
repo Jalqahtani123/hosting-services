@@ -13,8 +13,9 @@ import { allocatePorts, loadServer, powerServer, provisionServer, provisioningRe
 import { installModrinth } from "@/lib/modrinth";
 import { liveUsedPorts } from "@/lib/port-scan";
 import { craftyConfigured } from "@/lib/crafty";
-import { getPlanConfig } from "@/lib/plan-config-server";
-import { SOFTWARE_KEYS, buildOrderSpec } from "@/lib/plan-config";
+import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
+import { SOFTWARE_KEYS } from "@/lib/plan-config";
+import { resolveOrderSpec } from "@/lib/packages";
 import { SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
 import { syncDnsBounded } from "@/lib/dns";
 import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
@@ -53,7 +54,9 @@ export async function validatePromo(code: string): Promise<ActionResult<{ type: 
 
 const orderSchema = z.object({
   name: z.string().trim().min(3, "Server name must be at least 3 characters").max(40),
-  ramGb: z.number().finite(),
+  ramGb: z.number().finite().optional().default(0),
+  /** Package purchase: only the id is trusted — price, RAM, vCPU, players and storage are loaded from the database */
+  packageId: z.string().optional().nullable(),
   software: z.enum(SOFTWARE_KEYS),
   version: z.string().min(1),
   presetId: z.string().optional().nullable(),
@@ -116,10 +119,14 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const software: Software = card.software;
     const edition: Edition = SOFTWARE_INFO[software].edition;
 
-    // Resources & price are ALWAYS recomputed here from CustomPlanConfig — client numbers are only a RAM request.
-    const base = buildOrderSpec(o.ramGb, cfg);
+    // Resources & price are ALWAYS recomputed here from the database (package row or slider formula) — the client only
+    // names a package id or requests an amount of RAM.
+    const packages = cfg.packageMode === "SLIDER_ONLY" ? [] : await getPackages();
+    const resolved = resolveOrderSpec({ packageId: o.packageId, ramGb: o.ramGb }, packages, cfg);
+    if (!resolved.ok) return fail(resolved.error);
+    const base = resolved.spec;
     const spec = { ramGb: base.ramGb, cpuCores: base.cpuCores, storageGb: base.storageGb, databases: 1, backupSlots: base.backupSlots };
-    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
+    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${base.maxPlayers} players · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
 
     // The custom subdomain fee comes only from CustomPlanConfig (default 0 = free)
     let subdomain: string | null = null;
@@ -185,6 +192,9 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
               bedrockEnabled: card.bedrockEnabled,
               version: o.version,
               ...spec,
+              planId: base.packageId,
+              vcpuCount: base.cpuCores,
+              maxPlayers: base.maxPlayers,
               numericIp: node.publicIp,
               port,
               bedrockPort,
@@ -219,7 +229,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
             await tx.promoCode.update({ where: { id: promo.id }, data: { uses: { increment: 1 } } });
             await tx.promoRedemption.create({ data: { promoId: promo.id, userId: user.id, serverId: server.id, discount: quote.discount } });
           }
-          await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, node: node.name }, tx);
+          await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, vcpu: base.cpuCores, maxPlayers: base.maxPlayers, packageId: base.packageId, node: node.name }, tx);
           const referral = await rewardReferralInTx(tx, user.id, quote.total);
           return Object.assign(server, { referral });
         },

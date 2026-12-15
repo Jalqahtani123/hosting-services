@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/session";
 import { assertServerPerm } from "@/lib/access";
 import { powerServer } from "@/lib/servers";
 import { fileStore, type FileEntry } from "@/lib/files";
-import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
+import { parseProperties, updateProperties, capMaxPlayers, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { createBackup, deleteBackup, restoreBackup } from "@/lib/backups";
 import { isValidCron } from "@/lib/cron";
 import { versionsFor, SOFTWARE_INFO } from "@/lib/minecraft";
@@ -72,7 +72,8 @@ export async function saveServerProperties(serverId: string, updates: Record<str
     }
     const store = fileStore(server);
     const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
-    await store.write("/server.properties", updateProperties(text, clean));
+    // max-players can never exceed what the server was sold with (clamped here, not just in the slider)
+    await store.write("/server.properties", updateProperties(text, capMaxPlayers(clean, server.maxPlayers)));
     await logActivity(serverId, user.id, "properties.save", Object.keys(updates).join(", "));
     return ok(undefined, "server.properties saved — restart to apply");
   });

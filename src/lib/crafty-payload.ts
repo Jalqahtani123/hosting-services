@@ -43,6 +43,10 @@ export type CreateDedicatedInput = {
   ramGb: number;
   software: string;
   version: string;
+  /** Enforced vCPU count → -XX:ActiveProcessorCount (omit for legacy servers) */
+  vcpuCount?: number | null;
+  /** Enforced max-players → written to server.properties */
+  maxPlayers?: number | null;
 };
 
 export function buildCreatePayload(i: CreateDedicatedInput) {
@@ -79,22 +83,46 @@ export function parseNewServerId(data: unknown): string | null {
 /* ───────────── JVM flags / config ───────────── */
 
 /** `-Xms{n}G -Xmx{n}G` + Aikar flags, as the argument list placed before `-jar`. */
-export function jvmFlagList(ramGb: number): string[] {
+export function jvmFlagList(ramGb: number, vcpuCount?: number | null): string[] {
   const g = Math.max(1, Math.floor(ramGb));
-  return [`-Xms${g}G`, `-Xmx${g}G`, ...AIKAR_FLAGS];
+  return [`-Xms${g}G`, `-Xmx${g}G`, ...(vcpuCount ? [processorFlag(vcpuCount)] : []), ...AIKAR_FLAGS];
+}
+
+/** The JVM flag that limits the processors the JVM (GC threads, ForkJoin pool, availableProcessors) sees. */
+export function processorFlag(vcpuCount: number): string {
+  return `-XX:ActiveProcessorCount=${Math.max(1, Math.floor(vcpuCount))}`;
+}
+
+/** The ActiveProcessorCount value in an execution command, or null when the flag is absent. */
+export function activeProcessorCount(command: string | null | undefined): number | null {
+  const m = String(command ?? "").match(/-XX:ActiveProcessorCount=(\d+)/);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * True when the startup command really pins the JVM to `vcpuCount` processors (flag present with the same value).
+ * `vcpuCount` null/0 (legacy server without an enforced value) is never "enforced".
+ */
+export function vcpuEnforced(command: string | null | undefined, vcpuCount: number | null | undefined): boolean {
+  if (!vcpuCount || vcpuCount < 1) return false;
+  return activeProcessorCount(command) === Math.floor(vcpuCount);
 }
 
 /**
  * Rewrite (or inject) -Xms/-Xmx in an execution command; adds the Aikar flags when none of the G1 flags are present.
  * Everything else (jar name, other flags) is preserved.
  */
-export function rewriteJvmFlags(command: string, ramGb: number, opts: { aikar?: boolean } = {}): string {
+export function rewriteJvmFlags(command: string, ramGb: number, opts: { aikar?: boolean; vcpuCount?: number | null } = {}): string {
   const g = Math.max(1, Math.floor(ramGb));
   let cmd = command.trim();
   const hadXms = /-Xms\S+/.test(cmd);
   const hadXmx = /-Xmx\S+/.test(cmd);
   cmd = cmd.replace(/-Xms\S+/g, `-Xms${g}G`).replace(/-Xmx\S+/g, `-Xmx${g}G`);
   const inject: string[] = [];
+  if (opts.vcpuCount) {
+    if (/-XX:ActiveProcessorCount=\S+/.test(cmd)) cmd = cmd.replace(/-XX:ActiveProcessorCount=\S+/g, processorFlag(opts.vcpuCount));
+    else inject.push(processorFlag(opts.vcpuCount));
+  }
   if (!hadXms) inject.push(`-Xms${g}G`);
   if (!hadXmx) inject.push(`-Xmx${g}G`);
   if (opts.aikar !== false && !/-XX:\+UseG1GC|-XX:\+UseZGC/.test(cmd)) inject.push(...AIKAR_FLAGS);
@@ -105,7 +133,7 @@ export function rewriteJvmFlags(command: string, ramGb: number, opts: { aikar?: 
   return cmd.replace(/\s{2,}/g, " ");
 }
 
-export type ConfigPatchInput = { ramGb?: number; port?: number };
+export type ConfigPatchInput = { ramGb?: number; port?: number; vcpuCount?: number | null; maxPlayers?: number | null };
 
 /** PATCH /servers/{id} body for a RAM / port change, given the current server object. */
 export function buildConfigPatch(current: Record<string, unknown>, input: ConfigPatchInput): Record<string, unknown> {
@@ -116,13 +144,18 @@ export function buildConfigPatch(current: Record<string, unknown>, input: Config
   }
   if (input.ramGb !== undefined) {
     const cmd = String(current.execution_command ?? "");
-    patch.execution_command = rewriteJvmFlags(cmd || "java -jar server.jar nogui", input.ramGb);
+    patch.execution_command = rewriteJvmFlags(cmd || "java -jar server.jar nogui", input.ramGb, { vcpuCount: input.vcpuCount });
+  } else if (input.vcpuCount) {
+    const cmd = String(current.execution_command ?? "");
+    const g = Math.max(1, Math.floor(Number(/-Xmx(\d+)G/i.exec(cmd)?.[1] ?? 1)));
+    patch.execution_command = rewriteJvmFlags(cmd || "java -jar server.jar nogui", g, { vcpuCount: input.vcpuCount });
   }
   return patch;
 }
 
-export function patchServerProperties(text: string, input: { port?: number }): string {
+export function patchServerProperties(text: string, input: { port?: number; maxPlayers?: number | null }): string {
   const updates: Record<string, string> = {};
+  if (input.maxPlayers) updates["max-players"] = String(Math.max(1, Math.floor(input.maxPlayers)));
   if (input.port !== undefined) {
     updates["server-port"] = String(input.port);
     updates["query.port"] = String(input.port);

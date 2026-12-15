@@ -26,7 +26,13 @@ describe("docker container spec (itzg/minecraft-server)", () => {
     expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostPort: "25570" }]);
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/srv1:/data"]);
     expect(spec.HostConfig.NanoCpus).toBe(3_000_000_000);
-    expect(spec.HostConfig.Memory).toBeGreaterThan(6 * 1024 ** 3);
+    expect(spec.HostConfig.Memory).toBe(6 * 1024 ** 3);
+    expect(spec.HostConfig.MemorySwap).toBe(6 * 1024 ** 3);
+  });
+
+  it("NanoCpus follows vcpuCount (falls back to cpuCores for legacy rows)", () => {
+    expect(buildContainerSpec(server({ vcpuCount: 4 } as never)).HostConfig.NanoCpus).toBe(4_000_000_000);
+    expect(buildContainerSpec(server({ vcpuCount: null, cpuCores: 2 } as never)).HostConfig.NanoCpus).toBe(2_000_000_000);
   });
 
   it("maps every Java TYPE and passes ZGC flags", () => {

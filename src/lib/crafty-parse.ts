@@ -16,6 +16,8 @@ export type CraftyServer = {
   port: number | null;
   worldSize: string | null;
   startedAt: string | null;
+  /** Stored startup command (JVM flags) as Crafty reports it; null when not exposed */
+  executionCommand: string | null;
 };
 
 /** Crafty reports memory as strings like "1.5GB", "512MB" or "0". */
@@ -62,6 +64,7 @@ export function normalizeCraftyServer(server: Record<string, unknown>, stats: Re
     port: s.server_port != null ? Number(s.server_port) : server.server_port != null ? Number(server.server_port) : null,
     worldSize: s.world_size != null ? String(s.world_size) : null,
     startedAt: s.started != null && s.started !== "False" ? String(s.started) : null,
+    executionCommand: typeof server.execution_command === "string" ? server.execution_command : null,
   };
 }
 

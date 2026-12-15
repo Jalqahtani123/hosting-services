@@ -10,6 +10,8 @@ export type SiteServerRow = {
   port: number | null;
   monthlyPrice: number;
   ramGb: number;
+  cpuCores?: number;
+  vcpuCount?: number | null;
   expiresAt: Date | string | null;
   staffOnly: boolean;
   ownerName: string | null;

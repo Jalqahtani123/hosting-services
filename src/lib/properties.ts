@@ -34,6 +34,20 @@ export function updateProperties(text: string, updates: Record<string, string>):
   return lines.join("\n") + "\n";
 }
 
+/** Hard cap for the max-players property: the server's enforced maxPlayers (null = legacy server, only the 1–500 editor range applies). */
+export function clampMaxPlayers(value: unknown, cap: number | null | undefined): number {
+  const n = Math.floor(Number(value));
+  const base = Number.isFinite(n) && n >= 1 ? n : 1;
+  const hi = cap && cap >= 1 ? Math.floor(cap) : 500;
+  return Math.min(base, hi);
+}
+
+/** Applies the max-players cap to a property map (used by every write path: provisioning, editor save, templates). */
+export function capMaxPlayers(updates: Record<string, string>, cap: number | null | undefined): Record<string, string> {
+  if (!cap || updates["max-players"] === undefined) return updates;
+  return { ...updates, "max-players": String(clampMaxPlayers(updates["max-players"], cap)) };
+}
+
 export const DEFAULT_PROPERTIES = `#Minecraft server properties
 motd=A Minecraft Server
 gamemode=survival

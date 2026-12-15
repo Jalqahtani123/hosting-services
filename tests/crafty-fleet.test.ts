@@ -4,7 +4,7 @@ import { portPoolConfig } from "@/lib/ports";
 import type { CraftyServer } from "@/lib/crafty-parse";
 
 const pool = portPoolConfig({});
-const cs = (id: string, port: number | null): CraftyServer => ({ id, name: id, type: "minecraft-java", version: "1", running: true, crashed: false, cpuPercent: 0, memMb: 0, memPercent: 0, players: 0, maxPlayers: 0, playerNames: [], port, worldSize: null, startedAt: null });
+const cs = (id: string, port: number | null): CraftyServer => ({ id, name: id, type: "minecraft-java", version: "1", running: true, crashed: false, cpuPercent: 0, memMb: 0, memPercent: 0, players: 0, maxPlayers: 0, playerNames: [], port, worldSize: null, startedAt: null, executionCommand: null });
 const row = (o: Partial<SiteServerRow>): SiteServerRow => ({ id: "w1", name: "Site", craftyId: null, port: null, monthlyPrice: 3000, ramGb: 6, expiresAt: null, staffOnly: false, ownerName: null, ownerEmail: "a@b.c", ...o });
 
 describe("crafty fleet split", () => {

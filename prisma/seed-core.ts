@@ -12,6 +12,7 @@ import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { defaultHomepageSections } from "../src/lib/sections";
 import { BUILTIN_LIBRARY } from "../src/lib/catalog";
+import { zimaPoolUpdates, ZIMA_POOL_DEFAULTS } from "../src/lib/node-pool";
 import { desiredPublicIp, repairedNodeIp, STALE_NODE_IPS } from "../src/lib/node-ip";
 import { DEFAULT_BEDROCK_RANGE_END, DEFAULT_BEDROCK_RANGE_START, DEFAULT_PORT_RANGE_END, DEFAULT_PORT_RANGE_START } from "../src/lib/ports";
 
@@ -155,7 +156,8 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
         publicIp: desiredPublicIp(process.env.PUBLIC_IP),
         provisioner: provisionerFromEnv(),
         maxSlots: 10,
-        maxRamGb: 24,
+        maxRamGb: ZIMA_POOL_DEFAULTS.maxRamGb,
+        maxVcpu: ZIMA_POOL_DEFAULTS.maxVcpu,
         portRangeFrom: from,
         portRangeTo: to,
         bedrockPortFrom: bFrom,
@@ -176,6 +178,16 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
       await prisma.node.update({ where: { id: primary.id }, data: { publicIp: fixed } });
       const moved = await prisma.server.updateMany({ where: { nodeId: primary.id, numericIp: { in: [...STALE_NODE_IPS] } }, data: { numericIp: fixed } });
       log(`[seed] Node “ZimaOS Local” public IP repaired: ${primary.publicIp || "(empty)"} → ${fixed}${moved.count ? ` (${moved.count} server address(es) updated — re-sync DNS in Admin → Operations)` : ""}.`);
+    }
+  }
+
+  // 2a-bis. Customer pool for the owner's host (24 GB RAM + 12 vCPU sellable, 8 GB + 4 threads reserved for ZimaOS):
+  // only fills values that are unset or still at an old default; admin-chosen numbers are never overwritten.
+  if (primary) {
+    const pool = zimaPoolUpdates({ maxRamGb: primary.maxRamGb, maxVcpu: primary.maxVcpu });
+    if (Object.keys(pool).length) {
+      await prisma.node.update({ where: { id: primary.id }, data: pool });
+      log(`[seed] Node “ZimaOS Local” pool defaults applied: ${JSON.stringify(pool)}.`);
     }
   }
 

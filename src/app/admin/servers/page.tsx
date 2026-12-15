@@ -4,6 +4,8 @@ import { maskEmailForStaff, maskIp } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { portPoolView } from "@/lib/ports";
 import { getSettings } from "@/lib/settings";
+import { listCraftyCommands } from "@/lib/crafty";
+import { vcpuStatus } from "@/lib/vcpu-status";
 import { ServerBoard } from "@/components/admin/server-board";
 
 export const metadata: Metadata = { title: "Servers & nodes" };
@@ -18,6 +20,7 @@ export default async function AdminServersPage() {
     isAdmin ? prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" }, take: 1000 }) : Promise.resolve([] as { id: string; name: string | null; email: string }[]),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
+  const commands = servers.some((x) => x.provisioner === "CRAFTY" && x.craftyId) ? await listCraftyCommands() : null;
   return (
     <ServerBoard
       isAdmin={isAdmin}
@@ -31,6 +34,7 @@ export default async function AdminServersPage() {
         countsTowardPool: x.countsTowardPool, monthlyPrice: x.monthlyPrice, expiresAt: x.expiresAt?.toISOString() ?? null, suspendedReason: x.suspendedReason,
         billingState: x.billingState, graceEndsAt: x.graceEndsAt?.toISOString() ?? null, staffOnly: x.staffOnly,
         bedrockPort: x.bedrockPort, dnsStatus: x.dnsStatus, dnsError: x.dnsError,
+        vcpu: vcpuStatus({ provisioner: x.provisioner, vcpuCount: x.vcpuCount, cpuCores: x.cpuCores, craftyCommand: x.craftyId ? commands?.get(x.craftyId) ?? null : null }),
       }))}
       users={isAdmin ? users : [...new Map(servers.map((x) => [x.ownerId, { id: x.ownerId, name: x.owner.name, email: maskEmailForStaff(x.owner.email, perms) }])).values()]}
       portPool={portPoolView(nodes)}
