@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { AlertOctagon, Ban, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
+import { AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { bulkServerAction } from "@/actions/admin/bulk";
 import { StatusBadge } from "@/components/ui/status";
 import { broadcastNode } from "@/actions/admin/ops";
 import { Megaphone } from "lucide-react";
@@ -49,9 +51,13 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   );
 }
 
-export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[] }) {
+export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean; viewAll: boolean; console: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[] }) {
   const sensors = useDndSensors();
   const { run, pending } = useAction();
+  const confirm = useConfirm();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [sayOpen, setSayOpen] = useState<string | null>(null);
+  const [suspendFor, setSuspendFor] = useState<{ id: string; name: string; reason: string } | null>(null);
   const [view, setView] = useState<View>("table");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -72,6 +78,23 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
       ),
     [servers, q, statusFilter],
   );
+
+  const visibleIds = filtered.map((s) => s.id);
+  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+  const selectedIds = servers.filter((s) => selected.has(s.id)).map((s) => s.id);
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  async function bulk(action: "restart" | "dns" | "say", message?: string) {
+    const r = await run(() => bulkServerAction(selectedIds, action, message));
+    if (r.ok) setSelected(new Set());
+    return r.ok;
+  }
 
   const userCols = useMemo(() => {
     const ids = new Set([...servers.map((s) => s.ownerId), ...extraUserCols]);
@@ -130,13 +153,43 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
         </select>
       </div>
 
-      {view === "table" && (
+      {servers.length === 0 && (
+        <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="servers-empty">
+          <ServerIcon className="h-8 w-8 text-zinc-600" />
+          <p className="text-lg font-bold text-white">No customer servers deployed yet — ready for your first player order</p>
+          <p className="max-w-md text-sm text-zinc-400">Orders from the storefront appear here the moment they are paid. Staff can also import an existing server.</p>
+        </div>
+      )}
+
+      {view === "table" && selectedIds.length > 0 && (
+        <div className="card card-pad flex flex-wrap items-center gap-2 border-brand/40" data-testid="bulk-toolbar" role="toolbar" aria-label="Bulk server actions">
+          <span className="text-sm font-semibold text-white tabular-nums">{selectedIds.length} selected</span>
+          {perms.power && (
+            <button
+              className="btn-ghost btn-sm"
+              data-testid="bulk-restart"
+              disabled={pending}
+              onClick={async () => {
+                if (await confirm({ title: `Restart ${selectedIds.length} server(s)?`, body: "Players on these servers are disconnected while they restart. Servers are restarted one after another.", confirmLabel: "Restart selected", danger: false })) await bulk("restart");
+              }}
+            >
+              <RotateCw className="h-3.5 w-3.5" /> Restart selected
+            </button>
+          )}
+          {perms.viewAll && <button className="btn-ghost btn-sm" data-testid="bulk-dns" disabled={pending} onClick={() => void bulk("dns")}><Globe2 className="h-3.5 w-3.5" /> Re-sync Cloudflare DNS</button>}
+          {perms.console && <button className="btn-ghost btn-sm" data-testid="bulk-say" disabled={pending} onClick={() => setSayOpen("")}><MessageSquare className="h-3.5 w-3.5" /> Broadcast /say</button>}
+          <button className="btn-ghost btn-sm ms-auto" onClick={() => setSelected(new Set())}>Clear</button>
+        </div>
+      )}
+
+      {view === "table" && servers.length > 0 && (
         <div className="card overflow-x-auto">
           <table className="data-table">
-            <thead><tr><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+            <thead><tr><th className="w-8"><input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(visibleIds))} aria-label="Select all servers" data-testid="bulk-select-all" /></th><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
             <tbody>
               {filtered.map((s) => (
                 <tr key={s.id}>
+                  <td><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name}`} data-testid={`bulk-select-${s.id}`} /></td>
                   <td><div className="font-medium text-white">{s.name}</div><div className="text-xs text-zinc-500">{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version} · {s.provisioner}{s.isExternal ? " · imported" : ""}</div></td>
                   <td className="text-zinc-300">{s.ownerLabel}</td>
                   <td className="text-zinc-300">{s.nodeLabel ?? <span className="text-zinc-500">external</span>}</td>
@@ -199,17 +252,17 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                           {s.status === "SUSPENDED" ? (
                             <button className="btn-ghost btn-sm text-emerald-300" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
                           ) : (
-                            <button className="btn-ghost btn-sm text-orange-300" title="Suspend" onClick={() => { const r = prompt("Suspension reason", "Terms of service violation"); if (r !== null) void run(() => adminSuspend(s.id, r)); }}><Ban className="h-3.5 w-3.5" /></button>
+                            <button className="btn-ghost btn-sm text-orange-300" title="Suspend" onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
                           )}
-                          {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={() => confirm("Re-create the container / panel server? Files on local nodes are kept.") && run(() => adminReinstall(s.id))}><Wrench className="h-3.5 w-3.5" /></button>}
-                          <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={() => confirm(`Terminate ${s.name}? This deletes the runtime and local files and frees its capacity.`) && run(() => adminTerminate(s.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                          {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
+                          <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
                       )}
                     </div>
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-zinc-500">No servers match.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-zinc-500">No servers match.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -333,6 +386,38 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
             <textarea className="input min-h-20" maxLength={200} value={cast.text} onChange={(e) => setCast({ ...cast, text: e.target.value })} aria-label="Broadcast message" />
             <Toggle checked={cast.maintenance} onChange={(v) => setCast({ ...cast, maintenance: v })} label="Also put the node in maintenance mode" />
             <button className="btn-primary w-full" disabled={pending || !cast.id}><Megaphone className="h-4 w-4" /> Send broadcast</button>
+          </form>
+        )}
+      </Modal>
+      <Modal open={sayOpen !== null} onClose={() => setSayOpen(null)} title={`Broadcast to ${selectedIds.length} server(s)`}>
+        {sayOpen !== null && (
+          <form
+            className="space-y-3"
+            data-testid="bulk-say-form"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await bulk("say", sayOpen)) setSayOpen(null);
+            }}
+          >
+            <p className="text-sm text-zinc-400">Sent as <code>/say …</code> to each selected server that is running; stopped servers are reported as failed.</p>
+            <textarea className="input min-h-20" maxLength={200} value={sayOpen} onChange={(e) => setSayOpen(e.target.value)} aria-label="Broadcast message" data-testid="bulk-say-message" />
+            <button className="btn-primary w-full" disabled={pending || !sayOpen.trim()}><MessageSquare className="h-4 w-4" /> Send to selected</button>
+          </form>
+        )}
+      </Modal>
+      <Modal open={!!suspendFor} onClose={() => setSuspendFor(null)} title={`Suspend ${suspendFor?.name ?? ""}?`}>
+        {suspendFor && (
+          <form
+            className="space-y-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const r = await run(() => adminSuspend(suspendFor.id, suspendFor.reason));
+              if (r.ok) setSuspendFor(null);
+            }}
+          >
+            <p className="text-sm text-zinc-400">The server is stopped immediately and its owner sees the reason below.</p>
+            <input className="input" value={suspendFor.reason} onChange={(e) => setSuspendFor({ ...suspendFor, reason: e.target.value })} aria-label="Suspension reason" maxLength={200} />
+            <button className="btn-danger w-full" disabled={pending}><Ban className="h-4 w-4" /> Suspend server</button>
           </form>
         )}
       </Modal>

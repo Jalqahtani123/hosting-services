@@ -6,6 +6,7 @@ import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-ki
 import { ChevronDown, Copy, Eye, EyeOff, ExternalLink, Plus, Save, Trash2, Undo2, X } from "lucide-react";
 import { useDndSensors, SortableItem, DragHandle } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Tabs } from "@/components/ui/primitives";
 import { StorefrontSections } from "@/components/storefront/sections";
 import { SimpleMarkdown } from "@/components/markdown";
@@ -78,6 +79,7 @@ function MoneyInput({ label, value, onChange, currency }: { label: string; value
 }
 
 export function AppearanceBuilder({ data }: { data: StoreData }) {
+  const confirm = useConfirm();
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [draft, setDraft] = useState<StoreSettings>(data.settings);
@@ -153,7 +155,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                             </button>
                             <button className="rounded p-1 text-zinc-400 hover:text-white" onClick={() => setSections(sections.map((x) => (x.id === s.id ? { ...x, visible: !x.visible } : x)))} title={s.visible ? "Hide" : "Show"}>{s.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>
                             <button className="rounded p-1 text-zinc-400 hover:text-white" onClick={() => { const i = sections.findIndex((x) => x.id === s.id); const copy = { ...s, id: uid("sec"), props: structuredClone(s.props) }; setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]); }} title="Duplicate"><Copy className="h-4 w-4" /></button>
-                            <button className="rounded p-1 text-zinc-400 hover:text-red-400" onClick={() => confirm(`Remove ${SECTION_LABELS[s.type]}?`) && setSections(sections.filter((x) => x.id !== s.id))} title="Remove"><Trash2 className="h-4 w-4" /></button>
+                            <button className="rounded p-1 text-zinc-400 hover:text-red-400" onClick={async () => { if (await confirm({ title: `Remove ${SECTION_LABELS[s.type]}?`, body: "The section disappears from the storefront once you publish.", confirmLabel: "Remove section" })) setSections(sections.filter((x) => x.id !== s.id)); }} title="Remove"><Trash2 className="h-4 w-4" /></button>
                           </div>
                           {open === s.id &&
                             (editLang === "ar" ? (

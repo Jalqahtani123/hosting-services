@@ -3,17 +3,22 @@ import type { Prisma } from "@prisma/client";
 import { pageGate } from "@/lib/page-gate";
 import { getSettings } from "@/lib/settings";
 import { loadDesk, ticketScope } from "@/components/tickets/load";
+import Link from "next/link";
 import { TicketDesk } from "@/components/tickets/ticket-desk";
+import { TicketBoard } from "@/components/tickets/ticket-board";
 
 export const metadata: Metadata = { title: "Support desk" };
 
-export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ ticket?: string; filter?: string }> }) {
+export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ ticket?: string; filter?: string; view?: string }> }) {
   const { user, perms } = await pageGate("canViewTickets", "canViewTopUpReceipts", "canManageGraceHolds");
   const isAdmin = user.role === "ADMIN";
   const scope = ticketScope(perms, isAdmin);
-  const { ticket, filter = "OPEN" } = await searchParams;
+  const { ticket, filter = "OPEN", view } = await searchParams;
+  const board = view === "board" && !ticket;
   const where: Prisma.TicketWhereInput =
-    filter === "ALL"
+    board
+      ? { status: { not: "CLOSED" } }
+      : filter === "ALL"
       ? {}
       : filter === "TOPUP"
         ? { category: "TOPUP", topUpCreditedAt: null }
@@ -27,5 +32,22 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
   const scoped: Prisma.TicketWhereInput = scope ? { AND: [where, scope] } : where;
   const allowed = (t: { category: string }) => !scope || ((scope.category as { in: string[] }).in).includes(t.category);
   const [s, desk] = await Promise.all([getSettings(), loadDesk(scoped, ticket ? Number(ticket) : null, allowed, { perms, isAdmin })]);
+  if (board) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-black text-white">Support &amp; Top-Up Desk</h1>
+            <p className="text-sm text-zinc-400">Triage board — drag tickets between columns.</p>
+          </div>
+          <div className="flex rounded-lg border border-white/10 text-sm" role="group" aria-label="View">
+            <Link href="/admin/tickets" className="rounded-l-lg px-3 py-1.5 text-zinc-400 hover:bg-white/10" data-testid="view-list">List</Link>
+            <span className="rounded-r-lg bg-brand/20 px-3 py-1.5 text-brand" data-testid="view-board" aria-current="true">Board</span>
+          </div>
+        </div>
+        <TicketBoard tickets={desk.tickets} currency={s.currency} canReply={perms.canReplyTickets} basePath="/admin/tickets" />
+      </div>
+    );
+  }
   return <TicketDesk mode="staff" {...desk} currency={s.currency} isAdmin={isAdmin} canReply={perms.canReplyTickets} canArchive={perms.canManageGraceHolds} basePath="/admin/tickets" filter={filter} />;
 }

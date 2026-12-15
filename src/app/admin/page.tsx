@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { getCapacity } from "@/lib/capacity";
 import { hostDisk } from "@/lib/disk-guard";
-import { HardDrive } from "lucide-react";
+import os from "node:os";
+import { HardDrive, MemoryStick } from "lucide-react";
+import { hostGauges } from "@/lib/host-stats";
 import { runLifecycle } from "@/lib/lifecycle";
 import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
@@ -20,13 +22,13 @@ export default async function AdminHome() {
   await runLifecycle().catch((err) => console.error("[admin] lifecycle", err));
   const since7 = new Date(Date.now() - 7 * 86_400_000);
   const since30 = new Date(Date.now() - 30 * 86_400_000);
-  const [s, cap, nodes, credits, purchases, servers, running, openTickets, topups, signups, recentUsers, audit, waitlist, inGrace] = await Promise.all([
+  const [s, cap, nodes, credits, revenueAgg, customerServers, running, openTickets, topups, signups, recentUsers, audit, waitlist, inGrace] = await Promise.all([
     getSettings(),
     getCapacity(),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { amount: { gt: 0 }, type: { in: ["DEPOSIT", "ADMIN_ADJUSTMENT"] } } }),
-    prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { type: { in: ["SERVER_PURCHASE", "RENEWAL"] }, createdAt: { gte: since30 } } }),
-    prisma.server.count({ where: { status: { not: "TERMINATED" } } }),
+    prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { type: { in: ["SERVER_PURCHASE", "RENEWAL", "UPGRADE"] }, createdAt: { gte: since30 } } }),
+    prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { not: "TERMINATED" }, billingState: "ACTIVE", staffOnly: false } }),
     prisma.server.count({ where: { status: "RUNNING" } }),
     prisma.ticket.count({ where: { status: { in: ["OPEN", "PENDING"] } } }),
     prisma.ticket.count({ where: { category: "TOPUP", topUpCreditedAt: null, status: { in: ["OPEN", "PENDING"] } } }),
@@ -37,20 +39,32 @@ export default async function AdminHome() {
     prisma.server.count({ where: { billingState: "GRACE_PERIOD" } }),
   ]);
   const g = cap.global;
+  const activeCount = customerServers._count;
+  const hidden = { hidden: walletHidden, sub: "Hidden by Admin" };
   const kpis: Record<string, Kpi> = {
-    credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? "Hidden by Admin" : "all-time deposits & credits", tone: "brand" },
-    servers: { label: "Active servers", value: String(servers), sub: `${running} running now`, tone: "accent" },
+    mrr: { label: "Live monthly recurring revenue", hidden: walletHidden, value: walletHidden ? "" : formatMoney(customerServers._sum.monthlyPrice ?? 0, s.currency), sub: walletHidden ? hidden.sub : `from ${activeCount} active customer server(s)`, tone: "brand" },
+    revenue: { label: "Revenue (last 30 days)", hidden: walletHidden, value: walletHidden ? "" : formatMoney(-(revenueAgg._sum.amount ?? 0), s.currency), sub: walletHidden ? hidden.sub : "purchases + renewals + upgrades", tone: "brand" },
+    servers: { label: "Active Customer Servers", value: String(activeCount), sub: activeCount === 0 ? "0 Active Customer Servers — ready for your first player order" : `${running} running now`, tone: "accent", href: "/admin/servers" },
+    spots: { label: "Hosting spots", value: `${cap.spots.used} / ${cap.spots.max}`, sub: cap.spots.remaining ? `${cap.spots.remaining} open` : "Currently full — waitlist is collecting", tone: cap.spots.remaining ? "brand" : "warn" },
+    topups: { label: "Pending top-up tickets", value: String(topups), sub: topups ? "Customers are waiting for a wallet credit" : "All top-ups handled", tone: topups ? "alert" : "accent", href: "/admin/tickets?filter=TOPUP" },
+    credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? hidden.sub : "all-time deposits & credits", tone: "brand" },
     ram: { label: "Allocated RAM", value: `${g.maxRamGb ? Math.round((g.usedRamGb / g.maxRamGb) * 100) : 0}%`, sub: `${g.usedRamGb} / ${g.maxRamGb} GB in pool`, tone: g.usedRamGb / (g.maxRamGb || 1) > 0.85 ? "warn" : "brand" },
     tickets: { label: "Open top-up / support tickets", value: String(openTickets), sub: `${topups} top-up request(s) waiting`, tone: topups ? "warn" : "accent", href: "/admin/tickets" },
     signups: { label: "Recent signups", value: String(signups), sub: "last 7 days", tone: "accent", href: "/admin/users" },
-    revenue: { label: "Wallet spend (30 days)", hidden: walletHidden, value: walletHidden ? "" : formatMoney(-(purchases._sum.amount ?? 0), s.currency), sub: walletHidden ? "Hidden by Admin" : "purchases + renewals", tone: "brand" },
   };
   const disk = hostDisk();
+  const gauges = hostGauges({ totalMemBytes: os.totalmem(), freeMemBytes: os.freemem(), load1: os.loadavg()[0] ?? 0, cpuCount: os.cpus().length, disk });
+  const freeRamGb = Math.round((os.freemem() / 1024 ** 3) * 10) / 10;
   return (
     <>
+    {cap.ramPaused && (
+      <div role="alert" data-testid="ram-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <MemoryStick className="h-4 w-4" /> <b>Host RAM Guard: new orders are paused.</b> Only {freeRamGb} GB of host RAM is free (floor {s.ramGuardMinFreeGb} GB). Stop an idle server or lower the floor in Promos &amp; growth settings.
+      </div>
+    )}
     {cap.diskPaused && disk && (
       <div role="alert" data-testid="disk-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-        <HardDrive className="h-4 w-4" /> <b>Host Disk Guard: new orders are paused.</b> Only {disk.freeGb} GB free on <code>{disk.path}</code> (floor {s.diskGuardMinGb} GB). Delete old backups or archives, or lower the floor in Operations → Growth & alerts.
+        <HardDrive className="h-4 w-4" /> <b>Host Disk Guard: new orders are paused.</b> Only {disk.freeGb} GB free on <code>{disk.path}</code> (floor {s.diskGuardMinGb} GB). Delete old backups or archives, or lower the floor in Promos & growth settings.
       </div>
     )}
     {!cap.diskPaused && disk && s.diskGuardMinGb > 0 && disk.freeGb < s.diskGuardMinGb * 2 && (
@@ -80,6 +94,7 @@ export default async function AdminHome() {
         };
       })}
       kpis={kpis}
+      host={gauges}
       layout={orderedIds(user.adminLayout, ADMIN_KPIS)}
       recentUsers={recentUsers.map((u) => ({ ...u, email: maskEmailForStaff(u.email, perms), createdAt: u.createdAt.toISOString() }))}
       audit={audit.map((a) => ({ id: a.id, action: a.action, actor: a.actor ? a.actor.name ?? maskEmailForStaff(a.actor.email, perms) : "system", createdAt: a.createdAt.toISOString(), targetType: a.targetType }))}

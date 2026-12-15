@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Gift, HardDrive, Megaphone, Save } from "lucide-react";
+import { Bell, Gift, HardDrive, MemoryStick, Megaphone, Save } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { Field, Toggle } from "@/components/ui/primitives";
 import { saveGrowthSettings } from "@/actions/admin/core";
@@ -17,6 +17,8 @@ export type GrowthSettings = {
   alertRamPercent: number;
   alertTpsBelow: number;
   diskGuardMinGb: number;
+  ramGuardMinFreeGb: number;
+  hostFreeRamGb: number;
   disk: { freeGb: number; totalGb: number; path: string } | null;
 };
 
@@ -42,6 +44,7 @@ export function GrowthSettingsCard({ initial, currency, codes }: { initial: Grow
             alertRamPercent: d.alertRamPercent,
             alertTpsBelow: d.alertTpsBelow,
             diskGuardMinGb: d.diskGuardMinGb,
+            ramGuardMinFreeGb: d.ramGuardMinFreeGb,
           }),
         );
       }}
@@ -79,6 +82,12 @@ export function GrowthSettingsCard({ initial, currency, codes }: { initial: Grow
         <p className="text-xs text-zinc-400">New orders pause automatically when free disk on the host drops below this floor.</p>
         <Field label="Minimum free disk (GB)"><input className="input" type="number" min={0} value={d.diskGuardMinGb} onChange={(e) => set("diskGuardMinGb", num(e.target.value))} /></Field>
         {initial.disk && <p className="text-xs tabular-nums text-zinc-400">Now: {initial.disk.freeGb} GB free of {initial.disk.totalGb} GB on <code>{initial.disk.path}</code></p>}
+      </div>
+      <div className="card card-pad space-y-3">
+        <h2 className="flex items-center gap-2 font-bold text-white"><MemoryStick className="h-4 w-4 text-brand" /> ZimaOS host RAM guard</h2>
+        <p className="text-xs text-zinc-400">New orders pause automatically when the host has less free RAM than this floor. 0 turns the guard off.</p>
+        <Field label="Minimum free host RAM (GB)"><input className="input" data-testid="ram-guard-floor" type="number" min={0} max={1024} value={d.ramGuardMinFreeGb} onChange={(e) => set("ramGuardMinFreeGb", num(e.target.value))} /></Field>
+        <p className="text-xs tabular-nums text-zinc-400">Now: {initial.hostFreeRamGb} GB free (os.freemem — excludes reclaimable cache on some hosts)</p>
       </div>
       <div className="lg:col-span-2">
         <button className="btn-primary" disabled={pending}><Save className="h-4 w-4" /> Save growth & alert settings</button>

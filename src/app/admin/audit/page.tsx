@@ -13,10 +13,27 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   await requireAdmin();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
+  const auditDetailIds: Prisma.AuditLogWhereInput[] = [];
+  if (sp.q) {
+    const like = `%${sp.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const hits = await prisma.$queryRaw<{ id: string }[]>`SELECT id FROM "AuditLog" WHERE details::text ILIKE ${like} ORDER BY "createdAt" DESC LIMIT 500`;
+    if (hits.length) auditDetailIds.push({ id: { in: hits.map((h) => h.id) } });
+  }
   const where: Prisma.AuditLogWhereInput = {
     ...(sp.action ? { action: { startsWith: sp.action } } : {}),
     ...(sp.actor === "CUSTOMERS" ? { actor: { is: { role: "USER" as const } } } : sp.actor ? { actorId: sp.actor } : {}),
-    ...(sp.q ? { OR: [{ targetId: sp.q }, { actor: { email: { contains: sp.q, mode: "insensitive" } } }] } : {}),
+    ...(sp.q
+      ? {
+          OR: [
+            { action: { contains: sp.q, mode: "insensitive" } },
+            { targetId: { contains: sp.q, mode: "insensitive" } },
+            { targetType: { contains: sp.q, mode: "insensitive" } },
+            { actor: { is: { email: { contains: sp.q, mode: "insensitive" } } } },
+            // free text inside the JSON details (stored as jsonb → search its text form)
+            ...auditDetailIds,
+          ],
+        }
+      : {}),
   };
   const [teamMembers, actorRow] = await Promise.all([
     prisma.user.findMany({ where: { role: { in: ["ADMIN", "STAFF"] } }, select: { id: true, name: true, email: true, role: true, staffTitle: true }, orderBy: [{ role: "asc" }, { createdAt: "asc" }] }),
@@ -47,7 +64,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           <option value="CUSTOMERS">Customers</option>
           {teamMembers.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.email} · {m.role === "ADMIN" ? "Owner" : m.staffTitle ?? "Staff"}</option>)}
         </select>
-        <input name="q" defaultValue={sp.q ?? ""} className="input max-w-xs" placeholder="Actor email or target id" aria-label="Search" />
+        <input name="q" defaultValue={sp.q ?? ""} className="input min-w-0 max-w-sm flex-1" placeholder="Search action, target id, details, actor email…" data-testid="audit-search" aria-label="Search" />
         <button className="btn-ghost">Filter</button>
       </form>
       {actorRow && (

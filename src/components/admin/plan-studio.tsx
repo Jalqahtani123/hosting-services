@@ -6,6 +6,7 @@ import { SortableContext, horizontalListSortingStrategy, verticalListSortingStra
 import { Plus, Save, Trash2, X, Star, Eye, EyeOff, GripVertical } from "lucide-react";
 import { useDndSensors, SortableItem, DragHandle, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Toggle } from "@/components/ui/primitives";
 import { deletePlan, saveAddons, savePlans } from "@/actions/admin/catalog";
 import { cn, uid } from "@/lib/utils";
@@ -43,6 +44,7 @@ function NumField({ label, value, onChange, step = 1, suffix }: { label: string;
 }
 
 export function PlanStudio({ currency, plans: initialPlans, addons: initialAddons }: { currency: string; plans: PlanIn[]; addons: AddonIn[] }) {
+  const confirm = useConfirm();
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [plans, setPlans] = useState<PlanDraft[]>(() => initialPlans.map((p) => ({ ...p, key: p.id, features: p.features.map((t) => ({ id: uid("f"), text: t })) })));
@@ -163,7 +165,7 @@ export function PlanStudio({ currency, plans: initialPlans, addons: initialAddon
                           className="rounded p-1 text-zinc-500 hover:text-red-400"
                           title="Delete plan"
                           onClick={async () => {
-                            if (!confirm(`Delete plan “${p.name}”?`)) return;
+                            if (!(await confirm({ title: `Delete plan “${p.name}”?`, body: p.servers ? "Servers on this plan keep running; the plan is hidden from the storefront." : "This removes the plan.", confirmLabel: "Delete plan" }))) return;
                             if (p.id) {
                               const r = await run(() => deletePlan(p.id!));
                               if (r.ok && !p.servers) setPlans((ps) => ps.filter((x) => x.key !== p.key));

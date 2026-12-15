@@ -77,6 +77,7 @@ const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please
 
 function capacityProblem(cap: Awaited<ReturnType<typeof getCapacity>>, ramGb: number): string | null {
   if (cap.diskPaused) return "New orders are paused for a few minutes while we free up storage on the host. Join the waitlist and we'll email you.";
+  if (cap.ramPaused) return "New orders are paused briefly while the host frees up memory. Join the waitlist and we'll email you.";
   if (cap.spots.remaining < 1) return `0 hosting spots available — currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`;
   if (cap.remainingSlots < 1) return "Out of stock — no server slots are available right now. Join the waitlist and we'll email you.";
   if (ramGb > cap.remainingRamGb) return `Only ${cap.remainingRamGb} GB RAM is available right now.`;

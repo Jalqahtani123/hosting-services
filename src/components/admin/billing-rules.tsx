@@ -7,6 +7,7 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { TimeAgo } from "@/components/time-ago";
 import { updateBillingRules } from "@/actions/admin/core";
 import { notifyWaitlistNow, removeWaitlistEntry } from "@/actions/lifecycle";
+import { notifyNextWaitlistPlayer } from "@/actions/admin/waitlist";
 import { formatMoney, toMajor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -117,9 +118,14 @@ export function BillingRulesCard({
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white"><BellRing className="h-4 w-4 text-accent" /> Waitlist</h2>
           {isAdmin && (
-            <button className="btn-ghost btn-sm" disabled={pending || !waiting.length} onClick={() => run(() => notifyWaitlistNow())} title="Email everyone still waiting that a spot is open">
-              <Mail className="h-3.5 w-3.5" /> Notify now
-            </button>
+            <div className="flex flex-wrap gap-1.5">
+              <button className="btn-ghost btn-sm" data-testid="waitlist-notify-next" disabled={pending || !waiting.length} onClick={() => run(() => notifyNextWaitlistPlayer())} title="Email only the oldest player who has not been notified yet">
+                <Mail className="h-3.5 w-3.5" /> Notify next player
+              </button>
+              <button className="btn-ghost btn-sm" data-testid="waitlist-notify-all" disabled={pending || !waiting.length} onClick={() => run(() => notifyWaitlistNow())} title="Email everyone still waiting that a spot is open">
+                <Mail className="h-3.5 w-3.5" /> Notify now
+              </button>
+            </div>
           )}
         </div>
         <p className="mb-3 text-xs text-zinc-400">{waiting.length} waiting · emailed automatically as soon as a spot frees up.</p>

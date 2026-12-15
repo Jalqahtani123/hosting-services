@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Archive, CheckCircle2, Coins, Flame, MessageSquarePlus, Send, Shield } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { EmptyState, Modal } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { approveTopUp, closeOwnTicket, createTicket, replyTicket, setTicketPriority, setTicketStatus } from "@/actions/tickets";
@@ -62,6 +63,7 @@ export function TicketDesk({
 }) {
   const router = useRouter();
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [reply, setReply] = useState("");
   const [newOpen, setNewOpen] = useState(false);
   const [draft, setDraft] = useState({ subject: "", category: "SUPPORT", body: "", serverId: "" });
@@ -88,6 +90,12 @@ export function TicketDesk({
       <div className="card flex min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-white/10 p-3">
           <h2 className="font-bold text-white">{mode === "staff" ? "Support & Top-Up Desk" : "My tickets"}</h2>
+          {mode === "staff" && (
+            <div className="flex rounded-lg border border-white/10 text-xs" role="group" aria-label="View">
+              <span className="rounded-l-lg bg-brand/20 px-2 py-1 text-brand" data-testid="view-list" aria-current="true">List</span>
+              <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-zinc-400 hover:bg-white/10" data-testid="view-board">Board</Link>
+            </div>
+          )}
           {mode === "user" && (
             <button className="btn-primary btn-sm" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-3.5 w-3.5" /> New</button>
           )}
@@ -181,9 +189,9 @@ export function TicketDesk({
                 ) : (
                   <form
                     className="flex flex-wrap items-end gap-2"
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
-                      if (confirm(`Credit ${credit} ${currency} to ${selected.user.email}?`)) void run(() => approveTopUp(selected.id, Number(credit), creditNote));
+                      if (await confirm({ title: `Credit ${credit} ${currency}?`, body: `Adds the amount to ${selected.user.email}'s wallet and closes the ticket. This cannot be undone.`, confirmLabel: "Approve top-up", danger: false })) void run(() => approveTopUp(selected.id, Number(credit), creditNote));
                     }}
                   >
                     <label className="block"><span className="label">Amount received ({currency})</span><input className="input w-36" type="number" step="0.01" min="0.01" value={credit} onChange={(e) => setCredit(e.target.value)} required /></label>

@@ -6,6 +6,7 @@ import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-ki
 import { Boxes, FileCode2, Package, Plus, Puzzle, Save, Trash2, X } from "lucide-react";
 import { useDndSensors, SortableItem, DragHandle, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Toggle, Field, Modal } from "@/components/ui/primitives";
 import { deletePreset, reorderPresets, saveLibrary, savePreset } from "@/actions/admin/catalog";
 import { BUILTIN_LIBRARY, type PresetItem, type PresetItemKind } from "@/lib/catalog";
@@ -34,6 +35,7 @@ function blank(): Preset {
 }
 
 export function PresetBuilder({ presets: initial, library: initialLibrary }: { presets: Preset[]; library: PresetItem[] }) {
+  const confirm = useConfirm();
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [presets, setPresets] = useState(initial);
@@ -223,7 +225,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               </div>
               <div className="flex gap-2">
                 {draft.id && (
-                  <button className="btn-ghost text-red-300" onClick={async () => { if (confirm(`Delete preset ${draft.name}?`)) { const r = await run(() => deletePreset(draft.id!)); if (r.ok) select(0); } }}>
+                  <button className="btn-ghost text-red-300" onClick={async () => { if (await confirm({ title: `Delete preset ${draft.name}?`, confirmLabel: "Delete preset" })) { const r = await run(() => deletePreset(draft.id!)); if (r.ok) select(0); } }}>
                     <Trash2 className="h-4 w-4" /> Delete
                   </button>
                 )}

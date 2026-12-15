@@ -83,6 +83,8 @@ export async function savePromo(input: z.input<typeof promoSchema>): Promise<Act
     const promo = id ? await prisma.promoCode.update({ where: { id }, data }) : await prisma.promoCode.create({ data });
     await audit(admin.id, "promo.update", { type: "promo", id: promo.id }, { ...d });
     revalidatePath("/admin/operations");
+    revalidatePath("/admin/settings");
+    revalidatePath("/", "layout");
     return ok(undefined, "Promo code saved");
   });
 }
@@ -93,6 +95,8 @@ export async function deletePromo(id: string): Promise<ActionResult> {
     await prisma.promoCode.delete({ where: { id } });
     await audit(admin.id, "promo.update", { type: "promo", id }, { deleted: true });
     revalidatePath("/admin/operations");
+    revalidatePath("/admin/settings");
+    revalidatePath("/", "layout");
     return ok(undefined, "Promo deleted");
   });
 }

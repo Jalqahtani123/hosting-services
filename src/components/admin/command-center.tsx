@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, arrayMove } from "@dnd-kit/sortable";
-import { Minus, Plus, Save, Server, MemoryStick, ScrollText, UserPlus } from "lucide-react";
+import { Cpu, HardDrive, Minus, Plus, Printer, Save, Server, MemoryStick, ScrollText, UserPlus } from "lucide-react";
 import { useDndSensors, SortableItem, DragHandle } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { ProgressBar } from "@/components/ui/primitives";
@@ -13,9 +13,10 @@ import { StatusBadge } from "@/components/ui/status";
 import { saveAdminLayout, updateCapacity } from "@/actions/admin/core";
 import { saveNode } from "@/actions/admin/ops";
 import { cn } from "@/lib/utils";
+import type { Gauge } from "@/lib/host-stats";
 import { BillingRulesCard, type BillingRules, type WaitlistRow } from "./billing-rules";
 
-export type Kpi = { label: string; value: string; hidden?: boolean; sub: string; tone: "brand" | "accent" | "warn"; href?: string };
+export type Kpi = { label: string; value: string; hidden?: boolean; sub: string; tone: "brand" | "accent" | "warn" | "alert"; href?: string };
 
 type NodeRow = {
   id: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "CRAFTY" | "EXTERNAL";
@@ -38,6 +39,35 @@ function Stepper({ label, value, onChange, min, max, unit, icon }: { label: stri
   );
 }
 
+const TONE_BAR: Record<Gauge["tone"], "brand" | "warn"> = { ok: "brand", warn: "warn", bad: "warn" };
+
+function GaugeRow({ id, icon, title, g }: { id: string; icon: React.ReactNode; title: string; g: Gauge | null }) {
+  return (
+    <div data-testid={`gauge-${id}`}>
+      <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+        <span className="flex items-center gap-1.5 font-medium text-zinc-200">{icon}{title}</span>
+        <span className={cn("tabular-nums text-xs", g?.tone === "bad" ? "text-red-300" : g?.tone === "warn" ? "text-amber-300" : "text-zinc-400")}>{g ? `${g.percent}%` : "n/a"}</span>
+      </div>
+      {g ? <ProgressBar value={g.percent} max={100} tone={TONE_BAR[g.tone]} /> : <div className="h-2 rounded-full bg-white/5" />}
+      <div className="mt-1 text-xs tabular-nums text-zinc-500">{g ? g.label : "Disk usage is not readable from this container"}</div>
+    </div>
+  );
+}
+
+/** ZimaOS host gauges (RAM / CPU load / data disk), values come from the pure helpers in lib/host-stats. */
+function HostGaugesCard({ host }: { host: { ram: Gauge; cpu: Gauge; disk: Gauge | null } }) {
+  return (
+    <section className="card card-pad" data-testid="host-gauges">
+      <h2 className="mb-3 text-lg font-bold text-white">ZimaOS host</h2>
+      <div className="grid gap-5 md:grid-cols-3">
+        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-brand" />} title="RAM used" g={host.ram} />
+        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-brand" />} title="CPU load" g={host.cpu} />
+        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-brand" />} title="Disk" g={host.disk} />
+      </div>
+    </section>
+  );
+}
+
 export function CommandCenter({
   isAdmin,
   capacity,
@@ -47,6 +77,7 @@ export function CommandCenter({
   waitlist,
   nodes,
   kpis,
+  host,
   layout,
   recentUsers,
   audit,
@@ -59,6 +90,7 @@ export function CommandCenter({
   waitlist: WaitlistRow[];
   nodes: NodeRow[];
   kpis: Record<string, Kpi>;
+  host: { ram: Gauge; cpu: Gauge; disk: Gauge | null };
   layout: string[];
   recentUsers: { id: string; name: string | null; email: string; createdAt: string }[];
   audit: { id: string; action: string; actor: string; createdAt: string; targetType: string | null }[];
@@ -86,6 +118,7 @@ export function CommandCenter({
       <div>
         <h1 className="text-2xl font-black text-white">Command center</h1>
         <p className="text-sm text-zinc-400">Live capacity control and KPIs. Drag the KPI cards to rearrange — your layout is saved per admin.</p>
+        {isAdmin && <Link href="/admin/reports/monthly" data-testid="monthly-report-link" className="btn-ghost btn-sm mt-2"><Printer className="h-3.5 w-3.5" /> Printable monthly report</Link>}
       </div>
 
       <section className="card card-pad border-brand/30">
@@ -183,12 +216,12 @@ export function CommandCenter({
               return (
                 <SortableItem key={id} id={id}>
                   {(h) => (
-                    <div className={cn("card relative h-full p-5", k.tone === "warn" && "border-amber-500/40")}>
+                    <div data-testid={`kpi-${id}`} className={cn("card relative h-full p-5", k.tone === "warn" && "border-amber-500/40", k.tone === "alert" && "border-red-500/50 bg-red-500/5")}>
                       <div className="flex items-start justify-between">
                         <span data-testid="kpi-label" className="text-xs font-medium uppercase tracking-wide text-zinc-400">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("mt-2 text-3xl font-black", k.tone === "brand" ? "text-brand" : k.tone === "accent" ? "text-accent" : "text-amber-300")}>{k.hidden ? <span className="badge border border-white/10 bg-white/5 text-sm font-medium text-zinc-400" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
+                      <div className={cn("mt-2 text-3xl font-black", k.tone === "brand" ? "text-brand" : k.tone === "accent" ? "text-accent" : k.tone === "alert" ? "text-red-300" : "text-amber-300")}>{k.hidden ? <span className="badge border border-white/10 bg-white/5 text-sm font-medium text-zinc-400" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
                       <div className="mt-1 text-sm text-zinc-400">{k.sub}</div>
                       {k.href && <Link href={k.href} className="mt-3 inline-block text-xs text-zinc-300 hover:text-brand">Open →</Link>}
                     </div>
@@ -199,6 +232,8 @@ export function CommandCenter({
           </div>
         </SortableContext>
       </DndContext>
+
+      <HostGaugesCard host={host} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card card-pad">
