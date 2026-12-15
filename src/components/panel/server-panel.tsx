@@ -125,6 +125,7 @@ function Panel(props: Props) {
             iconUrl={iconUrl}
             domainSuffix={props.domainSuffix}
             canPower={perms.power && !locks.console}
+            canKill={perms.kill && !locks.console}
             canSettings={perms.settings}
             isStaff={perms.staff}
             isOwner={perms.owner}
@@ -173,7 +174,7 @@ function Panel(props: Props) {
                 {tool === "presets" && (
                   <PresetStoreTool serverId={server.id} presets={props.presets} edition={server.edition} ramGb={server.ramGb} running={status === "RUNNING" || status === "STARTING"} currentPresetId={server.presetId} />
                 )}
-                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.settings && status !== "SUSPENDED"} />}
+                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation — save, then restart to apply.</ToolHeader>
@@ -181,21 +182,21 @@ function Panel(props: Props) {
                   </>
                 )}
                 {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
-                {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} />}
+                {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
                 {tool === "icon" && <ServerIconTool serverId={server.id} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
                 {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} />}
-                {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.settings} />}
+                {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
                 {tool === "backups" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Backups">A backup is a full copy of your server you can go back to. Create one before big changes; drag a backup onto “Restore Server” to roll back.</ToolHeader>
                     <BackupsPanel server={server} backups={props.backups} canBackups={perms.backups} />
                   </>
                 )}
-                {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.settings} />}
+                {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.properties} />}
                 {tool === "schedules" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Schedules">Automatic jobs — nightly restarts keep servers fast, scheduled backups keep worlds safe, and timed messages remind players.</ToolHeader>
-                    <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.settings && status !== "SUSPENDED"} />
+                    <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} />
                   </>
                 )}
                 {tool === "profiler" && <LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} />}

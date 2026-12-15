@@ -33,7 +33,7 @@ export async function getWorldInfo(serverId: string): Promise<ActionResult<Await
 export async function resetWorldAction(serverId: string, seed: string | null): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     const wasRunning = server.status === "RUNNING" || server.status === "STARTING";
     if (wasRunning) await powerServer(serverId, "kill");
     await resetWorld(server, seed ?? undefined);
@@ -49,7 +49,7 @@ export async function resetWorldAction(serverId: string, seed: string | null): P
 export async function saveMotd(serverId: string, line1: string, line2: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     if (stripMotd(line1).length > 59 || stripMotd(line2).length > 59) return fail("Each MOTD line fits about 59 characters in the server list");
     const store = fileStore(server);
     const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
@@ -61,7 +61,7 @@ export async function saveMotd(serverId: string, line1: string, line2: string): 
 export async function readMotd(serverId: string): Promise<ActionResult<string>> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     const text = await fileStore(server).read("/server.properties").catch(() => DEFAULT_PROPERTIES);
     return ok(parseProperties(text).motd ?? "");
   });
@@ -72,7 +72,7 @@ export async function readMotd(serverId: string): Promise<ActionResult<string>> 
 export async function getPlayers(serverId: string): Promise<ActionResult<PlayerLists>> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "console");
+    const { server } = await assertServerPerm(serverId, user, "players");
     return ok(await readPlayerLists(server));
   });
 }
@@ -82,7 +82,7 @@ export type PlayerAction = "kick" | "ban" | "pardon" | "op" | "deop" | "whitelis
 export async function playerAction(serverId: string, action: PlayerAction, name: string, reason?: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "console");
+    const { server } = await assertServerPerm(serverId, user, action === "op" || action === "deop" ? "op" : "players");
     const player = name.trim();
     if (!NAME.test(player)) return fail("Minecraft names are 2–16 letters, numbers or underscores");
     const why = (reason ?? "").replace(/[\r\n]/g, " ").slice(0, 100);
@@ -182,7 +182,7 @@ export async function installAddon(serverId: string, slug: string): Promise<Acti
 export async function setBedrock(serverId: string, enabled: boolean): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     if (server.edition === "BEDROCK") return fail("This is already a Bedrock server — phones and consoles can join directly");
     if (server.software === "VANILLA") return fail("Vanilla can't run plugins. Switch to Paper or Purpur in Versions first, then enable Bedrock.");
     if (server.software === "FORGE" || server.software === "NEOFORGE") return fail("Geyser needs Paper, Purpur, Fabric or Velocity");
@@ -206,7 +206,7 @@ export async function setBedrock(serverId: string, enabled: boolean): Promise<Ac
 export async function setJavaVersion(serverId: string, version: number | null): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "settings");
+    await assertServerPerm(serverId, user, "properties");
     if (version !== null && !(JAVA_VERSIONS as readonly number[]).includes(version)) return fail("Unsupported Java version");
     await prisma.server.update({ where: { id: serverId }, data: { javaVersion: version, startupDirty: true } });
     revalidatePath(page(serverId));

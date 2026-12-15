@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { requireStaff, requireUser } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
 import { assertServerPerm, getServerAccess } from "@/lib/access";
+import { assertServerInScope } from "@/lib/staff-scope";
 import { fileStore } from "@/lib/files";
 import { parseProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { addonFolder } from "@/lib/modrinth";
@@ -104,7 +105,7 @@ export type ScheduleInput = z.input<typeof scheduleSchema>;
 export async function saveScheduleBuilder(serverId: string, input: ScheduleInput): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "settings");
+    await assertServerPerm(serverId, user, "schedules");
     const parsed = scheduleSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
@@ -239,6 +240,7 @@ const TEMPLATE_PROPS = ["difficulty", "gamemode", "pvp", "view-distance", "simul
 export async function saveServerAsTemplate(serverId: string, name: string): Promise<ActionResult> {
   return safe(async () => {
     const { user: staff } = await requirePermission("canCloneTemplates");
+    assertServerInScope(staff, serverId);
     const server = await prisma.server.findUniqueOrThrow({ where: { id: serverId }, include: { preset: true } });
     const title = name.trim().slice(0, 60) || `${server.name} template`;
     let properties: Record<string, string> = {};

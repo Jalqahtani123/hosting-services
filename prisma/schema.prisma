@@ -185,6 +185,10 @@ model User {
   /// Staff accounts: granular permission flags (src/lib/rbac-types.ts StaffPermissionSet)
   staffPermissions   Json?
   staffTitle         String?
+  /// Staff server scope: NONE | SELECTED | ALL (see src/lib/staff-server-access.ts)
+  serverAccessMode   String        @default("NONE")
+  /// Server ids a SELECTED staff member may reach
+  allowedServerIds   String[]      @default([])
   createdByAdminId   String?
   /// false = staff/customer login switched off by the Admin (sessions are revoked)
   isActive           Boolean       @default(true)

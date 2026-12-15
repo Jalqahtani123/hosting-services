@@ -6,6 +6,8 @@ import type { Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
+import { assertCraftyInScope } from "@/lib/staff-scope";
+import { removeServerDns } from "@/lib/dns";
 import { CraftyError, craftyAction, getCraftyServer, listCraftyServers, sendCraftyConsoleCommand, type CraftyAction } from "@/lib/crafty";
 import { audit } from "@/lib/audit";
 import { notifyWaitlist } from "@/lib/lifecycle";
@@ -47,8 +49,10 @@ async function staffCrafty<T>(fn: () => Promise<ActionResult<T>>): Promise<Actio
 export async function craftyPower(craftyId: string, action: CraftyAction): Promise<ActionResult> {
   return safe(() =>
     staffCrafty(async () => {
-      const { user } = await requirePermission("canControlCraftyServers");
+      const { user } = await requirePermission(action === "kill" ? "canKillServer" : "canControlCraftyServers");
+      if (action === "kill") await requirePermission("canControlCraftyServers");
       if (!["start", "stop", "restart", "kill"].includes(action)) return fail("Unknown action");
+      await assertCraftyInScope(user, craftyId);
       await craftyAction(craftyId, action);
       await audit(user.id, "crafty.power", { type: "crafty", id: craftyId }, { action });
       return ok(undefined, `${action[0].toUpperCase()}${action.slice(1)} sent to Crafty`);
@@ -60,6 +64,7 @@ export async function craftyConsole(craftyId: string, command: string): Promise<
   return safe(() =>
     staffCrafty(async () => {
       const { user } = await requirePermission("canControlCraftyServers");
+      await assertCraftyInScope(user, craftyId);
       const text = command.trim().replace(/^\//, "");
       if (!text || text.length > 500) return fail("Enter a command (max 500 characters)");
       await sendCraftyConsoleCommand(craftyId, text);

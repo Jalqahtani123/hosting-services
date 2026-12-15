@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
+import { staffServerFilter } from "@/lib/staff-server-access";
 import { requirePermission } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { sendCommand } from "@/lib/servers";
@@ -109,7 +110,7 @@ export async function broadcastNode(nodeId: string, message: string, enterMainte
     if (!text) return fail("Write a message to broadcast");
     const node = await prisma.node.findUnique({ where: { id: nodeId } });
     if (!node) return fail("Node not found");
-    const servers = await prisma.server.findMany({ where: { nodeId, status: "RUNNING" }, select: { id: true } });
+    const servers = await prisma.server.findMany({ where: { nodeId, status: "RUNNING", ...staffServerFilter(admin) }, select: { id: true } });
     let sent = 0;
     for (const s of servers) {
       try {

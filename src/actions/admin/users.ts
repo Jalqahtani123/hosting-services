@@ -9,6 +9,7 @@ import { requireAdmin } from "@/lib/session";
 import { requireAnyPermission, rootAdminId, assertAssignableRole, ForbiddenError, normalizePermissions, type StaffPermissionSet } from "@/lib/rbac";
 import { buildUserDetail, totalSpent as sumSpent, type UserDetailDTO } from "@/lib/user-dto";
 import { parseStaffCreateInput, type StaffCreateInput } from "@/lib/staff-input";
+import { staffServerFilter } from "@/lib/staff-server-access";
 import { requestOrigin } from "@/lib/request-origin";
 import { audit } from "@/lib/audit";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
@@ -29,7 +30,7 @@ export async function getUserDetail(userId: string): Promise<ActionResult<UserDe
       where: { id: userId },
       include: {
         accounts: { select: { provider: true } },
-        servers: { where: { status: { not: "TERMINATED" } }, select: { id: true, name: true, status: true, ramGb: true } },
+        servers: { where: { status: { not: "TERMINATED" }, ...staffServerFilter(viewer) }, select: { id: true, name: true, status: true, ramGb: true } },
         walletTransactions: { orderBy: { createdAt: "desc" }, take: 100, include: { actor: { select: { name: true, email: true } } } },
       },
     });

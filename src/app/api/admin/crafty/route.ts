@@ -10,7 +10,7 @@ export async function GET() {
   try {
     const { user, perms } = await requireAnyPermission("canViewCraftyMonitor");
     const fleet = await listCraftyServers();
-    return NextResponse.json(await buildFleetFeed(fleet, perms, user.role === "ADMIN"));
+    return NextResponse.json(await buildFleetFeed(fleet, perms, user.role === "ADMIN", user));
   } catch (err) {
     const status = err instanceof ForbiddenError ? 403 : 500;
     return NextResponse.json({ error: status === 403 ? "Forbidden" : err instanceof Error ? err.message : "Failed" }, { status });

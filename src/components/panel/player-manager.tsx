@@ -19,7 +19,7 @@ function Avatar({ name }: { name: string }) {
   return <img src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/32`} alt="" className="h-8 w-8 rounded-md bg-white/5" loading="lazy" />;
 }
 
-export function PlayerManagerTool({ serverId, online, running }: { serverId: string; online: string[]; running: boolean }) {
+export function PlayerManagerTool({ serverId, online, running, canManage = true, canOp = true }: { serverId: string; online: string[]; running: boolean; canManage?: boolean; canOp?: boolean }) {
   const { run, pending } = useAction();
   const prompt = usePrompt();
   const [tab, setTab] = useState<Tab>("online");
@@ -122,11 +122,11 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
                 )}
                 {tab === "saved" ? null : tab === "online" ? (
                   <div className="flex gap-1">
-                    <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title="Kick — removes them, they can rejoin"><DoorOpen className="h-3.5 w-3.5" /> Kick</button>
-                    <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title="Ban — blocks them from joining"><Ban className="h-3.5 w-3.5" /> Ban</button>
-                    <button className="btn-ghost btn-sm" onClick={() => act("op", p.name)} title="Make operator (admin)"><Crown className="h-3.5 w-3.5" /> OP</button>
+                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title="Kick — removes them, they can rejoin"><DoorOpen className="h-3.5 w-3.5" /> Kick</button>}
+                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title="Ban — blocks them from joining"><Ban className="h-3.5 w-3.5" /> Ban</button>}
+                    {canOp && <button className="btn-ghost btn-sm" onClick={() => act("op", p.name)} title="Make operator (admin)"><Crown className="h-3.5 w-3.5" /> OP</button>}
                   </div>
-                ) : (
+                ) : (tab === "ops" ? canOp : canManage) && (
                   <button className="btn-ghost btn-sm" onClick={() => act(removeAction[tab]!, p.name)}>
                     {tab === "banned" ? <><ShieldOff className="h-3.5 w-3.5" /> Unban</> : <><UserMinus className="h-3.5 w-3.5" /> Remove</>}
                   </button>

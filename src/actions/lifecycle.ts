@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, requireAdmin, requireStaff, requireUser } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
 import { getServerAccess } from "@/lib/access";
+import { assertServerInScope } from "@/lib/staff-scope";
 import { archiveWorld, notifyWaitlist, openHoldTicket } from "@/lib/lifecycle";
 import { notifyDiscord } from "@/lib/discord";
 import { getCapacity } from "@/lib/capacity";
@@ -54,6 +55,7 @@ export async function archiveWorldForTicket(ticketId: number): Promise<ActionRes
     const { user: staff } = await requirePermission("canManageGraceHolds");
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, include: { server: true } });
     if (!ticket?.server) return fail("This ticket is not linked to a server");
+    assertServerInScope(staff, ticket.server.id);
     if (ticket.server.status === "TERMINATED") return fail("The server was already deleted — check earlier messages for the automatic archive");
     const file = await archiveWorld(ticket.server);
     await prisma.ticketMessage.create({

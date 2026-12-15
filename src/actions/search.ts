@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { getEffectivePermissions, maskEmailForStaff } from "@/lib/rbac";
+import { staffServerFilter } from "@/lib/staff-server-access";
 import { pageItemsFor, rankItems, searchScopes, type PaletteItem } from "@/lib/command-search";
 
 /**
@@ -25,8 +26,13 @@ export async function commandSearch(query: string): Promise<PaletteItem[]> {
       where: {
         status: { not: "TERMINATED" },
         billingState: { not: "DELETED" },
-        ...(scope.allServers ? {} : { OR: [{ ownerId: user.id }, { subUsers: { some: { OR: [{ userId: user.id }, { email: user.email }] } } }] }),
-        ...(like ? { OR: [{ name: like }, { subdomain: like }] } : {}),
+        // AND-ed so the name filter can never widen the ownership / staff-assignment scope.
+        AND: [
+          scope.allServers
+            ? staffServerFilter(user)
+            : { OR: [{ ownerId: user.id }, { subUsers: { some: { OR: [{ userId: user.id }, { email: user.email }] } } }] },
+          ...(like ? [{ OR: [{ name: like }, { subdomain: like }] }] : []),
+        ],
       },
       select: { id: true, name: true, status: true, subdomain: true, ownerId: true },
       orderBy: { updatedAt: "desc" },

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { serverScope } from "@/lib/staff-scope";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, EyeOff, ShieldAlert } from "lucide-react";
@@ -26,7 +27,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
     prisma.user.findUnique({
       where: { id },
       include: {
-        servers: { where: { status: { not: "TERMINATED" } }, include: { plan: { select: { name: true } }, node: { select: { name: true, flag: true } } }, orderBy: { createdAt: "desc" } },
+        servers: { where: { status: { not: "TERMINATED" }, ...serverScope(viewer) }, include: { plan: { select: { name: true } }, node: { select: { name: true, flag: true } } }, orderBy: { createdAt: "desc" } },
         walletTransactions: { orderBy: { createdAt: "desc" }, take: 30 },
         tickets: { where: { status: { in: ["OPEN", "PENDING"] } }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, subject: true, category: true, status: true, updatedAt: true } },
       },

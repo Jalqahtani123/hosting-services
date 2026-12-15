@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { maskEmailForStaff, maskWalletForStaff, type StaffPermissionSet } from "@/lib/rbac-types";
+import { canStaffAccessServer, type ServerScopeUser } from "@/lib/staff-server-access";
 import type { DeskMessage, DeskTicket } from "./ticket-desk";
 
 const include = {
@@ -13,25 +14,28 @@ const include = {
 type Row = Prisma.TicketGetPayload<{ include: typeof include }>;
 
 /** When set, the viewer is staff: customer email / wallet are masked and receipts need canViewTopUpReceipts. */
-export type DeskViewer = { perms: StaffPermissionSet; isAdmin: boolean };
+export type DeskViewer = { perms: StaffPermissionSet; isAdmin: boolean; /** staff server scope: server references outside it are blanked */ scopeUser?: ServerScopeUser };
 
 function toDesk(t: Row, viewer?: DeskViewer): DeskTicket {
   const mask = viewer && !viewer.isAdmin ? viewer.perms : null;
+  // A ticket may point at a server the staff member is not assigned to: hide the reference entirely.
+  const serverVisible = !t.serverId || !viewer?.scopeUser || canStaffAccessServer(viewer.scopeUser, t.serverId);
+  const server = serverVisible ? t.server : null;
   return {
     id: t.id,
     subject: t.subject,
     category: t.category,
     priority: t.priority,
     status: t.status,
-    serverId: t.serverId,
-    serverStatus: t.server?.status ?? null,
-    graceEndsAt: t.server?.graceEndsAt?.toISOString() ?? null,
+    serverId: serverVisible ? t.serverId : null,
+    serverStatus: server?.status ?? null,
+    graceEndsAt: server?.graceEndsAt?.toISOString() ?? null,
     attachments: !viewer || viewer.isAdmin || viewer.perms.canViewTopUpReceipts ? t.attachments : [],
     topUpAmount: t.topUpAmount,
     topUpCreditedAt: t.topUpCreditedAt?.toISOString() ?? null,
     updatedAt: t.updatedAt.toISOString(),
     user: mask ? { ...t.user, email: maskEmailForStaff(t.user.email, mask), walletBalance: maskWalletForStaff(t.user.walletBalance, mask) } : t.user,
-    serverName: t.server?.name ?? null,
+    serverName: server?.name ?? null,
   };
 }
 

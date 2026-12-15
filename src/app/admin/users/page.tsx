@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { serverScope } from "@/lib/staff-scope";
 import type { Prisma } from "@prisma/client";
 import { pageGate } from "@/lib/page-gate";
 import { rootAdminId } from "@/lib/rbac";
@@ -29,7 +30,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       where,
       orderBy: { createdAt: "desc" },
       take: 300,
-      include: { accounts: { select: { provider: true } }, _count: { select: { servers: { where: { status: { not: "TERMINATED" } } } } } },
+      include: { accounts: { select: { provider: true } }, _count: { select: { servers: { where: { status: { not: "TERMINATED" }, ...serverScope(viewer) } } } } },
     }),
     prisma.user.count({ where }),
     rootAdminId(),

@@ -4,6 +4,7 @@ import { maskEmailForStaff, maskIp } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { portPoolView } from "@/lib/ports";
 import { getSettings } from "@/lib/settings";
+import { serverScope } from "@/lib/staff-scope";
 import { ServerBoard } from "@/components/admin/server-board";
 
 export const metadata: Metadata = { title: "Servers & nodes" };
@@ -13,7 +14,7 @@ export default async function AdminServersPage() {
   const isAdmin = user.role === "ADMIN";
   const [s, servers, users, nodes] = await Promise.all([
     getSettings(),
-    prisma.server.findMany({ where: { status: { not: "TERMINATED" } }, include: { owner: { select: { name: true, email: true } }, node: { select: { name: true, flag: true } } }, orderBy: { createdAt: "desc" } }),
+    prisma.server.findMany({ where: { status: { not: "TERMINATED" }, ...serverScope(user) }, include: { owner: { select: { name: true, email: true } }, node: { select: { name: true, flag: true } } }, orderBy: { createdAt: "desc" } }),
     // Only the Admin gets the full user list (reassign / import); staff just see the owners of the servers.
     isAdmin ? prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" }, take: 1000 }) : Promise.resolve([] as { id: string; name: string | null; email: string }[]),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),

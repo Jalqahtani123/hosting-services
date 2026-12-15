@@ -45,6 +45,7 @@ export function PanelHeader({
   iconUrl,
   domainSuffix,
   canPower,
+  canKill,
   canSettings,
   isStaff,
   isOwner,
@@ -57,6 +58,7 @@ export function PanelHeader({
   iconUrl: string;
   domainSuffix: string;
   canPower: boolean;
+  canKill: boolean;
   canSettings: boolean;
   isStaff: boolean;
   isOwner: boolean;
@@ -155,7 +157,7 @@ export function PanelHeader({
           </button>
           <button
             className="btn btn-sm bg-red-500/90 text-white hover:bg-red-500"
-            disabled={!canPower || pending || status === "STOPPED" || status === "INSTALLING"}
+            disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
             onClick={async () => (await confirm({ title: "Kill the server instantly?", body: "Use this only if Stop doesn't work — unsaved progress may be lost.", confirmLabel: "Kill server" })) && go("kill")}
             title="Force off without saving (last resort)"
           >

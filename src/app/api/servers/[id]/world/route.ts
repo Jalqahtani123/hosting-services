@@ -30,7 +30,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 /** Replace the world with an uploaded .zip — the server is stopped first and started again after. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const g = await guard(id, "settings");
+  const g = await guard(id, "properties");
   if ("error" in g) return g.error;
   try {
     const form = await req.formData();

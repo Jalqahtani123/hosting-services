@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { JvmPreset, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { assertServerPerm } from "@/lib/access";
+import { assertServerPerm, powerPermission } from "@/lib/access";
 import { powerServer, subdomainAvailable } from "@/lib/servers";
 import { fileStore, type FileEntry } from "@/lib/files";
 import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
@@ -29,8 +29,8 @@ const path = (id: string) => `/dashboard/servers/${id}`;
 export async function serverPower(serverId: string, action: PowerAction): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "power");
     if (!["start", "stop", "restart", "kill"].includes(action)) return fail("Unknown action");
+    await assertServerPerm(serverId, user, powerPermission(action));
     const status = await powerServer(serverId, action);
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "power." + action, undefined);
@@ -41,7 +41,7 @@ export async function serverPower(serverId: string, action: PowerAction): Promis
 export async function renameServer(serverId: string, name: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "settings");
+    await assertServerPerm(serverId, user, "properties");
     const n = name.trim();
     if (n.length < 3 || n.length > 40) return fail("Name must be 3–40 characters");
     await prisma.server.update({ where: { id: serverId }, data: { name: n } });
@@ -56,7 +56,7 @@ export async function renameServer(serverId: string, name: string): Promise<Acti
 export async function readServerProperties(serverId: string): Promise<ActionResult<Record<string, string>>> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     const text = await fileStore(server).read("/server.properties").catch(() => DEFAULT_PROPERTIES);
     return ok(parseProperties(text));
   });
@@ -65,7 +65,7 @@ export async function readServerProperties(serverId: string): Promise<ActionResu
 export async function saveServerProperties(serverId: string, updates: Record<string, string>): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     const clean: Record<string, string> = {};
     for (const [k, v] of Object.entries(updates)) {
       if (!/^[a-z0-9.\-]+$/i.test(k)) return fail(`Invalid property key: ${k}`);
@@ -94,7 +94,7 @@ const startupSchema = z.object({
 export async function saveStartup(serverId: string, input: z.input<typeof startupSchema>): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     const parsed = startupSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const data = parsed.data;
@@ -239,7 +239,7 @@ const taskSchema = z.object({
 export async function saveTask(serverId: string, input: z.input<typeof taskSchema>): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "settings");
+    await assertServerPerm(serverId, user, "schedules");
     const parsed = taskSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const { id, ...data } = parsed.data;
@@ -262,7 +262,7 @@ export async function saveTask(serverId: string, input: z.input<typeof taskSchem
 export async function deleteTask(serverId: string, taskId: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "settings");
+    await assertServerPerm(serverId, user, "schedules");
     await prisma.scheduledTask.deleteMany({ where: { serverId, OR: [{ id: taskId }, { parentId: taskId }] } });
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "schedule.delete", undefined);
@@ -347,7 +347,8 @@ export async function setAutoRenew(serverId: string, autoRenew: boolean): Promis
 export async function changeSubdomain(serverId: string, subdomain: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "settings");
+    const { server, perms } = await assertServerPerm(serverId, user, "settings");
+    if (perms.staff && user.role !== "ADMIN") return fail("Only the owner or an admin can change the subdomain");
     if (!server.subdomain) return fail("This server has no subdomain add-on");
     const name = subdomain.trim().toLowerCase();
     const avail = await subdomainAvailable(name, serverId);

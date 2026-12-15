@@ -1,3 +1,4 @@
+import { serverScope } from "@/lib/staff-scope";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { adminOr403 } from "@/lib/admin-api";
@@ -8,11 +9,11 @@ export const dynamic = "force-dynamic";
 
 /** ADMIN only. Every non-terminated server as CSV. */
 export async function GET() {
-  const { denied } = await adminOr403();
+  const { user, denied } = await adminOr403();
   if (denied) return denied;
   const { currency } = await getSettings();
   const rows = await prisma.server.findMany({
-    where: { status: { not: "TERMINATED" } },
+    where: { status: { not: "TERMINATED" }, ...serverScope(user) },
     orderBy: { createdAt: "asc" },
     include: { owner: { select: { email: true } }, node: { select: { name: true } } },
   });

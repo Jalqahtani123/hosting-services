@@ -8,6 +8,7 @@ import {
   type StaffPermissionSet,
   type StaffPresetKey,
 } from "./rbac-types";
+import { normalizeServerAccess, validateServerAccessInput, type StaffServerAccess } from "./staff-server-access";
 
 /** Pure helpers for the staff-account forms (shared by the creator UI, server actions and unit tests). */
 
@@ -23,7 +24,11 @@ export function permissionsForPreset(preset: StaffPresetKey, current?: StaffPerm
 
 /** Flip one flag. Editing any box leaves the preset, so the result is always CUSTOM. */
 export function togglePermission(set: StaffPermissionSet, key: PermissionKey, value: boolean): StaffPermissionSet {
-  return { ...set, [key]: value, presetName: "CUSTOM" };
+  const next = { ...set, [key]: value, presetName: "CUSTOM" as const };
+  // Running commands needs a readable console; hiding the console also removes the command box.
+  if (key === "canSendConsoleCommands" && value) next.canViewConsole = true;
+  if (key === "canViewConsole" && !value) next.canSendConsoleCommands = false;
+  return next;
 }
 
 /** If the flags still equal a named preset exactly, report that preset (else CUSTOM). */
@@ -47,6 +52,8 @@ export const staffCreateSchema = z.object({
   password: z.string().min(MIN_STAFF_PASSWORD, `Password must be at least ${MIN_STAFF_PASSWORD} characters`).max(200),
   presetName: z.enum(STAFF_PRESET_KEYS).default("CUSTOM"),
   permissions: permissionShape.partial().default({}),
+  serverAccessMode: z.enum(["NONE", "SELECTED", "ALL"]).default("NONE"),
+  allowedServerIds: z.array(z.string().min(1).max(64)).max(2000).default([]),
 });
 
 export type StaffCreateInput = {
@@ -56,6 +63,8 @@ export type StaffCreateInput = {
   password: string;
   presetName: StaffPresetKey;
   permissions: StaffPermissionSet;
+  serverAccessMode: StaffServerAccess["serverAccessMode"];
+  allowedServerIds: string[];
 };
 
 export type StaffInputResult = { ok: true; data: StaffCreateInput } | { ok: false; error: string; forbidden?: boolean };
@@ -72,7 +81,8 @@ export function parseStaffCreateInput(raw: unknown): StaffInputResult {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
   const d = parsed.data;
   const permissions = normalizePermissions({ ...d.permissions, presetName: d.presetName });
-  return { ok: true, data: { displayName: d.displayName, staffTitle: d.staffTitle, email: d.email, password: d.password, presetName: d.presetName, permissions } };
+  const access = normalizeServerAccess(d);
+  return { ok: true, data: { displayName: d.displayName, staffTitle: d.staffTitle, email: d.email, password: d.password, presetName: d.presetName, permissions, serverAccessMode: access.serverAccessMode, allowedServerIds: access.allowedServerIds } };
 }
 
 /** 16-char strong password from any byte source (the UI passes crypto.getRandomValues). */
@@ -91,3 +101,6 @@ export function sanitizePresetOrder(saved: unknown): StaffPresetKey[] {
   const uniq = [...new Set(seen)];
   return [...uniq, ...all.filter((k) => !uniq.includes(k))];
 }
+
+/** Re-export so forms and actions validate the access fields through one place (ids are checked against real servers by the caller). */
+export { validateServerAccessInput };

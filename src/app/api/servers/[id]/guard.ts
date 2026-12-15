@@ -11,7 +11,9 @@ export async function guard(serverId: string, perm: Permission) {
     const access = await assertServerPerm(serverId, user, perm);
     return { user, ...access } as const;
   } catch (err) {
-    return { error: NextResponse.json({ error: err instanceof Error ? scrubInternalMessage(err.message) : "Forbidden" }, { status: 403 }) } as const;
+    const message = err instanceof Error ? scrubInternalMessage(err.message) : "Forbidden";
+    // An unknown or unassigned server is "not found" for everyone (never reveals that it exists).
+    return { error: NextResponse.json({ error: message }, { status: message === "Server not found" ? 404 : 403 }) } as const;
   }
 }
 

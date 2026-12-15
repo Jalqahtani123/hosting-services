@@ -17,12 +17,29 @@ export interface StaffPermissionSet {
   canManageGraceHolds: boolean;
   /** View receipt images only — NEVER grants QAR credit authority */
   canViewTopUpReceipts: boolean;
-  // Group 3: Server & Control Panel Operations
+  // Group 3: Server & Control Panel Operations (WHICH servers is set by serverAccessMode / allowedServerIds)
+  /** Opens the Servers board and the panels of the servers the staff member is assigned to */
   canViewAllServers: boolean;
+  /** Start / stop / restart (kill is separate) */
   canPowerServers: boolean;
+  /** Force-kill the process (split from canPowerServers) */
+  canKillServer: boolean;
+  /** Read the live console (split from canSendConsoleCommands) */
+  canViewConsole: boolean;
+  /** Run console commands */
   canSendConsoleCommands: boolean;
+  /** server.properties, MOTD, startup and other settings (split from canEditServerFiles) */
+  canEditServerProperties: boolean;
+  /** Plugins, mods and the file manager */
   canEditServerFiles: boolean;
+  /** Kick / ban / whitelist (split from canSendConsoleCommands) */
+  canManagePlayers: boolean;
+  /** Grant or remove OP (split from canSendConsoleCommands) */
+  canOpPlayers: boolean;
+  /** Inventory and Ender Chest editor */
   canInspectPlayerInventory: boolean;
+  /** Backups, restores and scheduled tasks (split from canEditServerFiles) */
+  canManageBackupsAndSchedules: boolean;
   canCloneTemplates: boolean;
   // Group 4: Backend, Crafty & Network Management
   canViewCraftyMonitor: boolean;
@@ -53,15 +70,39 @@ export const PERMISSION_GROUPS: { title: string; keys: { key: PermissionKey; lab
     ],
   },
   {
-    title: "Servers & control panel",
+    title: "Servers: access & power",
     keys: [
-      { key: "canViewAllServers", label: "View all customer servers", help: "Servers board and every server's panel (read-only without the rights below)" },
-      { key: "canPowerServers", label: "Start / stop / restart servers", help: "Power buttons on any server" },
-      { key: "canSendConsoleCommands", label: "Send console commands", help: "Console, quick commands and player actions" },
-      { key: "canEditServerFiles", label: "Edit server files", help: "Files, properties, plugins, backups and worlds" },
-      { key: "canInspectPlayerInventory", label: "Inspect & edit player inventories", help: "Inventory and Ender Chest editor" },
-      { key: "canCloneTemplates", label: "Save servers as templates", help: "Creates hidden store presets" },
+      { key: "canViewAllServers", label: "Open the Servers board & panels", help: "Which servers is chosen under “Server access” (None / Selected / All)" },
+      { key: "canPowerServers", label: "Start / stop / restart", help: "Power buttons on the servers they can access" },
+      { key: "canKillServer", label: "Kill server", help: "Force-stop the process (last resort)" },
     ],
+  },
+  {
+    title: "Servers: console",
+    keys: [
+      { key: "canViewConsole", label: "View console", help: "Read the live console output" },
+      { key: "canSendConsoleCommands", label: "Run console commands", help: "Send commands, quick commands and the profiler" },
+    ],
+  },
+  {
+    title: "Servers: settings & files",
+    keys: [
+      { key: "canEditServerProperties", label: "Edit server properties", help: "server.properties, MOTD, startup, Java and world settings" },
+      { key: "canEditServerFiles", label: "Manage plugins & files", help: "File manager, plugins, mods, SFTP, reinstall tools" },
+      { key: "canManageBackupsAndSchedules", label: "Manage backups & schedules", help: "Create, restore and delete backups; scheduled tasks" },
+    ],
+  },
+  {
+    title: "Servers: players",
+    keys: [
+      { key: "canManagePlayers", label: "Manage players", help: "Kick, ban, pardon and whitelist" },
+      { key: "canOpPlayers", label: "OP players", help: "Give or remove operator status" },
+      { key: "canInspectPlayerInventory", label: "Edit player inventories", help: "Inventory and Ender Chest editor" },
+    ],
+  },
+  {
+    title: "Servers: templates",
+    keys: [{ key: "canCloneTemplates", label: "Save servers as templates", help: "Creates hidden store presets" }],
   },
   {
     title: "Backend, Crafty & network",
@@ -94,25 +135,47 @@ export const STAFF_PRESETS: Record<Exclude<StaffPresetKey, "CUSTOM">, { label: s
   },
   SERVER_TECHNICIAN: {
     label: "Server technician",
-    description: "Fixes servers: power, console, files, inventories, templates, Crafty and ports. No emails or wallets.",
+    description: "Fixes assigned servers: power, console, settings, files, players, backups, templates, Crafty and ports. No emails or wallets.",
     permissions: build(
-      ["canViewAllServers", "canPowerServers", "canSendConsoleCommands", "canEditServerFiles", "canInspectPlayerInventory", "canCloneTemplates", "canViewCraftyMonitor", "canViewPortScanner"],
+      [
+        "canViewAllServers", "canPowerServers", "canKillServer", "canViewConsole", "canSendConsoleCommands", "canEditServerProperties", "canEditServerFiles",
+        "canManagePlayers", "canOpPlayers", "canInspectPlayerInventory", "canManageBackupsAndSchedules", "canCloneTemplates", "canViewCraftyMonitor", "canViewPortScanner",
+      ],
       "SERVER_TECHNICIAN",
     ),
   },
   NETWORK_MODERATOR: {
     label: "Network moderator",
     description: "Runs the public network showcase and maintenance broadcasts, helps in tickets.",
-    permissions: build(["canManageNetworkShowcase", "canBroadcastMaintenance", "canViewTickets", "canReplyTickets", "canViewAllServers"], "NETWORK_MODERATOR"),
+    permissions: build(["canManageNetworkShowcase", "canBroadcastMaintenance", "canViewTickets", "canReplyTickets", "canViewAllServers", "canViewConsole", "canManagePlayers"], "NETWORK_MODERATOR"),
   },
 };
 
-/** Stored JSON → a complete permission set (unknown keys dropped, missing flags false). */
+/**
+ * Flags that were split out of a coarser one. A stored set that predates the split has no value for them, so
+ * they inherit the parent flag — existing staff keep exactly the access they had.
+ */
+export const SPLIT_FLAG_PARENT: Partial<Record<PermissionKey, PermissionKey>> = {
+  canKillServer: "canPowerServers",
+  canViewConsole: "canSendConsoleCommands",
+  canManagePlayers: "canSendConsoleCommands",
+  canOpPlayers: "canSendConsoleCommands",
+  canEditServerProperties: "canEditServerFiles",
+  canManageBackupsAndSchedules: "canEditServerFiles",
+};
+
+/** Stored JSON → a complete permission set (unknown keys dropped, missing flags false, split flags inherit). */
+
 export function normalizePermissions(raw: unknown): StaffPermissionSet {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const preset = typeof src.presetName === "string" && ["TICKET_HELPER", "SERVER_TECHNICIAN", "NETWORK_MODERATOR", "CUSTOM"].includes(src.presetName) ? (src.presetName as StaffPresetKey) : "CUSTOM";
   const set = { presetName: preset } as StaffPermissionSet;
-  for (const k of PERMISSION_KEYS) set[k] = src[k] === true;
+  for (const k of PERMISSION_KEYS) {
+    const parent = SPLIT_FLAG_PARENT[k];
+    set[k] = typeof src[k] === "boolean" ? src[k] === true : parent ? src[parent] === true : false;
+  }
+  // Running commands needs a console to read.
+  if (set.canSendConsoleCommands) set.canViewConsole = true;
   return set;
 }
 

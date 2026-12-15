@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { pageGate } from "@/lib/page-gate";
-import { scanPorts } from "@/lib/port-scan";
+import { scanPortsFor } from "@/lib/staff-scope";
 import { PortMap } from "@/components/admin/port-map";
 
 export const metadata: Metadata = { title: "Ports & server map" };
 export const dynamic = "force-dynamic";
 
 export default async function PortsPage() {
-  await pageGate("canViewPortScanner");
-  const initial = await scanPorts();
+  const { user } = await pageGate("canViewPortScanner");
+  const initial = await scanPortsFor(user);
   return (
     <div className="space-y-5">
       <div>

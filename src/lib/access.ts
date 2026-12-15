@@ -3,6 +3,7 @@ import type { Server, User } from "@prisma/client";
 import { prisma } from "./prisma";
 import { isStaff } from "./session";
 import { permissionsFor as getEffectivePermissions } from "./rbac-types";
+import { canStaffAccessServer } from "./staff-server-access";
 
 export type ServerPerms = {
   owner: boolean;
@@ -13,7 +14,20 @@ export type ServerPerms = {
   seeNetwork: boolean;
   console: boolean;
   files: boolean;
+  /** Start / stop / restart */
   power: boolean;
+  /** Force-kill the process */
+  kill: boolean;
+  /** Read the live console (console = run commands) */
+  consoleView: boolean;
+  /** Kick / ban / whitelist */
+  players: boolean;
+  /** Grant / remove OP */
+  op: boolean;
+  /** server.properties, MOTD, startup, Java, world */
+  properties: boolean;
+  /** Scheduled tasks */
+  schedules: boolean;
   backups: boolean;
   settings: boolean;
   billing: boolean;
@@ -22,6 +36,11 @@ export type ServerPerms = {
 
 export type Permission = Exclude<keyof ServerPerms, "owner" | "staff" | "seeNetwork">;
 
+/** The permission a power action needs: kill is split from start/stop/restart. */
+export function powerPermission(action: string): Permission {
+  return action === "kill" ? "kill" : "power";
+}
+
 export async function getServerAccess(serverId: string, user: User): Promise<{ server: Server; perms: ServerPerms } | null> {
   const server = await prisma.server.findUnique({ where: { id: serverId } });
   if (!server || server.status === "TERMINATED" || server.billingState === "DELETED") return null;
@@ -29,13 +48,15 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
     const owner = server.ownerId === user.id;
     return {
       server,
-      perms: { owner, staff: user.role === "ADMIN", inventory: true, seeNetwork: true, console: true, files: true, power: true, backups: true, settings: true, billing: true, subusers: true },
+      perms: { owner, staff: user.role === "ADMIN", inventory: true, seeNetwork: true, console: true, consoleView: true, files: true, power: true, kill: true, players: true, op: true, properties: true, schedules: true, backups: true, settings: true, billing: true, subusers: true },
     };
   }
   if (isStaff(user)) {
+    // An unassigned server does not exist as far as staff are concerned ("not found", never "forbidden").
+    if (!canStaffAccessServer(user, serverId)) return null;
     // Staff see a customer's panel only with the permissions the Admin granted them.
     const p = getEffectivePermissions(user);
-    if (!p.canViewAllServers && !p.canPowerServers && !p.canSendConsoleCommands && !p.canEditServerFiles && !p.canInspectPlayerInventory) return null;
+    if (!p.canViewAllServers && !p.canPowerServers && !p.canSendConsoleCommands && !p.canViewConsole && !p.canEditServerFiles && !p.canInspectPlayerInventory) return null;
     return {
       server,
       perms: {
@@ -44,10 +65,16 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
         inventory: p.canInspectPlayerInventory,
         seeNetwork: p.canViewServerIpAndSftp,
         console: p.canSendConsoleCommands,
+        consoleView: p.canViewConsole || p.canSendConsoleCommands,
         files: p.canEditServerFiles,
         power: p.canPowerServers,
-        backups: p.canEditServerFiles,
-        settings: p.canEditServerFiles,
+        kill: p.canKillServer,
+        players: p.canManagePlayers,
+        op: p.canOpPlayers,
+        properties: p.canEditServerProperties,
+        schedules: p.canManageBackupsAndSchedules,
+        backups: p.canManageBackupsAndSchedules,
+        settings: p.canEditServerProperties,
         billing: false,
         subusers: false,
       },
@@ -65,8 +92,14 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
       inventory: sub.canFiles && sub.canConsole,
       seeNetwork: true,
       console: sub.canConsole,
+      consoleView: sub.canConsole,
       files: sub.canFiles,
       power: sub.canPower,
+      kill: sub.canPower,
+      players: sub.canConsole,
+      op: sub.canConsole,
+      properties: sub.canSettings,
+      schedules: sub.canSettings,
       backups: sub.canBackups,
       settings: sub.canSettings,
       billing: false,

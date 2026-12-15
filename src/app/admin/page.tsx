@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/session";
 import { getEffectivePermissions, maskEmailForStaff, maskIp } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
+import { serverScope } from "@/lib/staff-scope";
 import { getCapacity } from "@/lib/capacity";
 import { hostDisk } from "@/lib/disk-guard";
 import os from "node:os";
@@ -28,15 +29,15 @@ export default async function AdminHome() {
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { amount: { gt: 0 }, type: { in: ["DEPOSIT", "ADMIN_ADJUSTMENT"] } } }),
     prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { type: { in: ["SERVER_PURCHASE", "RENEWAL", "UPGRADE"] }, createdAt: { gte: since30 } } }),
-    prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { not: "TERMINATED" }, billingState: "ACTIVE", staffOnly: false } }),
-    prisma.server.count({ where: { status: "RUNNING" } }),
+    prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { not: "TERMINATED" }, billingState: "ACTIVE", staffOnly: false, ...serverScope(user) } }),
+    prisma.server.count({ where: { status: "RUNNING", ...serverScope(user) } }),
     prisma.ticket.count({ where: { status: { in: ["OPEN", "PENDING"] } } }),
     prisma.ticket.count({ where: { category: "TOPUP", topUpCreditedAt: null, status: { in: ["OPEN", "PENDING"] } } }),
     prisma.user.count({ where: { createdAt: { gte: since7 } } }),
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, createdAt: true } }),
     prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true, email: true } } } }),
     prisma.waitlistEntry.findMany({ orderBy: { createdAt: "asc" }, take: 100 }),
-    prisma.server.count({ where: { billingState: "GRACE_PERIOD" } }),
+    prisma.server.count({ where: { billingState: "GRACE_PERIOD", ...serverScope(user) } }),
   ]);
   const g = cap.global;
   const activeCount = customerServers._count;

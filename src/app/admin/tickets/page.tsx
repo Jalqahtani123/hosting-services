@@ -31,7 +31,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
               : {};
   const scoped: Prisma.TicketWhereInput = scope ? { AND: [where, scope] } : where;
   const allowed = (t: { category: string }) => !scope || ((scope.category as { in: string[] }).in).includes(t.category);
-  const [s, desk] = await Promise.all([getSettings(), loadDesk(scoped, ticket ? Number(ticket) : null, allowed, { perms, isAdmin })]);
+  const [s, desk] = await Promise.all([getSettings(), loadDesk(scoped, ticket ? Number(ticket) : null, allowed, { perms, isAdmin, scopeUser: user })]);
   if (board) {
     return (
       <div className="space-y-4">

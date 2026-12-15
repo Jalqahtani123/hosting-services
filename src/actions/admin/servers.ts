@@ -6,6 +6,7 @@ import type { ProvisionerKind, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
+import { assertServerInScope } from "@/lib/staff-scope";
 import { audit } from "@/lib/audit";
 import { ownerPortConflict } from "@/lib/ports";
 import { allocatePorts, loadServer, powerServer, provisionServer, suspendServer, terminateServer, unsuspendServer, validateSubdomain } from "@/lib/servers";
@@ -23,7 +24,9 @@ function refresh() {
 
 export async function adminPower(serverId: string, action: PowerAction): Promise<ActionResult> {
   return safe(async () => {
-    await requirePermission("canPowerServers");
+    if (!["start", "stop", "restart", "kill"].includes(action)) return fail("Unknown action");
+    const { user } = await requirePermission(action === "kill" ? "canKillServer" : "canPowerServers");
+    assertServerInScope(user, serverId);
     const status = await powerServer(serverId, action);
     refresh();
     return ok(undefined, `Server ${status.toLowerCase()}`);
@@ -308,6 +311,7 @@ export async function setStaffOnly(serverId: string, staffOnly: boolean): Promis
 export async function resyncDns(serverId: string): Promise<ActionResult> {
   return safe(async () => {
     const { user: staff } = await requirePermission("canViewAllServers");
+    assertServerInScope(staff, serverId);
     const res = await syncServerDns(serverId);
     await audit(staff.id, "server.update", { type: "server", id: serverId }, { dnsResync: res.status });
     refresh();
