@@ -9,8 +9,7 @@ import { pickNode } from "@/lib/capacity-math";
 import { computeQuote, type PromoLike } from "@/lib/pricing";
 import { SOFTWARE_INFO, defaultPort } from "@/lib/minecraft";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
-import * as serversLib from "@/lib/servers";
-import { allocatePorts, loadServer, powerServer, provisionServer, subdomainAvailable } from "@/lib/servers";
+import { allocatePorts, loadServer, powerServer, provisionServer, provisioningReady, subdomainAvailable } from "@/lib/servers";
 import { installModrinth } from "@/lib/modrinth";
 import { liveUsedPorts } from "@/lib/port-scan";
 import { craftyConfigured } from "@/lib/crafty";
@@ -66,19 +65,12 @@ const orderSchema = z.object({
 
 export type OrderInput = z.input<typeof orderSchema>;
 
-/** Optional `provisioningReady(node)` from @/lib/servers (added by the provisioning builder). Looked up dynamically so this file builds either way. */
-async function nodeProvisioningProblem(node: Node): Promise<string | null> {
-  const fn = (serversLib as Record<string, unknown>)["provisioning" + "Ready"] as ((n: Node) => unknown) | undefined;
-  if (typeof fn === "function") {
-    const r = await fn(node);
-    if (r === false) return PROVISIONING_OFFLINE;
-    if (r && typeof r === "object" && "ok" in r && (r as { ok: unknown }).ok === false) {
-      const reason = (r as { reason?: unknown; error?: unknown }).reason ?? (r as { error?: unknown }).error;
-      return typeof reason === "string" && reason ? reason : PROVISIONING_OFFLINE;
-    }
-    return null;
-  }
-  return node.provisioner === "CRAFTY" && !craftyConfigured() ? PROVISIONING_OFFLINE : null;
+/** Customers only ever see a neutral message; the technical reason (which names the backend) goes to the server log. */
+function nodeProvisioningProblem(node: Node): string | null {
+  const r = provisioningReady(node);
+  if (r.ok) return null;
+  console.warn(`[order] provisioning not ready on node ${node.name}: ${r.reason}`);
+  return PROVISIONING_OFFLINE;
 }
 
 const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please try again later";
