@@ -8,7 +8,7 @@ This guide takes you from a fresh ZimaOS box to a public panel at `https://panel
 | Database | `postgres:16-alpine`, data in `/DATA/AppData/mc-hosting/postgres` |
 | Minecraft server files | `/DATA/AppData/mc-hosting/servers/<server-id>` |
 | Backups | `/DATA/AppData/mc-hosting/backups/<server-id>` |
-| Minecraft ports | `25565–25665/tcp` (Java) · `19132/udp` (Bedrock), configurable per node |
+| Customer Minecraft ports | `25600–25699/tcp` (Java) · `19160–19259/udp` (Bedrock) — everything below is reserved for your own network |
 
 ---
 
@@ -82,8 +82,9 @@ Set these before the first start. Everything else in `.env.example` is optional.
 | `PUBLIC_IP` | The public IPv4 players connect to (your router's WAN IP) |
 | `DOMAIN_SUFFIX` | Domain for customer subdomains, e.g. `driftpvp.fun` |
 | `PROVISIONER_MODE` | `mock` to try it out, `docker` for real servers (see step 6) |
-| `PORT_RANGE_START` / `PORT_RANGE_END` | Java port pool, default `25565`–`25600`. Each new server gets the lowest free port. |
-| `BEDROCK_PORT_RANGE_START` | First Bedrock/Geyser UDP port, default `19132` (Java `25565` ↔ Bedrock `19132`, `25566` ↔ `19133`, …) |
+| `PORT_RANGE_START` / `PORT_RANGE_END` | Customer Java pool, default `25600`–`25699`. Each paid server gets the lowest port that is free in the database, in Crafty and in Docker. |
+| `BEDROCK_PORT_RANGE_START` / `BEDROCK_PORT_RANGE_END` | Customer Bedrock/Geyser UDP pool, default `19160`–`19259` (Java `25600` ↔ Bedrock `19160`, `25601` ↔ `19161`, …) |
+| `PROVISIONER_MODE` | `crafty` (default): every paid order creates a dedicated server in Crafty Controller — see section 9 |
 
 Every integration below is **optional**. When its variables are empty the feature switches itself off and the panel says so ("DNS not automated", "Instant card checkout coming soon", …). **Admin → Operations** shows a green/grey badge for each one.
 
@@ -96,7 +97,7 @@ Every integration below is **optional**. When its variables are empty the featur
 | Built-in SFTP | `SFTP_ENABLED` (default on), `SFTP_PORT`, `SFTP_PUBLIC_HOST`, `SFTP_PUBLIC_PORT` | 10 |
 | Password-reset email | `SMTP_*` | 7 |
 
-> `SEED_DEMO=true` gives the sample `player@example.com` / `staff@example.com` accounts known passwords. Keep it `false` on a public install.
+> **Clean slate.** The container seed is idempotent and creates only your owner account (when no ADMIN exists), the *ZimaOS Local* node, the plan formula (5 QAR / GB), the five official network modes and the Preset Store catalog. It never creates demo customers, servers, tickets or wallet entries. Upgrading from an older version that seeded demo data? Use **Admin → Operations → Clean slate: purge demo / test data** (type `PURGE`); it removes only the old demo accounts (`player@example.com`, `staff@example.com`) and what they own. Test fixtures live in `prisma/seed-test.ts` and are only used by the automated browser tests.
 
 **One panel, several addresses.** The panel works at the same time on the LAN (`http://192.168.100.236:3084`) and through the tunnel (`https://servers.driftpvp.fun`). Every redirect, including login, logout, 2FA, OAuth callbacks, Stripe return links and server actions, is built from the request's `X-Forwarded-Proto` / `X-Forwarded-Host` (or `Host`) headers, so a visitor never lands on another host or on the container's internal `localhost:3000`. For OAuth, register a redirect URI for each host you sign in from (for example `https://servers.driftpvp.fun/api/auth/callback/discord`). Google only accepts HTTPS or localhost redirect URIs, so use the tunnel domain for Google sign-in.
 
@@ -104,9 +105,11 @@ Every integration below is **optional**. When its variables are empty the featur
 
 1. Open `http://<zimaos-ip>:3084/login` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 2. **Dashboard → Account**: change your password.
-3. **Admin → Command center**: set **Max server slots** and **Max allocatable RAM** to what this box can really host.
-4. **Admin → Operations → Nodes**: edit *ZimaOS Local* and set the public IP, port range and backend (`Docker`).
-5. **Admin → Appearance**: set the brand name, colors, currency (QAR by default), Discord invite and your **top-up payment instructions**, then click **Publish**.
+3. **Admin → Command center**: set **Max server slots**, **Max allocatable RAM** and the number of **hosting spots** you want to sell.
+4. **Admin → Operations → Nodes**: check *ZimaOS Local* (public IP, ports `25600–25699`, backend `Crafty`).
+5. **Admin → Plans & pricing**: adjust the build-your-own formula (price per GB, min/max RAM, vCPU tiers, NVMe ratio).
+6. **Admin → Network showcase**: set the player-count source of each official mode (link your Crafty server or `host:port`).
+7. **Admin → Appearance**: set the brand name, colors, currency (QAR by default), Discord invite and your **top-up payment instructions**, then click **Publish**.
 
 ## 5. Cloudflare Tunnel (HTTPS for the panel)
 
@@ -129,11 +132,12 @@ Cloudflare Tunnel only carries the **web panel**. Minecraft game traffic is raw 
 
 | Ports | Protocol | What |
 | --- | --- | --- |
-| `25565–25600` (your `PORT_RANGE_START`–`PORT_RANGE_END`) | TCP | Java servers |
-| `19132–19167` (`BEDROCK_PORT_RANGE_START` + the same count) | UDP | Bedrock / Geyser players |
+| `25600–25699` (`PORT_RANGE_START`–`PORT_RANGE_END`) | TCP | Customer Java servers |
+| `19160–19259` (`BEDROCK_PORT_RANGE_START`–`BEDROCK_PORT_RANGE_END`) | UDP | Customer Bedrock / Geyser players |
+| your own ports below `25600` / `19160` (e.g. `25565`) | TCP/UDP | Your network: Velocity, Lobby, Practice, BoxPvP, Lifesteal |
 | `2022` (`SFTP_PORT`) | TCP | Customer SFTP (FileZilla / WinSCP) |
 
-Each server's ports are shown in **Admin → Operations → Port pool**, in the admin server board and in the customer's **How to join** guide.
+Ports below the customer pool are **owner-reserved**: checkout, customer port switching and node migrations can never hand them out. **Admin → Port & server map** (also on Operations and the Crafty monitor) merges the database, Crafty Controller and Docker into one map with conflicts and the next free customer port, and has a **Re-scan ports now** button.
 
 **Automatic DNS for customer subdomains (recommended).** Create a Cloudflare API token with **Zone → DNS → Edit** on your `DOMAIN_SUFFIX` zone, then set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ZONE_ID` (Zone ID is on the zone's Overview page). From then on, every subdomain a customer buys gets:
 
@@ -244,7 +248,7 @@ The server page is a 3-column game panel:
 
 > Servers that existed before this update are only watched after they've been started once from the panel.
 
-The beginner-friendly tools are **World Manager** (size, .zip download/upload, safe reset), **MOTD Studio** (colors, gradients and a live server-list preview), **Player Manager** (online / whitelist / OPs / banned, with kick, ban and OP buttons, which also work while offline), **Server Icon**, **Plugins** (one-click installs from Modrinth), and **Enable Bedrock / PE**. That last one installs GeyserMC + Floodgate; on Docker nodes the server's own Bedrock UDP port from the pool (e.g. `19132`) is opened automatically.
+The beginner-friendly tools are **World Manager** (size, .zip download/upload, safe reset), **MOTD Studio** (colors, gradients and a live server-list preview), **Player Manager** (online / whitelist / OPs / banned, with kick, ban and OP buttons, which also work while offline), **Server Icon**, **Plugins** (one-click installs from Modrinth), and **Enable Bedrock / PE**. That last one installs GeyserMC + Floodgate; on Docker nodes the server's own Bedrock UDP port from the pool (e.g. `19160`) is opened automatically.
 
 More tools:
 
