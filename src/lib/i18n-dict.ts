@@ -101,6 +101,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "cfg.name": { en: "Server name", ar: "اسم السيرفر" },
   "cfg.subdomainLabel": { en: "Subdomain", ar: "النطاق الفرعي" },
   "cfg.orderLimit": { en: "Orders are limited to {max} — pick less RAM or contact support.", ar: "الحد الأقصى للطلب {max} — اختر رامًا أقل أو تواصل مع الدعم." },
+  "cfg.namePermanent": { en: "The name is permanent — it can't be changed after checkout. You can still edit the MOTD any time.", ar: "الاسم دائم ولا يمكن تغييره بعد الشراء. يمكنك تعديل رسالة MOTD في أي وقت." },
   "cfg.namePh": { en: "My PvP Server", ar: "سيرفر الـ PvP الخاص بي" },
   "cfg.addrShared": { en: "Numeric IP:port — always free", ar: "آي بي رقمي:منفذ — مجاني دائماً" },
   "cfg.addrSub": { en: "Custom subdomain", ar: "نطاق فرعي مخصص" },
@@ -136,6 +137,8 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "sw.FORGE": { en: "Forge", ar: "Forge" },
   "sw.FORGE.d": { en: "Classic mod loader for big modpacks", ar: "محمّل المودات الكلاسيكي للمودباكات الكبيرة" },
   "sw.BEDROCK_GEYSER": { en: "Bedrock / Geyser crossplay", ar: "Bedrock / Geyser لعب مشترك" },
+  "sw.BEDROCK": { en: "Bedrock edition", ar: "نسخة Bedrock" },
+  "sw.BEDROCK.d": { en: "Native Bedrock server for phones, consoles and Windows 10/11", ar: "خادم Bedrock أصلي للجوال والكونسول وويندوز 10/11" },
   "sw.BEDROCK_GEYSER.d": { en: "Paper + Geyser & Floodgate — phones and consoles can join", ar: "Paper مع Geyser وFloodgate — يدخل أصحاب الجوال والكونسول" },
 };
 

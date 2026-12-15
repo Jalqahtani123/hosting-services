@@ -11,9 +11,9 @@ export * from "./provisioner/types";
 
 /**
  * Hybrid provisioner.
- *   PROVISIONER_MODE=crafty      → (default) Crafty Controller creates each customer's server
+ *   PROVISIONER_MODE=docker      → (default) standalone itzg containers via the Docker Engine API, one folder per server
  *   PROVISIONER_MODE=mock        → simulated lifecycle, telemetry & console (tests only)
- *   PROVISIONER_MODE=docker      → real itzg/minecraft-server containers via the Docker Engine API
+ *   PROVISIONER_MODE=crafty      → legacy: Crafty Controller creates each customer's server (Crafty is otherwise read-only, for the owner network)
  *   PROVISIONER_MODE=pterodactyl → remote Pterodactyl / Pelican panel nodes
  * The mode is the default for the local node; each Node (and each Server) records which backend manages it.
  */

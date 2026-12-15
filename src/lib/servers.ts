@@ -3,11 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Prisma, PrismaClient, ServerStatus } from "@prisma/client";
 import { prisma } from "./prisma";
-import { serverDir } from "./paths";
+import { serverDataDir } from "./server-paths";
 import { DEFAULT_PROPERTIES, clampMaxPlayers, parseProperties, updateProperties } from "./properties";
 import { parsePresetItems } from "./catalog";
 import { defaultPort } from "./minecraft";
-import { rconPassword } from "./provisioner/docker";
+import { dockerPing, rconPassword } from "./provisioner/docker";
 import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
@@ -57,7 +57,8 @@ export async function subdomainAvailable(name: string, excludeServerId?: string,
 
 /** Writes eula, server.properties and preset files into the local server directory. */
 export async function prepareLocalFiles(server: ServerWithNode) {
-  const dir = serverDir(server.id);
+  const dir = serverDataDir(server);
+  if (server.software === "BEDROCK") return prepareBedrockFiles(server, dir);
   await fs.mkdir(path.join(dir, server.software === "FORGE" || server.software === "FABRIC" || server.software === "NEOFORGE" ? "mods" : "plugins"), { recursive: true });
   await fs.writeFile(path.join(dir, "eula.txt"), "# Accepted via hosting panel\neula=true\n");
 
@@ -100,6 +101,24 @@ export async function prepareLocalFiles(server: ServerWithNode) {
   for (const f of ["ops.json", "whitelist.json", "banned-players.json", "banned-ips.json"]) {
     await fs.writeFile(path.join(dir, f), "[]\n", { flag: "wx" }).catch(() => undefined);
   }
+}
+
+/**
+ * Bedrock Dedicated Server (itzg/minecraft-bedrock-server): server.properties uses `server-name` instead of a Java MOTD, the
+ * container publishes UDP only and the image regenerates SERVER_NAME / MAX_PLAYERS from env on every boot. max-players can
+ * only go lower than the purchased value, same as Java.
+ */
+async function prepareBedrockFiles(server: ServerWithNode, dir: string) {
+  await fs.mkdir(dir, { recursive: true });
+  const propsPath = path.join(dir, "server.properties");
+  const stored = await fs.readFile(propsPath, "utf8").catch(() => null);
+  const existing = stored ?? "";
+  const updates: Record<string, string> = { "server-name": parseProperties(existing)["server-name"] ?? server.name, "server-port": "19132", "server-portv6": "19133" };
+  if (server.maxPlayers) {
+    const requested = stored ? parseProperties(existing)["max-players"] : undefined;
+    updates["max-players"] = String(requested === undefined ? server.maxPlayers : clampMaxPlayers(requested, server.maxPlayers));
+  }
+  await fs.writeFile(propsPath, updateProperties(existing, updates));
 }
 
 /** Installs the server on its backend and boots it. Safe to run in the background. */
@@ -163,7 +182,7 @@ export async function powerServer(serverId: string, action: PowerAction): Promis
 
 export async function serverTelemetry(serverId: string): Promise<Telemetry> {
   const server = await loadServer(serverId);
-  if (server.status === "INSTALLING" || server.status === "TERMINATED") {
+  if (server.status === "INSTALLING" || server.status === "TERMINATED" || server.status === "ARCHIVED") {
     return emptyTelemetry(server.status, server.ramGb);
   }
   const t = await getProvisioner(server.provisioner).telemetry(server);
@@ -202,7 +221,7 @@ export async function terminateServer(serverId: string) {
   } catch (err) {
     console.error("[terminate] destroy failed", err);
   }
-  if (usesLocalFiles(server.provisioner)) await fs.rm(serverDir(server.id), { recursive: true, force: true }).catch(() => undefined);
+  if (usesLocalFiles(server.provisioner)) await fs.rm(serverDataDir(server), { recursive: true, force: true }).catch(() => undefined);
   await removeServerDns(server);
   await prisma.server.update({
     where: { id: serverId },
@@ -226,15 +245,29 @@ export async function terminateServer(serverId: string) {
   void syncDiscordRole(server.ownerId);
 }
 
+export type ProvisioningVerdict = { ok: true } | { ok: false; reason: string };
+
 /**
- * Can an order on this node be provisioned right now? (checked by checkout before taking payment)
- * CRAFTY nodes need CRAFTY_URL + CRAFTY_API_TOKEN; the other kinds are always orderable here.
+ * Pure readiness decision (unit-tested). DOCKER nodes need a reachable Docker daemon (the socket mounted into the panel);
+ * CRAFTY nodes (owner network only) need CRAFTY_URL + CRAFTY_API_TOKEN. Crafty settings never gate a Docker order.
  */
-export function provisioningReady(node: { provisioner: string; name?: string } | null | undefined): { ok: true } | { ok: false; reason: string } {
+export function evaluateProvisioning(
+  node: { provisioner: string; name?: string } | null | undefined,
+  env: { craftyConfigured: boolean; dockerReachable: boolean },
+): ProvisioningVerdict {
   if (!node) return { ok: false, reason: "No hosting node is available" };
-  if (node.provisioner === "CRAFTY" && !craftyConfigured()) {
+  if (node.provisioner === "DOCKER" && !env.dockerReachable) {
+    return { ok: false, reason: "Server provisioning is temporarily unavailable: the Docker daemon is not reachable (mount /var/run/docker.sock into the panel container)." };
+  }
+  if (node.provisioner === "CRAFTY" && !env.craftyConfigured) {
     return { ok: false, reason: "Server provisioning is temporarily unavailable: Crafty Controller is not connected (set CRAFTY_URL and CRAFTY_API_TOKEN)." };
   }
   if (node.provisioner === "EXTERNAL") return { ok: false, reason: "This node is listing-only and cannot provision new servers." };
   return { ok: true };
+}
+
+/** Can an order on this node be provisioned right now? (checked by checkout before taking payment) */
+export async function provisioningReady(node: { provisioner: string; name?: string } | null | undefined): Promise<ProvisioningVerdict> {
+  const dockerReachable = node?.provisioner === "DOCKER" ? await dockerPing() : true;
+  return evaluateProvisioning(node, { craftyConfigured: craftyConfigured(), dockerReachable });
 }

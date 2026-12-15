@@ -70,7 +70,7 @@ export async function renewFromWallet(server: Server, actorId: string | null, no
 /** Expired, still-active servers: auto-renew from the wallet or enter the grace period. */
 async function processRenewals(now = new Date()) {
   const due = await prisma.server.findMany({
-    where: { expiresAt: { lte: now }, billingState: "ACTIVE", status: { not: "TERMINATED" }, isExternal: false, monthlyPrice: { gt: 0 } },
+    where: { expiresAt: { lte: now }, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "ARCHIVED"] }, isExternal: false, monthlyPrice: { gt: 0 } },
   });
   let renewed = 0;
   let graced = 0;
@@ -160,7 +160,7 @@ async function deleteForNonPayment(server: Server) {
 
 /** Grace reminders (24 h before) and deletions whose countdown has run out. */
 async function processGraceExpiry(now = new Date()) {
-  const inGrace = await prisma.server.findMany({ where: { billingState: "GRACE_PERIOD", graceEndsAt: { not: null } } });
+  const inGrace = await prisma.server.findMany({ where: { billingState: "GRACE_PERIOD", graceEndsAt: { not: null }, status: { notIn: ["TERMINATED", "ARCHIVED"] } } });
   let deleted = 0;
   let reminded = 0;
   for (const server of inGrace) {

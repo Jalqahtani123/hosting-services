@@ -29,7 +29,7 @@ export default async function StatusPage() {
     prisma.uptimeDay.findMany({ where: { day: { gte: from } } }),
     getCapacity(),
     prisma.server.count({ where: { status: "RUNNING" } }),
-    prisma.server.count({ where: { status: { not: "TERMINATED" }, staffOnly: false } }),
+    prisma.server.count({ where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, staffOnly: false } }),
   ]);
   const allOk = nodes.every((n) => n.status === "ONLINE");
   const spots = cap.spots;

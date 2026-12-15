@@ -4,7 +4,7 @@ import type { ServerStatus } from "@prisma/client";
 import { SOFTWARE_INFO, parseListOutput } from "../minecraft";
 import { folderSizeMb } from "../disk";
 import { jvmFlags } from "../jvm";
-import { hostServerDir, serverDir } from "../paths";
+import { resolveServerPaths, serverContainerName, serverDataDir } from "../server-paths";
 import { prisma } from "../prisma";
 import { classifyLine, emptyTelemetry, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
@@ -94,7 +94,7 @@ export function rconPassword(serverId: string): string {
 }
 
 function containerName(server: ServerWithNode) {
-  return `mc-${server.id}`;
+  return serverContainerName(server);
 }
 
 /**
@@ -120,7 +120,9 @@ export function buildContainerSpec(server: ServerWithNode) {
 
   const env: string[] = ["EULA=TRUE", `TZ=${process.env.SERVER_TZ ?? "Asia/Qatar"}`];
   if (info.kind === "bedrock") {
-    env.push(`VERSION=${server.version}`);
+    // itzg/minecraft-bedrock-server: server.properties is derived from these on every boot.
+    env.push(`VERSION=${server.version}`, `SERVER_NAME=${server.name.replace(/[\r\n;]/g, " ")}`);
+    if (server.maxPlayers) env.push(`MAX_PLAYERS=${server.maxPlayers}`);
   } else if (info.kind === "proxy") {
     env.push("TYPE=VELOCITY", `MEMORY=${server.ramGb * 1024}m`);
   } else {
@@ -147,9 +149,11 @@ export function buildContainerSpec(server: ServerWithNode) {
   // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container and is published on the
   // server's paired Bedrock port (BEDROCK_PORT_RANGE_START + offset); older servers fall back to the Java port.
   const bedrock = server.bedrockEnabled && info.kind === "server";
+  // A native Bedrock server publishes ONLY its UDP port: the pool's 19160–19259 allocation (bedrockPort).
+  const nativeBedrockHostPort = String(server.bedrockPort ?? server.port ?? 19132);
   const exposed: Record<string, object> = { [port]: {}, ...(bedrock ? { "19132/udp": {} } : {}) };
   const bindings: Record<string, { HostPort: string }[]> = {
-    [port]: [{ HostPort: String(server.port ?? 25565) }],
+    [port]: [{ HostPort: info.kind === "bedrock" ? nativeBedrockHostPort : String(server.port ?? 25565) }],
     ...(bedrock ? { "19132/udp": [{ HostPort: String(server.bedrockPort ?? server.port ?? 25565) }] } : {}),
   };
   return {
@@ -157,10 +161,10 @@ export function buildContainerSpec(server: ServerWithNode) {
     Env: env,
     Tty: false,
     OpenStdin: true,
-    Labels: { "mc-hosting.server-id": server.id, "mc-hosting.owner": server.ownerId },
+    Labels: { "mc-hosting.server-id": server.id, "mc-hosting.owner": server.ownerId, ...(server.slug ? { "mc-hosting.slug": server.slug } : {}) },
     ExposedPorts: exposed,
     HostConfig: {
-      Binds: [`${hostServerDir(server.id)}:/data`],
+      Binds: [`${resolveServerPaths(server).hostDataDir}:/data`],
       PortBindings: bindings,
       Memory: memBytes,
       MemorySwap: memBytes,
@@ -263,7 +267,7 @@ export const dockerAdapter: ProvisionerAdapter = {
       maxPlayers: 0,
       playerNames: [],
       uptimeSec: inspect.State.Running ? Math.floor((Date.now() - new Date(inspect.State.StartedAt).getTime()) / 1000) : 0,
-      diskMb: await folderSizeMb(serverDir(server.id)),
+      diskMb: await folderSizeMb(serverDataDir(server)),
       netRxBytes: null,
       netTxBytes: null,
       at: Date.now(),
@@ -350,7 +354,10 @@ export const dockerAdapter: ProvisionerAdapter = {
   },
 
   async destroy(server) {
-    if (server.containerId) await dockerRequest("DELETE", `/containers/${server.containerId}?force=true`);
+    // Stop gracefully first so the world is saved, then remove (by id, or by the permanent name when the id was never stored).
+    const ref = server.containerId ?? containerName(server);
+    await dockerRequest("POST", `/containers/${ref}/stop?t=45`, undefined, 90_000).catch(() => undefined);
+    await dockerRequest("DELETE", `/containers/${ref}?force=true`);
   },
 };
 

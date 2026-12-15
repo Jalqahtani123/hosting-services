@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logActivity } from "@/lib/activity";
+import { SERVER_NAME_LOCKED_MESSAGE } from "@/lib/server-immutable";
 import { z } from "zod";
 import type { JvmPreset, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -40,12 +41,9 @@ export async function renameServer(serverId: string, name: string): Promise<Acti
   return safe(async () => {
     const user = await requireUser();
     await assertServerPerm(serverId, user, "properties");
-    const n = name.trim();
-    if (n.length < 3 || n.length > 40) return fail("Name must be 3–40 characters");
-    await prisma.server.update({ where: { id: serverId }, data: { name: n } });
-    revalidatePath(path(serverId));
-    await logActivity(serverId, user.id, "server.rename", name);
-    return ok(undefined, "Renamed");
+    void name;
+    // The name is permanent: it names the server's folder and container. Only the MOTD is editable.
+    return fail(SERVER_NAME_LOCKED_MESSAGE);
   });
 }
 

@@ -18,7 +18,7 @@ export default async function ServersDirectoryPage() {
   const [lang, settings, network] = await Promise.all([getLocale(), getSettings(), getNetworkModes()]);
   const netCopy = lang === "ar" ? (DEFAULT_SECTION_AR.NetworkShowcase as { title: string; subtitle: string }) : defaultSectionProps("NetworkShowcase");
   const servers = await prisma.server.findMany({
-    where: { listed: true, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "SUSPENDED"] }, staffOnly: false },
+    where: { listed: true, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "SUSPENDED", "ARCHIVED"] }, staffOnly: false },
     orderBy: [{ lastPlayers: "desc" }, { createdAt: "asc" }],
     take: 100,
     include: { node: { select: { publicIp: true, flag: true } } },

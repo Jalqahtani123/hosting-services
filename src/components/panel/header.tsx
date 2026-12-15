@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, Coffee, HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
+import { Clock, Coffee, HelpCircle, Play, RotateCw, Skull, Square, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { CopyButton } from "@/components/ui/primitives";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -131,6 +131,12 @@ export function PanelHeader({
           <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Uptime</div>
           <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-white">
             <Clock className="h-3.5 w-3.5 text-slate-500" /> {running ? fmtUptime(uptime) : "—"}
+          </div>
+        </div>
+        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-players">
+          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Players</div>
+          <div className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums text-white">
+            <Users className="h-3.5 w-3.5 text-slate-500" /> {running && latest ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "—"}
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">

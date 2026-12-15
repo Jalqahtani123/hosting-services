@@ -43,7 +43,7 @@ export function powerPermission(action: string): Permission {
 
 export async function getServerAccess(serverId: string, user: User): Promise<{ server: Server; perms: ServerPerms } | null> {
   const server = await prisma.server.findUnique({ where: { id: serverId } });
-  if (!server || server.status === "TERMINATED" || server.billingState === "DELETED") return null;
+  if (!server || server.status === "TERMINATED" || server.status === "ARCHIVED" || server.billingState === "DELETED") return null;
   if (server.ownerId === user.id || user.role === "ADMIN") {
     const owner = server.ownerId === user.id;
     return {

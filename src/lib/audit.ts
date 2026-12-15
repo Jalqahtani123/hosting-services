@@ -59,7 +59,11 @@ export type AuditAction =
   | "server.bulk"
   | "server.subdomain"
   | "ADMIN_DELETED_USER"
-  | "ADMIN_DELETED_SERVER_RECORD";
+  | "ADMIN_DELETED_SERVER_RECORD"
+  | "server.archive"
+  | "server.restore"
+  | "server.purge"
+  | "server.download";
 
 export async function audit(
   actorId: string | null | undefined,

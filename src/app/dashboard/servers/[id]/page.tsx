@@ -26,7 +26,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
     access.perms.subusers ? prisma.subUser.findMany({ where: { serverId: id }, orderBy: { createdAt: "asc" } }) : Promise.resolve([]),
     prisma.server.findMany({
       where: {
-        status: { not: "TERMINATED" },
+        status: { notIn: ["TERMINATED", "ARCHIVED"] },
         OR: [{ ownerId: user.id }, { subUsers: { some: { OR: [{ userId: user.id }, { email: user.email }] } } }, ...(isStaff(user) ? [{ id }] : [])],
       },
       select: { id: true, name: true, status: true },

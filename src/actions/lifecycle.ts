@@ -56,7 +56,7 @@ export async function archiveWorldForTicket(ticketId: number): Promise<ActionRes
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, include: { server: true } });
     if (!ticket?.server) return fail("This ticket is not linked to a server");
     assertServerInScope(staff, ticket.server.id);
-    if (ticket.server.status === "TERMINATED") return fail("The server was already deleted — check earlier messages for the automatic archive");
+    if (ticket.server.status === "TERMINATED" || ticket.server.status === "ARCHIVED") return fail("The server was already deleted — check earlier messages for the automatic archive");
     const file = await archiveWorld(ticket.server);
     await prisma.ticketMessage.create({
       data: { ticketId, authorId: staff.id, isStaff: true, body: `🗄️ World archived (${file}). We'll keep it and send it to you — no further action needed.` },

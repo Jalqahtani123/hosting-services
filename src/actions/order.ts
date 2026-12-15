@@ -12,7 +12,8 @@ import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { allocatePorts, loadServer, powerServer, provisionServer, provisioningReady, subdomainAvailable } from "@/lib/servers";
 import { installModrinth } from "@/lib/modrinth";
 import { liveUsedPorts } from "@/lib/port-scan";
-import { craftyConfigured } from "@/lib/crafty";
+import { checkServerSlug, type SlugCheck } from "@/lib/server-slug-check";
+import { slugFromName } from "@/lib/server-slug";
 import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { SOFTWARE_KEYS } from "@/lib/plan-config";
 import { resolveOrderSpec } from "@/lib/packages";
@@ -29,6 +30,18 @@ import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 export async function checkSubdomain(name: string): Promise<{ available: boolean; reason?: string }> {
   return subdomainAvailable(name.trim().toLowerCase());
+}
+
+/** Live check for the wizard's server-name field: the name becomes the permanent folder / container key. */
+export async function checkServerName(name: string): Promise<SlugCheck> {
+  const user = await requireUser().catch(() => null);
+  return checkServerSlug(String(name ?? "").slice(0, 80), { ownerId: user?.id ?? null });
+}
+
+class SlugTakenError extends Error {
+  constructor() {
+    super("That server name was just taken — please pick another.");
+  }
 }
 
 async function findPromo(code: string, userId: string | null): Promise<{ promo: (PromoLike & { id: string }) | null; error?: string }> {
@@ -68,8 +81,8 @@ const orderSchema = z.object({
 export type OrderInput = z.input<typeof orderSchema>;
 
 /** Customers only ever see a neutral message; the technical reason (which names the backend) goes to the server log. */
-function nodeProvisioningProblem(node: Node): string | null {
-  const r = provisioningReady(node);
+async function nodeProvisioningProblem(node: Node): Promise<string | null> {
+  const r = await provisioningReady(node);
   if (r.ok) return null;
   console.warn(`[order] provisioning not ready on node ${node.name}: ${r.reason}`);
   return PROVISIONING_OFFLINE;
@@ -111,6 +124,13 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const o = parsed.data;
     const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
     const cfg = await getPlanConfig();
+
+    // The name becomes the permanent slug (folder customer_<slug>, container driftpvp_customer_<slug>).
+    const slugCheck = slugFromName(o.name);
+    if (slugCheck.error) return fail(slugCheck.error);
+    const slug = slugCheck.slug;
+    const slugAvail = await checkServerSlug(o.name, { ownerId: user.id });
+    if (!slugAvail.available) return fail(slugAvail.reason ?? "That server name is not available");
 
     // Software / version validation (allowed list comes from the admin-managed config)
     if (!cfg.allowedSoftware.includes(o.software)) return fail("That software isn't available right now");
@@ -159,8 +179,8 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const preProblem = capacityProblem(pre, spec.ramGb);
     if (preProblem) return fail(preProblem);
     const allNodes = await prisma.node.findMany();
-    // EXTERNAL nodes are listing-only; Crafty nodes are orderable once Crafty is connected.
-    const isOrderable = (n: Node) => n.provisioner !== "EXTERNAL" && (n.provisioner !== "CRAFTY" || craftyConfigured());
+    // EXTERNAL nodes are listing-only; CRAFTY nodes belong to the owner's own network and never take customer orders.
+    const isOrderable = (n: Node) => n.provisioner !== "EXTERNAL" && n.provisioner !== "CRAFTY";
     const orderableIds = new Set(allNodes.filter(isOrderable).map((n) => n.id));
     const preNodeCap = pickNode(pre.nodes.filter((n) => orderableIds.has(n.id)), spec.ramGb);
     if (!preNodeCap) return fail("No node has enough free capacity for this server.");
@@ -180,9 +200,11 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
           if (!nodeCap) throw new Error("Capacity changed while ordering — please try again.");
           const node = preNode;
           const { port, bedrockPort } = await allocatePorts(tx, node.id, undefined, liveUsed);
+          if (await tx.server.findFirst({ where: { slug }, select: { id: true } })) throw new SlugTakenError();
           const server = await tx.server.create({
             data: {
               name: o.name,
+              slug,
               ownerId: user.id,
               nodeId: node.id,
               presetId: preset?.id ?? null,
@@ -244,7 +266,11 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       } catch (err) {
         if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034" && attempt < 2) continue;
-        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return fail("That subdomain or port was just taken — please try again.");
+        if (err instanceof SlugTakenError) return fail(err.message);
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+          if (JSON.stringify(err.meta?.target ?? "").includes("slug")) return fail("That server name was just taken — please pick another.");
+          return fail("That subdomain or port was just taken — please try again.");
+        }
         throw err;
       }
     }

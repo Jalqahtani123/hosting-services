@@ -83,3 +83,60 @@ describe("docker log demux", () => {
     expect(demuxDockerStream(Buffer.from("plain log line\n"))).toBe("plain log line\n");
   });
 });
+
+describe("customer folders and container names", () => {
+  it("binds the permanent customer_<slug> folder for new servers and the id folder for legacy ones", () => {
+    expect(buildContainerSpec(server({ slug: "my_world" } as never)).HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/customer_my_world:/data"]);
+    expect(buildContainerSpec(server()).HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/srv1:/data"]);
+  });
+  it("labels the slug (never the folder path)", () => {
+    const labels = buildContainerSpec(server({ slug: "my_world" } as never)).Labels;
+    expect(labels["mc-hosting.slug"]).toBe("my_world");
+    expect(JSON.stringify(labels)).not.toContain("/DATA");
+  });
+});
+
+describe("Java container spec", () => {
+  it("uses the itzg Java image, TCP 25565 inside, the allocated 25600-25699 port outside, RCON and exact limits", () => {
+    const spec = buildContainerSpec(server({ slug: "abc", port: 25601, ramGb: 4, vcpuCount: 2 } as never));
+    expect(spec.Image).toBe("itzg/minecraft-server:latest");
+    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostPort: "25601" }]);
+    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "ENABLE_RCON=true", "MEMORY=4G"]));
+    expect(spec.HostConfig.NanoCpus).toBe(2_000_000_000);
+    expect(spec.HostConfig.Memory).toBe(Math.round(4 * 1.25 * 1024 ** 3));
+  });
+});
+
+describe("Bedrock container spec (native itzg/minecraft-bedrock-server)", () => {
+  const bedrock = (o: Record<string, unknown> = {}) =>
+    buildContainerSpec(server({ slug: "bed_fun", name: "Bed Fun", edition: "BEDROCK", software: "BEDROCK", version: "LATEST", port: 25610, bedrockPort: 19170, ramGb: 2, maxPlayers: 12, vcpuCount: 1, ...o } as never));
+  it("uses the bedrock image, publishes only UDP 19132 on the 19160-19259 allocation, mounts /data", () => {
+    const spec = bedrock();
+    expect(spec.Image).toBe("itzg/minecraft-bedrock-server:latest");
+    expect(spec.HostConfig.PortBindings).toEqual({ "19132/udp": [{ HostPort: "19170" }] });
+    expect(Object.keys(spec.ExposedPorts)).toEqual(["19132/udp"]);
+    expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/customer_bed_fun:/data"]);
+  });
+  it("sets EULA, SERVER_NAME, VERSION, MAX_PLAYERS and no Java-only variables", () => {
+    const env = bedrock().Env;
+    expect(env).toEqual(expect.arrayContaining(["EULA=TRUE", "SERVER_NAME=Bed Fun", "VERSION=LATEST", "MAX_PLAYERS=12"]));
+    expect(env.some((e) => /^(TYPE|MEMORY|ENABLE_RCON|JVM_XX_OPTS|USE_AIKAR_FLAGS)=/.test(e))).toBe(false);
+  });
+  it("applies the same memory and CPU limits", () => {
+    const spec = bedrock();
+    expect(spec.HostConfig.Memory).toBe(Math.round(2 * 1.25 * 1024 ** 3));
+    expect(spec.HostConfig.NanoCpus).toBe(1_000_000_000);
+  });
+  it("omits MAX_PLAYERS for legacy rows and strips separators from the server name", () => {
+    expect(bedrock({ maxPlayers: null }).Env.some((e) => e.startsWith("MAX_PLAYERS="))).toBe(false);
+    expect(bedrock({ name: "A;B\nC" }).Env).toContain("SERVER_NAME=A B C");
+  });
+});
+
+describe("Geyser crossplay on a Java server", () => {
+  it("publishes the paired UDP port next to the Java TCP port", () => {
+    const spec = buildContainerSpec(server({ port: 25601, bedrockPort: 19161, bedrockEnabled: true } as never));
+    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostPort: "25601" }]);
+    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostPort: "19161" }]);
+  });
+});

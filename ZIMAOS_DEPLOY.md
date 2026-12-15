@@ -6,7 +6,7 @@ This guide takes you from a fresh ZimaOS box to a public panel at `https://panel
 | --- | --- |
 | Web panel | `http://<zimaos-ip>:3084` (`3084:3000`; the container listens on 3000) |
 | Database | `postgres:16-alpine`, data in `/DATA/AppData/mc-hosting/postgres` |
-| Minecraft server files | `/DATA/AppData/mc-hosting/servers/<server-id>` |
+| Minecraft server folders | `/DATA/AppData/driftpvp-servers/customer_<name>/` (archived: `_archived/customer_<name>_<date>/`) |
 | Backups | `/DATA/AppData/mc-hosting/backups/<server-id>` |
 | Customer Minecraft ports | `25600–25699/tcp` (Java) · `19160–19259/udp` (Bedrock) — everything below is reserved for your own network |
 
@@ -83,7 +83,7 @@ Set these before the first start. Everything else in `.env.example` is optional.
 | `DOMAIN_SUFFIX` | Domain for customer subdomains, e.g. `driftpvp.fun` |
 | `PORT_RANGE_START` / `PORT_RANGE_END` | Customer Java pool, default `25600`–`25699`. Each paid server gets the lowest port that is free in the database, in Crafty and in Docker. |
 | `BEDROCK_PORT_RANGE_START` / `BEDROCK_PORT_RANGE_END` | Customer Bedrock/Geyser UDP pool, default `19160`–`19259` (Java `25600` ↔ Bedrock `19160`, `25601` ↔ `19161`, …) |
-| `PROVISIONER_MODE` | `crafty` (default): every paid order creates a dedicated server in Crafty Controller — see section 9 |
+| `PROVISIONER_MODE` | `docker` (default): every paid order starts a standalone container in its own folder — see section 6. Crafty is optional and only feeds the owner-network view (section 9) |
 
 Every integration below is **optional**. When its variables are empty the feature switches itself off and the panel says so ("DNS not automated", the card tab hidden, …). **Admin → Operations** shows a green/grey badge for each one.
 
@@ -105,7 +105,7 @@ Every integration below is **optional**. When its variables are empty the featur
 1. Open `http://<zimaos-ip>:3084/login` and sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 2. **Dashboard → Account**: change your password.
 3. **Admin → Command center**: set **Max server slots**, **Max allocatable RAM** and the number of **hosting spots** you want to sell.
-4. **Admin → Operations → Nodes**: check *ZimaOS Local* (public IP, ports `25600–25699`, backend `Crafty`).
+4. **Admin → Operations → Nodes**: check *ZimaOS Local* (public IP, ports `25600–25699`, backend `Docker`).
 5. **Admin → Plans & pricing**: adjust the build-your-own formula (price per GB, min/max RAM, vCPU tiers, NVMe ratio).
 6. **Admin → Network showcase**: set the player-count source of each official mode (link your Crafty server or `host:port`).
 7. **Admin → Appearance**: set the brand name, colors, currency (QAR by default), Discord invite and your **top-up payment instructions**, then click **Publish**.
@@ -149,11 +149,29 @@ Records are updated when the subdomain, IP or port changes (including node migra
 
 ## 6. Server provisioner modes
 
+**Customer servers run as standalone Docker containers, outside Crafty.** Crafty Controller (`:8443`) stays strictly for your own network (Velocity, Lobby, Practice, BoxPvP, Lifesteal) and is shown read-only on Admin → Network and Admin → Crafty. `CRAFTY_*` variables are optional.
+
+**Folders.** Each server gets a permanent, human-readable folder built from the name the customer chose at checkout (lowercase letters, numbers and underscores, 3–24 characters):
+
+```
+/DATA/AppData/driftpvp-servers/
+  customer_my_survival/        ← container driftpvp_customer_my_survival, Java port 25600–25699/tcp
+  customer_bedrock_fun/        ← itzg/minecraft-bedrock-server, port 19160–19259/udp
+  _archived/
+    customer_old_world_2026-12-20/
+```
+
+The name, slug, folder and container name are locked after provisioning (customers can still edit the MOTD in `server.properties`). Servers created before this change keep their old id-based folders (`<server-id>`) and `mc-<server-id>` container names — the panel resolves both layouts.
+
+**Docker socket and host paths.** The panel container needs `/var/run/docker.sock` mounted. Containers started through the socket resolve bind-mount sources on the **host**, so the compose file mounts `/DATA/AppData/driftpvp-servers` at the **same path** inside the panel (`SERVERS_DATA_DIR`) and on the host; only set `HOST_SERVERS_DIR` if the two ever differ. Orders stay paused (customers see a neutral message) while the Docker daemon is unreachable. **Upgrading an existing install:** servers created earlier live in `<old SERVERS_DATA_DIR>/<server-id>`; either move that folder's contents into `/DATA/AppData/driftpvp-servers` (keeping the `<server-id>` folder names), or keep `SERVERS_DATA_DIR`/`HOST_SERVERS_DIR` pointing at the old path (the `customer_<name>` folders of new servers are then created there).
+
+**Archive, restore, purge (Admin → Servers, ADMIN only).** *Download Server ZIP* streams the whole folder. *Archive & Delete* (type the server name) stops and removes the container, frees the port, removes the Cloudflare A + SRV records and moves the folder to `_archived/customer_<name>_<YYYY-MM-DD>/`; the row stays as ARCHIVED so the owner and the name remain reserved. The *Archived* tab restores it (the folder returns to `customer_<name>/`, a fresh port is allocated, the container is recreated and DNS re-synced; an expired term comes back in a grace period) or purges it permanently. Deleting a customer account archives their folders the same way, so a mistake is recoverable.
+
 | Mode | What happens on purchase |
 | --- | --- |
-| `crafty` (default) | Every paid order creates a dedicated server in Crafty Controller — see section 9. |
+| `docker` (default) | Every paid order starts a standalone container outside Crafty — see below. |
 | `mock` | Automated tests only (simulated boot, console and telemetry). Never use it in production. |
-| `docker` | Creates an `itzg/minecraft-server` container (or `itzg/minecraft-bedrock-server` / `itzg/mc-proxy` for Bedrock/Velocity) with the exact `MEMORY`, `TYPE`, `VERSION`, CPU limit and an automatically allocated host port. Server files are bind-mounted from `/DATA/AppData/mc-hosting/servers/<id>`. |
+| `crafty` | Legacy only: creates the customer server inside Crafty Controller. |
 | `pterodactyl` | Creates servers on a Pterodactyl / Pelican panel through its Application API, and controls power, console, files and backups through the Client API. |
 
 **Switching to Docker mode:**
@@ -227,11 +245,11 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://servers.driftpvp.fu
 
 ## 9. Crafty Controller monitor (Admin & Staff)
 
-**Admin → Crafty monitor** shows every server on your Crafty Controller 4 install: running, stopped or crashed, live CPU and RAM, players, and Start / Stop / Restart / Kill controls. Customers never see this page; the route, the API and the actions all check for the STAFF or ADMIN role.
+Crafty is **optional** and only for your own network: customer orders never touch it. **Admin → Crafty monitor** shows every server on your Crafty Controller 4 install: running, stopped or crashed, live CPU and RAM, players, and Start / Stop / Restart / Kill controls. Customers never see this page; the route, the API and the actions all check for the STAFF or ADMIN role.
 
 1. In Crafty: **Panel Config → API Keys → create a key** with access to your servers.
 2. Set `CRAFTY_URL=https://<crafty-host>:8443` and `CRAFTY_API_TOKEN=<key>`. Crafty uses a self-signed certificate by default, so only on your own LAN also set `CRAFTY_INSECURE_TLS=true`.
-3. Without these variables the page shows a setup card and Crafty provisioning is paused; no simulated servers are ever shown.
+3. Without these variables the page shows a setup card; customer orders are unaffected and no simulated servers are ever shown.
 
 **Migrating customers:** press **Link to customer** on a Crafty server to attach it to a customer's account with a monthly price. They then see it in their dashboard with power controls and the live console, and it's billed from their wallet like any other server. Internal servers can be marked **Staff Only** so they stay hidden from the storefront and never use a hosting spot. **Unlink** removes the panel record only; the server keeps running in Crafty.
 

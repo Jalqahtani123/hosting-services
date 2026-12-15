@@ -4,7 +4,8 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Server } from "@prisma/client";
-import { craftyLocalDir, serverDir } from "./paths";
+import { craftyLocalDir } from "./paths";
+import { serverDataDir } from "./server-paths";
 import { craftyDeleteFiles, craftyListFiles, craftyMkdir, craftyReadFile, craftyRenameFile, craftyUploadFile, craftyWriteFile } from "./crafty";
 import { guardPath } from "./crafty-payload";
 import { usesLocalFiles } from "./provisioner";
@@ -213,8 +214,8 @@ class CraftyApiFileStore implements FileStore {
   }
 }
 
-export function fileStore(server: Pick<Server, "id" | "provisioner" | "pterodactylUuid"> & { craftyId?: string | null }): FileStore {
-  if (usesLocalFiles(server.provisioner)) return new LocalFileStore(serverDir(server.id));
+export function fileStore(server: Pick<Server, "id" | "slug" | "provisioner" | "pterodactylUuid"> & { craftyId?: string | null }): FileStore {
+  if (usesLocalFiles(server.provisioner)) return new LocalFileStore(serverDataDir(server));
   if (server.provisioner === "PTERODACTYL" && server.pterodactylUuid) return new PterodactylFileStore(server.pterodactylUuid);
   if (server.provisioner === "CRAFTY") {
     if (!server.craftyId) throw new Error("This server is not linked to a game host yet");

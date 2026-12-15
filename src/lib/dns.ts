@@ -64,7 +64,7 @@ export async function syncServerDns(serverId: string): Promise<{ status: string;
     return { status: "DISABLED" };
   }
   try {
-    if (!server.subdomain || server.status === "TERMINATED") {
+    if (!server.subdomain || server.status === "TERMINATED" || server.status === "ARCHIVED") {
       await remove(server.dnsSrvRecordId);
       await remove(server.dnsARecordId);
       await prisma.server.update({ where: { id: serverId }, data: { dnsARecordId: null, dnsSrvRecordId: null, dnsStatus: null, dnsError: null } });
@@ -147,7 +147,7 @@ export async function scanDnsDrift(): Promise<DnsDriftReport> {
   const [settings, servers, records] = await Promise.all([
     prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } }),
     prisma.server.findMany({
-      where: { subdomain: { not: null }, status: { not: "TERMINATED" }, billingState: { not: "DELETED" } },
+      where: { subdomain: { not: null }, status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" } },
       include: { node: true },
     }),
     listGameRecords(),

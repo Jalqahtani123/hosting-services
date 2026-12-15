@@ -24,7 +24,7 @@ export async function commandSearch(query: string): Promise<PaletteItem[]> {
   const [servers, tickets, modes, users] = await Promise.all([
     prisma.server.findMany({
       where: {
-        status: { not: "TERMINATED" },
+        status: { notIn: ["TERMINATED", "ARCHIVED"] },
         billingState: { not: "DELETED" },
         // AND-ed so the name filter can never widen the ownership / staff-assignment scope.
         AND: [

@@ -10,7 +10,7 @@ import { savePlanConfig } from "@/actions/admin/plan-config";
 import { PACKAGE_MODES, SOFTWARE_KEYS, clampRam, normalizeTiers, validatePlanConfig, type PackageMode, type PlanConfig, type SoftwareKey } from "@/lib/plan-config";
 import { translate } from "@/lib/i18n-dict";
 
-const SW_LABEL: Record<SoftwareKey, string> = { PAPER: "Paper", PURPUR: "Purpur", VANILLA: "Vanilla", FABRIC: "Fabric", FORGE: "Forge", BEDROCK_GEYSER: "Bedrock / Geyser" };
+const SW_LABEL: Record<SoftwareKey, string> = { PAPER: "Paper", PURPUR: "Purpur", VANILLA: "Vanilla", FABRIC: "Fabric", FORGE: "Forge", BEDROCK_GEYSER: "Bedrock / Geyser", BEDROCK: "Bedrock edition" };
 
 const MODE_INFO: Record<PackageMode, { title: string; body: string }> = {
   SLIDER_ONLY: { title: "Slider only", body: "Customers build their own server with the RAM slider." },

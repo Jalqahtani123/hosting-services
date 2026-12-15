@@ -8,7 +8,7 @@ import { computeCapacity, computeSpots, effectiveCapacity, type EffectiveCapacit
 type Db = PrismaClient | Prisma.TransactionClient;
 
 /** Servers that consume pool capacity: everything not terminated and not explicitly excluded. */
-export const POOL_FILTER: Prisma.ServerWhereInput = { status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, countsTowardPool: true };
+export const POOL_FILTER: Prisma.ServerWhereInput = { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" }, countsTowardPool: true };
 
 /** Servers occupying a customer hosting spot (grace-period servers keep their spot until deleted). */
 export const SPOT_FILTER: Prisma.ServerWhereInput = { ...POOL_FILTER, staffOnly: false };

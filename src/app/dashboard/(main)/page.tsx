@@ -34,9 +34,9 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const [settings, servers, shared, groups, txs, tickets, notices] = await Promise.all([
     getSettings(),
-    prisma.server.findMany({ where: { ownerId: user.id, status: { not: "TERMINATED" } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+    prisma.server.findMany({ where: { ownerId: user.id, status: { notIn: ["TERMINATED", "ARCHIVED"] } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     prisma.server.findMany({
-      where: { status: { not: "TERMINATED" }, ownerId: { not: user.id }, subUsers: { some: { OR: [{ userId: user.id }, { email: user.email }] } } },
+      where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, ownerId: { not: user.id }, subUsers: { some: { OR: [{ userId: user.id }, { email: user.email }] } } },
     }),
     prisma.serverGroup.findMany({ where: { userId: user.id }, orderBy: { sortOrder: "asc" } }),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 10 }),

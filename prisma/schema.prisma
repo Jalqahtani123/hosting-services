@@ -60,6 +60,8 @@ enum ServerStatus {
   CRASHED
   SUSPENDED
   TERMINATED
+  /// Admin archive: container removed, folder moved to _archived/, row kept so the owner and slug stay reserved
+  ARCHIVED
 }
 
 enum Edition {
@@ -383,6 +385,12 @@ model Server {
   lastSeenOnlineAt DateTime?
   lastAlertAt      DateTime?
   subdomain        String?         @unique
+  /// Permanent folder / container key: customer_<slug> (null on legacy servers, which keep their id-based names). Never changes.
+  slug             String?         @unique
+  /// Archive bookkeeping (status ARCHIVED): when, where the folder went, and the subdomain to hand back on restore
+  archivedAt       DateTime?
+  archivedPath     String?
+  archivedSubdomain String?
   provisioner      ProvisionerKind @default(MOCK)
   containerId      String?
   pterodactylId    String?

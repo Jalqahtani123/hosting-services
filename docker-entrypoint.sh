@@ -42,5 +42,5 @@ done
 echo "[entrypoint] Applying the production seed (idempotent: owner account, node, plan formula, network showcase — never demo data)…"
 node /app/prisma/seed.js
 
-echo "[entrypoint] Starting web server on port ${PORT:-3000} (PROVISIONER_MODE=${PROVISIONER_MODE:-crafty})"
+echo "[entrypoint] Starting web server on port ${PORT:-3000} (PROVISIONER_MODE=${PROVISIONER_MODE:-docker})"
 exec "$@"

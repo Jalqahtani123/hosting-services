@@ -17,12 +17,13 @@ import { desiredPublicIp, repairedNodeIp, STALE_NODE_IPS } from "../src/lib/node
 import { DEFAULT_BEDROCK_RANGE_END, DEFAULT_BEDROCK_RANGE_START, DEFAULT_PORT_RANGE_END, DEFAULT_PORT_RANGE_START } from "../src/lib/ports";
 
 export function provisionerFromEnv(): ProvisionerKind {
-  const m = (process.env.PROVISIONER_MODE || "crafty").toLowerCase();
+  // Customer servers run as standalone Docker containers; Crafty only feeds the owner's own network view.
+  const m = (process.env.PROVISIONER_MODE || "docker").toLowerCase();
   if (m === "crafty") return "CRAFTY";
   if (m === "docker") return "DOCKER";
   if (m === "pterodactyl" || m === "pelican") return "PTERODACTYL";
   // MOCK only when asked for explicitly (tests); a typo must never put a simulated node into production.
-  return m === "mock" ? "MOCK" : "CRAFTY";
+  return m === "mock" ? "MOCK" : "DOCKER";
 }
 
 const intEnv = (v: string | undefined, d: number) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : d);
@@ -197,6 +198,12 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
   if (kind !== "MOCK") {
     const moved = await prisma.node.updateMany({ where: { provisioner: "MOCK" }, data: { provisioner: kind } });
     if (moved.count) log(`[seed] ${moved.count} node(s) switched from MOCK to ${kind}.`);
+  }
+  // Older installs created the primary node as CRAFTY. Customer orders now run on Docker, so the primary node follows the
+  // configured mode (existing servers keep their own provisioner; Crafty stays available for the owner network feed).
+  if (kind === "DOCKER" && (process.env.PROVISIONER_MODE || "docker").toLowerCase() === "docker") {
+    const moved = await prisma.node.updateMany({ where: { provisioner: "CRAFTY", name: "ZimaOS Local" }, data: { provisioner: "DOCKER" } });
+    if (moved.count) log(`[seed] ${moved.count} node(s) switched from CRAFTY to DOCKER (customer servers run as standalone containers).`);
   }
 
   // 3. Build-your-own plan formula

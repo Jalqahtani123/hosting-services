@@ -22,7 +22,7 @@ export async function syncDiscordRole(userId: string): Promise<string> {
     const [account, user, active] = await Promise.all([
       prisma.account.findFirst({ where: { userId, provider: "discord" }, select: { providerAccountId: true } }),
       prisma.user.findUnique({ where: { id: userId }, select: { discordRoleGranted: true } }),
-      prisma.server.count({ where: { ownerId: userId, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "SUSPENDED"] } } }),
+      prisma.server.count({ where: { ownerId: userId, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "SUSPENDED", "ARCHIVED"] } } }),
     ]);
     if (!account || !user) return "skipped";
     const want = active > 0;

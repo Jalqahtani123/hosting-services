@@ -19,7 +19,8 @@ import { RamSlider, WorkloadChips, OrderSummaryCard, type SummaryLine } from "@/
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
-import { checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
+import { slugFromName } from "@/lib/server-slug";
+import { checkServerName, checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
 
@@ -79,6 +80,7 @@ export function OrderWizard({
   const [name, setName] = useState(initial.name ?? "");
   const [addressMode, setAddressMode] = useState<"shared" | "subdomain">("shared");
   const [subdomain, setSubdomain] = useState("");
+  const [nameStatus, setNameStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; slug?: string; reason?: string }>({ state: "idle" });
   const [subStatus, setSubStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; reason?: string }>({ state: "idle" });
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<PromoLike | null>(null);
@@ -93,6 +95,29 @@ export function OrderWizard({
   useEffect(() => {
     setRam((r) => clampRam(r, cfg, available));
   }, [available, cfg]);
+
+  // live server-name availability (the name becomes the permanent folder key)
+  useEffect(() => {
+    if (!name.trim()) {
+      setNameStatus({ state: "idle" });
+      return;
+    }
+    const local = slugFromName(name);
+    if (local.error) {
+      setNameStatus({ state: "bad", slug: local.slug, reason: local.error });
+      return;
+    }
+    setNameStatus({ state: "checking", slug: local.slug });
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const res = await checkServerName(name);
+      if (!stale) setNameStatus(res.available ? { state: "ok", slug: res.slug } : { state: "bad", slug: res.slug, reason: res.reason });
+    }, 400);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [name]);
 
   // live subdomain availability
   useEffect(() => {
@@ -144,6 +169,7 @@ export function OrderWizard({
   const formError =
     capacityProblem ??
     (name.trim().length < 3 ? tr("cfg.fixName") : null) ??
+    (nameStatus.state !== "ok" ? (nameStatus.state === "bad" && nameStatus.reason ? nameStatus.reason : tr("cfg.fixName")) : null) ??
     (addressMode === "subdomain" && subStatus.state !== "ok" ? tr("cfg.fixSub") : null);
   const topUpAmount = Math.max(Math.ceil(toMajor(missing) * 100) / 100, toMajor(settings.minTopUp));
 
@@ -315,6 +341,12 @@ export function OrderWizard({
           <label className="block">
             <span className="label">{tr("cfg.name")}</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("cfg.namePh")} maxLength={40} data-testid="server-name" />
+            <div className="mt-1.5 min-h-5 text-xs" data-testid="server-name-status" data-state={nameStatus.state}>
+              {nameStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
+              {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
+              {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {nameStatus.reason}</span>}
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">{tr("cfg.namePermanent")}</p>
           </label>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             <button type="button" onClick={() => setAddressMode("shared")} className={cn("rounded-xl border p-4 text-start", addressMode === "shared" ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>

@@ -19,7 +19,7 @@ const WINDOW_MS = 10 * 60_000;
 export async function runWatchdog(now = new Date()): Promise<Map<string, Telemetry>> {
   const seen = new Map<string, Telemetry>();
   const servers = await prisma.server.findMany({
-    where: { desiredRunning: true, status: { notIn: ["SUSPENDED", "TERMINATED", "INSTALLING"] }, provisioner: { in: ["MOCK", "DOCKER", "PTERODACTYL"] } },
+    where: { desiredRunning: true, status: { notIn: ["SUSPENDED", "TERMINATED", "ARCHIVED", "INSTALLING"] }, provisioner: { in: ["MOCK", "DOCKER", "PTERODACTYL"] } },
   });
   for (const s of servers) {
     let t: Telemetry;

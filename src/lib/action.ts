@@ -1,4 +1,4 @@
-import { scrubInternalMessage } from "./customer-safe";
+import { isInternalMessage, scrubInternalMessage } from "./customer-safe";
 
 export type ToastLink = { href: string; label: string };
 
@@ -25,7 +25,7 @@ export async function safe<T>(fn: () => Promise<ActionResult<T>>): Promise<Actio
     if (err && typeof err === "object" && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_")) throw err;
     console.error("[action]", err);
     // Backend errors (Crafty or any provisioner message naming it) are scrubbed so customers never see hosts, env names or the product name.
-    if (err instanceof Error && (err.name === "CraftyError" || /crafty|:8443/i.test(err.message))) return fail(scrubInternalMessage(err.message));
+    if (err instanceof Error && (err.name === "CraftyError" || isInternalMessage(err.message))) return fail(scrubInternalMessage(err.message));
     return fail(err instanceof Error ? err.message : "Something went wrong");
   }
 }

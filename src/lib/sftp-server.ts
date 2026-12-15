@@ -260,7 +260,7 @@ function startSftpServerUnsafe() {
           !!s &&
           !!s.sftpPasswordHash &&
           hasLocalRoot(s) &&
-          s.status !== "TERMINATED" &&
+          s.status !== "TERMINATED" && s.status !== "ARCHIVED" &&
           (s.status !== "SUSPENDED" || s.billingState === "GRACE_PERIOD") &&
           (await bcrypt.compare(ctx.password, s.sftpPasswordHash));
         if (!ok || !s) {

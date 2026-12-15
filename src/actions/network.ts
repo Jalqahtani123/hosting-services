@@ -57,7 +57,7 @@ export async function switchServerPort(serverId: string, port: number): Promise<
     await prisma.$transaction(
       async (tx) => {
         const clash = await tx.server.findFirst({
-          where: { id: { not: serverId }, status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, OR: [{ port: next }, { bedrockPort: bedrock }] },
+          where: { id: { not: serverId }, status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" }, OR: [{ port: next }, { bedrockPort: bedrock }] },
           select: { id: true },
         });
         if (clash) throw new Error("That port was just taken — choose another one");

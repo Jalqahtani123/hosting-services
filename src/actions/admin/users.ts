@@ -33,7 +33,7 @@ export async function getUserDetail(userId: string): Promise<ActionResult<UserDe
       where: { id: userId },
       include: {
         accounts: { select: { provider: true } },
-        servers: { where: { status: { not: "TERMINATED" }, ...staffServerFilter(viewer) }, select: { id: true, name: true, status: true, ramGb: true } },
+        servers: { where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, ...staffServerFilter(viewer) }, select: { id: true, name: true, status: true, ramGb: true } },
         walletTransactions: { orderBy: { createdAt: "desc" }, take: 100, include: { actor: { select: { name: true, email: true } } } },
       },
     });
@@ -127,7 +127,7 @@ export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDE
     if (status === "SUSPENDED") {
       await prisma.session.deleteMany({ where: { userId } });
       if (suspendServers) {
-        const servers = await prisma.server.findMany({ where: { ownerId: userId, status: { notIn: ["SUSPENDED", "TERMINATED"] } } });
+        const servers = await prisma.server.findMany({ where: { ownerId: userId, status: { notIn: ["SUSPENDED", "TERMINATED", "ARCHIVED"] } } });
         for (const s of servers) await suspendServer(s.id, "Account suspended");
       }
     }
@@ -237,7 +237,7 @@ export async function listServerAccessOptions(): Promise<ActionResult<ServerAcce
   return safe(async () => {
     await requireAdmin();
     const rows = await prisma.server.findMany({
-      where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" } },
+      where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" } },
       select: { id: true, name: true, port: true, owner: { select: { name: true, email: true } } },
       orderBy: { name: "asc" },
       take: 2000,
@@ -369,6 +369,7 @@ export async function deleteUserPermanentlyAction(userId: string, reason: string
       role: snapshot.role,
       reason: parsed.reason,
       serversDeleted: reports.filter((r) => r.deleted).map((r) => r.name),
+      serversArchived: reports.filter((r) => r.archivedPath).map((r) => ({ name: r.name, archivedPath: r.archivedPath })),
       serverCount: owned.length,
       remoteFailures,
       channels: channels as unknown as Prisma.InputJsonValue,

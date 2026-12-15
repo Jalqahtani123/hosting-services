@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, CheckCircle2, ChevronDown, RefreshCw, Search } from "lucide-react";
 import type { PortScan } from "@/lib/port-scan";
 import type { PortClaim, PortSource } from "@/lib/port-scan-core";
@@ -108,6 +109,7 @@ const SORTS: { key: PortSortKey; label: string }[] = [
 
 /** Range Bar + active-ports table for /admin/ports; `compact` = one-line summary + link. Fed by GET /api/admin/port-scan. */
 export function PortMap({ initial, compact = false, info = {}, isAdmin = false }: { initial?: PortScan; compact?: boolean; info?: Record<string, ServerInfo>; isAdmin?: boolean }) {
+  const router = useRouter();
   const [scan, setScan] = useState<PortScan | null>(initial ?? null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
   const [sort, setSort] = useState<{ key: PortSortKey; dir: "asc" | "desc" }>({ key: "port", dir: "asc" });
   const [showOther, setShowOther] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (refreshPage = false) => {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/port-scan", { cache: "no-store" });
@@ -123,12 +125,14 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
       if (!res.ok) throw new Error(json.error ?? "Scan failed");
       setScan(json as PortScan);
       setError(null);
+      // The owner / status columns are server-rendered — refresh them so they match the new scan.
+      if (refreshPage) router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Scan failed");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (!initial) void load();
@@ -167,7 +171,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
   const toggleSort = (key: PortSortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }));
   const SortIcon = sort.dir === "asc" ? ArrowUp : ArrowDown;
   const actionFor = (e: PortEntry) =>
-    isAdmin && e.zone === "customer" && e.serverId && e.sources.includes("database") ? <MoveControl serverId={e.serverId} onMoved={() => void load()} /> : null;
+    isAdmin && e.zone === "customer" && e.serverId && e.sources.includes("database") ? <MoveControl serverId={e.serverId} onMoved={() => void load(true)} /> : null;
 
   return (
     <div className="space-y-4" data-testid="port-map">
@@ -182,7 +186,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span data-testid="next-free-port" className={cn("badge tabular-nums", scan?.next ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300")}>{model ? model.nextLabel : "Next free: …"}</span>
-            <button className="btn-ghost btn-sm" data-testid="rescan-ports" disabled={loading} onClick={() => void load()}>
+            <button className="btn-ghost btn-sm" data-testid="rescan-ports" disabled={loading} onClick={() => void load(true)}>
               <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Re-scan ports now
             </button>
           </div>

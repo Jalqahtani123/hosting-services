@@ -45,7 +45,7 @@ export async function runSchedulerTick(now = new Date()) {
 
 async function runTasks(now: Date) {
   const tasks = await prisma.scheduledTask.findMany({
-    where: { enabled: true, server: { status: { notIn: ["SUSPENDED", "TERMINATED", "INSTALLING"] } } },
+    where: { enabled: true, server: { status: { notIn: ["SUSPENDED", "TERMINATED", "ARCHIVED", "INSTALLING"] } } },
     include: { server: true },
   });
   for (const task of tasks) {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { AlertTriangle, AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
+import { AlertTriangle, AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus, Archive, Download } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
@@ -16,6 +16,8 @@ import { Megaphone } from "lucide-react";
 import { saveServerAsTemplate } from "@/actions/advanced";
 import { adminDeleteServerRecordAction, adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setStaffOnly } from "@/actions/admin/servers";
 import { Countdown } from "@/components/panel/grace-banner";
+import { ArchivedServers, type ArchivedRow } from "@/components/admin/archived-servers";
+import { archiveServerAction } from "@/actions/admin/archive";
 import { formatMoney } from "@/lib/money";
 import { JAVA_VERSIONS, SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn, shortDate } from "@/lib/utils";
@@ -31,7 +33,7 @@ type Row = {
 };
 type U = { id: string; name: string | null; email: string };
 type N = { id: string; name: string; flag: string; region: string; status: string; maxSlots: number; maxRamGb: number; provisioner: string };
-type View = "table" | "users" | "nodes";
+type View = "table" | "users" | "nodes" | "archived";
 
 /** Online / Offline with the last reported player count (refreshed every 20 s by the board). */
 function LiveStatus({ status, players, max }: { status: string; players: number | null; max: number | null }) {
@@ -67,7 +69,7 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   );
 }
 
-export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes, portPool }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean; viewAll: boolean; console: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[]; portPool: PortPoolView }) {
+export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuffix, servers, users, nodes, portPool }: { archived?: ArchivedRow[]; isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean; viewAll: boolean; console: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[]; portPool: PortPoolView }) {
   const sensors = useDndSensors();
   const router = useRouter();
   // Keep status / player counts live without a manual reload.
@@ -163,9 +165,10 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
             { id: "table", label: <span className="inline-flex items-center gap-1.5"><Table2 className="h-4 w-4" />Table</span> },
             { id: "users", label: <span className="inline-flex items-center gap-1.5"><LayoutGrid className="h-4 w-4" />User ownership</span> },
             { id: "nodes", label: <span className="inline-flex items-center gap-1.5"><Network className="h-4 w-4" />Node location</span> },
+            ...(isAdmin ? [{ id: "archived", label: <span className="inline-flex items-center gap-1.5" data-testid="tab-archived"><Archive className="h-4 w-4" />Archived ({archived.length})</span> }] : []),
           ]}
           value={view}
-          onChange={setView}
+          onChange={(v) => setView(v as View)}
         />
         <div className="relative min-w-56 flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
@@ -176,7 +179,9 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
         </select>
       </div>
 
-      {servers.length === 0 && (
+      {view === "archived" && isAdmin && <ArchivedServers rows={archived} />}
+
+      {servers.length === 0 && view !== "archived" && (
         <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="servers-empty">
           <ServerIcon className="h-8 w-8 text-zinc-600" />
           <p className="text-lg font-bold text-white">No customer servers deployed yet — ready for your first player order</p>
@@ -282,6 +287,8 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                           )}
                           {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
                           {s.ghost && <button className="btn-ghost btn-sm text-red-300" title="Delete record (external / unlinked server)" data-testid={`delete-record-${s.id}`} onClick={async () => { if (await confirm({ title: `Delete the record for ${s.name}?`, body: "Hard-deletes this external / unlinked server's record, its Cloudflare DNS records and its port. A linked Crafty server is deleted too (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: s.name })) void run(() => adminDeleteServerRecordAction(s.id, s.name)); }}><Trash2 className="h-3.5 w-3.5" /> Delete record</button>}
+                          <a className="btn-ghost btn-sm" title="Download server ZIP" aria-label={`Download ${s.name} as ZIP`} href={`/api/admin/servers/${s.id}/download`} data-testid={`download-zip-${s.id}`}><Download className="h-3.5 w-3.5" /></a>
+                          {!s.ghost && s.provisioner !== "CRAFTY" && <button className="btn-ghost btn-sm text-amber-300" title="Archive & delete" data-testid={`archive-${s.id}`} onClick={async () => { if (await confirm({ title: `Archive ${s.name}?`, body: "Stops and removes the container, frees its port and Cloudflare records, and moves the data folder to the archive. The name stays reserved and you can restore it later.", confirmLabel: "Archive & delete", typed: s.name })) void run(() => archiveServerAction(s.id, s.name)); }}><Archive className="h-3.5 w-3.5" /></button>}
                           <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
                       )}
@@ -295,7 +302,7 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
         </div>
       )}
 
-      {view !== "table" && (
+      {view !== "table" && view !== "archived" && (
         <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={(e) => setDragging(servers.find((s) => s.id === String(e.active.id)) ?? null)} onDragEnd={onEnd}>
           {view === "users" && (
             <div className="flex items-center gap-2">
@@ -587,7 +594,7 @@ function EditModal({ server, onClose, currency, portPool }: { server: Row; onClo
           if (r.ok) onClose();
         }}
       >
-        <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <Field label="Name (permanent)" hint="The name and folder are locked after provisioning."><input className="input cursor-not-allowed opacity-70" value={f.name} readOnly data-testid="admin-edit-name" /></Field>
         <Field label="RAM (GB)"><input className="input" type="number" min={1} value={f.ramGb} onChange={(e) => setF({ ...f, ramGb: Number(e.target.value) })} /></Field>
         <Field label="vCPU"><input className="input" type="number" min={1} value={f.cpuCores} onChange={(e) => setF({ ...f, cpuCores: Number(e.target.value) })} /></Field>
         <Field label="Storage (GB)"><input className="input" type="number" min={1} value={f.storageGb} onChange={(e) => setF({ ...f, storageGb: Number(e.target.value) })} /></Field>

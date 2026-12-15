@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { portPoolConfig } from "./ports";
 import { craftyConfigured, listCraftyServers } from "./crafty";
 import { dockerPublishedPorts } from "./provisioner/docker";
+import { serverContainerName } from "./server-paths";
 import { mergeClaims, nextFreeCustomerPort, type PortClaim, type PortRow } from "./port-scan-core";
 
 export type PortScan = {
@@ -25,8 +26,8 @@ export async function scanPorts(): Promise<PortScan> {
   const claims: PortClaim[] = [];
   const errors: string[] = [];
   const servers = await prisma.server.findMany({
-    where: { port: { not: null }, status: { not: "TERMINATED" }, billingState: { not: "DELETED" } },
-    select: { id: true, name: true, port: true, bedrockPort: true, craftyId: true, containerId: true, isExternal: true },
+    where: { port: { not: null }, status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" } },
+    select: { id: true, slug: true, name: true, port: true, bedrockPort: true, craftyId: true, containerId: true, isExternal: true },
   });
   for (const s of servers) {
     if (s.isExternal) continue; // lives on someone else's IP
@@ -52,7 +53,7 @@ export async function scanPorts(): Promise<PortScan> {
     const containers = await dockerPublishedPorts();
     docker = "ok";
     for (const c of containers) {
-      const serverId = servers.find((s) => (s.containerId && c.id.startsWith(s.containerId)) || c.name === `mc-${s.id}`)?.id;
+      const serverId = servers.find((s) => (s.containerId && c.id.startsWith(s.containerId)) || c.name === serverContainerName(s))?.id;
       for (const p of c.tcp) claims.push({ port: p, protocol: "tcp", source: "docker", label: c.name, serverId });
       for (const p of c.udp) claims.push({ port: p, protocol: "udp", source: "docker", label: c.name, serverId });
     }

@@ -30,7 +30,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       where,
       orderBy: { createdAt: "desc" },
       take: 300,
-      include: { accounts: { select: { provider: true } }, _count: { select: { servers: { where: { status: { not: "TERMINATED" }, ...serverScope(viewer) } } } } },
+      include: { accounts: { select: { provider: true } }, _count: { select: { servers: { where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, ...serverScope(viewer) } } } } },
     }),
     prisma.user.count({ where }),
     rootAdminId(),

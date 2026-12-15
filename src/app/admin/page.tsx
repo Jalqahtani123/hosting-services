@@ -29,7 +29,7 @@ export default async function AdminHome() {
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { amount: { gt: 0 }, type: { in: ["DEPOSIT", "ADMIN_ADJUSTMENT"] } } }),
     prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { type: { in: ["SERVER_PURCHASE", "RENEWAL", "UPGRADE"] }, createdAt: { gte: since30 } } }),
-    prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { not: "TERMINATED" }, billingState: "ACTIVE", staffOnly: false, ...serverScope(user) } }),
+    prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: "ACTIVE", staffOnly: false, ...serverScope(user) } }),
     prisma.server.count({ where: { status: "RUNNING", ...serverScope(user) } }),
     prisma.ticket.count({ where: { status: { in: ["OPEN", "PENDING"] } } }),
     prisma.payment.count({ where: { status: "PAID", paidAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } }),
@@ -37,7 +37,7 @@ export default async function AdminHome() {
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, createdAt: true } }),
     prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true, email: true } } } }),
     prisma.waitlistEntry.findMany({ orderBy: { createdAt: "asc" }, take: 100 }),
-    prisma.server.count({ where: { billingState: "GRACE_PERIOD", ...serverScope(user) } }),
+    prisma.server.count({ where: { billingState: "GRACE_PERIOD", status: { not: "ARCHIVED" }, ...serverScope(user) } }),
   ]);
   const g = cap.global;
   const activeCount = customerServers._count;

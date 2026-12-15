@@ -13,7 +13,7 @@ export async function GET() {
   if (denied) return denied;
   const { currency } = await getSettings();
   const rows = await prisma.server.findMany({
-    where: { status: { not: "TERMINATED" }, ...serverScope(user) },
+    where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, ...serverScope(user) },
     orderBy: { createdAt: "asc" },
     include: { owner: { select: { email: true } }, node: { select: { name: true } } },
   });

@@ -28,7 +28,7 @@ export async function buildFleetFeed(fleet: { mode: "unconfigured" | "live"; ser
   const limited = "id" in scope;
   const [rows, showcases, settings] = await Promise.all([
     prisma.server.findMany({
-      where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, OR: [{ craftyId: { not: null } }, { port: { not: null } }], ...scope },
+      where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" }, OR: [{ craftyId: { not: null } }, { port: { not: null } }], ...scope },
       select: { id: true, name: true, craftyId: true, port: true, monthlyPrice: true, ramGb: true, cpuCores: true, vcpuCount: true, expiresAt: true, staffOnly: true, isExternal: true, owner: { select: { name: true, email: true } } },
     }),
     prisma.networkShowcaseServer.findMany({ select: { slug: true, nameEn: true, craftyServerId: true }, orderBy: { sortOrder: "asc" } }),

@@ -9,7 +9,7 @@ import { parseBannerUrl } from "@/lib/listing-banner";
 import { reinstallServerSoftware, wipeServerFiles } from "@/actions/danger";
 import { useAction } from "@/components/ui/use-action";
 import { listFreeCustomerPorts, switchServerPort } from "@/actions/network";
-import { renameServer, renewServer, setAutoRenew } from "@/actions/server";
+import { renewServer, setAutoRenew } from "@/actions/server";
 import { saveServerAsTemplate, setListing } from "@/actions/advanced";
 import { UpgradeWizard } from "../panel/upgrade-wizard";
 import { DomainCard } from "../panel/domain-card";
@@ -24,7 +24,6 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
   const [banner, setBanner] = useState(server.listingBannerUrl ?? "");
   const [bannerBroken, setBannerBroken] = useState(false);
   const bannerCheck = parseBannerUrl(banner);
-  const [name, setName] = useState(server.name);
   const [listed, setListed] = useState(server.listed);
   const [autoRenew, setAutoRenewLocal] = useState(server.autoRenew);
   const [blurb, setBlurb] = useState(server.listingBlurb ?? "");
@@ -81,10 +80,11 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       {canSettings && (
         <div className="card card-pad space-y-4">
           <h3 className="text-lg font-bold text-white">General</h3>
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => renameServer(server.id, name)); }}>
-            <input className="input min-w-0" value={name} onChange={(e) => setName(e.target.value)} aria-label="Server name" />
-            <button className="btn-ghost">Rename</button>
-          </form>
+          <div className="space-y-1" data-testid="server-name-locked">
+            <span className="label">Server name</span>
+            <input className="input min-w-0 cursor-not-allowed opacity-70" value={server.name} readOnly aria-label="Server name (permanent)" />
+            <p className="text-xs text-zinc-500">The name is permanent once a server is created. You can change the MOTD in server.properties.</p>
+          </div>
           {switchable && (
             <form
               className="space-y-2 rounded-xl border border-white/10 p-3"
@@ -112,7 +112,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
             <dt className="text-zinc-400">Resources</dt><dd className="text-white">{server.ramGb} GB · {server.cpuCores} vCPU · {server.storageGb} GB</dd>
             <dt className="text-zinc-400">Databases</dt><dd className="text-white">{server.databases}</dd>
             <dt className="text-zinc-400">Node</dt><dd className="text-white">{server.nodeFlag} {server.nodeName ?? "External"}</dd>
-            <dt className="text-zinc-400">Backend</dt><dd className="text-white">{server.provisioner === "MANAGED" ? "Managed" : server.provisioner}</dd>
+            <dt className="text-zinc-400">Backend</dt><dd className="text-white">{isStaff ? (server.provisioner === "MANAGED" ? "Managed" : server.provisioner) : "Managed"}</dd>
             <dt className="text-zinc-400">Owner</dt><dd className="text-white">{server.ownerEmail}</dd>
           </dl>
         </div>

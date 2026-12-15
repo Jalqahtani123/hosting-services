@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { formatMoney } from "./money";
 
-export const SOFTWARE_KEYS = ["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE", "BEDROCK_GEYSER"] as const;
+export const SOFTWARE_KEYS = ["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE", "BEDROCK_GEYSER", "BEDROCK"] as const;
 export type SoftwareKey = (typeof SOFTWARE_KEYS)[number];
 
 export type VcpuTier = { maxRam: number; vcpu: number };

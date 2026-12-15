@@ -48,7 +48,7 @@ export async function saveNode(input: z.input<typeof nodeSchema>): Promise<Actio
 export async function deleteNode(id: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
-    const count = await prisma.server.count({ where: { nodeId: id, status: { not: "TERMINATED" } } });
+    const count = await prisma.server.count({ where: { nodeId: id, status: { notIn: ["TERMINATED", "ARCHIVED"] } } });
     if (count) return fail(`Move the ${count} server(s) off this node first`);
     await prisma.node.delete({ where: { id } });
     await audit(admin.id, "node.update", { type: "node", id }, { deleted: true });

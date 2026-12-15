@@ -6,6 +6,7 @@ import type { ProvisionerKind, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
+import { assertServerUpdateAllowed } from "@/lib/server-immutable";
 import { canDeleteServerRecord } from "@/lib/server-record";
 import { removeServerForDeletion } from "@/lib/server-removal";
 import { assertServerInScope } from "@/lib/staff-scope";
@@ -59,8 +60,8 @@ export async function migrateServer(serverId: string, nodeId: string): Promise<A
     if (server.nodeId === nodeId) return ok();
     const node = await prisma.node.findUnique({ where: { id: nodeId } });
     if (!node) return fail("Node not found");
-    if (server.countsTowardPool && server.status !== "TERMINATED") {
-      const onNode = await prisma.server.findMany({ where: { nodeId, countsTowardPool: true, status: { not: "TERMINATED" } }, select: { ramGb: true } });
+    if (server.countsTowardPool && server.status !== "TERMINATED" && server.status !== "ARCHIVED") {
+      const onNode = await prisma.server.findMany({ where: { nodeId, countsTowardPool: true, status: { notIn: ["TERMINATED", "ARCHIVED"] } }, select: { ramGb: true } });
       if (onNode.length + 1 > node.maxSlots) return fail(`${node.name} has no free slots`);
       if (onNode.reduce((s, x) => s + x.ramGb, 0) + server.ramGb > node.maxRamGb) return fail(`${node.name} does not have ${server.ramGb} GB RAM free`);
     }
@@ -169,7 +170,6 @@ export async function adminReinstall(serverId: string): Promise<ActionResult> {
 }
 
 const editSchema = z.object({
-  name: z.string().trim().min(1).max(40),
   ramGb: z.number().int().min(1).max(512),
   cpuCores: z.number().int().min(1).max(64),
   storageGb: z.number().int().min(1).max(10_000),
@@ -188,6 +188,7 @@ export async function adminEditServer(serverId: string, input: z.input<typeof ed
     const parsed = editSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
+    assertServerUpdateAllowed(d);
     if (d.subdomain) {
       const err = validateSubdomain(d.subdomain, 32);
       if (err) return fail(err);

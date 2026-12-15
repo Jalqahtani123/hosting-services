@@ -15,7 +15,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   const [s, desk, servers] = await Promise.all([
     getSettings(),
     loadDesk({ userId: user.id }, ticket ? Number(ticket) : null, (t) => t.userId === user.id),
-    prisma.server.findMany({ where: { ownerId: user.id, status: { not: "TERMINATED" } }, select: { id: true, name: true } }),
+    prisma.server.findMany({ where: { ownerId: user.id, status: { notIn: ["TERMINATED", "ARCHIVED"] } }, select: { id: true, name: true } }),
   ]);
   return (
     <div className="space-y-4">

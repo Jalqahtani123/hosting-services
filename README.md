@@ -48,7 +48,7 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 
 **Integrations (all optional, off when unset):** Cloudflare DNS, Stripe Checkout + SkipCash with signed webhooks, Discord OAuth + bot role sync, S3 / Cloudflare R2 off-site backups, SMTP. See `.env.example`.
 
-**Provisioner** (`src/lib/provisioner.ts`): `crafty` (default) · `docker` (itzg/minecraft-server over the Docker Engine API) · `pterodactyl` (Pterodactyl/Pelican); `mock` exists for automated tests only. Imported servers can also be marked `EXTERNAL`.
+**Provisioner** (`src/lib/provisioner.ts`): `docker` (default: standalone itzg/minecraft-server and itzg/minecraft-bedrock-server containers over the Docker Engine API, one permanent `customer_<name>/` folder each under `SERVERS_DATA_DIR`, archived to `_archived/` by the admin) · `pterodactyl` (Pterodactyl/Pelican); `crafty` is legacy and Crafty Controller otherwise only feeds the owner-network view (`CRAFTY_*` optional); `mock` exists for automated tests only. Imported servers can also be marked `EXTERNAL`.
 
 ## Local development
 

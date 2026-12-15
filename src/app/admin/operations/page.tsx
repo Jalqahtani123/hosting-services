@@ -20,7 +20,7 @@ export default async function OperationsPage() {
   const [s, nodes, counts, docker] = await Promise.all([
     getSettings(),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.server.groupBy({ by: ["nodeId"], _count: true, _sum: { ramGb: true }, where: { status: { not: "TERMINATED" }, countsTowardPool: true } }),
+    prisma.server.groupBy({ by: ["nodeId"], _count: true, _sum: { ramGb: true }, where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, countsTowardPool: true } }),
     dockerPing(),
   ]);
   const webhookSet = [s.webhookSignups, s.webhookTopups, s.webhookOrders, s.webhookTickets, s.webhookBilling].some(Boolean);
@@ -28,7 +28,7 @@ export default async function OperationsPage() {
   return (
     <Operations
       health={health}
-      env={{ mode: process.env.PROVISIONER_MODE || "crafty", docker, pterodactyl: pteroConfigured(), integrations: { "Cloudflare DNS": cloudflareConfigured(), "Stripe checkout": stripeConfigured(), "Discord login": oauthEnabled.discord, "Discord role sync": discordRoleSyncEnabled(), "S3 / R2 off-site": !!offsiteConfig(), "Built-in SFTP": sftpEnabled() } }}
+      env={{ mode: process.env.PROVISIONER_MODE || "docker", docker, pterodactyl: pteroConfigured(), integrations: { "Cloudflare DNS": cloudflareConfigured(), "Stripe checkout": stripeConfigured(), "Discord login": oauthEnabled.discord, "Discord role sync": discordRoleSyncEnabled(), "S3 / R2 off-site": !!offsiteConfig(), "Built-in SFTP": sftpEnabled() } }}
       nodes={nodes.map((n) => {
         const c = counts.find((x) => x.nodeId === n.id);
         return {

@@ -1,6 +1,6 @@
 /** Maps configurator software cards to real server software + version choices (pure). */
 import type { Software } from "@prisma/client";
-import { versionsFor } from "./minecraft";
+import { BEDROCK_VERSIONS, versionsFor } from "./minecraft";
 import type { SoftwareKey } from "./plan-config";
 
 export const SOFTWARE_CARDS: Record<SoftwareKey, { software: Software; bedrockEnabled: boolean; recommended?: boolean }> = {
@@ -10,6 +10,8 @@ export const SOFTWARE_CARDS: Record<SoftwareKey, { software: Software; bedrockEn
   FABRIC: { software: "FABRIC", bedrockEnabled: false },
   FORGE: { software: "FORGE", bedrockEnabled: false },
   BEDROCK_GEYSER: { software: "PAPER", bedrockEnabled: true },
+  /** Native Bedrock Dedicated Server (itzg/minecraft-bedrock-server), UDP only — no Java edition involved. */
+  BEDROCK: { software: "BEDROCK", bedrockEnabled: false },
 };
 
 export const CURATED_VERSIONS = ["1.21.11", "1.21.8", "1.21.4", "1.20.4", "1.19.4", "1.8.8"];
@@ -17,6 +19,7 @@ export const CURATED_VERSIONS = ["1.21.11", "1.21.8", "1.21.4", "1.20.4", "1.19.
 /** Curated version dropdown filtered by what the underlying software ships (1.8.8 only on Paper/Vanilla, never with Geyser). */
 export function versionsForKey(key: SoftwareKey): string[] {
   const { software, bedrockEnabled } = SOFTWARE_CARDS[key];
+  if (software === "BEDROCK") return [...BEDROCK_VERSIONS];
   const ok = new Set(versionsFor(software));
   return CURATED_VERSIONS.filter((v) => (v === "1.8.8" ? !bedrockEnabled && (software === "PAPER" || software === "VANILLA") : ok.has(v)));
 }

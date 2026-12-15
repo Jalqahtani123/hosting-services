@@ -26,7 +26,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
       where: { OR: [{ createdAt: { gte: start, lt: end } }, { deletedAt: { gte: start, lt: end } }], staffOnly: false },
       select: { id: true, createdAt: true, deletedAt: true, status: true, billingState: true },
     }),
-    prisma.server.count({ where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, staffOnly: false } }),
+    prisma.server.count({ where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" }, staffOnly: false } }),
   ]);
   const rev = revenueByType(txs.map((t) => ({ type: t.type, amount: t.amount, userId: t.userId, userEmail: t.user.email })));
   const top = topCustomers(txs.map((t) => ({ type: t.type, amount: t.amount, userId: t.userId, userEmail: t.user.email })), 10);

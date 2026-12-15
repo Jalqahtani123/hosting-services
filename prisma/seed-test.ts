@@ -52,7 +52,9 @@ async function main() {
   const group = await prisma.serverGroup.create({ data: { userId: demo.id, name: "Production Network", color: "#22c55e", sortOrder: 0 } });
   await prisma.serverGroup.create({ data: { userId: demo.id, name: "Testing", color: "#f59e0b", sortOrder: 1 } });
   const in30 = new Date(Date.now() + 30 * 86_400_000);
-  const kind = provisionerFromEnv() === "CRAFTY" ? "MOCK" : provisionerFromEnv();
+  // Docker is now the default mode; demo fixtures stay simulated (MOCK) unless a backend was chosen explicitly, so the e2e
+  // suite keeps working until it gets a fake Docker engine.
+  const kind = !process.env.PROVISIONER_MODE || provisionerFromEnv() === "CRAFTY" ? "MOCK" : provisionerFromEnv();
 
   const practice = await prisma.server.create({
     data: {

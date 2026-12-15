@@ -69,12 +69,12 @@ services:
       SKIPCASH_WEBHOOK_SECRET: ${SKIPCASH_WEBHOOK_SECRET:-}
       SKIPCASH_SANDBOX: ${SKIPCASH_SANDBOX:-}
       SKIPCASH_API_URL: ${SKIPCASH_API_URL:-}
-      # ── Provisioner: crafty (default) | docker | pterodactyl ──
-      PROVISIONER_MODE: ${PROVISIONER_MODE:-crafty}
-      # Server files live at the SAME path inside this container and on the host,
-      # so itzg/minecraft-server containers can bind-mount them.
-      SERVERS_DATA_DIR: /DATA/AppData/mc-hosting/servers
-      HOST_SERVERS_DIR: /DATA/AppData/mc-hosting/servers
+      # ── Provisioner: docker (default) | pterodactyl | mock. Customer servers are standalone Docker containers. ──
+      PROVISIONER_MODE: ${PROVISIONER_MODE:-docker}
+      # Server folders: <SERVERS_DATA_DIR>/customer_<name>/ (archived ones in _archived/). The SAME path is mounted inside this
+      # container and on the host, because containers started through docker.sock resolve bind-mount sources on the HOST.
+      SERVERS_DATA_DIR: /DATA/AppData/driftpvp-servers
+      HOST_SERVERS_DIR: /DATA/AppData/driftpvp-servers
       BACKUPS_DATA_DIR: /DATA/AppData/mc-hosting/backups
       UPLOADS_DATA_DIR: /app/uploads # historical ticket attachments + SFTP host key (persistent volume below)
       SERVER_TZ: Asia/Qatar
@@ -99,7 +99,7 @@ services:
       PTERODACTYL_NEST_ID: ${PTERODACTYL_NEST_ID:-1}
       PTERODACTYL_DEFAULT_EGG: ${PTERODACTYL_DEFAULT_EGG:-}
       PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
-      # ── Crafty Controller monitor (optional; the monitor shows a setup card until configured) ──
+      # ── Crafty Controller (OPTIONAL — only feeds the read-only owner-network view; customer orders never need it) ──
       CRAFTY_URL: ${CRAFTY_URL:-}
       CRAFTY_API_TOKEN: ${CRAFTY_API_TOKEN:-}
       CRAFTY_ALLOW_SELF_SIGNED_TLS: ${CRAFTY_ALLOW_SELF_SIGNED_TLS:-true}
@@ -115,14 +115,14 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
     volumes:
-      - /DATA/AppData/mc-hosting/servers:/DATA/AppData/mc-hosting/servers
+      - /DATA/AppData/driftpvp-servers:/DATA/AppData/driftpvp-servers
       - /DATA/AppData/mc-hosting/backups:/DATA/AppData/mc-hosting/backups
       - /DATA/AppData/mc-hosting/uploads:/app/uploads
       # Optional (Crafty mode): mount Crafty Controller's servers folder at the SAME path inside this container
       # and set CRAFTY_SERVERS_DIR to it, e.g. CRAFTY_SERVERS_DIR=/DATA/AppData/crafty/servers
       # - /DATA/AppData/crafty/servers:/DATA/AppData/crafty/servers
-      # Optional: lets PROVISIONER_MODE=docker spawn itzg/minecraft-server containers on this ZimaOS host.
-      # Remove this line if you only use crafty or pterodactyl mode.
+      # REQUIRED for customer servers: lets the panel start and manage itzg/minecraft-server and
+      # itzg/minecraft-bedrock-server containers on this ZimaOS host (Docker Engine API).
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - mc-hosting
@@ -133,7 +133,7 @@ services:
             en_us: "Random secret for sessions — generate with: openssl rand -base64 32"
         - container: PROVISIONER_MODE
           description:
-            en_us: "crafty (Crafty Controller creates each customer's server), docker (itzg containers), or pterodactyl"
+            en_us: "docker (default: standalone itzg containers for customer servers), or pterodactyl"
         - container: AUTH_URL
           description:
             en_us: "Optional public URL for email links, e.g. https://servers.driftpvp.fun — redirects follow the browser's host either way"
@@ -145,7 +145,7 @@ services:
           description:
             en_us: "SFTP for customers (FileZilla / WinSCP)"
       volumes:
-        - container: /DATA/AppData/mc-hosting/servers
+        - container: /DATA/AppData/driftpvp-servers
           description:
             en_us: "Minecraft server files"
         - container: /var/run/docker.sock

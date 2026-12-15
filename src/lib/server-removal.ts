@@ -1,13 +1,14 @@
 import "server-only";
-import fs from "node:fs/promises";
 import type { Server } from "@prisma/client";
 import { prisma } from "./prisma";
-import { serverDir } from "./paths";
+import { serversRoot } from "./paths";
+import { serverFolderName } from "./server-paths";
+import { moveFolderToArchive } from "./server-archive";
 import { craftyConfigured, deleteCraftyServer } from "./crafty";
 import { removeServerDns } from "./dns";
 import { getProvisioner, usesLocalFiles, type ServerWithNode } from "./provisioner";
 
-export type RemovalReport = { serverId: string; name: string; deleted: boolean; errors: string[] };
+export type RemovalReport = { serverId: string; name: string; deleted: boolean; errors: string[]; /** Where the data folder was parked (null when the server had none). */ archivedPath: string | null };
 
 /** Crafty answers 404 when the server is already gone — that counts as success. */
 export function isNotFoundError(err: unknown): boolean {
@@ -17,16 +18,18 @@ export function isNotFoundError(err: unknown): boolean {
 
 /**
  * The ONE place account deletion (and ghost-server deletion) removes a server's runtime, DNS, files and rows.
- * A later "archive & delete" slice swaps this for archive-aware logic without touching the callers.
+ * Local data is never destroyed here: the folder is MOVED to <SERVERS_DATA_DIR>/_archived/<folder>_<date>/ so an admin can
+ * recover a mistaken deletion (or purge it for good from the admin panel).
  *
- * Order: runtime (Crafty when it has a crafty id, otherwise the node's provisioner; skipped when absent) → local
- * files → Cloudflare A + SRV → hard-delete the Server row. The row's deletion frees its port and bedrock port
+ * Order: runtime (Crafty when it has a crafty id, otherwise the node's provisioner; skipped when absent) → archive the local
+ * folder → Cloudflare A + SRV → hard-delete the Server row. The row's deletion frees its port and bedrock port
  * (ports are columns of the row), and child rows cascade (backups, tasks, sub-users, crashes, activity); wallet
  * transactions and tickets only lose their server reference (SetNull).
  * Remote failures are collected, never thrown, so the caller can finish its own work and report them.
  */
 export async function removeServerForDeletion(server: Server): Promise<RemovalReport> {
   const errors: string[] = [];
+  let archivedPath: string | null = null;
 
   try {
     if (server.craftyId) {
@@ -45,7 +48,7 @@ export async function removeServerForDeletion(server: Server): Promise<RemovalRe
   }
 
   try {
-    if (usesLocalFiles(server.provisioner)) await fs.rm(serverDir(server.id), { recursive: true, force: true });
+    if (usesLocalFiles(server.provisioner)) archivedPath = await moveFolderToArchive(serversRoot(), serverFolderName(server));
   } catch (err) {
     errors.push(`files: ${err instanceof Error ? err.message : "failed"}`);
   }
@@ -59,9 +62,9 @@ export async function removeServerForDeletion(server: Server): Promise<RemovalRe
 
   try {
     await prisma.server.delete({ where: { id: server.id } });
-    return { serverId: server.id, name: server.name, deleted: true, errors };
+    return { serverId: server.id, name: server.name, deleted: true, errors, archivedPath };
   } catch (err) {
     errors.push(`record: ${err instanceof Error ? err.message : "failed"}`);
-    return { serverId: server.id, name: server.name, deleted: false, errors };
+    return { serverId: server.id, name: server.name, deleted: false, errors, archivedPath };
   }
 }

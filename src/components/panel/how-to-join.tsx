@@ -10,7 +10,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix }: { open: boole
   const numeric = server.numericIp && server.port ? `${server.numericIp}:${server.port}` : null;
   const dnsLive = server.subdomain && server.dnsStatus === "ACTIVE";
   const javaAddress = dnsLive ? `${server.subdomain}.${domainSuffix}` : numeric;
-  const bedrockPort = server.edition === "BEDROCK" ? server.port : server.bedrockEnabled ? (server.bedrockPort ?? server.port) : null;
+  const bedrockPort = server.edition === "BEDROCK" ? (server.bedrockPort ?? server.port) : server.bedrockEnabled ? (server.bedrockPort ?? server.port) : null;
   return (
     <Modal open={open} onClose={onClose} title="How to join your server" wide>
       <div className="space-y-5 text-sm text-slate-300">

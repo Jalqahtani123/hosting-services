@@ -1,7 +1,7 @@
 import type { ServerStatus } from "@prisma/client";
 import { prisma } from "../prisma";
 import { folderSizeMb } from "../disk";
-import { serverDir } from "../paths";
+import { serverDataDir } from "../server-paths";
 import { classifyLine, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
 type MockState = {
@@ -204,7 +204,7 @@ export const mockAdapter: ProvisionerAdapter = {
       maxPlayers: 20,
       playerNames: running ? [...s.players] : [],
       uptimeSec: s.startedAt ? Math.floor((Date.now() - s.startedAt) / 1000) : 0,
-      diskMb: await folderSizeMb(serverDir(server.id)),
+      diskMb: await folderSizeMb(serverDataDir(server)),
       netRxBytes: s.rx,
       netTxBytes: s.tx,
       at: Date.now(),

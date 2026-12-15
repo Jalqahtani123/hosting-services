@@ -15,17 +15,23 @@ export const metadata: Metadata = { title: "Servers & nodes" };
 export default async function AdminServersPage() {
   const { user, perms } = await pageGate("canViewAllServers");
   const isAdmin = user.role === "ADMIN";
-  const [s, servers, users, nodes] = await Promise.all([
+  const [s, servers, users, nodes, archivedRows] = await Promise.all([
     getSettings(),
-    prisma.server.findMany({ where: { status: { not: "TERMINATED" }, ...serverScope(user) }, include: { owner: { select: { name: true, email: true } }, node: { select: { name: true, flag: true } } }, orderBy: { createdAt: "desc" } }),
+    prisma.server.findMany({ where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, ...serverScope(user) }, include: { owner: { select: { name: true, email: true } }, node: { select: { name: true, flag: true } } }, orderBy: { createdAt: "desc" } }),
     // Only the Admin gets the full user list (reassign / import); staff just see the owners of the servers.
     isAdmin ? prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" }, take: 1000 }) : Promise.resolve([] as { id: string; name: string | null; email: string }[]),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
+    // Archived servers are an ADMIN-only view; staff never see them.
+    isAdmin ? prisma.server.findMany({ where: { status: "ARCHIVED" }, include: { owner: { select: { name: true, email: true } } }, orderBy: { archivedAt: "desc" } }) : Promise.resolve([]),
   ]);
   const commands = servers.some((x) => x.provisioner === "CRAFTY" && x.craftyId) ? await listCraftyCommands() : null;
   return (
     <ServerBoard
       isAdmin={isAdmin}
+      archived={archivedRows.map((x) => ({
+        id: x.id, name: x.name, slug: x.slug, ownerLabel: x.owner.name ?? x.owner.email, software: x.software, version: x.version, ramGb: x.ramGb,
+        archivedAt: x.archivedAt?.toISOString() ?? null, archivedSubdomain: x.archivedSubdomain, hasFolder: !!x.archivedPath, billingState: x.billingState, expiresAt: x.expiresAt?.toISOString() ?? null,
+      }))}
       perms={{ power: perms.canPowerServers, template: perms.canCloneTemplates, broadcast: perms.canBroadcastMaintenance, viewAll: perms.canViewAllServers, console: perms.canSendConsoleCommands }}
       currency={s.currency}
       domainSuffix={s.domainSuffix}
