@@ -32,9 +32,17 @@ export type ServerPerms = {
   settings: boolean;
   billing: boolean;
   subusers: boolean;
+  /**
+   * May run the irreversible tools (wipe all files, reinstall, world reset / replace) on top of the matching files /
+   * properties permission. Always false for staff: those stay with the owner (and their sub-users) and the Admin.
+   */
+  destructive: boolean;
 };
 
-export type Permission = Exclude<keyof ServerPerms, "owner" | "staff" | "seeNetwork">;
+export type Permission = Exclude<keyof ServerPerms, "owner" | "staff" | "seeNetwork" | "destructive">;
+
+/** Refusal text for staff reaching for an owner/Admin-only destructive tool. */
+export const DESTRUCTIVE_STAFF_MESSAGE = "Only the owner or the Admin can wipe, reinstall or replace this server's world";
 
 /** The permission a power action needs: kill is split from start/stop/restart. */
 export function powerPermission(action: string): Permission {
@@ -48,7 +56,7 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
     const owner = server.ownerId === user.id;
     return {
       server,
-      perms: { owner, staff: user.role === "ADMIN", inventory: true, seeNetwork: true, console: true, consoleView: true, files: true, power: true, kill: true, players: true, op: true, properties: true, schedules: true, backups: true, settings: true, billing: true, subusers: true },
+      perms: { owner, staff: user.role === "ADMIN", inventory: true, seeNetwork: true, console: true, consoleView: true, files: true, power: true, kill: true, players: true, op: true, properties: true, schedules: true, backups: true, settings: true, billing: true, subusers: true, destructive: true },
     };
   }
   if (isStaff(user)) {
@@ -56,7 +64,11 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
     if (!canStaffAccessServer(user, serverId)) return null;
     // Staff see a customer's panel only with the permissions the Admin granted them.
     const p = getEffectivePermissions(user);
-    if (!p.canViewAllServers && !p.canPowerServers && !p.canSendConsoleCommands && !p.canViewConsole && !p.canEditServerFiles && !p.canInspectPlayerInventory) return null;
+    const serverFlags = [
+      p.canViewAllServers, p.canPowerServers, p.canKillServer, p.canViewConsole, p.canSendConsoleCommands, p.canEditServerProperties,
+      p.canEditServerFiles, p.canManagePlayers, p.canOpPlayers, p.canInspectPlayerInventory, p.canManageBackupsAndSchedules,
+    ];
+    if (!serverFlags.some(Boolean)) return null;
     return {
       server,
       perms: {
@@ -77,6 +89,7 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
         settings: p.canEditServerProperties,
         billing: false,
         subusers: false,
+        destructive: false,
       },
     };
   }
@@ -104,6 +117,7 @@ export async function getServerAccess(serverId: string, user: User): Promise<{ s
       settings: sub.canSettings,
       billing: false,
       subusers: false,
+      destructive: true,
     },
   };
 }

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { assertServerPerm } from "@/lib/access";
+import { assertServerPerm, DESTRUCTIVE_STAFF_MESSAGE } from "@/lib/access";
 import { fileStore, type FileEntry } from "@/lib/files";
 import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { toPropertiesMotd, stripMotd } from "@/lib/motd";
@@ -33,7 +33,8 @@ export async function getWorldInfo(serverId: string): Promise<ActionResult<Await
 export async function resetWorldAction(serverId: string, seed: string | null): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "properties");
+    const { server, perms } = await assertServerPerm(serverId, user, "properties");
+    if (!perms.destructive) return fail(DESTRUCTIVE_STAFF_MESSAGE);
     const wasRunning = server.status === "RUNNING" || server.status === "STARTING";
     if (wasRunning) await powerServer(serverId, "kill");
     await resetWorld(server, seed ?? undefined);

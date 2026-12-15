@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/rbac";
 import type { PermissionKey } from "@/lib/rbac";
 import { getServerAccess } from "@/lib/access";
+import { staffServerFilter } from "@/lib/staff-server-access";
 import { audit } from "@/lib/audit";
 import { powerServer, sendCommand } from "@/lib/servers";
 import { syncServerDns } from "@/lib/dns";
@@ -33,7 +34,8 @@ export async function bulkServerAction(ids: string[], action: BulkAction, messag
       text = (message ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 200);
       if (!text) return fail("Write a message to broadcast");
     }
-    const names = new Map((await prisma.server.findMany({ where: { id: { in: unique } }, select: { id: true, name: true } })).map((s) => [s.id, s.name]));
+    // Names only for servers in the caller's scope: an unassigned id stays an opaque id in the results.
+    const names = new Map((await prisma.server.findMany({ where: { AND: [{ id: { in: unique } }, staffServerFilter(user)] }, select: { id: true, name: true } })).map((s) => [s.id, s.name]));
     const results: BulkResult[] = [];
     for (const id of unique) {
       const name = names.get(id) ?? id;

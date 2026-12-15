@@ -17,7 +17,7 @@ import { createResetLink } from "@/lib/reset";
 import { sendMail } from "@/lib/mail";
 import { sendDiscordDm, discordDmConfigured } from "@/lib/discord-dm";
 import { removeServerForDeletion } from "@/lib/server-removal";
-import { assertCanDeleteUser, buildDeletionEmail, deletionNoticeText, normalizeDeletionReason, summarizeChannels, DELETED_ACCOUNT_EMAIL, type DeletionChannel } from "@/lib/account-deletion";
+import { assertCanDeleteUser, buildDeletionEmail, deletionNoticeText, normalizeDeletionReason, summarizeChannels, DELETED_ACCOUNT_EMAIL, TOMBSTONE_LOCK, type DeletionChannel } from "@/lib/account-deletion";
 import { suspendServer } from "@/lib/servers";
 import { formatMoney, toMinor } from "@/lib/money";
 import { effectiveLimits } from "@/lib/limits";
@@ -350,12 +350,15 @@ export async function deleteUserPermanentlyAction(userId: string, reason: string
 
     // 5. user row + financial records
     const kept = await prisma.$transaction(async (tx) => {
+      // update re-locks the row every time: even a pre-existing row with this address can never be a usable login
       const tomb = await tx.user.upsert({
         where: { email: DELETED_ACCOUNT_EMAIL },
-        update: {},
-        create: { email: DELETED_ACCOUNT_EMAIL, name: "Deleted account", role: "USER", status: "SUSPENDED", isActive: false },
+        update: { ...TOMBSTONE_LOCK },
+        create: { email: DELETED_ACCOUNT_EMAIL, ...TOMBSTONE_LOCK },
         select: { id: true },
       });
+      await tx.session.deleteMany({ where: { userId: tomb.id } });
+      await tx.account.deleteMany({ where: { userId: tomb.id } });
       const tx1 = await tx.walletTransaction.updateMany({ where: { userId }, data: { userId: tomb.id } });
       const pay = await tx.payment.updateMany({ where: { userId }, data: { userId: tomb.id } });
       await tx.user.delete({ where: { id: userId } });

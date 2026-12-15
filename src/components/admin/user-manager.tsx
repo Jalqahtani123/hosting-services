@@ -201,7 +201,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
             <div className="space-y-2 rounded-xl border border-white/10 p-3">
               <div className="grid grid-cols-[120px_1fr] gap-2">
                 <input className="input font-mono" type="number" min="0.01" step="0.01" placeholder={currency} value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" />
-                <input className="input" placeholder="Reason note (e.g. Received transfer via Discord ticket #104)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Reason" />
+                <input className="input" placeholder="Reason note (e.g. Goodwill credit for ticket #104)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Reason" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button className="btn-primary" disabled={pending || !amount || !note.trim()} onClick={() => adjust("credit")}><Plus className="h-4 w-4" /> Add Credit</button>

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { replaceWorldFromZip, zipWorld } from "@/lib/world";
 import { powerServer } from "@/lib/servers";
 import { audit } from "@/lib/audit";
+import { DESTRUCTIVE_STAFF_MESSAGE } from "@/lib/access";
 import { guard, errorJson } from "../guard";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const g = await guard(id, "properties");
   if ("error" in g) return g.error;
+  if (!g.perms.destructive) return NextResponse.json({ error: DESTRUCTIVE_STAFF_MESSAGE }, { status: 403 });
   try {
     const form = await req.formData();
     const file = form.get("world");

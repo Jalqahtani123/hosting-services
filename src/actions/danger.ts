@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { assertServerPerm } from "@/lib/access";
+import { assertServerPerm, DESTRUCTIVE_STAFF_MESSAGE } from "@/lib/access";
 import { logActivity } from "@/lib/activity";
 import { audit } from "@/lib/audit";
 import { fileStore } from "@/lib/files";
@@ -21,7 +21,8 @@ async function stopIfRunning(serverId: string, status: string) {
 export async function reinstallServerSoftware(serverId: string, typedName: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "files");
+    const { server, perms } = await assertServerPerm(serverId, user, "files");
+    if (!perms.destructive) return fail(DESTRUCTIVE_STAFF_MESSAGE);
     if (typedName.trim() !== server.name) return fail("Type the exact server name to confirm");
     if (server.isExternal || server.provisioner === "EXTERNAL") return fail("Externally managed servers cannot be reinstalled here");
     if (server.status === "INSTALLING") return fail("The server is already installing");
@@ -39,7 +40,8 @@ export async function reinstallServerSoftware(serverId: string, typedName: strin
 export async function wipeServerFiles(serverId: string, typedName: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    const { server } = await assertServerPerm(serverId, user, "files");
+    const { server, perms } = await assertServerPerm(serverId, user, "files");
+    if (!perms.destructive) return fail(DESTRUCTIVE_STAFF_MESSAGE);
     if (typedName.trim() !== server.name) return fail("Type the exact server name to confirm");
     if (server.isExternal || server.provisioner === "EXTERNAL") return fail("Externally managed servers cannot be wiped here");
     if (server.status === "INSTALLING" || server.status === "SUSPENDED") return fail("The server must not be installing or suspended");

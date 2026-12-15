@@ -191,7 +191,7 @@ function Panel(props: Props) {
                 {tool === "presets" && (
                   <PresetStoreTool serverId={server.id} presets={props.presets} edition={server.edition} ramGb={server.ramGb} running={status === "RUNNING" || status === "STARTING"} currentPresetId={server.presetId} />
                 )}
-                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && status !== "SUSPENDED"} />}
+                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation — save, then restart to apply.</ToolHeader>
@@ -227,7 +227,7 @@ function Panel(props: Props) {
                 {tool === "billing" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Domain">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and custom domain.</ToolHeader>
-                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files} />
+                    <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files && perms.destructive} />
                   </>
                 )}
                 </div>

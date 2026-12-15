@@ -146,7 +146,8 @@ export function buildContainerSpec(server: ServerWithNode) {
   }
 
   const port = containerPort(server);
-  // Hard memory cgroup limit = the RAM the customer bought; vCPU limit = the enforced vCPU count (legacy rows fall back to cpuCores).
+  // Hard memory cgroup limit = the purchased heap + 25% off-heap headroom (see dockerMemoryBytes); vCPU limit = the enforced
+  // vCPU count (legacy rows fall back to cpuCores).
   const memBytes = dockerMemoryBytes(server.ramGb);
   // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container and is published on the
   // server's paired Bedrock port (BEDROCK_PORT_RANGE_START + offset); older servers fall back to the Java port.

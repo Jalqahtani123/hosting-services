@@ -13,6 +13,7 @@ import { sendMail } from "@/lib/mail";
 import { createResetLink, hashToken } from "@/lib/reset";
 import { requireUser } from "@/lib/session";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
+import { isReservedAccountEmail } from "@/lib/account-deletion";
 
 const passwordSchema = z.string().min(8, "Password must be at least 8 characters").max(128);
 
@@ -66,6 +67,7 @@ export async function register(_: ActionResult | null, form: FormData): Promise<
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   if (form.get("password") !== form.get("confirm")) return fail("Passwords do not match.");
   const { name, email, password, discord } = parsed.data;
+  if (isReservedAccountEmail(email)) return fail("Enter a valid email");
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return fail("An account with this email already exists. Try signing in instead.");
   const user = await prisma.user.create({

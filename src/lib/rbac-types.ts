@@ -88,7 +88,7 @@ export const PERMISSION_GROUPS: { title: string; keys: { key: PermissionKey; lab
     title: "Servers: settings & files",
     keys: [
       { key: "canEditServerProperties", label: "Edit server properties", help: "server.properties, MOTD, startup, Java and world settings" },
-      { key: "canEditServerFiles", label: "Manage plugins & files", help: "File manager, plugins, mods, SFTP, reinstall tools" },
+      { key: "canEditServerFiles", label: "Manage plugins & files", help: "File manager, plugins, mods and SFTP (wipe / reinstall stay with the owner and the Admin)" },
       { key: "canManageBackupsAndSchedules", label: "Manage backups & schedules", help: "Create, restore and delete backups; scheduled tasks" },
     ],
   },

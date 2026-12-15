@@ -6,6 +6,18 @@ export const DELETION_REASON_MIN = 5;
 export const DELETION_REASON_MAX = 500;
 /** Financial history of deleted accounts is re-homed on this inert, login-less account (never deleted). */
 export const DELETED_ACCOUNT_EMAIL = "deleted-accounts@deleted.invalid";
+/**
+ * Addresses nobody may register: the tombstone itself and anything on the reserved `.invalid` TLD (RFC 2606). Otherwise a
+ * sign-up squatting DELETED_ACCOUNT_EMAIL before the first deletion would receive every deleted user's ledger and payments.
+ */
+export function isReservedAccountEmail(email: string): boolean {
+  const e = email.trim().toLowerCase();
+  return e === DELETED_ACCOUNT_EMAIL || e.endsWith(".invalid");
+}
+
+/** The tombstone's state, re-applied on every deletion so it can never be (or become) a usable login. */
+export const TOMBSTONE_LOCK = { name: "Deleted account", role: "USER", status: "SUSPENDED", isActive: false, passwordHash: null, totpEnabled: false } as const;
+
 export const DELETION_EMAIL_SUBJECT = "Your DriftPVP Hosting account was deleted";
 
 export function normalizeDeletionReason(raw: unknown): { ok: true; reason: string } | { ok: false; error: string } {
