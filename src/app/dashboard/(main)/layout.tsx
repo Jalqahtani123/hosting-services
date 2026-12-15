@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Wallet } from "lucide-react";
-import Link from "next/link";
+import { HeaderWallet } from "@/components/dashboard/header-wallet";
 import { requireUser, isStaff } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { formatMoney } from "@/lib/money";
@@ -29,9 +28,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       topRight={
         <>
         <NotificationBell count={unread} />
-        <Link href="/dashboard/wallet" className="btn-ghost btn-sm">
-          <Wallet className="h-3.5 w-3.5 text-brand" /> {formatMoney(user.walletBalance, s.currency)}
-        </Link>
+        <HeaderWallet label={formatMoney(user.walletBalance, s.currency)} />
         </>
       }
     >

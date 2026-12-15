@@ -74,25 +74,25 @@ describe("schedule builder", () => {
 });
 
 describe("prorated upgrade quote", () => {
-  const pricing = { priceRamGb: 1000, priceCpuCore: 500, priceStorage10Gb: 100, priceDatabase: 0, priceBackupSlot: 0 };
+  const perGb = 500; // 5 QAR / GB in minor units
   const now = new Date("2026-12-14T00:00:00Z");
-  const current = { ramGb: 4, cpuCores: 2, storageGb: 20, databases: 0, backupSlots: 0, monthlyPrice: 5200, expiresAt: new Date(now.getTime() + 15 * 86_400_000) };
+  const current = { ramGb: 4, monthlyPrice: 2000, expiresAt: new Date(now.getTime() + 15 * 86_400_000) };
   it("charges half the monthly difference with 15 days left", () => {
-    const q = quoteUpgrade(current, { ramGb: 6, cpuCores: 2 }, pricing, now);
+    const q = quoteUpgrade(current, { ramGb: 8 }, perGb, now);
     expect(q.monthlyDelta).toBe(2000);
     expect(q.charge).toBe(1000);
     expect(q.refund).toBe(0);
-    expect(q.newMonthly).toBe(7200);
+    expect(q.newMonthly).toBe(4000);
     expect(q.daysLeft).toBe(15);
   });
   it("credits back on a downgrade", () => {
-    const q = quoteUpgrade(current, { ramGb: 4, cpuCores: 1 }, pricing, now);
+    const q = quoteUpgrade(current, { ramGb: 2 }, perGb, now);
     expect(q.charge).toBe(0);
-    expect(q.refund).toBe(250);
-    expect(q.newMonthly).toBe(4700);
+    expect(q.refund).toBe(500);
+    expect(q.newMonthly).toBe(1000);
   });
   it("charges nothing for an expired cycle", () => {
-    const q = quoteUpgrade({ ...current, expiresAt: new Date(now.getTime() - 1000) }, { ramGb: 8, cpuCores: 2 }, pricing, now);
+    const q = quoteUpgrade({ ...current, expiresAt: new Date(now.getTime() - 1000) }, { ramGb: 8 }, perGb, now);
     expect(q.charge).toBe(0);
     expect(q.daysLeft).toBe(0);
   });

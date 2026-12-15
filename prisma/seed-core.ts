@@ -149,6 +149,14 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
     log("[seed] Node “ZimaOS Local” created.");
   }
 
+  // 2b. A node must never advertise MOCK in production: when a real backend is configured, move MOCK nodes onto it
+  // (nodes only — existing servers keep the provisioner they were created with).
+  const kind = provisionerFromEnv();
+  if (kind !== "MOCK") {
+    const moved = await prisma.node.updateMany({ where: { provisioner: "MOCK" }, data: { provisioner: kind } });
+    if (moved.count) log(`[seed] ${moved.count} node(s) switched from MOCK to ${kind}.`);
+  }
+
   // 3. Build-your-own plan formula
   await prisma.customPlanConfig.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
 

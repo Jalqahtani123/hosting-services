@@ -1,0 +1,105 @@
+/**
+ * Unlimited staff + 18-flag permission matrix + single-admin lock + server-side masking.
+ */
+import { BASE, CREDS, expect, login, logout, prisma, test } from "./fixtures";
+
+test.afterAll(() => prisma.$disconnect());
+test.describe.configure({ mode: "serial" });
+
+const STAFF = { name: "Omar Support", title: "Support & Server Specialist", email: `omar.${Date.now().toString(36)}@driftpvp.test`, password: "Omar-Support-2026!" };
+
+test("admin creates a Ticket Helper staff login (role forced to STAFF, credentials card)", async ({ page }) => {
+  await login(page, ...CREDS.admin);
+  await page.goto(BASE + "/admin/users");
+  await page.getByTestId("create-staff").click();
+  await page.getByTestId("staff-name").fill(STAFF.name);
+  await page.getByTestId("staff-title").fill(STAFF.title);
+  await page.getByTestId("staff-email").fill(STAFF.email);
+  await page.getByTestId("staff-password").fill(STAFF.password);
+  await page.getByTestId("preset-card-TICKET_HELPER").getByRole("button").click();
+  await expect(page.getByTestId("perm-canViewTickets")).toBeChecked();
+  await expect(page.getByTestId("perm-canViewCustomerEmail")).not.toBeChecked();
+  await expect(page.getByTestId("perm-canPowerServers")).not.toBeChecked();
+  await page.getByTestId("staff-submit").click();
+  const card = page.getByTestId("staff-credentials");
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(STAFF.email);
+  await expect(card).toContainText("/login");
+  const row = await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } });
+  expect(row.role).toBe("STAFF");
+  expect(row.staffTitle).toBe(STAFF.title);
+  expect((row.staffPermissions as Record<string, unknown>).canViewTickets).toBe(true);
+  expect(await prisma.user.count({ where: { role: "ADMIN" } })).toBe(1);
+});
+
+test("Role & access never offers ADMIN; the owner account is locked", async ({ page }) => {
+  await login(page, ...CREDS.admin);
+  await page.goto(BASE + "/admin/users");
+  await page.getByText(STAFF.email).first().click();
+  await page.getByRole("tab", { name: /Role & access/i }).click();
+  await expect(page.getByTestId("role-USER")).toBeVisible();
+  await expect(page.getByTestId("role-STAFF")).toBeVisible();
+  await expect(page.getByTestId("role-ADMIN")).toHaveCount(0);
+  await expect(page.getByRole("option", { name: /admin/i })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByText("admin@example.com").first().click();
+  await page.getByRole("tab", { name: /Role & access/i }).click();
+  await expect(page.getByTestId("owner-lock")).toBeVisible();
+});
+
+test("ticket helper sees only permitted tools and masked customer data", async ({ page }) => {
+  await login(page, STAFF.email, STAFF.password, "/");
+  await page.goto(BASE + "/admin");
+  const nav = page.locator("nav").first();
+  await expect(nav.getByRole("link", { name: "Support desk" })).toBeVisible();
+  for (const hidden of ["Servers & nodes", "Users & wallets", "Crafty monitor", "Network showcase", "Plans & pricing", "Operations", "Audit log"]) {
+    await expect(page.getByRole("link", { name: hidden, exact: true })).toHaveCount(0);
+  }
+  await expect(page.getByTestId("kpi-hidden").first()).toBeVisible(); // revenue hidden by admin
+  // server-side gates: direct URLs bounce
+  for (const url of ["/admin/servers", "/admin/users", "/admin/operations", "/admin/network"]) {
+    await page.goto(BASE + url);
+    await expect(page).not.toHaveURL(new RegExp(`${url}$`));
+  }
+  await page.goto(BASE + "/admin/tickets");
+  await page.getByText("Top-up request: 100 QAR").first().click();
+  const html = await page.content();
+  expect(html).not.toContain("player@example.com");
+  expect(html).toContain("p***@example.com");
+  await expect(page.getByRole("button", { name: /Approve & Credit/ })).toHaveCount(0);
+});
+
+test("admin grants Servers view; staff then sees servers with masked IPs and no wallet minting", async ({ page }) => {
+  await login(page, ...CREDS.admin);
+  await page.goto(BASE + "/admin/users");
+  await page.getByText(STAFF.email).first().click();
+  await page.getByRole("tab", { name: /Role & access/i }).click();
+  await page.getByTestId("perm-canViewAllServers").check();
+  await page.getByTestId("save-permissions").click();
+  await expect.poll(async () => ((await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } })).staffPermissions as Record<string, unknown>).canViewAllServers).toBe(true);
+  await logout(page);
+  await login(page, STAFF.email, STAFF.password, "/");
+  await page.goto(BASE + "/admin/servers");
+  await expect(page).toHaveURL(/\/admin\/servers/);
+  await expect(page.getByText("DriftPVP Practice").first()).toBeVisible();
+  const html = await page.content();
+  const node = await prisma.node.findFirstOrThrow();
+  expect(html).not.toContain(node.publicIp);
+  expect(html).toContain("***.***.***.***");
+  expect(html).not.toContain("player@example.com");
+});
+
+test("suspending a staff account signs it out immediately", async ({ page, browser }) => {
+  const staffCtx = await browser.newContext();
+  const staffPage = await staffCtx.newPage();
+  await login(staffPage, STAFF.email, STAFF.password, "/");
+  await login(page, ...CREDS.admin);
+  await page.goto(BASE + "/admin/users");
+  await page.getByText(STAFF.email).first().click();
+  await page.getByRole("tab", { name: /Role & access/i }).click();
+  await page.getByTestId("staff-active-toggle").getByRole("switch").click();
+  await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } })).isActive).toBe(false);
+  await staffPage.goto(BASE + "/admin/tickets");
+  await expect(staffPage).toHaveURL(/\/login/);
+  await staffCtx.close();
+});

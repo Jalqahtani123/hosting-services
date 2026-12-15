@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, Lock, Mail, Minus, Plus, Save, Trash2 } from "lucide-react";
+import { BellRing, Lock, Mail, MemoryStick, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { ProgressBar } from "@/components/ui/primitives";
+import { StatusBadge } from "@/components/ui/status";
 import { TimeAgo } from "@/components/time-ago";
 import { updateBillingRules } from "@/actions/admin/core";
 import { notifyWaitlistNow, removeWaitlistEntry } from "@/actions/lifecycle";
@@ -11,24 +12,27 @@ import { notifyNextWaitlistPlayer } from "@/actions/admin/waitlist";
 import { formatMoney, toMajor } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-export type BillingRules = { maxCustomerSpots: number; maxOrderAmount: number | null; maxWalletCap: number | null; gracePeriodDays: number; inGrace: number };
+export type BillingRules = { maxRamGb: number; usedRamGb: number; maxCustomerSpots: number; maxOrderAmount: number | null; maxWalletCap: number | null; gracePeriodDays: number; inGrace: number };
+export type CapacityNode = { id: string; name: string; flag: string; region: string; provisioner: string; status: "ONLINE" | "MAINTENANCE" | "OFFLINE"; usedSlots: number; maxSlots: number; usedRamGb: number; maxRamGb: number };
 export type WaitlistRow = { id: string; email: string; name: string | null; discord: string | null; notifiedAt: string | null; createdAt: string };
 
 const money = (v: number | null) => (v === null ? "" : String(toMajor(v)));
 const parse = (v: string) => (v.trim() === "" ? null : Number(v));
 
-/** Strict hosting-spot lock, spend caps, the unpaid grace period and the waitlist. */
+/** ONE capacity card (hosting spots, RAM pool, per-node usage, spend caps, grace days) plus the waitlist. */
 export function BillingRulesCard({
   isAdmin,
   currency,
   spots,
   rules,
+  nodes,
   waitlist,
 }: {
   isAdmin: boolean;
   currency: string;
   spots: { max: number; used: number; remaining: number };
   rules: BillingRules;
+  nodes: CapacityNode[];
   waitlist: WaitlistRow[];
 }) {
   const { run, pending } = useAction();
@@ -36,20 +40,22 @@ export function BillingRulesCard({
   const [maxOrder, setMaxOrder] = useState(money(rules.maxOrderAmount));
   const [walletCap, setWalletCap] = useState(money(rules.maxWalletCap));
   const [grace, setGrace] = useState(rules.gracePeriodDays);
+  const [maxRam, setMaxRam] = useState(rules.maxRamGb);
   const dirty =
-    maxSpots !== rules.maxCustomerSpots || maxOrder !== money(rules.maxOrderAmount) || walletCap !== money(rules.maxWalletCap) || grace !== rules.gracePeriodDays;
+    maxSpots !== rules.maxCustomerSpots || maxRam !== rules.maxRamGb || maxOrder !== money(rules.maxOrderAmount) || walletCap !== money(rules.maxWalletCap) || grace !== rules.gracePeriodDays;
   const previewRemaining = Math.max(0, maxSpots - spots.used);
+  const freeRam = Math.max(0, maxRam - rules.usedRamGb);
   const waiting = waitlist.filter((w) => !w.notifiedAt);
 
   return (
-    <section className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-      <div className={cn("card card-pad", previewRemaining === 0 ? "border-red-500/40" : "border-brand/30")}>
+    <section className="grid min-w-0 gap-4 xl:grid-cols-[1.6fr_1fr]" data-testid="capacity-card">
+      <div className={cn("card card-pad min-w-0", previewRemaining === 0 ? "border-red-500/40" : "border-brand/30")}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Lock className="h-4 w-4 text-brand" /> Hosting spots & billing rules</h2>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Lock className="h-4 w-4 text-brand" /> Capacity &amp; billing rules</h2>
             <p className="text-xs text-zinc-400">
-              Spots are a strict limit on customer servers (staff-only servers never use one). When every spot is taken the storefront shows “Currently Full” and
-              collects a waitlist.
+              Hosting spots and the RAM pool are the strict limits for customer servers (staff-only servers never use a spot). When either runs out the storefront
+              shows “Currently Full” and collects a waitlist.
             </p>
           </div>
           {isAdmin && (
@@ -57,10 +63,10 @@ export function BillingRulesCard({
               className="btn-primary"
               disabled={!dirty || pending}
               onClick={() =>
-                run(() => updateBillingRules({ maxCustomerSpots: maxSpots, maxOrderAmount: parse(maxOrder), maxWalletCap: parse(walletCap), gracePeriodDays: grace }))
+                run(() => updateBillingRules({ maxCustomerSpots: maxSpots, maxRamGb: maxRam, maxOrderAmount: parse(maxOrder), maxWalletCap: parse(walletCap), gracePeriodDays: grace }))
               }
             >
-              <Save className="h-4 w-4" /> Save rules
+              <Save className="h-4 w-4" /> Save
             </button>
           )}
         </div>
@@ -90,7 +96,31 @@ export function BillingRulesCard({
             <ProgressBar value={spots.used} max={maxSpots || 1} />
             {maxSpots < spots.used && <p className="mt-2 text-xs text-amber-300">Below the {spots.used} servers already running — nobody is removed, but no new orders are taken until enough are released.</p>}
           </div>
-          <div className="space-y-3">
+          <div>
+            <span className="label flex items-center gap-1.5"><MemoryStick className="h-3.5 w-3.5" /> Max RAM pool (GB)</span>
+            <div className="flex items-center gap-2">
+              <button type="button" className="btn-ghost btn-sm" disabled={!isAdmin} onClick={() => setMaxRam((v) => Math.max(0, v - 1))} aria-label="Less RAM"><Minus className="h-3.5 w-3.5" /></button>
+              <input
+                className="input w-24 text-center font-mono text-lg font-bold"
+                type="number"
+                min={0}
+                max={100000}
+                value={maxRam}
+                disabled={!isAdmin}
+                onChange={(e) => setMaxRam(Math.max(0, Math.min(100000, Math.floor(Number(e.target.value) || 0))))}
+                aria-label="Max RAM pool"
+                data-testid="capacity-max-ram"
+              />
+              <button type="button" className="btn-ghost btn-sm" disabled={!isAdmin} onClick={() => setMaxRam((v) => Math.min(100000, v + 1))} aria-label="More RAM"><Plus className="h-3.5 w-3.5" /></button>
+              <span className="text-sm text-zinc-400">GB</span>
+            </div>
+            <div className="mt-3 mb-1 flex justify-between text-sm">
+              <span className="text-zinc-300">{rules.usedRamGb} GB allocated</span>
+              <span className={cn("font-semibold", freeRam ? "text-brand" : "text-red-400")}>{freeRam} GB free</span>
+            </div>
+            <ProgressBar value={rules.usedRamGb} max={maxRam || 1} tone="accent" />
+          </div>
+          <div className="space-y-3 md:col-span-2 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
             <label className="block">
               <span className="label">Max order amount ({currency}) — blank = unlimited</span>
               <input className="input font-mono" type="number" min={0} step="0.5" value={maxOrder} disabled={!isAdmin} onChange={(e) => setMaxOrder(e.target.value)} placeholder="unlimited" />
@@ -107,6 +137,22 @@ export function BillingRulesCard({
               </span>
             </label>
           </div>
+        </div>
+        <div className="mt-6 overflow-x-auto" data-testid="capacity-nodes">
+          <table className="data-table">
+            <thead><tr><th>Node</th><th>Status</th><th>Slots</th><th>RAM (GB)</th></tr></thead>
+            <tbody>
+              {nodes.map((n) => (
+                <tr key={n.id}>
+                  <td><span className="me-1">{n.flag}</span><span className="font-medium text-white">{n.name}</span><div className="text-xs text-zinc-500">{n.region} · {n.provisioner}</div></td>
+                  <td><StatusBadge status={n.status} /></td>
+                  <td className="font-mono text-sm tabular-nums">{n.usedSlots} / {n.maxSlots}<div className="mt-1 w-28"><ProgressBar value={n.usedSlots} max={n.maxSlots || 1} /></div></td>
+                  <td className="font-mono text-sm tabular-nums">{n.usedRamGb} / {n.maxRamGb}<div className="mt-1 w-28"><ProgressBar value={n.usedRamGb} max={n.maxRamGb || 1} tone="accent" /></div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {isAdmin && <p className="mt-2 text-xs text-zinc-500">Per-node limits and ports are edited in Operations → Nodes.</p>}
         </div>
         <p className="mt-4 text-xs text-zinc-500">
           Per-customer overrides live in Users &amp; wallets. Current global caps: orders {rules.maxOrderAmount === null ? "unlimited" : formatMoney(rules.maxOrderAmount, currency)} ·

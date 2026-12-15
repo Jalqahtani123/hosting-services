@@ -73,6 +73,11 @@ describe("buildCrumbs", () => {
     expect(c[2].href).toBeTruthy();
     expect(c[3].href).toBeUndefined();
   });
+  it("never links segments that have no page (would 404 on prefetch)", () => {
+    const c = buildCrumbs("/admin/users/ckx123abc/view");
+    expect(c.map((x) => x.href)).toEqual(["/admin", "/admin/users", undefined, undefined]);
+    expect(buildCrumbs("/admin/reports/monthly").map((x) => x.href)).toEqual(["/admin", undefined, undefined]);
+  });
   it("last crumb is not a link", () => {
     const c = buildCrumbs("/admin/tickets");
     expect(c.map((x) => x.label)).toEqual(["Admin", "Tickets"]);

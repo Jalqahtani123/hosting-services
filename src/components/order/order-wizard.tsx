@@ -72,13 +72,11 @@ export function OrderWizard({
   const [addressMode, setAddressMode] = useState<"shared" | "subdomain">("shared");
   const [subdomain, setSubdomain] = useState("");
   const [subStatus, setSubStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; reason?: string }>({ state: "idle" });
-  const [addons, setAddons] = useState<string[]>([]);
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<PromoLike | null>(null);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [placing, setPlacing] = useState(false);
 
-  const optionalAddons = data.addons.filter((a) => a.kind !== "CUSTOM_SUBDOMAIN");
   const subFee = cfg.customSubdomainPriceQar * 100;
   const versions = versionsForKey(softwareKey);
   const matchingPresets = data.presets.filter((p) => p.software === SOFTWARE_CARDS[softwareKey].software && !SOFTWARE_CARDS[softwareKey].bedrockEnabled);
@@ -106,11 +104,10 @@ export function OrderWizard({
     const base = { label: tr("cfg.line.ram", { gb: ram }), amount: monthlyPriceMinor(ram, cfg) };
     const lines = [
       ...(addressMode === "subdomain" && subFee > 0 ? [{ label: tr("cfg.line.sub"), amount: subFee }] : []),
-      ...optionalAddons.filter((a) => addons.includes(a.slug)).map((a) => ({ label: a.name, amount: a.price })),
     ];
     return computeQuote(base, lines, promo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ram, cfg, addressMode, subFee, addons, promo, lang]);
+  }, [ram, cfg, addressMode, subFee, promo, lang]);
 
   const extraLines: SummaryLine[] = [...quote.lines.slice(1), ...(quote.discount > 0 ? [{ label: `${tr("cfg.promo")} ${promo?.code ?? ""}`, amount: quote.discount, tone: "discount" as const }] : [])];
   const poolShort = available < cfg.minRamGb;
@@ -154,7 +151,6 @@ export function OrderWizard({
       presetId,
       addressMode,
       subdomain: addressMode === "subdomain" ? subdomain : undefined,
-      addons,
       promoCode: promo?.code,
     });
     setPlacing(false);
@@ -272,22 +268,6 @@ export function OrderWizard({
                 {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {tr("cfg.taken")}{subStatus.reason ? ` — ${subStatus.reason}` : ""}</span>}
               </div>
             </div>
-          )}
-          {optionalAddons.length > 0 && (
-            <>
-              <span className="label mt-4">{tr("cfg.addons")}</span>
-              <div className="grid gap-2 md:grid-cols-2">
-                {optionalAddons.map((a) => (
-                  <label key={a.id} className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3", addons.includes(a.slug) ? "border-brand bg-brand/10" : "border-white/10")}>
-                    <input type="checkbox" className="mt-1 accent-[var(--brand)]" checked={addons.includes(a.slug)} onChange={(e) => setAddons((x) => (e.target.checked ? [...x, a.slug] : x.filter((y) => y !== a.slug)))} />
-                    <span>
-                      <span className="block text-sm font-semibold text-white">{a.name} · <span className="tabular-nums">{formatMoney(a.price, currency)}</span>{tr("cfg.perMonth")}</span>
-                      {a.description && <span className="text-xs text-zinc-400">{a.description}</span>}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </>
           )}
         </Step>
 

@@ -10,33 +10,33 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { HelpTip } from "@/components/ui/help-tip";
 import { upgradeBreakdown } from "@/lib/upgrade-quote";
 
-type Preview = { charge: number; refund: number; newMonthly: number; monthlyDelta: number; daysLeft: number; reason: string | null; maxRam: number; maxCpu: number; wallet: number };
+type Preview = { charge: number; refund: number; newMonthly: number; monthlyDelta: number; daysLeft: number; reason: string | null; minRam: number; maxRam: number; cpuCores: number; wallet: number };
 
 /** Change RAM / CPU mid-month: pay or get back only the difference for the days left. */
 export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverId: string; ramGb: number; cpuCores: number; currency: string }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const [ram, setRam] = useState(ramGb);
-  const [cpu, setCpu] = useState(cpuCores);
   const [p, setP] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     setLoading(true);
     const t = setTimeout(async () => {
-      const r = await previewUpgrade(serverId, ram, cpu);
+      const r = await previewUpgrade(serverId, ram);
       setLoading(false);
       if (r.ok && r.data) setP(r.data as Preview);
     }, 250);
     return () => clearTimeout(t);
-  }, [serverId, ram, cpu]);
-  const changed = ram !== ramGb || cpu !== cpuCores;
+  }, [serverId, ram]);
+  const cpu = p?.cpuCores ?? cpuCores;
+  const changed = ram !== ramGb;
   return (
     <div className="card card-pad space-y-4" data-testid="upgrade-wizard">
       <h3 className="flex items-center gap-2 text-lg font-bold text-white"><ArrowUpCircle className="h-5 w-5 text-brand" /> Upgrade or downgrade <HelpTip label="What are prorated upgrades?">Prorated means you only pay for what you use. If you upgrade halfway through the month you pay half of the price difference; if you downgrade you get half of it back as wallet credit. Your renewal date does not change.</HelpTip></h3>
       <p className="text-sm text-zinc-400">Change resources any time. You only pay (or get back) the difference for the days left in this billing month.</p>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Slider label="RAM" suffix=" GB" min={1} max={Math.max(ramGb, p?.maxRam ?? ramGb)} value={ram} onChange={setRam} />
-        <Slider label="vCPU" min={1} max={Math.max(cpuCores, p?.maxCpu ?? cpuCores)} value={cpu} onChange={setCpu} />
+      <div className="space-y-2">
+        <Slider label="RAM" suffix=" GB" min={Math.min(ramGb, p?.minRam ?? 1)} max={Math.max(ramGb, p?.maxRam ?? ramGb)} value={ram} onChange={setRam} />
+        <p className="text-xs text-zinc-400" data-testid="upgrade-auto-cpu">Automatically included: <span className="font-semibold text-zinc-200">{cpu} vCPU</span> — scales with your RAM.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
         <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Days left</div><div className="font-bold tabular-nums text-white">{p?.daysLeft ?? "—"}</div></div>
@@ -49,7 +49,7 @@ export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverI
       <button
         className="btn-primary"
         disabled={!changed || pending || loading || !!p?.reason}
-        onClick={async () => (await confirm({ title: `Change to ${ram} GB RAM / ${cpu} vCPU?`, body: p ? (p.refund > 0 ? `${formatMoney(p.refund, currency)} is credited back to your wallet.` : `${formatMoney(p.charge, currency)} is charged from your wallet now.`) : undefined, confirmLabel: "Apply change", danger: false })) && run(() => upgradeServer(serverId, ram, cpu))}
+        onClick={async () => (await confirm({ title: `Change to ${ram} GB RAM / ${cpu} vCPU?`, body: p ? (p.refund > 0 ? `${formatMoney(p.refund, currency)} is credited back to your wallet.` : `${formatMoney(p.charge, currency)} is charged from your wallet now.`) : undefined, confirmLabel: "Apply change", danger: false })) && run(() => upgradeServer(serverId, ram))}
       >
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Apply change
       </button>

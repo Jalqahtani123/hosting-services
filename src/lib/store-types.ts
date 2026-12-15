@@ -14,37 +14,12 @@ export type StoreSettings = {
   discordInviteUrl: string | null;
   topUpInstructions: string;
   minTopUp: number;
-  priceRamGb: number;
-  priceCpuCore: number;
-  priceStorage10Gb: number;
-  priceDatabase: number;
-  priceBackupSlot: number;
-  maxCpuCores: number;
-  maxStorageGb: number;
-  maxDatabases: number;
-  maxBackupSlots: number;
   maxOrderAmount: number | null;
   maxWalletCap: number | null;
   stripeEnabled: boolean;
   homepageSections: HomepageSection[];
   /** Arabic overrides per section id (page builder → عربي) */
   homepageSectionsAr: Record<string, Record<string, unknown>>;
-};
-
-export type StorePlan = {
-  id: string;
-  slug: string;
-  name: string;
-  tagline: string | null;
-  badge: string | null;
-  price: number;
-  ramGb: number;
-  cpuCores: number;
-  storageGb: number;
-  databases: number;
-  backupSlots: number;
-  features: string[];
-  highlight: boolean;
 };
 
 export type StorePreset = {
@@ -59,8 +34,6 @@ export type StorePreset = {
   recommendedRamGb: number;
   itemCount: number;
 };
-
-export type StoreAddon = { id: string; slug: string; kind: string; name: string; description: string | null; price: number };
 
 export type StoreCapacity = {
   maxSlots: number;
@@ -96,9 +69,7 @@ export type StoreNetworkMode = {
 
 export type StoreData = {
   settings: StoreSettings;
-  plans: StorePlan[];
   presets: StorePreset[];
-  addons: StoreAddon[];
   capacity: StoreCapacity;
   /** Visible network modes ordered by sortOrder */
   network: StoreNetworkMode[];

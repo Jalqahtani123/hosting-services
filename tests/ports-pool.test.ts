@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedrockPortFor, customerRangeForNode, isCustomerPort, isOwnerReservedPort, pickCustomerPortPair, portPoolConfig } from "@/lib/ports";
+import { adoptReportedPort, ownerPortConflict, bedrockPortFor, customerRangeForNode, isCustomerPort, isOwnerReservedPort, pickCustomerPortPair, portPoolConfig } from "@/lib/ports";
 
 const pool = portPoolConfig({});
 
@@ -33,5 +33,17 @@ describe("customer port pool", () => {
   });
   it("reads env overrides", () => {
     expect(portPoolConfig({ PORT_RANGE_START: "30000", PORT_RANGE_END: "30009", BEDROCK_PORT_RANGE_START: "40000" })).toMatchObject({ start: 30000, end: 30009, bedrockStart: 40000, bedrockEnd: 40009 });
+  });
+  it("never adopts a backend-reported port outside the customer pool", () => {
+    expect(adoptReportedPort(25610, 25565, pool)).toBe(25610);
+    expect(adoptReportedPort(25610, 25620, pool)).toBe(25620);
+    expect(adoptReportedPort(25610, null, pool)).toBe(25610);
+    expect(adoptReportedPort(null, 25565, pool)).toBeNull();
+  });
+  it("blocks owner ports on customer-owned servers only", () => {
+    expect(ownerPortConflict(25565, false, pool)).toMatch(/reserved/);
+    expect(ownerPortConflict(25565, true, pool)).toBeNull();
+    expect(ownerPortConflict(25650, false, pool)).toBeNull();
+    expect(ownerPortConflict(null, false, pool)).toBeNull();
   });
 });

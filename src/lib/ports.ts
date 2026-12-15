@@ -70,3 +70,18 @@ export function pickCustomerPortPair(
   for (let p = range.from; p <= range.to; p++) if (ok(p)) return { port: p, bedrockPort: bedrockPortFor(p, pool.start, pool.bedrockStart) };
   return null;
 }
+
+/**
+ * Port to store after a backend reports the port it really bound (Pterodactyl allocations, Docker, Crafty).
+ * A customer server never adopts a port outside the customer pool (e.g. 25565 or an owner network port): the allocated one is kept.
+ */
+export function adoptReportedPort(current: number | null, reported: number | null | undefined, pool: PortPool = portPoolConfig()): number | null {
+  if (reported === null || reported === undefined) return current;
+  return isCustomerPort(reported, pool) ? reported : current;
+}
+
+/** Error text when a customer-owned (non-staff) server would sit on an owner/network port; null when fine. */
+export function ownerPortConflict(port: number | null | undefined, ownerIsStaff: boolean, pool: PortPool = portPoolConfig()): string | null {
+  if (ownerIsStaff || port === null || port === undefined) return null;
+  return isOwnerReservedPort(port, pool) ? `Port ${port} is reserved for the network's own servers — customer servers use ${pool.start}–${pool.end}.` : null;
+}

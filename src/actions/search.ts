@@ -81,7 +81,7 @@ export async function commandSearch(query: string): Promise<PaletteItem[]> {
       kind: "user",
       label: u.name ?? maskEmailForStaff(u.email, perms),
       sub: u.name ? maskEmailForStaff(u.email, perms) : u.role.toLowerCase(),
-      href: `/admin/users/${u.id}`,
+      href: `/admin/users/${u.id}/view`,
     })),
   ];
   // Servers/tickets/modes/users were already filtered in SQL; ranking orders them, pages are matched here.

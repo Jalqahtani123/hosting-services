@@ -36,15 +36,33 @@ describe("csv importer", () => {
 });
 
 describe("storefront sections", () => {
-  it("defaults to the network + RAM-builder homepage, keeping legacy types available", () => {
+  it("defaults to the network + RAM-builder homepage, without legacy plan/slider sections", () => {
     expect(defaultHomepageSections().map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "CustomRamBuilder", "GamePresetsShowcase", "FaqAccordion", "DiscordCommunityCta"]);
-    expect(SECTION_TYPES).toContain("PlanCardsGrid");
-    expect(SECTION_TYPES).toContain("CustomSliderConfigurator");
+    expect(SECTION_TYPES).not.toContain("PlanCardsGrid");
+    expect(SECTION_TYPES).not.toContain("CustomSliderConfigurator");
+  });
+
+  it("normalises legacy installs: drops removed types and inserts the network + RAM builder after the hero", () => {
+    const out = parseSections([
+      { id: "h", type: "HeroBanner", visible: true, props: {} },
+      { id: "p", type: "PlanCardsGrid", visible: true, props: {} },
+      { id: "c", type: "CustomSliderConfigurator", visible: true, props: {} },
+      { id: "f", type: "FaqAccordion", visible: true, props: {} },
+    ]);
+    expect(out.map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "CustomRamBuilder", "FaqAccordion"]);
+    // already present sections are not duplicated, hidden state is kept
+    const keep = parseSections([
+      { id: "r", type: "CustomRamBuilder", visible: false, props: {} },
+      { id: "h", type: "HeroBanner", visible: true, props: {} },
+    ]);
+    expect(keep.map((s) => s.type)).toEqual(["CustomRamBuilder", "HeroBanner", "NetworkShowcase"]);
+    expect(keep[0].visible).toBe(false);
+    expect(parseSections([{ id: "p", type: "PlanCardsGrid" }]).map((s) => s.type)).toContain("HeroBanner");
   });
 
   it("drops unknown section types and fills missing props", () => {
     const out = parseSections([{ id: "x", type: "HeroBanner", visible: false, props: { title: "Hi" } }, { id: "y", type: "Nope" }]);
-    expect(out).toHaveLength(1);
+    expect(out.map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "CustomRamBuilder"]);
     expect(out[0].visible).toBe(false);
     expect(out[0].props.title).toBe("Hi");
     expect(out[0].props.ctaText).toBeTruthy();

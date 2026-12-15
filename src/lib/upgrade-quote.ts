@@ -1,15 +1,11 @@
-import { customPrice, type PricingSettings } from "./pricing";
-
-/** Prorated plan change: pay (or get back) the price difference for the days left in this month. Pure. */
+/** Prorated RAM change: pay (or get back) the difference for the days left in this cycle. Price = RAM x per-GB rate (minor units). Pure. */
 export function quoteUpgrade(
-  current: { ramGb: number; cpuCores: number; storageGb: number; databases: number; backupSlots: number; monthlyPrice: number; expiresAt: Date | null },
-  next: { ramGb: number; cpuCores: number },
-  pricing: PricingSettings,
+  current: { ramGb: number; monthlyPrice: number; expiresAt: Date | null },
+  next: { ramGb: number },
+  pricePerGbMinor: number,
   now = new Date(),
 ) {
-  const before = customPrice(current, pricing);
-  const after = customPrice({ ...current, ...next }, pricing);
-  const monthlyDelta = after - before;
+  const monthlyDelta = Math.round((next.ramGb - current.ramGb) * pricePerGbMinor);
   const msLeft = current.expiresAt ? Math.max(0, current.expiresAt.getTime() - now.getTime()) : 0;
   const fraction = Math.min(1, msLeft / (30 * 86_400_000));
   const prorated = Math.round(monthlyDelta * fraction);

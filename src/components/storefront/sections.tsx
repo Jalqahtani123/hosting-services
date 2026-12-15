@@ -2,16 +2,13 @@
 
 import { PingChip } from "./ping-chip";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, Cpu, Database, HardDrive, MemoryStick, Archive, Check, MessageCircle, Sparkles, Info, AlertTriangle, PartyPopper } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronDown, MessageCircle, Sparkles, Info, AlertTriangle, PartyPopper } from "lucide-react";
 import type { HomepageSection } from "@/lib/sections";
-import type { StoreData, StorePlan } from "@/lib/store-types";
-import { formatMoney } from "@/lib/money";
-import { customPrice } from "@/lib/pricing";
+import type { StoreData } from "@/lib/store-types";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
 import { localizeSections, translate } from "@/lib/i18n-dict";
-import { Slider } from "@/components/ui/primitives";
 import { NetworkShowcaseSection } from "./network-showcase";
 import { OrderSummaryCard, RamSlider, WorkloadChips } from "@/components/order/ram-picker";
 import { clampRam } from "@/lib/plan-config";
@@ -140,131 +137,6 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   );
 }
 
-export function PlanCard({ plan, ctx, onSelect, selected }: { plan: StorePlan; ctx: Ctx; onSelect?: () => void; selected?: boolean }) {
-  const c = ctx.capacity;
-  const disabled = c.outOfStock || plan.ramGb > c.remainingRamGb;
-  const reason = c.spotsRemaining === 0 ? tr(ctx, "plan.full") : c.outOfStock ? tr(ctx, "plan.oos") : plan.ramGb > c.remainingRamGb ? tr(ctx, "plan.ramLeft", { gb: c.remainingRamGb }) : null;
-  const action = disabled ? (
-    <span className="btn-ghost w-full cursor-not-allowed opacity-60">{reason}</span>
-  ) : onSelect ? (
-    <button type="button" onClick={onSelect} className={cn("w-full", selected ? "btn-primary" : "btn-ghost")}>
-      {selected ? tr(ctx, "plan.selected") : tr(ctx, "plan.select")}
-    </button>
-  ) : (
-    <Cta preview={ctx.preview} href={`/order?plan=${plan.slug}`} className={cn("w-full", plan.highlight ? "btn-primary" : "btn-ghost")}>
-      {tr(ctx, "plan.order")}
-    </Cta>
-  );
-  return (
-    <div
-      className={cn(
-        "card relative flex flex-col p-6 transition",
-        plan.highlight && "border-brand/60 shadow-[0_0_40px_-12px_var(--brand)]",
-        selected && "ring-2 ring-brand",
-        disabled && "opacity-60",
-      )}
-    >
-      {plan.badge && <span className="badge absolute -top-3 start-6 bg-brand px-3 py-1 text-zinc-950">{plan.badge}</span>}
-      <h3 className="text-xl font-bold text-white">{plan.name}</h3>
-      {plan.tagline && <p className="mt-1 text-sm text-zinc-400">{plan.tagline}</p>}
-      <div className="mt-5 flex items-baseline gap-1">
-        <span className="text-4xl font-black text-white">{formatMoney(plan.price, ctx.settings.currency)}</span>
-        <span className="text-sm text-zinc-400">{tr(ctx, "plan.mo")}</span>
-      </div>
-      <div className="mt-5 grid grid-cols-2 gap-2 text-sm">
-        <span className="inline-flex items-center gap-1.5 text-zinc-200"><MemoryStick className="h-4 w-4 text-brand" />{tr(ctx, "plan.ram", { gb: plan.ramGb })}</span>
-        <span className="inline-flex items-center gap-1.5 text-zinc-200"><Cpu className="h-4 w-4 text-brand" />{tr(ctx, "plan.cpu", { n: plan.cpuCores })}</span>
-        <span className="inline-flex items-center gap-1.5 text-zinc-200"><HardDrive className="h-4 w-4 text-brand" />{tr(ctx, "plan.disk", { gb: plan.storageGb })}</span>
-        <span className="inline-flex items-center gap-1.5 text-zinc-200"><Archive className="h-4 w-4 text-brand" />{tr(ctx, "plan.backups", { n: plan.backupSlots })}</span>
-      </div>
-      <ul className="mt-5 flex-1 space-y-2 text-sm text-zinc-300">
-        {plan.features.map((f, i) => (
-          <li key={i} className="flex gap-2">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> {f}
-          </li>
-        ))}
-      </ul>
-      <div className="mt-6">{action}</div>
-    </div>
-  );
-}
-
-function PlanCardsGrid({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
-  return (
-    <section id="plans" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
-      <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
-      {ctx.capacity.outOfStock && (
-        <div className="mb-8">
-          <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />
-        </div>
-      )}
-      {ctx.plans.length === 0 ? (
-        <p className="text-center text-zinc-500">{tr(ctx, "plan.none")}</p>
-      ) : (
-        <div className={cn("grid gap-6 sm:grid-cols-2", ctx.plans.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
-          {ctx.plans.map((p) => (
-            <PlanCard key={p.id} plan={p} ctx={ctx} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-export type CustomSpec = { ramGb: number; cpuCores: number; storageGb: number; databases: number; backupSlots: number };
-
-export function ResourceSliders({ spec, onChange, ctx }: { spec: CustomSpec; onChange: (s: CustomSpec) => void; ctx: Ctx }) {
-  const st = ctx.settings;
-  const maxRam = Math.max(1, ctx.capacity.remainingRamGb);
-  return (
-    <div className="grid gap-5 sm:grid-cols-2">
-      <Slider label={tr(ctx, "conf.ram")} suffix=" GB" min={1} max={maxRam} value={spec.ramGb} onChange={(v) => onChange({ ...spec, ramGb: v })} disabled={ctx.capacity.outOfStock} />
-      <Slider label={tr(ctx, "conf.cpu")} min={1} max={st.maxCpuCores} value={spec.cpuCores} onChange={(v) => onChange({ ...spec, cpuCores: v })} />
-      <Slider label={tr(ctx, "conf.disk")} suffix=" GB" min={10} step={10} max={st.maxStorageGb} value={spec.storageGb} onChange={(v) => onChange({ ...spec, storageGb: v })} />
-      <Slider label={tr(ctx, "conf.db")} min={0} max={st.maxDatabases} value={spec.databases} onChange={(v) => onChange({ ...spec, databases: v })} />
-      <Slider label={tr(ctx, "conf.backups")} min={0} max={st.maxBackupSlots} value={spec.backupSlots} onChange={(v) => onChange({ ...spec, backupSlots: v })} />
-      <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-zinc-400">
-        {tr(ctx, "conf.cap", { gb: ctx.capacity.remainingRamGb })}
-      </div>
-    </div>
-  );
-}
-
-function CustomSliderConfigurator({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
-  const [spec, setSpec] = useState<CustomSpec>({ ramGb: Math.min(4, Math.max(1, ctx.capacity.remainingRamGb)), cpuCores: 2, storageGb: 30, databases: 1, backupSlots: 2 });
-  const price = useMemo(() => customPrice(spec, ctx.settings), [spec, ctx.settings]);
-  const href = `/order?ram=${spec.ramGb}&cpu=${spec.cpuCores}&storage=${spec.storageGb}&db=${spec.databases}&backups=${spec.backupSlots}`;
-  return (
-    <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
-      <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
-      <div className="card grid gap-8 p-6 md:grid-cols-[1fr_280px]">
-        <ResourceSliders spec={spec} onChange={setSpec} ctx={ctx} />
-        <div className="flex flex-col justify-between rounded-2xl bg-gradient-to-br from-brand/20 to-accent/20 p-6">
-          <div>
-            <div className="text-sm text-zinc-300">{tr(ctx, "conf.yours")}</div>
-            <div className="mt-1 text-4xl font-black text-white">{formatMoney(price, ctx.settings.currency)}</div>
-            <div className="text-sm text-zinc-400">{tr(ctx, "conf.perMonth")}</div>
-            <ul className="mt-4 space-y-1 text-sm text-zinc-200">
-              <li className="flex items-center gap-2"><MemoryStick className="h-4 w-4" />{tr(ctx, "plan.ram", { gb: spec.ramGb })}</li>
-              <li className="flex items-center gap-2"><Cpu className="h-4 w-4" />{tr(ctx, "plan.cpu", { n: spec.cpuCores })}</li>
-              <li className="flex items-center gap-2"><HardDrive className="h-4 w-4" />{tr(ctx, "plan.disk", { gb: spec.storageGb })}</li>
-              <li className="flex items-center gap-2"><Database className="h-4 w-4" />{tr(ctx, "conf.dbs", { n: spec.databases })}</li>
-              <li className="flex items-center gap-2"><Archive className="h-4 w-4" />{tr(ctx, "plan.backups", { n: spec.backupSlots })}</li>
-            </ul>
-          </div>
-          {ctx.capacity.outOfStock ? (
-            <span className="btn-ghost mt-6 cursor-not-allowed opacity-70">{ctx.capacity.spotsRemaining === 0 ? tr(ctx, "conf.full") : tr(ctx, "conf.oos")}</span>
-          ) : (
-            <Cta preview={ctx.preview} href={href} className="btn-primary mt-6">
-              {tr(ctx, "conf.deploy")}
-            </Cta>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function NetworkShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return <NetworkShowcaseSection modes={ctx.network} lang={ctx.lang} title={s.props.title} subtitle={s.props.subtitle} preview={ctx.preview} />;
 }
@@ -385,10 +257,6 @@ export function StorefrontSections(props: Ctx) {
               return <AnnouncementBar key={s.id} s={s} />;
             case "LiveCapacityBanner":
               return <LiveCapacityBanner key={s.id} s={s} ctx={props} />;
-            case "PlanCardsGrid":
-              return <PlanCardsGrid key={s.id} s={s} ctx={props} />;
-            case "CustomSliderConfigurator":
-              return <CustomSliderConfigurator key={s.id} s={s} ctx={props} />;
             case "GamePresetsShowcase":
               return <GamePresetsShowcase key={s.id} s={s} ctx={props} />;
             case "FaqAccordion":

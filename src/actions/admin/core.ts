@@ -10,21 +10,8 @@ import { ADMIN_KPIS } from "@/lib/widgets";
 import { SECTION_TYPES, type HomepageSection } from "@/lib/sections";
 import { CURRENCIES, toMinor } from "@/lib/money";
 import { notifyWaitlist } from "@/lib/lifecycle";
+import { POOL_FILTER } from "@/lib/capacity";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
-
-export async function updateCapacity(maxSlots: number, maxRamGb: number): Promise<ActionResult> {
-  return safe(async () => {
-    const admin = await requireAdmin();
-    if (!Number.isInteger(maxSlots) || maxSlots < 0 || maxSlots > 10_000) return fail("Slots must be 0–10000");
-    if (!Number.isInteger(maxRamGb) || maxRamGb < 0 || maxRamGb > 100_000) return fail("RAM must be 0–100000 GB");
-    const before = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
-    await prisma.siteSettings.update({ where: { id: "default" }, data: { maxSlots, maxRamGb } });
-    await audit(admin.id, "capacity.update", { type: "settings", id: "default" }, { from: { maxSlots: before.maxSlots, maxRamGb: before.maxRamGb }, to: { maxSlots, maxRamGb } });
-    if (maxSlots > before.maxSlots || maxRamGb > before.maxRamGb) await notifyWaitlist();
-    revalidatePath("/", "layout");
-    return ok(undefined, "Capacity updated");
-  });
-}
 
 export async function saveAdminLayout(order: string[]): Promise<ActionResult> {
   return safe(async () => {
@@ -58,15 +45,6 @@ const appearanceSchema = z.object({
   discordInviteUrl: optionalUrl,
   topUpInstructions: z.string().max(5000),
   minTopUp: z.number().int().min(0),
-  priceRamGb: z.number().int().min(0),
-  priceCpuCore: z.number().int().min(0),
-  priceStorage10Gb: z.number().int().min(0),
-  priceDatabase: z.number().int().min(0),
-  priceBackupSlot: z.number().int().min(0),
-  maxCpuCores: z.number().int().min(1).max(64),
-  maxStorageGb: z.number().int().min(10).max(10_000),
-  maxDatabases: z.number().int().min(0).max(50),
-  maxBackupSlots: z.number().int().min(0).max(100),
   homepageSections: z.array(
     z.object({
       id: z.string(),
@@ -139,13 +117,15 @@ export async function testWebhook(url: string): Promise<ActionResult> {
 
 const billingSchema = z.object({
   maxCustomerSpots: z.number().int().min(0, "Spots must be 0–100").max(100, "Spots must be 0–100"),
+  /** Global RAM pool for customer servers (GB) */
+  maxRamGb: z.number().int().min(0, "RAM must be 0–100000 GB").max(100_000, "RAM must be 0–100000 GB"),
   /** major units; null = unlimited */
   maxOrderAmount: z.number().min(0).nullable(),
   maxWalletCap: z.number().min(0).nullable(),
   gracePeriodDays: z.number().int().min(1, "Grace period is 1–30 days").max(30, "Grace period is 1–30 days"),
 });
 
-/** Strict hosting-spot lock, spend caps and the unpaid grace period. */
+/** Hosting spots, RAM pool, spend caps and the unpaid grace period (one card on /admin). */
 export async function updateBillingRules(input: z.input<typeof billingSchema>): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
@@ -153,20 +133,24 @@ export async function updateBillingRules(input: z.input<typeof billingSchema>): 
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
     const before = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
+    // The legacy global slot counter must never be stricter than the hosting spots (staff-only servers sit outside the spots).
+    const staffPool = await prisma.server.count({ where: { ...POOL_FILTER, staffOnly: true } });
     const data = {
       maxCustomerSpots: d.maxCustomerSpots,
+      maxRamGb: d.maxRamGb,
+      maxSlots: Math.max(before.maxSlots, d.maxCustomerSpots + staffPool),
       maxOrderAmount: d.maxOrderAmount === null ? null : toMinor(d.maxOrderAmount),
       maxWalletCap: d.maxWalletCap === null ? null : toMinor(d.maxWalletCap),
       gracePeriodDays: d.gracePeriodDays,
     };
     await prisma.siteSettings.update({ where: { id: "default" }, data });
     await audit(admin.id, "billing.update", { type: "settings", id: "default" }, {
-      from: { maxCustomerSpots: before.maxCustomerSpots, maxOrderAmount: before.maxOrderAmount, maxWalletCap: before.maxWalletCap, gracePeriodDays: before.gracePeriodDays },
+      from: { maxCustomerSpots: before.maxCustomerSpots, maxRamGb: before.maxRamGb, maxOrderAmount: before.maxOrderAmount, maxWalletCap: before.maxWalletCap, gracePeriodDays: before.gracePeriodDays },
       to: data,
     });
-    if (d.maxCustomerSpots > before.maxCustomerSpots) await notifyWaitlist();
+    if (d.maxCustomerSpots > before.maxCustomerSpots || d.maxRamGb > before.maxRamGb) await notifyWaitlist();
     revalidatePath("/", "layout");
-    return ok(undefined, "Hosting spots & billing rules updated");
+    return ok(undefined, "Capacity & billing rules updated");
   });
 }
 

@@ -171,13 +171,13 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                     {draft.items.map((item) => (
                       <SortableItem key={item.id} id={`item:${item.id}`} data={{ label: item.name }}>
                         {(h) => (
-                          <div className="rounded-xl border border-white/10 bg-zinc-950/60 p-2">
-                            <div className="flex items-center gap-2">
+                          <div className="min-w-0 rounded-xl border border-white/10 bg-zinc-950/60 p-2">
+                            <div className="flex min-w-0 items-center gap-2">
                               <DragHandle {...h} />
                               {KIND_ICON[item.kind]}
-                              <span className="flex-1 text-sm font-medium text-white">{item.name}</span>
-                              <span className="font-mono text-[11px] text-zinc-500">{item.modrinth ? `modrinth:${item.modrinth}` : item.url ? "url" : item.path}</span>
-                              <button className="rounded p-1 text-zinc-500 hover:text-red-400" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
+                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{item.name}</span>
+                              <span className="hidden max-w-[40%] truncate font-mono text-[11px] text-zinc-500 sm:inline">{item.modrinth ? `modrinth:${item.modrinth}` : item.url ? "url" : item.path}</span>
+                              <button className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-400" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
                             </div>
                             {item.kind === "CONFIG" && (
                               <div className="mt-2 space-y-1 pl-8">
@@ -235,7 +235,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
           </div>
 
           {/* library */}
-          <div className="card flex max-h-[calc(100vh-10rem)] flex-col p-3">
+          <div className="card flex min-w-0 max-h-[calc(100vh-10rem)] flex-col p-3">
             <div className="mb-2 flex items-center justify-between px-1">
               <span className="text-xs uppercase tracking-wide text-zinc-500">Library</span>
               <button className="text-xs text-brand hover:underline" onClick={() => setNewItem({ id: uid("lib_custom"), kind: "PLUGIN", name: "", modrinth: "", url: "" })}>+ Custom item</button>
@@ -249,8 +249,8 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               {palette.map((item) => {
                 const custom = library.some((l) => l.id === item.id);
                 return (
-                  <div key={item.id} className="flex items-center gap-1">
-                    <Draggable id={`lib:${item.id}`} data={{ label: item.name }} className="flex-1">
+                  <div key={item.id} className="flex min-w-0 items-center gap-1">
+                    <Draggable id={`lib:${item.id}`} data={{ label: item.name }} className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-950/60 px-2.5 py-2 hover:border-brand/50">
                         {KIND_ICON[item.kind]}
                         <span className="min-w-0 flex-1">
@@ -259,10 +259,10 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                         </span>
                       </div>
                     </Draggable>
-                    <button className="rounded p-1 text-zinc-500 hover:text-brand" onClick={() => addItem(item)} aria-label={`Add ${item.name}`}><Plus className="h-4 w-4" /></button>
+                    <button className="shrink-0 rounded p-1 text-zinc-500 hover:text-brand" onClick={() => addItem(item)} aria-label={`Add ${item.name}`}><Plus className="h-4 w-4" /></button>
                     {custom && (
                       <button
-                        className="rounded p-1 text-zinc-500 hover:text-red-400"
+                        className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-400"
                         onClick={async () => {
                           const next = library.filter((l) => l.id !== item.id);
                           const r = await run(() => saveLibrary(next), { refresh: false });

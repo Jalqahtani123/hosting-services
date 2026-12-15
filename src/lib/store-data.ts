@@ -43,15 +43,6 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
     discordInviteUrl: p.discordInviteUrl,
     topUpInstructions: p.topUpInstructions,
     minTopUp: p.minTopUp,
-    priceRamGb: p.priceRamGb,
-    priceCpuCore: p.priceCpuCore,
-    priceStorage10Gb: p.priceStorage10Gb,
-    priceDatabase: p.priceDatabase,
-    priceBackupSlot: p.priceBackupSlot,
-    maxCpuCores: p.maxCpuCores,
-    maxStorageGb: p.maxStorageGb,
-    maxDatabases: p.maxDatabases,
-    maxBackupSlots: p.maxBackupSlots,
     maxOrderAmount: p.maxOrderAmount,
     maxWalletCap: p.maxWalletCap,
     stripeEnabled: stripeConfigured(),
@@ -61,32 +52,15 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
 }
 
 export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
-  const [settings, plans, presets, addons, cap, network, planConfig] = await Promise.all([
+  const [settings, presets, cap, network, planConfig] = await Promise.all([
     getSettings(),
-    prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
-    prisma.planAddon.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     getCapacity(),
     getNetworkModes(),
     getPlanConfig(),
   ]);
   return {
     settings: toStoreSettings(settings),
-    plans: plans.map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      tagline: p.tagline,
-      badge: p.badge,
-      price: p.price,
-      ramGb: p.ramGb,
-      cpuCores: p.cpuCores,
-      storageGb: p.storageGb,
-      databases: p.databases,
-      backupSlots: p.backupSlots,
-      features: Array.isArray(p.features) ? (p.features as unknown[]).map(String) : [],
-      highlight: p.highlight,
-    })),
     presets: presets.map((p) => ({
       id: p.id,
       slug: p.slug,
@@ -99,7 +73,6 @@ export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
       recommendedRamGb: p.recommendedRamGb,
       itemCount: Array.isArray(p.items) ? p.items.length : 0,
     })),
-    addons: addons.map((a) => ({ id: a.id, slug: a.slug, kind: a.kind, name: a.name, description: a.description, price: a.price })),
     lang,
     network,
     planConfig,

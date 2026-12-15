@@ -5,9 +5,10 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { useAction } from "@/components/ui/use-action";
 import { resyncDns } from "@/actions/admin/servers";
 import { cn } from "@/lib/utils";
+import { dnsBadgeModel } from "@/lib/dns-badge";
 import type { CtrlServer } from "../server/types";
 
-/** "Live • DNS Active" / setup hint, plus a Re-sync button for staff. */
+/** "DNS Live" / neutral "automation off" note / error, plus a Re-sync button for staff. */
 export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boolean }) {
   const { run, pending } = useAction();
   if (!server.subdomain) {
@@ -17,20 +18,20 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
       </span>
     );
   }
-  const state = server.dnsStatus;
+  const m = dnsBadgeModel({ status: server.dnsStatus, error: server.dnsError, syncing: pending, isStaff });
   const style =
-    state === "ACTIVE"
+    m.tone === "live"
       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-      : state === "ERROR"
+      : m.tone === "error"
         ? "border-red-500/30 bg-red-500/10 text-red-300"
-        : "border-amber-500/30 bg-amber-500/10 text-amber-300";
-  const label =
-    state === "ACTIVE" ? "Live • DNS Active" : state === "ERROR" ? "DNS error" : isStaff ? "DNS not automated — set CLOUDFLARE_API_TOKEN" : "Subdomain pending — use the numeric IP";
+        : m.tone === "syncing"
+          ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
+          : "border-white/10 bg-white/5 text-zinc-300";
   return (
     <span className="inline-flex items-center gap-1">
-      <span className={cn("badge border", style)} title={server.dnsError ?? (state === "ACTIVE" ? "A + SRV records are live on Cloudflare" : undefined)} data-testid="dns-badge">
-        {state === "ACTIVE" ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> : state === "ERROR" ? <AlertTriangle className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
-        {label}
+      <span className={cn("badge max-w-full border", style)} title={m.title} data-testid="dns-badge" data-tone={m.tone}>
+        {m.tone === "live" ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> : m.tone === "error" ? <AlertTriangle className="h-3 w-3 shrink-0" /> : m.tone === "syncing" ? <RefreshCw className="h-3 w-3 shrink-0 animate-spin" /> : <Globe className="h-3 w-3 shrink-0" />}
+        <span className="truncate">{m.label}</span>
       </span>
       <HelpTip label="What is the DNS badge?">Your friendly address (like <b>yourserver.example.com</b>) is set up with two DNS records. The <b>A record</b> points the name at our server, and the <b>SRV record</b> tells Minecraft which port to use — so players type just the name, without a port number. “Live” means both records are active.</HelpTip>
       {isStaff && (

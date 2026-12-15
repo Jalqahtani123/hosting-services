@@ -150,7 +150,7 @@ export function Operations({ env, nodes, webhooks, health }: { env: { mode: stri
         <>
           <PortMap />
           <DnsDriftCard cloudflare={env.integrations["Cloudflare DNS"] === true} />
-          <Nodes nodes={nodes} />
+          <Nodes nodes={nodes} mode={env.mode} />
         </>
       )}
       {tab === "webhooks" && <WebhookForm initial={webhooks} />}
@@ -159,7 +159,13 @@ export function Operations({ env, nodes, webhooks, health }: { env: { mode: stri
   );
 }
 
-function Nodes({ nodes }: { nodes: NodeRow[] }) {
+/** New nodes default to the backend the container is configured for (never MOCK outside mock mode). */
+function defaultBackend(mode: string): NodeRow["provisioner"] {
+  const m = mode.toLowerCase();
+  return m === "crafty" ? "CRAFTY" : m === "pterodactyl" || m === "pelican" ? "PTERODACTYL" : m === "mock" ? "MOCK" : "DOCKER";
+}
+
+function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const [edit, setEdit] = useState<NodeRow | null>(null);
@@ -167,7 +173,7 @@ function Nodes({ nodes }: { nodes: NodeRow[] }) {
   return (
     <>
       <div className="flex justify-end">
-        <button className="btn-primary" onClick={() => setEdit({ name: "", region: "Doha, Qatar", flag: "🇶🇦", publicIp: "", internalHost: null, provisioner: "DOCKER", externalRef: null, maxSlots: 10, maxRamGb: 24, portRangeFrom: 25565, portRangeTo: 25665, status: "ONLINE" })}>
+        <button className="btn-primary" onClick={() => setEdit({ name: "", region: "Doha, Qatar", flag: "🇶🇦", publicIp: "", internalHost: null, provisioner: defaultBackend(mode), externalRef: null, maxSlots: 10, maxRamGb: 24, portRangeFrom: 25600, portRangeTo: 25699, status: "ONLINE" })}>
           <Plus className="h-4 w-4" /> Add node
         </button>
       </div>
@@ -242,9 +248,10 @@ function Nodes({ nodes }: { nodes: NodeRow[] }) {
             <Field label="Internal host"><input className="input font-mono" value={edit.internalHost ?? ""} onChange={(e) => setEdit({ ...edit, internalHost: e.target.value || null })} placeholder="optional" /></Field>
             <Field label="Backend">
               <select className="input" value={edit.provisioner} onChange={(e) => setEdit({ ...edit, provisioner: e.target.value as NodeRow["provisioner"] })}>
+                <option value="CRAFTY">Crafty Controller</option>
                 <option value="DOCKER">Docker (local itzg containers)</option>
                 <option value="PTERODACTYL">Pterodactyl / Pelican</option>
-                <option value="MOCK">Mock (simulation)</option>
+                {(mode.toLowerCase() === "mock" || edit.provisioner === "MOCK") && <option value="MOCK">Mock (simulation only)</option>}
                 <option value="EXTERNAL">External (listing only)</option>
               </select>
             </Field>

@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 import { getCapacity } from "@/lib/capacity";
 import { pickNode } from "@/lib/capacity-math";
 import { computeQuote, type PromoLike } from "@/lib/pricing";
-import { SOFTWARE_INFO, defaultPort } from "@/lib/minecraft";
+import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { allocatePorts, loadServer, powerServer, provisionServer, provisioningReady, subdomainAvailable } from "@/lib/servers";
 import { installModrinth } from "@/lib/modrinth";
@@ -59,7 +59,6 @@ const orderSchema = z.object({
   presetId: z.string().optional().nullable(),
   addressMode: z.enum(["shared", "subdomain"]),
   subdomain: z.string().optional(),
-  addons: z.array(z.string()).default([]),
   promoCode: z.string().optional(),
 });
 
@@ -72,6 +71,8 @@ function nodeProvisioningProblem(node: Node): string | null {
   console.warn(`[order] provisioning not ready on node ${node.name}: ${r.reason}`);
   return PROVISIONING_OFFLINE;
 }
+
+const DNS_SYNC_TIMEOUT_MS = 6000;
 
 const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please try again later";
 
@@ -119,11 +120,9 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     // Resources & price are ALWAYS recomputed here from CustomPlanConfig — client numbers are only a RAM request.
     const base = buildOrderSpec(o.ramGb, cfg);
     const spec = { ramGb: base.ramGb, cpuCores: base.cpuCores, storageGb: base.storageGb, databases: 1, backupSlots: base.backupSlots };
-    const planId: string | null = null;
-    const baseLine = { label: `Custom: ${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
+    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
 
-    // Add-ons (the custom subdomain is priced from CustomPlanConfig, not from a PlanAddon row)
-    const addons = await prisma.planAddon.findMany({ where: { slug: { in: o.addons }, active: true, kind: { not: "CUSTOM_SUBDOMAIN" } } });
+    // The custom subdomain fee comes only from CustomPlanConfig (default 0 = free)
     let subdomain: string | null = null;
     const extraLines: { label: string; amount: number }[] = [];
     if (o.addressMode === "subdomain") {
@@ -133,14 +132,12 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       const fee = cfg.customSubdomainPriceQar * 100;
       if (fee > 0) extraLines.push({ label: "Custom subdomain", amount: fee });
     }
-    if (addons.some((a) => a.kind === "EXTRA_BACKUPS")) spec.backupSlots += 3;
-    const dedicatedIp = addons.some((a) => a.kind === "DEDICATED_IP");
 
     // Promo
     const { promo, error: promoError } = await findPromo(o.promoCode ?? "", user.id);
     if (o.promoCode && !promo) return fail(promoError ?? "Invalid promo code");
 
-    const quote = computeQuote(baseLine, [...extraLines, ...addons.map((a) => ({ label: a.name, amount: a.price }))], promo);
+    const quote = computeQuote(baseLine, extraLines, promo);
     const { maxOrderAmount } = effectiveLimits(user, settings);
     if (maxOrderAmount !== null && quote.total > maxOrderAmount) {
       return fail(`This order (${formatMoney(quote.total, settings.currency)}) is above the maximum allowed order of ${formatMoney(maxOrderAmount, settings.currency)}. Pick a smaller plan or contact support.`);
@@ -176,13 +173,12 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
           const nodeCap = pickNode(cap.nodes.filter((n) => n.id === preNode.id), spec.ramGb);
           if (!nodeCap) throw new Error("Capacity changed while ordering — please try again.");
           const node = preNode;
-          const { port, bedrockPort } = await allocatePorts(tx, node.id, dedicatedIp ? defaultPort(software) : undefined, liveUsed);
+          const { port, bedrockPort } = await allocatePorts(tx, node.id, undefined, liveUsed);
           const server = await tx.server.create({
             data: {
               name: o.name,
               ownerId: user.id,
               nodeId: node.id,
-              planId,
               presetId: preset?.id ?? null,
               status: "INSTALLING",
               edition,
@@ -224,7 +220,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
             await tx.promoCode.update({ where: { id: promo.id }, data: { uses: { increment: 1 } } });
             await tx.promoRedemption.create({ data: { promoId: promo.id, userId: user.id, serverId: server.id, discount: quote.discount } });
           }
-          await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, node: node.name, dedicatedIp }, tx);
+          await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, node: node.name }, tx);
           const referral = await rewardReferralInTx(tx, user.id, quote.total);
           return Object.assign(server, { referral });
         },
@@ -246,7 +242,13 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
 
     if (card.bedrockEnabled) void provisionWithGeyser(server.id);
     else void provisionServer(server.id).catch(() => undefined);
-    if (subdomain) void syncServerDns(server.id);
+    // Sync Cloudflare now (bounded) so the panel shows the final DNS state on first load; checkout never hangs on it.
+    if (subdomain) {
+      await Promise.race([
+        syncServerDns(server.id).catch((err) => console.error("[order] DNS sync failed", err)),
+        new Promise((resolve) => setTimeout(resolve, DNS_SYNC_TIMEOUT_MS)),
+      ]);
+    }
     void notifyReferral(server.referral);
     void syncDiscordRole(user.id);
     void notifyDiscord("order", "🛒 New server order", `**${user.name ?? user.email}** ordered **${o.name}**`, [
@@ -254,7 +256,6 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       { name: "Resources", value: `${spec.ramGb} GB · ${spec.cpuCores} vCPU · ${spec.storageGb} GB`, inline: true },
       { name: "Software", value: `${card.bedrockEnabled ? "Paper + Geyser" : SOFTWARE_INFO[software].label} ${o.version}`, inline: true },
       { name: "Address", value: subdomain ? `${subdomain}.${settings.domainSuffix}` : `${server.numericIp}:${server.port}` },
-      ...(dedicatedIp ? [{ name: "⚠️ Action needed", value: "Dedicated IP add-on purchased — assign an IP in the admin panel." }] : []),
     ]);
     return ok({ serverId: server.id }, "Server ordered — installing now!");
   });

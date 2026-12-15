@@ -6,8 +6,6 @@ export const SECTION_TYPES = [
   "CustomRamBuilder",
   "AnnouncementBar",
   "LiveCapacityBanner",
-  "PlanCardsGrid",
-  "CustomSliderConfigurator",
   "GamePresetsShowcase",
   "FaqAccordion",
   "DiscordCommunityCta",
@@ -45,8 +43,6 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   CustomRamBuilder: "Build-your-own Server (RAM builder)",
   AnnouncementBar: "Announcement Bar",
   LiveCapacityBanner: "Live Capacity Banner",
-  PlanCardsGrid: "Plan Cards Grid",
-  CustomSliderConfigurator: "Custom Slider Configurator",
   GamePresetsShowcase: "Game Presets Showcase",
   FaqAccordion: "FAQ Accordion",
   DiscordCommunityCta: "Discord Community CTA",
@@ -59,8 +55,6 @@ export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   CustomRamBuilder: ["title", "subtitle"],
   AnnouncementBar: ["text", "tone", "link"],
   LiveCapacityBanner: ["title", "subtitle"],
-  PlanCardsGrid: ["title", "subtitle"],
-  CustomSliderConfigurator: ["title", "subtitle"],
   GamePresetsShowcase: ["title", "subtitle"],
   FaqAccordion: ["title", "items"],
   DiscordCommunityCta: ["title", "subtitle", "buttonText"],
@@ -85,10 +79,6 @@ export function defaultSectionProps(type: SectionType): SectionProps {
       return { text: "Launch week: use code LAUNCH20 for 20% off your first month!", tone: "success", link: "" };
     case "LiveCapacityBanner":
       return { title: "Live capacity", subtitle: "Slots are limited per host to guarantee performance." };
-    case "PlanCardsGrid":
-      return { title: "Pick your plan", subtitle: "Every plan includes DDoS protection, NVMe storage and full file access." };
-    case "CustomSliderConfigurator":
-      return { title: "Build your own server", subtitle: "Pick exactly the RAM, CPU and storage you need." };
     case "GamePresetsShowcase":
       return { title: "1-click presets", subtitle: "Launch a ready-to-play server in seconds." };
     case "FaqAccordion":
@@ -105,7 +95,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
   }
 }
 
-/** Sections on a fresh homepage, in order. PlanCardsGrid / CustomSliderConfigurator stay available in the page builder only. */
+/** Sections on a fresh homepage, in order. */
 export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "CustomRamBuilder", "GamePresetsShowcase", "FaqAccordion", "DiscordCommunityCta"];
 
 export function defaultHomepageSections(): HomepageSection[] {
@@ -117,9 +107,24 @@ export function defaultHomepageSections(): HomepageSection[] {
   }));
 }
 
+/**
+ * Normalises stored homepage sections: drops unknown / removed types (PlanCardsGrid, CustomSliderConfigurator, …) and makes sure
+ * NetworkShowcase and CustomRamBuilder exist (inserted right after the HeroBanner, or first if there is none).
+ */
 export function parseSections(value: unknown): HomepageSection[] {
   if (!Array.isArray(value) || value.length === 0) return defaultHomepageSections();
-  return value
-    .filter((s): s is HomepageSection => !!s && typeof s === "object" && SECTION_TYPES.includes((s as HomepageSection).type))
+  const list: HomepageSection[] = value
+    .filter((s): s is HomepageSection => !!s && typeof s === "object" && (SECTION_TYPES as readonly string[]).includes((s as HomepageSection).type))
     .map((s) => ({ id: String(s.id), type: s.type, visible: s.visible !== false, props: { ...defaultSectionProps(s.type), ...(s.props ?? {}) } }));
+  if (list.length === 0) return defaultHomepageSections();
+  const missing = (["NetworkShowcase", "CustomRamBuilder"] as const).filter((t) => !list.some((s) => s.type === t));
+  if (missing.length) {
+    const at = list.findIndex((s) => s.type === "HeroBanner") + 1;
+    list.splice(
+      at,
+      0,
+      ...missing.map((type) => ({ id: `sec_auto_${type}`, type, visible: true, props: defaultSectionProps(type) })),
+    );
+  }
+  return list;
 }

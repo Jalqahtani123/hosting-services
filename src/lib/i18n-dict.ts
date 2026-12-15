@@ -173,8 +173,6 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   NetworkShowcase: { title: "شبكة DriftPVP النشطة", subtitle: "انضم لأنماط اللعب المباشرة — أي آي بي واحد يكفي." },
   CustomRamBuilder: { title: "صمّم سيرفرك الخاص", subtitle: "اختر الرام — والمعالج والتخزين يتحددان تلقائياً. فقط 5 ريال لكل جيجابايت." },
   LiveCapacityBanner: { title: "السعة المباشرة", subtitle: "عدد الأماكن محدود لكل خادم لضمان الأداء." },
-  PlanCardsGrid: { title: "اختر باقتك", subtitle: "كل الباقات تشمل حماية DDoS وتخزين NVMe وصلاحية كاملة للملفات." },
-  CustomSliderConfigurator: { title: "صمّم سيرفرك الخاص", subtitle: "اختر الرام والمعالج والمساحة التي تحتاجها بالضبط." },
   GamePresetsShowcase: { title: "إعدادات جاهزة بنقرة", subtitle: "شغّل سيرفراً جاهزاً للعب خلال ثوانٍ." },
   FaqAccordion: {
     title: "الأسئلة الشائعة",

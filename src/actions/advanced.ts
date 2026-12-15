@@ -15,6 +15,8 @@ import { worldInfo } from "@/lib/world";
 import { sendCommand } from "@/lib/servers";
 import { buildCron, shiftCronEarlier, type ScheduleSpec } from "@/lib/schedule-builder";
 import { quoteUpgrade } from "@/lib/upgrade-quote";
+import { getPlanConfig } from "@/lib/plan-config-server";
+import { vcpuFor } from "@/lib/plan-config";
 import { getCapacity } from "@/lib/capacity";
 import { effectiveLimits } from "@/lib/limits";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
@@ -152,11 +154,14 @@ export async function saveScheduleBuilder(serverId: string, input: ScheduleInput
 
 /* ───────────── Mid-cycle upgrade / downgrade ───────────── */
 
-async function upgradeContext(serverId: string, ramGb: number, cpuCores: number) {
+async function upgradeContext(serverId: string, ramGb: number) {
   const user = await requireUser();
   const { server } = await assertServerPerm(serverId, user, "billing");
   const settings = await prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
-  const quote = quoteUpgrade(server, { ramGb, cpuCores }, settings);
+  const cfg = await getPlanConfig();
+  ramGb = Math.round(ramGb);
+  const cpuCores = vcpuFor(ramGb, cfg.vcpuTiers);
+  const quote = quoteUpgrade(server, { ramGb }, cfg.pricePerGbQar * 100);
   const cap = await getCapacity();
   const extraRam = ramGb - server.ramGb;
   const node = server.nodeId ? cap.nodes.find((n) => n.id === server.nodeId) : null;
@@ -164,25 +169,26 @@ async function upgradeContext(serverId: string, ramGb: number, cpuCores: number)
   let reason: string | null = null;
   if (server.isExternal || server.monthlyPrice <= 0) reason = "This server isn't billed through the wallet — ask support to change it.";
   else if (server.billingState !== "ACTIVE") reason = "Renew the server first.";
-  else if (ramGb < 1 || cpuCores < 1 || cpuCores > settings.maxCpuCores) reason = `Choose 1–${settings.maxCpuCores} vCPU and at least 1 GB RAM.`;
+  else if (!Number.isFinite(ramGb) || ramGb < cfg.minRamGb || ramGb > cfg.maxRamGb) reason = `Choose between ${cfg.minRamGb} and ${cfg.maxRamGb} GB RAM.`;
   else if (extraRam > 0 && server.countsTowardPool && extraRam > freeRam) reason = `Only ${freeRam} GB more RAM is free on this host right now.`;
   else {
     const { maxOrderAmount } = effectiveLimits(user, settings);
     if (maxOrderAmount !== null && quote.charge > maxOrderAmount) reason = `This change costs ${formatMoney(quote.charge, settings.currency)}, above the ${formatMoney(maxOrderAmount, settings.currency)} limit.`;
   }
-  return { user, server, settings, quote, reason, freeRam };
+  return { user, server, settings, quote, reason, freeRam, cfg, ramGb, cpuCores };
 }
 
-export async function previewUpgrade(serverId: string, ramGb: number, cpuCores: number) {
+export async function previewUpgrade(serverId: string, ramGb: number) {
   return safe(async () => {
-    const c = await upgradeContext(serverId, ramGb, cpuCores);
-    return ok({ ...c.quote, reason: c.reason, maxRam: c.server.ramGb + (c.server.countsTowardPool ? c.freeRam : 64), maxCpu: c.settings.maxCpuCores, wallet: c.user.walletBalance });
+    const c = await upgradeContext(serverId, ramGb);
+    const poolMax = c.server.ramGb + (c.server.countsTowardPool ? c.freeRam : c.cfg.maxRamGb);
+    return ok({ ...c.quote, reason: c.reason, minRam: c.cfg.minRamGb, maxRam: Math.max(c.server.ramGb, Math.min(c.cfg.maxRamGb, poolMax)), cpuCores: c.cpuCores, wallet: c.user.walletBalance });
   });
 }
 
-export async function upgradeServer(serverId: string, ramGb: number, cpuCores: number): Promise<ActionResult> {
+export async function upgradeServer(serverId: string, requestedRamGb: number): Promise<ActionResult> {
   return safe(async () => {
-    const { user, server, settings, quote, reason } = await upgradeContext(serverId, ramGb, cpuCores);
+    const { user, server, settings, quote, reason, ramGb, cpuCores } = await upgradeContext(serverId, requestedRamGb);
     if (reason) return fail(reason);
     if (ramGb === server.ramGb && cpuCores === server.cpuCores) return fail("Nothing changed");
     const label = `${server.ramGb} GB / ${server.cpuCores} vCPU → ${ramGb} GB / ${cpuCores} vCPU (${quote.daysLeft} days left)`;

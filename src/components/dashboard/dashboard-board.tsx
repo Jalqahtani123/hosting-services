@@ -194,10 +194,24 @@ export function DashboardBoard(props: Props) {
     );
   }
 
+  // Brand-new account: no resource summary / quick console noise, just the calm "deploy your first server" card + wallet & tickets.
+  const noServers = props.servers.length === 0 && props.shared.length === 0;
+  const visibleWidgets = noServers ? widgets.filter((w) => w !== "resources" && w !== "console") : widgets;
+  const emptyCard = (
+    <EmptyState
+      testId="empty-servers"
+      icon={<Rocket className="h-8 w-8" />}
+      title="Deploy your first server"
+      action={<Link href="/dashboard/deploy" className="btn-primary" data-testid="deploy-first"><Rocket className="h-4 w-4" /> Deploy your first server</Link>}
+    >
+      Pick your RAM, pay from your wallet, and your server boots in Doha with a ready-to-share address.
+    </EmptyState>
+  );
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-black text-white">Overview</h1>
           <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard — the layout is saved automatically.</p>
         </div>
@@ -208,10 +222,12 @@ export function DashboardBoard(props: Props) {
 
       {props.notices.length > 0 && <NoticeList notices={props.notices} />}
 
+      {noServers && emptyCard}
+
       <DndContext sensors={sensors} onDragEnd={onWidgetEnd}>
-        <SortableContext items={widgets} strategy={rectSortingStrategy}>
+        <SortableContext items={visibleWidgets} strategy={rectSortingStrategy}>
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            {widgets.map((w) => (
+            {visibleWidgets.map((w) => (
               <SortableItem key={w} id={w}>
                 {(h) => <Widget id={w} handle={<DragHandle {...h} />} {...props} />}
               </SortableItem>
@@ -220,23 +236,14 @@ export function DashboardBoard(props: Props) {
         </SortableContext>
       </DndContext>
 
-      <section className="space-y-4">
+      {!noServers && <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">Your servers</h2>
           <button className="btn-ghost btn-sm" onClick={addGroup}>
             <FolderPlus className="h-4 w-4" /> New group
           </button>
         </div>
-        {props.servers.length === 0 ? (
-          <EmptyState
-            testId="empty-servers"
-            icon={<Rocket className="h-8 w-8" />}
-            title="No active servers yet — configure your custom Doha server in seconds"
-            action={<Link href="/dashboard/deploy" className="btn-primary"><Rocket className="h-4 w-4" /> Deploy your first server</Link>}
-          >
-            Pick your RAM, CPU and storage, pay from your wallet, and your server boots in Doha with a ready-to-share address.
-          </EmptyState>
-        ) : (
+        {props.servers.length === 0 ? emptyCard : (
           <DndContext sensors={sensors} collisionDetection={boardCollision} onDragStart={onStart} onDragOver={onOver} onDragEnd={onEnd}>
             <SortableContext items={groups.map((g) => `grp:${g.id}`)} strategy={verticalListSortingStrategy}>
               <div className="space-y-4">
@@ -264,7 +271,7 @@ export function DashboardBoard(props: Props) {
             </div>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

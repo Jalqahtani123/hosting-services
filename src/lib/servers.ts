@@ -8,7 +8,7 @@ import { DEFAULT_PROPERTIES, parseProperties, updateProperties } from "./propert
 import { parsePresetItems } from "./catalog";
 import { defaultPort } from "./minecraft";
 import { rconPassword } from "./provisioner/docker";
-import { customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
+import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
 import { craftyConfigured } from "./crafty";
@@ -118,7 +118,7 @@ export async function provisionServer(serverId: string, { start = true } = {}) {
         numericIp: result.numericIp ?? server.numericIp,
         craftyId: result.craftyId ?? server.craftyId,
         craftyNodeId: result.craftyNodeId ?? server.craftyNodeId,
-        port: result.port ?? server.port,
+        port: adoptReportedPort(server.port, result.port),
         startupDirty: false,
       },
       include: { node: true, preset: true },

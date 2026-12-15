@@ -1,0 +1,50 @@
+import { BASE, expect, prisma, test } from "./fixtures";
+
+test.afterAll(() => prisma.$disconnect());
+
+test("homepage shows the live DriftPVP network with all five official modes", async ({ page }) => {
+  await page.goto(BASE + "/");
+  const showcase = page.getByTestId("network-showcase");
+  await expect(showcase).toBeVisible();
+  for (const slug of ["velocity", "lobby", "practice", "boxpvp", "lifesteal"]) await expect(page.getByTestId(`network-card-${slug}`)).toBeVisible();
+  await expect(page.getByTestId("network-total")).toContainText(/Players Online/i);
+  await expect(page.getByTestId("network-card-practice")).toContainText("1.8 – 1.21.11");
+});
+
+test("build-your-own configurator: 5 QAR/GB with auto vCPU and NVMe", async ({ page }) => {
+  await page.goto(BASE + "/order");
+  const slider = page.getByTestId("ram-slider").first();
+  await expect(slider).toBeVisible();
+  // jump to 6 GB with the keyboard (role=slider)
+  await slider.focus();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("ram-value").first()).toHaveText("6");
+  const summary = page.getByTestId("order-summary").first();
+  await expect(summary.getByTestId("summary-vcpu")).toContainText("3");
+  await expect(summary.getByTestId("summary-nvme")).toContainText("60");
+  await expect(summary.getByTestId("summary-math")).toContainText(/6 GB × 5/);
+  await expect(summary.getByTestId("summary-price")).toContainText("30");
+  await page.getByTestId("ram-plus").first().click();
+  await expect(page.getByTestId("ram-value").first()).toHaveText("7");
+  await expect(summary.getByTestId("summary-price")).toContainText("35");
+  await expect(page.getByTestId("software-PAPER")).toBeVisible();
+  await expect(page.getByTestId("software-BEDROCK_GEYSER")).toBeVisible();
+});
+
+test("EN | عربي switch mirrors the storefront to RTL and back", async ({ page }) => {
+  await page.goto(BASE + "/");
+  await page.getByTestId("lang-switch").click();
+  await expect(page.locator('[data-lang="ar"][dir="rtl"]')).toBeVisible();
+  await expect(page.getByTestId("network-card-lifesteal")).toContainText("لايف ستيل");
+  await page.getByTestId("lang-switch").click();
+  await expect(page.locator('[data-lang="en"][dir="ltr"]')).toBeVisible();
+});
+
+test("/servers shows the network showcase above the community directory; /deploy redirects to /order", async ({ page }) => {
+  await page.goto(BASE + "/servers");
+  await expect(page.getByTestId("network-showcase")).toBeVisible();
+  await page.goto(BASE + "/deploy?ram=8");
+  await expect(page).toHaveURL(/\/order\?ram=8/);
+  await expect(page.getByTestId("ram-value").first()).toHaveText("8");
+});

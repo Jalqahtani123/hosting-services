@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
+import { ownerPortConflict } from "@/lib/ports";
 import { allocatePorts, loadServer, powerServer, provisionServer, suspendServer, terminateServer, unsuspendServer, validateSubdomain } from "@/lib/servers";
 import { syncServerDns } from "@/lib/dns";
 import { getProvisioner, type PowerAction } from "@/lib/provisioner";
@@ -153,7 +154,9 @@ export async function adminEditServer(serverId: string, input: z.input<typeof ed
       const err = validateSubdomain(d.subdomain);
       if (err) return fail(err);
     }
-    const before = await prisma.server.findUniqueOrThrow({ where: { id: serverId } });
+    const before = await prisma.server.findUniqueOrThrow({ where: { id: serverId }, include: { owner: { select: { role: true } } } });
+    const portProblem = ownerPortConflict(d.port, before.owner.role !== "USER");
+    if (portProblem && d.port !== before.port) return fail(portProblem);
     await prisma.server.update({
       where: { id: serverId },
       data: {
@@ -209,6 +212,8 @@ async function importOne(adminId: string, input: ImportInput): Promise<string> {
     if (err) throw new Error(`Subdomain: ${err}`);
     if (await prisma.server.findUnique({ where: { subdomain: d.subdomain } })) throw new Error(`Subdomain ${d.subdomain} is already taken`);
   }
+  const portProblem = ownerPortConflict(d.port, owner.role !== "USER");
+  if (portProblem) throw new Error(portProblem);
   if (d.nodeId) {
     if (!(await prisma.node.findUnique({ where: { id: d.nodeId } }))) throw new Error("Node not found");
     const clash = await prisma.server.findFirst({ where: { nodeId: d.nodeId, port: d.port }, select: { name: true } });

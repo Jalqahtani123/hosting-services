@@ -128,6 +128,7 @@ const SEGMENT_LABEL: Record<string, string> = {
   dashboard: "Dashboard", admin: "Admin", servers: "Servers", deploy: "Deploy", wallet: "Wallet", support: "Support", account: "Account",
   users: "Users", tickets: "Tickets", network: "Network", ports: "Ports", plans: "Plans", presets: "Presets", appearance: "Appearance",
   settings: "Promos & growth", operations: "Operations", audit: "Audit log", crafty: "Crafty", receipts: "Receipts",
+  reports: "Reports", monthly: "Monthly report", view: "Inspect",
 };
 export const TOOL_CRUMB: Record<string, string> = {
   console: "Console", files: "Files", versions: "Versions", presets: "Presets", world: "World", properties: "Properties", motd: "MOTD", players: "Players",
@@ -147,7 +148,9 @@ export function buildCrumbs(pathname: string, names: Record<string, string> = {}
     const label = known ?? names[seg] ?? (seg.length > 14 ? `${seg.slice(0, 8)}…` : seg);
     // "/dashboard/servers" has no index page of its own: link it to the dashboard.
     const href = seg === "servers" && segs[0] === "dashboard" ? "/dashboard" : acc;
-    crumbs.push({ label, href: last && !tool ? undefined : href });
+    // Segments without a page of their own (/admin/users/<id>, /admin/reports) are plain text: linking them 404s on prefetch.
+    const noIndex = segs[0] === "admin" && ((segs[1] === "users" && i === 2) || (segs[1] === "reports" && i === 1));
+    crumbs.push({ label, href: (last && !tool) || noIndex ? undefined : href });
   });
   if (tool && TOOL_CRUMB[tool]) crumbs.push({ label: TOOL_CRUMB[tool] });
   return crumbs;

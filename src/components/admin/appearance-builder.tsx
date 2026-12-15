@@ -84,7 +84,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
   const { run, pending } = useAction();
   const [draft, setDraft] = useState<StoreSettings>(data.settings);
   const [saved, setSaved] = useState<StoreSettings>(data.settings);
-  const [tab, setTab] = useState<"layout" | "branding" | "pricing" | "topup">("layout");
+  const [tab, setTab] = useState<"layout" | "branding" | "topup">("layout");
   const [open, setOpen] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.7);
   const [editLang, setEditLang] = useState<Lang>("en");
@@ -129,7 +129,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
             <button className="btn-primary btn-sm" disabled={!dirty || pending} onClick={publish}><Save className="h-3.5 w-3.5" /> Publish</button>
           </div>
         </div>
-        <div className="p-3"><Tabs tabs={[{ id: "layout", label: "Layout" }, { id: "branding", label: "Branding" }, { id: "pricing", label: "Pricing" }, { id: "topup", label: "Top-up" }]} value={tab} onChange={setTab} /></div>
+        <div className="p-3"><Tabs tabs={[{ id: "layout", label: "Layout" }, { id: "branding", label: "Branding" }, { id: "topup", label: "Top-up" }]} value={tab} onChange={setTab} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 scrollbar-thin">
           {tab === "layout" && (
             <div className="space-y-2">
@@ -218,24 +218,6 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
               </Field>
               <Field label="Custom domain suffix" hint="Customers claim subdomains like myserver.<suffix>"><input className="input font-mono" value={draft.domainSuffix} onChange={(e) => set("domainSuffix", e.target.value.toLowerCase())} /></Field>
               <Field label="Discord invite URL"><input className="input" value={draft.discordInviteUrl ?? ""} onChange={(e) => set("discordInviteUrl", e.target.value || null)} placeholder="https://discord.gg/…" /></Field>
-            </div>
-          )}
-          {tab === "pricing" && (
-            <div className="space-y-4">
-              <p className="text-xs text-zinc-500">Custom configurator prices (per month) and slider limits. RAM is always capped by live capacity.</p>
-              <div className="grid grid-cols-2 gap-3">
-                <MoneyInput label="Per GB RAM" value={draft.priceRamGb} onChange={(v) => set("priceRamGb", v)} currency={draft.currency} />
-                <MoneyInput label="Per vCPU core" value={draft.priceCpuCore} onChange={(v) => set("priceCpuCore", v)} currency={draft.currency} />
-                <MoneyInput label="Per 10 GB NVMe" value={draft.priceStorage10Gb} onChange={(v) => set("priceStorage10Gb", v)} currency={draft.currency} />
-                <MoneyInput label="Per MySQL DB" value={draft.priceDatabase} onChange={(v) => set("priceDatabase", v)} currency={draft.currency} />
-                <MoneyInput label="Per backup slot" value={draft.priceBackupSlot} onChange={(v) => set("priceBackupSlot", v)} currency={draft.currency} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Max vCPU"><input className="input" type="number" min={1} value={draft.maxCpuCores} onChange={(e) => set("maxCpuCores", Number(e.target.value))} /></Field>
-                <Field label="Max storage (GB)"><input className="input" type="number" min={10} value={draft.maxStorageGb} onChange={(e) => set("maxStorageGb", Number(e.target.value))} /></Field>
-                <Field label="Max databases"><input className="input" type="number" min={0} value={draft.maxDatabases} onChange={(e) => set("maxDatabases", Number(e.target.value))} /></Field>
-                <Field label="Max backup slots"><input className="input" type="number" min={0} value={draft.maxBackupSlots} onChange={(e) => set("maxBackupSlots", Number(e.target.value))} /></Field>
-              </div>
             </div>
           )}
           {tab === "topup" && (
