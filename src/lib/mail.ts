@@ -17,6 +17,3 @@ export async function sendMail(to: string, subject: string, text: string): Promi
   await transport.sendMail({ from: process.env.SMTP_FROM ?? process.env.SMTP_USER ?? "noreply@localhost", to, subject, text });
   return { delivered: true };
 }
-
-/** Base URL for links in emails / notices: the configured public URL, else the requesting host (never localhost). */
-export { linkBase as appUrl } from "./request-origin";

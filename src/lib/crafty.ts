@@ -165,15 +165,11 @@ export async function sendCraftyConsoleCommand(id: string, command: string): Pro
   await crafty("POST", `/servers/${sid(id)}/stdin`, { text });
 }
 
-export const craftyCommand = sendCraftyConsoleCommand;
-
 export async function getCraftyServerLogs(id: string): Promise<string[]> {
   const lines = await crafty<string[] | string>("GET", `/servers/${sid(id)}/logs?file=false&colors=false&raw=true&html=false`);
   if (Array.isArray(lines)) return lines.map(String);
   return typeof lines === "string" ? lines.split(/\r?\n/).filter(Boolean) : [];
 }
-
-export const craftyLogs = getCraftyServerLogs;
 
 /* ───────────── Files (ASSUMED endpoint shapes — see crafty-payload.ts) ───────────── */
 

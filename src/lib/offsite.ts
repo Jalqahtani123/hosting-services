@@ -17,7 +17,7 @@ export function offsiteConfig() {
   return { endpoint, bucket, accessKeyId, secretAccessKey, region: process.env.S3_REGION || "auto", prefix: (process.env.S3_PREFIX ?? "mc-hosting/").replace(/^\/+/, "") };
 }
 
-export async function s3Request(method: "PUT" | "DELETE" | "HEAD", key: string, body?: { file: string; size: number }) {
+async function s3Request(method: "PUT" | "DELETE" | "HEAD", key: string, body?: { file: string; size: number }) {
   const c = offsiteConfig();
   if (!c) throw new Error("Off-site storage is not configured");
   const url = new URL(`${c.endpoint}/${c.bucket}/${encodeS3Path(key)}`);

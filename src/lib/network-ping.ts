@@ -39,7 +39,7 @@ export function pingMinecraft(host: string, port: number, timeoutMs = PING_TIMEO
 }
 
 /** Refreshes cached online/max/online-flag for every visible showcase mode. Never throws. */
-export async function refreshNetworkShowcase(): Promise<void> {
+async function refreshNetworkShowcase(): Promise<void> {
   try {
     const modes = await prisma.networkShowcaseServer.findMany({ where: { isVisible: true } });
     await Promise.all(

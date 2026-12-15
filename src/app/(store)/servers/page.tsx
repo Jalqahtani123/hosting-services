@@ -25,7 +25,7 @@ export default async function ServersDirectoryPage() {
   });
   const rows = servers.map((s) => {
     const ip = s.numericIp ?? s.node?.publicIp ?? process.env.PUBLIC_IP ?? null;
-    const address = s.subdomain ? `${s.subdomain}.${settings.domainSuffix}` : ip && s.port ? (s.port === 25565 ? ip : `${ip}:${s.port}`) : null;
+    const address = s.subdomain ? `${s.subdomain}.${settings.domainSuffix}` : ip ? (s.port && s.port !== 25565 ? `${ip}:${s.port}` : ip) : null;
     const online = s.status === "RUNNING";
     return { id: s.id, name: s.name, blurb: s.listingBlurb, banner: s.listingBannerUrl, address, online, players: s.lastPlayers ?? 0, max: s.lastMaxPlayers, software: SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label ?? s.software, version: s.version, flag: s.node?.flag ?? "🇶🇦" };
   });

@@ -20,6 +20,7 @@ export default async function AdminSettingsPage() {
       </div>
       <PromoManager
         currency={s.currency}
+        barEnabled={s.promoBarEnabled}
         promos={promos.map((p) => ({
           id: p.id, code: p.code, type: p.type, value: p.value, maxUses: p.maxUses, uses: p.uses, expiresAt: p.expiresAt?.toISOString() ?? null, active: p.active,
           barQueueOrder: p.barQueueOrder, barTextEn: p.barTextEn, barTextAr: p.barTextAr,
@@ -29,14 +30,9 @@ export default async function AdminSettingsPage() {
         <h2 className="text-lg font-bold text-white">Growth &amp; alerts</h2>
         <GrowthSettingsCard
           currency={s.currency}
-          codes={promos.filter((p) => p.active).map((p) => p.code)}
           initial={{
             referralReward: s.referralReward,
             referralFriendBonus: s.referralFriendBonus,
-            promoBarEnabled: s.promoBarEnabled,
-            promoBarText: s.promoBarText ?? "",
-            promoBarTextAr: s.promoBarTextAr ?? "",
-            promoBarCode: s.promoBarCode ?? "",
             alertRamPercent: s.alertRamPercent,
             alertTpsBelow: s.alertTpsBelow,
             diskGuardMinGb: s.diskGuardMinGb,

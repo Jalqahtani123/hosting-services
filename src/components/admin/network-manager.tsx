@@ -106,7 +106,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
     descriptionAr: f.descriptionAr,
     accentColor: safeAccent(f.accentColor),
     iconName: f.iconName,
-    connectAddress: f.connectAddress || "play.example.com",
+    connectAddress: f.connectAddress || "play.driftpvp.fun",
     supportedVersions: f.supportedVersions,
     onlinePlayers: f.pingSource === "MANUAL" ? Number(f.manualOnline) || 0 : initial?.cachedOnlinePlayers ?? 0,
     maxPlayers: f.pingSource === "MANUAL" ? Number(f.manualMax) || 0 : initial?.cachedMaxPlayers ?? 100,

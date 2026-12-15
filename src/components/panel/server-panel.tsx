@@ -188,7 +188,7 @@ function Panel(props: Props) {
                 {tool === "backups" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Backups">A backup is a full copy of your server you can go back to. Create one before big changes; drag a backup onto “Restore Server” to roll back.</ToolHeader>
-                    <BackupsPanel server={server} backups={props.backups} tasks={props.tasks} canBackups={perms.backups} canSettings={perms.settings} showSchedules={false} />
+                    <BackupsPanel server={server} backups={props.backups} canBackups={perms.backups} />
                   </>
                 )}
                 {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.settings} />}

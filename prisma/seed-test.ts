@@ -18,6 +18,9 @@ const prisma = new PrismaClient();
 const q = (major: number) => Math.round(major * 100);
 
 async function main() {
+  // The production seed has no default owner credentials; the test fixtures bring their own.
+  process.env.ADMIN_EMAIL ||= "admin@example.com";
+  process.env.ADMIN_PASSWORD ||= "ChangeMe123!";
   await seedProduction(prisma, () => undefined);
   if (await prisma.user.findUnique({ where: { email: "player@example.com" } })) {
     console.log("[seed-test] Fixtures already present.");
@@ -26,20 +29,6 @@ async function main() {
   const admin = await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" }, orderBy: { createdAt: "asc" } });
   const node = await prisma.node.findFirstOrThrow({ orderBy: { sortOrder: "asc" } });
 
-  const plans = [
-    { slug: "starter", name: "Starter", tagline: "Perfect for friends & small SMPs", price: q(25), ramGb: 2, cpuCores: 1, storageGb: 15, databases: 0, backupSlots: 1, badge: null, features: ["Up to 10 players", "Paper / Vanilla / Fabric", "Daily backups"] },
-    { slug: "survival", name: "Survival", tagline: "Our most popular community plan", price: q(45), ramGb: 4, cpuCores: 2, storageGb: 30, databases: 1, backupSlots: 3, badge: "Most Popular", highlight: true, features: ["Up to 30 players", "All server software"] },
-    { slug: "pvp-pro", name: "PvP Pro", tagline: "High-clock CPU for Crystal & Mace PvP", price: q(65), ramGb: 6, cpuCores: 3, storageGb: 50, databases: 2, backupSlots: 5, badge: null, features: ["Up to 60 players"] },
-  ];
-  const createdPlans = [];
-  for (const [i, p] of plans.entries()) createdPlans.push(await prisma.plan.create({ data: { ...p, sortOrder: i } }));
-  await prisma.planAddon.createMany({
-    data: [
-      { slug: "custom-subdomain", kind: "CUSTOM_SUBDOMAIN", name: "Custom Subdomain", description: "yourname.driftpvp.fun instead of a numeric IP", price: q(3), sortOrder: 0 },
-      { slug: "extra-backups", kind: "EXTRA_BACKUPS", name: "Extra Backups (+3 slots)", description: "Three additional backup slots", price: q(5), sortOrder: 1 },
-    ],
-    skipDuplicates: true,
-  });
   await prisma.promoCode.createMany({
     data: [
       { code: "LAUNCH20", type: "PERCENT", value: 20, maxUses: 100, expiresAt: new Date(Date.now() + 60 * 86_400_000) },
@@ -67,7 +56,7 @@ async function main() {
 
   const practice = await prisma.server.create({
     data: {
-      name: "DriftPVP Practice", ownerId: demo.id, nodeId: node.id, groupId: group.id, planId: createdPlans[2].id, presetId: pvpPreset.id,
+      name: "DriftPVP Practice", ownerId: demo.id, nodeId: node.id, groupId: group.id, presetId: pvpPreset.id,
       status: "STOPPED", software: "PAPER", version: "1.21.11", ramGb: 6, cpuCores: 3, storageGb: 50, databases: 2, backupSlots: 5,
       numericIp: node.publicIp, port: node.portRangeFrom, bedrockPort: node.bedrockPortFrom, subdomain: "practice", provisioner: kind,
       jvmPreset: "ZGC", monthlyPrice: q(68), expiresAt: in30, startupDirty: true,
@@ -75,7 +64,7 @@ async function main() {
   });
   await prisma.server.create({
     data: {
-      name: "Lobby Proxy", ownerId: demo.id, nodeId: node.id, groupId: group.id, planId: createdPlans[0].id, presetId: proxyPreset.id,
+      name: "Lobby Proxy", ownerId: demo.id, nodeId: node.id, groupId: group.id, presetId: proxyPreset.id,
       status: "STOPPED", software: "VELOCITY", version: "3.4.0", ramGb: 2, cpuCores: 1, storageGb: 15, backupSlots: 1,
       numericIp: node.publicIp, port: node.portRangeFrom + 1, bedrockPort: node.bedrockPortFrom + 1, provisioner: kind, monthlyPrice: q(25), expiresAt: in30, startupDirty: true,
     },

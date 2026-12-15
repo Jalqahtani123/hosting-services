@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { Archive, CalendarClock, Download, History, Lock, Plus, Trash2, Unlock, Loader2, Save } from "lucide-react";
+import { Archive, Download, History, Lock, Plus, Trash2, Unlock, Loader2 } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
-import { Modal, Toggle, EmptyState } from "@/components/ui/primitives";
-import { useConfirm } from "@/components/ui/confirm-dialog";
-import { backupCreate, backupDelete, backupRestore, backupToggleLock, deleteTask, saveTask } from "@/actions/server";
-import { CRON_PRESETS } from "@/lib/cron";
+import { EmptyState } from "@/components/ui/primitives";
+import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
+import { backupCreate, backupDelete, backupRestore, backupToggleLock } from "@/actions/server";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
-import type { CtrlBackup, CtrlServer, CtrlTask } from "./types";
+import type { CtrlBackup, CtrlServer } from "./types";
 
 function BackupCard({ b }: { b: CtrlBackup }) {
   return (
@@ -26,11 +25,12 @@ function BackupCard({ b }: { b: CtrlBackup }) {
   );
 }
 
-export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, showSchedules = true }: { server: CtrlServer; backups: CtrlBackup[]; tasks: CtrlTask[]; canBackups: boolean; canSettings: boolean; showSchedules?: boolean }) {
+export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServer; backups: CtrlBackup[]; canBackups: boolean }) {
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const [dragId, setDragId] = useState<string | null>(null);
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const used = backups.length;
 
   async function askRestore(b: CtrlBackup) {
@@ -65,8 +65,8 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
                 <button
                   className="btn-primary btn-sm"
                   disabled={pending || server.backupSlots === 0}
-                  onClick={() => {
-                    const name = prompt("Backup name", `Manual ${new Date().toLocaleDateString("en-GB")}`);
+                  onClick={async () => {
+                    const name = await prompt({ title: "Create backup", label: "Backup name", defaultValue: `Manual ${new Date().toLocaleDateString("en-GB")}`, confirmLabel: "Create backup", optional: true });
                     if (name !== null) void run(() => backupCreate(server.id, name));
                   }}
                 >
@@ -104,7 +104,7 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
                   );
                 })}
               </div>
-              {server.backupSlots === 0 && <p className="mt-3 text-sm text-zinc-400">Your plan has no backup slots. Add the Extra Backups add-on to enable them.</p>}
+              {server.backupSlots === 0 && <p className="mt-3 text-sm text-zinc-400">This server has no backup slots. Contact support to have backup slots added.</p>}
             </div>
             <Droppable id="restore-zone" className="rounded-2xl" activeClassName="ring-4 ring-red-500/60 bg-red-500/10">
               <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-red-500/40 p-6 text-center">
@@ -117,87 +117,6 @@ export function BackupsPanel({ server, backups, tasks, canBackups, canSettings, 
           <DragOverlay>{dragId && backups.find((b) => b.id === dragId) ? <div className="card p-3 shadow-2xl"><BackupCard b={backups.find((b) => b.id === dragId)!} /></div> : null}</DragOverlay>
         </DndContext>
       )}
-      {canSettings && showSchedules && <Schedules serverId={server.id} tasks={tasks} />}
-    </div>
-  );
-}
-
-type Draft = { id?: string; name: string; cron: string; action: string; payload: string; enabled: boolean };
-
-export function Schedules({ serverId, tasks }: { serverId: string; tasks: CtrlTask[] }) {
-  const { run, pending } = useAction();
-  const confirm = useConfirm();
-  const [draft, setDraft] = useState<Draft | null>(null);
-  return (
-    <div className="card card-pad">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><CalendarClock className="h-5 w-5 text-brand" /> Schedules</h3>
-          <p className="text-xs text-zinc-400">Scheduled restarts, backups and automated commands. Times are in Qatar time (UTC+3).</p>
-        </div>
-        <button className="btn-primary btn-sm" onClick={() => setDraft({ name: "Daily restart", cron: "0 5 * * *", action: "RESTART", payload: "", enabled: true })}>
-          <Plus className="h-3.5 w-3.5" /> New schedule
-        </button>
-      </div>
-      {tasks.length === 0 ? (
-        <EmptyState title="No schedules yet">Automate restarts, backups or broadcast messages.</EmptyState>
-      ) : (
-        <table className="data-table">
-          <thead><tr><th>Name</th><th>When</th><th>Action</th><th>Last run</th><th>Next run</th><th /></tr></thead>
-          <tbody>
-            {tasks.filter((t) => !t.parentId).map((t) => (
-              <tr key={t.id} className={cn(!t.enabled && "opacity-50")}>
-                <td className="font-medium text-white">{t.name}</td>
-                <td className="font-mono text-xs">{t.cron}</td>
-                <td><span className="badge bg-white/10">{t.action}</span>{t.payload && <span className="ml-2 font-mono text-xs text-zinc-400">{t.payload.split("\n")[0]}</span>}</td>
-                <td className="text-xs text-zinc-400">{t.lastRunAt ? `${dateTime(t.lastRunAt)} · ${t.lastResult}` : "never"}</td>
-                <td className="text-xs text-zinc-400">{t.enabled ? dateTime(t.nextRun) : "paused"}</td>
-                <td className="text-right">
-                  <button className="btn-ghost btn-sm" onClick={() => setDraft({ id: t.id, name: t.name, cron: t.cron, action: t.action, payload: t.payload ?? "", enabled: t.enabled })}>Edit</button>
-                  <button className="btn-ghost btn-sm ml-1 hover:!text-red-300" onClick={async () => (await confirm({ title: `Delete schedule “${t.name}”?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))}><Trash2 className="h-3.5 w-3.5" /></button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Edit schedule" : "New schedule"}>
-        {draft && (
-          <form
-            className="space-y-4"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const res = await run(() => saveTask(serverId, { ...draft, action: draft.action as "RESTART", payload: draft.payload || undefined }));
-              if (res.ok) setDraft(null);
-            }}
-          >
-            <label className="block"><span className="label">Name</span><input className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required /></label>
-            <div>
-              <span className="label">Cron expression (minute hour day month weekday) — Qatar time</span>
-              <input className="input font-mono" value={draft.cron} onChange={(e) => setDraft({ ...draft, cron: e.target.value })} required />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {CRON_PRESETS.map((p) => (
-                  <button type="button" key={p.cron} onClick={() => setDraft({ ...draft, cron: p.cron })} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-zinc-300 hover:border-brand">{p.label}</button>
-                ))}
-              </div>
-            </div>
-            <label className="block">
-              <span className="label">Action</span>
-              <select className="input" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })}>
-                {["RESTART", "START", "STOP", "BACKUP", "COMMAND"].map((a) => <option key={a}>{a}</option>)}
-              </select>
-            </label>
-            {draft.action === "COMMAND" && (
-              <label className="block">
-                <span className="label">Commands (one per line)</span>
-                <textarea className="input min-h-24 font-mono text-xs" value={draft.payload} onChange={(e) => setDraft({ ...draft, payload: e.target.value })} placeholder={"say Server restarting in 5 minutes!\nsave-all"} />
-              </label>
-            )}
-            <Toggle checked={draft.enabled} onChange={(v) => setDraft({ ...draft, enabled: v })} label="Enabled" />
-            <button className="btn-primary w-full" disabled={pending}><Save className="h-4 w-4" /> Save schedule</button>
-          </form>
-        )}
-      </Modal>
     </div>
   );
 }

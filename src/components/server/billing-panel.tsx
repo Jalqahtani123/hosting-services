@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CalendarCheck, Copy, Globe2, RefreshCcw, Eraser, TriangleAlert, Wrench } from "lucide-react";
 import { Toggle } from "@/components/ui/primitives";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { HelpTip } from "@/components/ui/help-tip";
 import { parseBannerUrl } from "@/lib/listing-banner";
 import { reinstallServerSoftware, wipeServerFiles } from "@/actions/danger";
@@ -19,6 +19,7 @@ import type { CtrlServer } from "./types";
 export function BillingPanel({ server, currency, walletBalance, domainSuffix, canSettings, canBilling, isStaff = false, canFiles = false }: { server: CtrlServer; currency: string; walletBalance: number; domainSuffix: string; canSettings: boolean; canBilling: boolean; isStaff?: boolean; canFiles?: boolean }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [banner, setBanner] = useState(server.listingBannerUrl ?? "");
   const [bannerBroken, setBannerBroken] = useState(false);
   const bannerCheck = parseBannerUrl(banner);
@@ -192,8 +193,8 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
             className="btn-ghost btn-sm"
             data-testid="save-template"
             disabled={pending}
-            onClick={() => {
-              const n = prompt("Template name", `${server.name} template`);
+            onClick={async () => {
+              const n = await prompt({ title: "Save as template", label: "Template name", defaultValue: `${server.name} template`, confirmLabel: "Save template" });
               if (n) void run(() => saveServerAsTemplate(server.id, n), { refresh: false });
             }}
           >

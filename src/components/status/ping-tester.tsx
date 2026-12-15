@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Activity, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { collectDohaPings, median as medianOf } from "@/lib/ping-measure";
 
 function rate(ms: number) {
   if (ms < 30) return { label: "Excellent — perfect for PvP", tone: "text-emerald-300" };
@@ -11,30 +12,18 @@ function rate(ms: number) {
   return { label: "High — you may feel some delay", tone: "text-red-300" };
 }
 
-/** Measures round-trip time from this browser to the Doha panel (median of 10 requests). */
+/** Measures round-trip time from this browser to the Doha panel (median of 10 requests, shared with the storefront ping chip). */
 export function PingTester({ labels }: { labels: { title: string; run: string; again: string; median: string; best: string; note: string } }) {
   const [samples, setSamples] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   async function test() {
     setBusy(true);
     setSamples([]);
-    const out: number[] = [];
-    await fetch(`/api/ping?warm=${Date.now()}`, { cache: "no-store" }).catch(() => undefined);
-    for (let i = 0; i < 10; i++) {
-      const t0 = performance.now();
-      try {
-        await fetch(`/api/ping?i=${i}-${Date.now()}`, { cache: "no-store" });
-        out.push(performance.now() - t0);
-        setSamples([...out]);
-      } catch {
-        /* skip failed sample */
-      }
-    }
+    await collectDohaPings(10, (_ms, all) => setSamples([...all]));
     setBusy(false);
   }
-  const sorted = [...samples].sort((a, b) => a - b);
-  const median = sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
-  const best = sorted[0] ?? null;
+  const median = medianOf(samples);
+  const best = samples.length ? Math.min(...samples) : null;
   const r = median !== null ? rate(median) : null;
   return (
     <div className="card card-pad" data-testid="ping-tester">

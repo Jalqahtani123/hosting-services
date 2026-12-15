@@ -7,7 +7,7 @@ import { AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCi
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { bulkServerAction } from "@/actions/admin/bulk";
 import { StatusBadge } from "@/components/ui/status";
 import { broadcastNode } from "@/actions/admin/ops";
@@ -55,6 +55,7 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
   const sensors = useDndSensors();
   const { run, pending } = useAction();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [sayOpen, setSayOpen] = useState<string | null>(null);
   const [suspendFor, setSuspendFor] = useState<{ id: string; name: string; reason: string } | null>(null);
@@ -242,7 +243,7 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                         <EyeOff className="h-3.5 w-3.5" />
                       </button>}
                       {perms.template && !s.isExternal && (
-                        <button className="btn-ghost btn-sm" title="Save as store template" aria-label={`Save ${s.name} as template`} onClick={() => { const n = prompt("Template name", `${s.name} template`); if (n) void run(() => saveServerAsTemplate(s.id, n), { refresh: false }); }}>
+                        <button className="btn-ghost btn-sm" title="Save as store template" aria-label={`Save ${s.name} as template`} onClick={async () => { const n = await prompt({ title: "Save as store template", label: "Template name", defaultValue: `${s.name} template`, confirmLabel: "Save template" }); if (n) void run(() => saveServerAsTemplate(s.id, n), { refresh: false }); }}>
                           <CopyPlus className="h-3.5 w-3.5" />
                         </button>
                       )}
@@ -428,10 +429,10 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
 }
 
 const CSV_EXAMPLE = `name,numericIp,port,subdomain,ramGb,cpuCores,storageGb,software,version,ownerEmail,nodeId,containerId,pterodactylId,pterodactylUuid,countsTowardPool,monthlyPrice
-Old Survival,51.89.10.42,25565,oldsurvival,4,2,40,PAPER,1.20.4,player@example.com,,,,,false,0`;
+Old Survival,203.0.113.10,25565,oldsurvival,4,2,40,PAPER,1.20.4,owner@example.invalid,,,,,false,0`;
 
 const JSON_EXAMPLE = JSON.stringify(
-  [{ name: "Old Survival", numericIp: "51.89.10.42", port: 25565, subdomain: "oldsurvival", ramGb: 4, cpuCores: 2, storageGb: 40, software: "PAPER", version: "1.20.4", ownerEmail: "player@example.com", pterodactylUuid: null, countsTowardPool: false, monthlyPrice: 0 }],
+  [{ name: "Old Survival", numericIp: "203.0.113.10", port: 25565, subdomain: "oldsurvival", ramGb: 4, cpuCores: 2, storageGb: 40, software: "PAPER", version: "1.20.4", ownerEmail: "owner@example.invalid", pterodactylUuid: null, countsTowardPool: false, monthlyPrice: 0 }],
   null,
   2,
 );
@@ -460,7 +461,7 @@ function ImportModal({ open, onClose, users, nodes }: { open: boolean; onClose: 
           }}
         >
           <Field label="Server name"><input className="input" value={f.name} onChange={(e) => set("name", e.target.value)} required /></Field>
-          <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => set("numericIp", e.target.value)} required placeholder="204.40.203.20" /></Field>
+          <Field label="Numeric IP"><input className="input font-mono" value={f.numericIp} onChange={(e) => set("numericIp", e.target.value)} required placeholder="203.0.113.10" /></Field>
           <Field label="Port"><input className="input font-mono" type="number" value={f.port} onChange={(e) => set("port", Number(e.target.value))} required /></Field>
           <Field label="Custom subdomain"><input className="input font-mono" value={f.subdomain} onChange={(e) => set("subdomain", e.target.value.toLowerCase())} placeholder="optional" /></Field>
           <Field label="RAM (GB)"><input className="input" type="number" min={1} value={f.ramGb} onChange={(e) => set("ramGb", Number(e.target.value))} /></Field>

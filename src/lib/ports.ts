@@ -35,10 +35,6 @@ export function isCustomerPort(port: number, pool: PortPool = portPoolConfig()):
   return Number.isInteger(port) && port >= pool.start && port <= pool.end;
 }
 
-export function isCustomerBedrockPort(port: number, pool: PortPool = portPoolConfig()): boolean {
-  return Number.isInteger(port) && port >= pool.bedrockStart && port <= pool.bedrockEnd;
-}
-
 /** Owner / network ports: anything below the customer pool. */
 export function isOwnerReservedPort(port: number, pool: PortPool = portPoolConfig()): boolean {
   return Number.isInteger(port) && port > 0 && port < pool.start;

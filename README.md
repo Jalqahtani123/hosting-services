@@ -44,29 +44,23 @@ Every push to `main` runs the typecheck and unit tests, then publishes a multi-a
 - Preset builder: drag plugins, mods and config snippets into 1-click bundles
 - Users & wallets: search and filters, plus a slide-over drawer with +/− credit, ledger, role, status, password reset and profile
 - Operations: nodes (with 1-click `/say` maintenance broadcasts), port pool, integration status, promo codes, growth & alerts (referrals, promo bar, RAM/TPS thresholds, Host Disk Guard), Discord webhooks (including billing alerts); support & top-up desk with URGENT world-backup holds and one-click archives; full audit log
-- Crafty Controller monitor (staff & admin only): live fleet status, power controls, and linking Crafty servers to customers or marking them staff-only (a simulated fleet is shown until `CRAFTY_URL` is set)
+- Crafty Controller monitor (staff & admin only): live fleet status, power controls, and linking Crafty servers to customers or marking them staff-only (a setup card is shown until `CRAFTY_URL` is set)
 
 **Integrations (all optional, off when unset):** Cloudflare DNS, Stripe Checkout + signed webhook, Discord OAuth + bot role sync, S3 / Cloudflare R2 off-site backups, SMTP. See `.env.example`.
 
-**Provisioner** (`src/lib/provisioner.ts`): `mock` · `docker` (itzg/minecraft-server over the Docker Engine API) · `pterodactyl` (Pterodactyl/Pelican). Imported servers can also be marked `EXTERNAL`.
+**Provisioner** (`src/lib/provisioner.ts`): `crafty` (default) · `docker` (itzg/minecraft-server over the Docker Engine API) · `pterodactyl` (Pterodactyl/Pelican); `mock` exists for automated tests only. Imported servers can also be marked `EXTERNAL`.
 
 ## Local development
 
 ```bash
-cp .env.example .env           # set DATABASE_URL, AUTH_SECRET, PROVISIONER_MODE=mock, SEED_DEMO=true
+cp .env.example .env           # set DATABASE_URL, AUTH_SECRET, PUBLIC_IP (PROVISIONER_MODE=mock for local tests only)
 npm install
 npx prisma migrate deploy
-npx prisma db seed             # default node, QAR plans, presets, admin + demo users
+npx prisma db seed             # owner account, node, plan formula, network showcase, presets
 npm run dev                    # http://localhost:3000
 ```
 
-| Account | Password | Notes |
-| --- | --- | --- |
-| `admin@example.com` | `ChangeMe123!` | or `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
-| `player@example.com` | `Player123!` | only with `SEED_DEMO=true` (100 QAR wallet, sample servers) |
-| `staff@example.com` | `Staff123!` | only with `SEED_DEMO=true` |
-
-Promo codes in the seed: `LAUNCH20` (20%) and `WELCOME10` (10 QAR off).
+The production seed creates the owner account only: set `ADMIN_EMAIL` / `ADMIN_PASSWORD`, or leave the password empty and a random one is printed once in the seed log. For automated browser tests, `npm run db:seed:test` adds fixtures (`admin@example.com` / `ChangeMe123!`, `player@example.com` / `Player123!`, `staff@example.com` / `Staff123!`, promo codes `LAUNCH20` and `WELCOME10`); it refuses to run with `NODE_ENV=production`.
 
 ## Scripts
 
@@ -75,7 +69,7 @@ Promo codes in the seed: `LAUNCH20` (20%) and `WELCOME10` (10 QAR off).
 | `npm run dev` / `npm run build` / `npm start` | Next.js |
 | `npm test` | Vitest unit tests (pricing, capacity, cron, properties, CSV, Docker spec) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run test:e2e` | Playwright: with the app built, seeded (`SEED_DEMO=true`) and running on port 3000, checks that LAN (`http://192.168.100.236:3084`) and tunnel (`https://servers.driftpvp.fun`) visitors are never redirected to `localhost` or another host. A local test proxy fakes both hosts. |
+| `npm run test:e2e` | Playwright: with the app built, seeded (`npm run db:seed:test`) and running on port 3000, checks that LAN (`http://192.168.100.236:3084`) and tunnel (`https://servers.driftpvp.fun`) visitors are never redirected to `localhost` or another host. A local test proxy fakes both hosts. |
 | `npm run db:deploy` / `npm run db:seed` | Prisma migrations / seed |
 | `npm run apple-secret -- --team … --key … --client … --p8 …` | Generate `APPLE_SECRET` |
 | `docker compose up -d` | Full stack (web on port 3084 + Postgres) using the published `ghcr.io/jalqahtani123/mc-hosting-web:latest` image |

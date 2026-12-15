@@ -54,7 +54,7 @@ export function NoticeList({ notices }: { notices: DashNotice[] }) {
 }
 
 /** Short two-note WebAudio chime (no audio file needed). Silent if the browser blocks audio. */
-export function playChime() {
+function playChime() {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;

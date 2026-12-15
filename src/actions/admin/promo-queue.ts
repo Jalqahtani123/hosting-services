@@ -43,3 +43,14 @@ export async function savePromoBarText(promoId: string, input: z.input<typeof te
     return ok(undefined, `Bar text for ${promo.code} saved`);
   });
 }
+
+/** Master on/off switch for the storefront promo bar (the campaign queue above is its only content source). */
+export async function setPromoBarEnabled(enabled: boolean): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    await prisma.siteSettings.update({ where: { id: "default" }, data: { promoBarEnabled: !!enabled } });
+    await audit(admin.id, "settings.update", { type: "settings", id: "default" }, { promoBarEnabled: !!enabled });
+    refresh();
+    return ok(undefined, enabled ? "Promo bar is live" : "Promo bar hidden");
+  });
+}

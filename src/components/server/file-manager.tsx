@@ -6,7 +6,7 @@ import { ChevronRight, Download, File, FilePlus, Folder, FolderPlus, Home, Loade
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useToast } from "@/components/ui/toast";
 import { Modal, Toggle } from "@/components/ui/primitives";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { CodeEditor } from "./code-editor";
 import { createFolder, deleteFiles, listFiles, readFile, renameFile, writeFile } from "@/actions/server";
 import type { FileEntry } from "@/lib/files";
@@ -26,6 +26,7 @@ function parent(p: string) {
 export function FileManager({ serverId }: { serverId: string }) {
   const toast = useToast();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const sensors = useDndSensors();
   const [dir, setDir] = useState("/");
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -173,8 +174,8 @@ export function FileManager({ serverId }: { serverId: string }) {
           </nav>
           <div className="flex flex-wrap gap-1.5">
             <button className="btn-ghost btn-sm" onClick={() => load()} title="Refresh"><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /></button>
-            <button className="btn-ghost btn-sm" onClick={async () => { const n = prompt("Folder name"); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> Folder</button>
-            <button className="btn-ghost btn-sm" onClick={async () => { const n = prompt("File name (e.g. config.yml)"); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> File</button>
+            <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New folder", label: "Folder name", confirmLabel: "Create folder" }); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> Folder</button>
+            <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New file", label: "File name", placeholder: "config.yml", confirmLabel: "Create file" }); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> File</button>
             <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</button>
             <input ref={fileInput} type="file" multiple hidden onChange={(e) => { uploadFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
             {selected.size > 0 && (
@@ -245,7 +246,7 @@ export function FileManager({ serverId }: { serverId: string }) {
                       <div className="inline-flex gap-1">
                         {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}
                         {!e.isDir && <a className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title="Download"><Download className="h-3.5 w-3.5" /></a>}
-                        <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Rename" onClick={async () => { const n = prompt("New name", e.name); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
+                        <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Rename" onClick={async () => { const n = await prompt({ title: "Rename", label: "New name", defaultValue: e.name, confirmLabel: "Rename" }); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
                         <button className="rounded p-1.5 text-zinc-400 hover:bg-red-500/20 hover:text-red-300" title="Delete" onClick={async () => (await confirm({ title: `Delete ${e.name}?`, body: e.isDir ? "The folder and everything inside it is removed." : undefined, confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </td>

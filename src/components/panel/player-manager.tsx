@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Backpack, Ban, Crown, DoorOpen, ListChecks, Plus, ShieldOff, UserMinus, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { EmptyState, Tabs } from "@/components/ui/primitives";
+import { usePrompt } from "@/components/ui/confirm-dialog";
 import { getPlayers, playerAction, type PlayerAction } from "@/actions/tools";
 import { listInventoryPlayersAction } from "@/actions/inventory";
 import type { PlayerLists } from "@/lib/players";
@@ -20,6 +21,7 @@ function Avatar({ name }: { name: string }) {
 
 export function PlayerManagerTool({ serverId, online, running }: { serverId: string; online: string[]; running: boolean }) {
   const { run, pending } = useAction();
+  const prompt = usePrompt();
   const [tab, setTab] = useState<Tab>("online");
   const [lists, setLists] = useState<PlayerLists>({ whitelist: [], ops: [], banned: [] });
   const [name, setName] = useState("");
@@ -46,7 +48,12 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
   }
 
   async function act(action: PlayerAction, player: string) {
-    const reason = action === "ban" || action === "kick" ? prompt(`Reason for ${action === "ban" ? "banning" : "kicking"} ${player}? (optional)`) ?? undefined : undefined;
+    let reason: string | undefined;
+    if (action === "ban" || action === "kick") {
+      const r = await prompt({ title: `${action === "ban" ? "Ban" : "Kick"} ${player}`, label: "Reason (optional)", confirmLabel: action === "ban" ? "Ban player" : "Kick player", optional: true, maxLength: 200 });
+      if (r === null) return;
+      reason = r || undefined;
+    }
     const r = await run(() => playerAction(serverId, action, player, reason), { refresh: false });
     // running servers write the JSON files a moment after the command
     if (r.ok) setTimeout(() => void load(), running ? 1500 : 0);

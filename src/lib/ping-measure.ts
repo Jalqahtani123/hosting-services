@@ -6,18 +6,25 @@ export function median(values: number[]): number | null {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** Browser only. One warm-up request, then `samples` timed requests; returns the median in ms (or null when offline). */
-export async function measureDohaPing(samples = 4): Promise<number | null> {
+/** Browser only. One warm-up request, then `samples` timed requests; `onSample` fires after each (for live charts). */
+export async function collectDohaPings(samples = 4, onSample?: (ms: number, all: number[]) => void): Promise<number[]> {
   await fetch(`/api/ping?warm=${Date.now()}`, { cache: "no-store" }).catch(() => undefined);
   const out: number[] = [];
   for (let i = 0; i < samples; i++) {
     const t0 = performance.now();
     try {
       await fetch(`/api/ping?i=${i}-${Date.now()}`, { cache: "no-store" });
-      out.push(performance.now() - t0);
+      const ms = performance.now() - t0;
+      out.push(ms);
+      onSample?.(ms, out);
     } catch {
       /* skip failed sample */
     }
   }
-  return median(out);
+  return out;
+}
+
+/** Browser only. Median round-trip in ms over `samples` requests (or null when offline). */
+export async function measureDohaPing(samples = 4): Promise<number | null> {
+  return median(await collectDohaPings(samples));
 }

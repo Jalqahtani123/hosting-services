@@ -66,7 +66,7 @@ On every start the container automatically:
 
 1. waits for Postgres (`pg_isready` healthcheck),
 2. runs `prisma migrate deploy`,
-3. seeds the default node, QAR plans, the 3 QAR custom-subdomain add-on, presets, site settings, sample servers and the first **ADMIN** user. The seed is skipped automatically when the database already has users.
+3. runs the idempotent production seed: site settings, the *ZimaOS Local* node, the build-your-own plan formula, the network showcase, the Preset Store catalog and — only when no ADMIN exists — your **owner account** (see below). It never creates demo customers, servers, tickets or wallet entries.
 
 ## 3. Environment variables
 
@@ -76,17 +76,16 @@ Set these before the first start. Everything else in `.env.example` is optional.
 | --- | --- |
 | `AUTH_SECRET` | Random string: `openssl rand -base64 32` |
 | `POSTGRES_PASSWORD` | A strong database password |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Your first admin login. **Change the default.** |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *Optional.* Owner login created on first start. There is **no default password**: leave `ADMIN_PASSWORD` empty and a strong random one is generated and printed **once** in the container log (a boxed `OWNER ACCOUNT CREATED` block; read it with `docker logs mc-host-web`). Change it right away in **Dashboard → Account**. `ADMIN_EMAIL` empty = `owner@<DOMAIN_SUFFIX>`. |
 | `AUTH_URL` | *Optional.* Public URL such as `https://servers.driftpvp.fun`, used only for links in emails and notices. Redirects always stay on the host the browser used (see below). Never set it to `localhost`. |
 | `AUTH_TRUST_HOST` | `true` (already set in the compose file; required behind Cloudflare Tunnel) |
-| `PUBLIC_IP` | The public IPv4 players connect to (your router's WAN IP) |
+| `PUBLIC_IP` | **Required.** The public IPv4 players connect to (your router's WAN IP). There is no default; if it is empty the node advertises `127.0.0.1` and players cannot connect. |
 | `DOMAIN_SUFFIX` | Domain for customer subdomains, e.g. `driftpvp.fun` |
-| `PROVISIONER_MODE` | `mock` to try it out, `docker` for real servers (see step 6) |
 | `PORT_RANGE_START` / `PORT_RANGE_END` | Customer Java pool, default `25600`–`25699`. Each paid server gets the lowest port that is free in the database, in Crafty and in Docker. |
 | `BEDROCK_PORT_RANGE_START` / `BEDROCK_PORT_RANGE_END` | Customer Bedrock/Geyser UDP pool, default `19160`–`19259` (Java `25600` ↔ Bedrock `19160`, `25601` ↔ `19161`, …) |
 | `PROVISIONER_MODE` | `crafty` (default): every paid order creates a dedicated server in Crafty Controller — see section 9 |
 
-Every integration below is **optional**. When its variables are empty the feature switches itself off and the panel says so ("DNS not automated", "Instant card checkout coming soon", …). **Admin → Operations** shows a green/grey badge for each one.
+Every integration below is **optional**. When its variables are empty the feature switches itself off and the panel says so ("DNS not automated", the card tab hidden, …). **Admin → Operations** shows a green/grey badge for each one.
 
 | Feature | Variables | Section |
 | --- | --- | --- |
@@ -150,7 +149,8 @@ Records are updated when the subdomain, IP or port changes (including node migra
 
 | Mode | What happens on purchase |
 | --- | --- |
-| `mock` | Simulated boot, console, telemetry and players. Files and backups are still real directories. Use it to try the panel safely. |
+| `crafty` (default) | Every paid order creates a dedicated server in Crafty Controller — see section 9. |
+| `mock` | Automated tests only (simulated boot, console and telemetry). Never use it in production. |
 | `docker` | Creates an `itzg/minecraft-server` container (or `itzg/minecraft-bedrock-server` / `itzg/mc-proxy` for Bedrock/Velocity) with the exact `MEMORY`, `TYPE`, `VERSION`, CPU limit and an automatically allocated host port. Server files are bind-mounted from `/DATA/AppData/mc-hosting/servers/<id>`. |
 | `pterodactyl` | Creates servers on a Pterodactyl / Pelican panel through its Application API, and controls power, console, files and backups through the Client API. |
 
@@ -229,7 +229,7 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://servers.driftpvp.fu
 
 1. In Crafty: **Panel Config → API Keys → create a key** with access to your servers.
 2. Set `CRAFTY_URL=https://<crafty-host>:8443` and `CRAFTY_API_TOKEN=<key>`. Crafty uses a self-signed certificate by default, so only on your own LAN also set `CRAFTY_INSECURE_TLS=true`.
-3. Without these variables the page shows a simulated fleet, so you can try it out first.
+3. Without these variables the page shows a setup card and Crafty provisioning is paused; no simulated servers are ever shown.
 
 **Migrating customers:** press **Link to customer** on a Crafty server to attach it to a customer's account with a monthly price. They then see it in their dashboard with power controls and the live console, and it's billed from their wallet like any other server. Internal servers can be marked **Staff Only** so they stay hidden from the storefront and never use a hosting spot. **Unlink** removes the panel record only; the server keeps running in Crafty.
 
@@ -270,7 +270,7 @@ More tools:
 3. An **admin** checks the transfer and clicks **Approve & Credit X QAR**. The wallet is credited in one database transaction with a ledger entry and audit record, the customer is notified, and the ticket closes. Staff can see receipts but can't credit wallets.
 4. Manual adjustments (cash, corrections) are made from **Admin → Users & wallets → user → + Add Credit / − Deduct Credit**, and a note is required.
 
-**Instant Apple Pay / Google Pay / card (optional, Stripe).** Without Stripe keys the tab says *"Instant Apple Pay / Card checkout coming soon — use Fawran / QIB transfer tab"*. To turn it on:
+**Instant Apple Pay / Google Pay / card (optional, Stripe).** Without Stripe keys the card tab is hidden and customers see only the Fawran / QIB transfer flow. To turn it on:
 
 1. Stripe Dashboard → **Developers → API keys**: copy the secret key into `STRIPE_SECRET_KEY`.
 2. **Developers → Webhooks → Add endpoint** `https://servers.driftpvp.fun/api/webhooks/stripe` with the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.

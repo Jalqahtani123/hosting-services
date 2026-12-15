@@ -1,19 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Gift, HardDrive, MemoryStick, Megaphone, Save } from "lucide-react";
+import { Bell, Gift, HardDrive, MemoryStick, Save } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { Field, Toggle } from "@/components/ui/primitives";
+import { Field } from "@/components/ui/primitives";
 import { saveGrowthSettings } from "@/actions/admin/core";
 import { toMajor } from "@/lib/money";
 
 export type GrowthSettings = {
   referralReward: number;
   referralFriendBonus: number;
-  promoBarEnabled: boolean;
-  promoBarText: string;
-  promoBarTextAr: string;
-  promoBarCode: string;
   alertRamPercent: number;
   alertTpsBelow: number;
   diskGuardMinGb: number;
@@ -22,7 +18,7 @@ export type GrowthSettings = {
   disk: { freeGb: number; totalGb: number; path: string } | null;
 };
 
-export function GrowthSettingsCard({ initial, currency, codes }: { initial: GrowthSettings; currency: string; codes: string[] }) {
+export function GrowthSettingsCard({ initial, currency }: { initial: GrowthSettings; currency: string }) {
   const { run, pending } = useAction();
   const [d, setD] = useState({ ...initial, referralReward: toMajor(initial.referralReward), referralFriendBonus: toMajor(initial.referralFriendBonus) });
   const set = <K extends keyof typeof d>(k: K, v: (typeof d)[K]) => setD((x) => ({ ...x, [k]: v }));
@@ -37,10 +33,6 @@ export function GrowthSettingsCard({ initial, currency, codes }: { initial: Grow
           saveGrowthSettings({
             referralReward: d.referralReward,
             referralFriendBonus: d.referralFriendBonus,
-            promoBarEnabled: d.promoBarEnabled,
-            promoBarText: d.promoBarText,
-            promoBarTextAr: d.promoBarTextAr,
-            promoBarCode: d.promoBarCode,
             alertRamPercent: d.alertRamPercent,
             alertTpsBelow: d.alertTpsBelow,
             diskGuardMinGb: d.diskGuardMinGb,
@@ -56,18 +48,6 @@ export function GrowthSettingsCard({ initial, currency, codes }: { initial: Grow
           <Field label={`Referrer reward (${currency})`}><input className="input" type="number" min={0} step="0.01" value={d.referralReward} onChange={(e) => set("referralReward", num(e.target.value))} /></Field>
           <Field label={`Friend bonus (${currency})`}><input className="input" type="number" min={0} step="0.01" value={d.referralFriendBonus} onChange={(e) => set("referralFriendBonus", num(e.target.value))} /></Field>
         </div>
-      </div>
-      <div className="card card-pad space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-white"><Megaphone className="h-4 w-4 text-brand" /> Storefront promo bar</h2>
-        <Toggle checked={d.promoBarEnabled} onChange={(v) => set("promoBarEnabled", v)} label="Show the promo bar on the storefront" />
-        <Field label="Text (English)"><input className="input" maxLength={160} value={d.promoBarText} onChange={(e) => set("promoBarText", e.target.value)} placeholder="Eid offer — 25% off your first month!" /></Field>
-        <Field label="Text (Arabic)"><input className="input" dir="rtl" maxLength={160} value={d.promoBarTextAr} onChange={(e) => set("promoBarTextAr", e.target.value)} placeholder="عرض العيد — خصم 25% على أول شهر!" /></Field>
-        <Field label="Promo code" hint="The bar hides itself automatically once this code is used up, expired or disabled.">
-          <select className="input" value={d.promoBarCode} onChange={(e) => set("promoBarCode", e.target.value)}>
-            <option value="">— none —</option>
-            {codes.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </Field>
       </div>
       <div className="card card-pad space-y-3">
         <h2 className="flex items-center gap-2 font-bold text-white"><Bell className="h-4 w-4 text-brand" /> Server health alerts</h2>

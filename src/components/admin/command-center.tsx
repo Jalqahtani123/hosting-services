@@ -42,9 +42,9 @@ function GaugeRow({ id, icon, title, g }: { id: string; icon: React.ReactNode; t
 function HostGaugesCard({ host }: { host: { ram: Gauge; cpu: Gauge; disk: Gauge | null } }) {
   return (
     <section className="card card-pad" data-testid="host-gauges">
-      <h2 className="mb-3 text-lg font-bold text-white">ZimaOS host</h2>
+      <h2 className="mb-3 text-lg font-bold text-white">ZimaOS host <span className="text-xs font-normal text-zinc-500">· physical hardware, not the sellable pool</span></h2>
       <div className="grid gap-5 md:grid-cols-3">
-        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-brand" />} title="RAM used" g={host.ram} />
+        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-brand" />} title="Host memory (ZimaOS)" g={host.ram} />
         <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-brand" />} title="CPU load" g={host.cpu} />
         <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-brand" />} title="Disk" g={host.disk} />
       </div>

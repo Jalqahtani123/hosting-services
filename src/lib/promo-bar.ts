@@ -9,7 +9,7 @@ export type PromoBarState = { text: string; code: string | null; left: number | 
 /**
  * What the storefront promo bar should show right now, or null when it is off or nothing is live.
  * Campaign queue: when promo codes have barQueueOrder set, the first live code (not expired, uses left) wins and uses its own
- * barTextEn/barTextAr (falling back to the settings text). Otherwise the single code from the settings is used.
+ * barTextEn/barTextAr (falling back to the settings text). When the queue is empty the legacy settings text/code (existing installs) is used as a fallback; the on/off switch lives in Admin → Promos & growth.
  */
 export async function promoBarState(s: SiteSettings, lang: Lang): Promise<PromoBarState | null> {
   if (!s.promoBarEnabled) return null;

@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./prisma";
-import { sendMail, appUrl } from "./mail";
+import { sendMail } from "./mail";
+import { linkBase } from "./request-origin";
 
 export type NoticeLevel = "info" | "warning" | "danger" | "success";
 
@@ -15,7 +16,7 @@ export async function notifyUser(
   if (notice.email !== false) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
     if (user) {
-      const link = notice.link ? `\n\nOpen: ${await appUrl()}${notice.link}` : "";
+      const link = notice.link ? `\n\nOpen: ${await linkBase()}${notice.link}` : "";
       await sendMail(user.email, notice.title, `Hi ${user.name ?? ""},\n\n${notice.body}${link}`).catch((err) => console.error("[notify] email failed", err));
     }
   }

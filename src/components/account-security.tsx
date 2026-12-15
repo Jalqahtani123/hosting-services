@@ -4,6 +4,7 @@ import { useState } from "react";
 import { KeyRound, Laptop, Loader2, LogOut, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { CopyButton } from "@/components/ui/primitives";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { TimeAgo } from "@/components/time-ago";
 import { confirmTwoFactor, disableTwoFactor, regenerateBackupCodes, revokeOtherSessions, revokeSession, startTwoFactorSetup, type TwoFactorSetup } from "@/actions/security";
 import { loginWithProvider } from "@/actions/auth";
@@ -29,6 +30,7 @@ function BackupCodes({ codes }: { codes: string[] }) {
 
 export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: { totpEnabled: boolean; backupLeft: number; sessions: SessionRow[]; discord: { enabled: boolean; linked: boolean } }) {
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [setup, setSetup] = useState<TwoFactorSetup | null>(null);
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
@@ -91,7 +93,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
             <button className="btn-ghost btn-sm" disabled={pending || !code} onClick={async () => { const r = await run(() => regenerateBackupCodes(code)); if (r.ok && r.data) { setCodes(r.data.backupCodes); setCode(""); } }}>
               <KeyRound className="h-3.5 w-3.5" /> New backup codes
             </button>
-            <button className="btn-ghost btn-sm hover:!text-red-300" disabled={pending || !code} onClick={() => confirm("Turn off two-factor authentication?") && run(() => disableTwoFactor(code)).then(() => setCode(""))}>
+            <button className="btn-ghost btn-sm hover:!text-red-300" disabled={pending || !code} onClick={async () => { if (await confirm({ title: "Turn off two-factor authentication?", body: "Your account will be protected by your password only.", confirmLabel: "Turn off 2FA" })) await run(() => disableTwoFactor(code)).then(() => setCode("")); }}>
               <ShieldOff className="h-3.5 w-3.5" /> Turn off
             </button>
             <span className="text-xs text-zinc-500 tabular-nums">{backupLeft} backup code(s) left</span>
@@ -121,7 +123,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Laptop className="h-5 w-5 text-brand" /> Where you&apos;re signed in</h2>
           {sessions.some((s) => !s.current) && (
-            <button className="btn-ghost btn-sm" disabled={pending} onClick={() => confirm("Sign out every other device?") && run(() => revokeOtherSessions())}>
+            <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (await confirm({ title: "Sign out every other device?", body: "Every session except this one will be signed out.", confirmLabel: "Sign out others", danger: false })) await run(() => revokeOtherSessions()); }}>
               <LogOut className="h-3.5 w-3.5" /> Sign out all others
             </button>
           )}

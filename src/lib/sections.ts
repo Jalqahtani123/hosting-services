@@ -74,9 +74,9 @@ export function defaultSectionProps(type: SectionType): SectionProps {
     case "NetworkShowcase":
       return { title: "Active DriftPVP Network", subtitle: "Join our live game modes — jump in with one IP." };
     case "CustomRamBuilder":
-      return { title: "Build your own server", subtitle: "Pick your RAM — vCPU and NVMe scale automatically. Just 5 QAR per GB." };
+      return { title: "Build your own server", subtitle: "Pick your RAM — vCPU and NVMe scale automatically." };
     case "AnnouncementBar":
-      return { text: "Launch week: use code LAUNCH20 for 20% off your first month!", tone: "success", link: "" };
+      return { text: "Instant setup on every order — pay straight from your wallet.", tone: "success", link: "" };
     case "LiveCapacityBanner":
       return { title: "Live capacity", subtitle: "Slots are limited per host to guarantee performance." };
     case "GamePresetsShowcase":

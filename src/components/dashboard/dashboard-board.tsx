@@ -10,6 +10,7 @@ import { useDndSensors, SortableItem, DragHandle, Droppable, findContainer, move
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState, ProgressBar } from "@/components/ui/primitives";
+import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "@/components/ui/status";
 import { TopUpModal, type TopUpConfig } from "@/components/wallet/topup-modal";
 import { useConsole, LEVEL_CLASS } from "@/components/server/hooks";
@@ -48,6 +49,8 @@ export function DashboardBoard(props: Props) {
   const sensors = useDndSensors();
   const toast = useToast();
   const { run } = useAction();
+  const prompt = usePrompt();
+  const confirm = useConfirm();
 
   /* ───── widgets ───── */
   const [widgets, setWidgets] = useState(props.layout);
@@ -113,7 +116,7 @@ export function DashboardBoard(props: Props) {
   }
 
   async function addGroup() {
-    const name = prompt("Group name", "New group");
+    const name = await prompt({ title: "New group", label: "Group name", defaultValue: "New group", confirmLabel: "Create group" });
     if (!name) return;
     const res = await run(() => createGroup(name), { refresh: false });
     if (res.ok && res.data) {
@@ -128,14 +131,14 @@ export function DashboardBoard(props: Props) {
   }
 
   async function rename(g: DashGroup) {
-    const name = prompt("Rename group", g.name);
+    const name = await prompt({ title: "Rename group", label: "Group name", defaultValue: g.name, confirmLabel: "Rename" });
     if (!name) return;
     setGroups((gs) => gs.map((x) => (x.id === g.id ? { ...x, name } : x)));
     await run(() => updateGroup(g.id, { name }), { refresh: false, success: "Group renamed" });
   }
 
   async function remove(g: DashGroup) {
-    if (!confirm(`Delete group “${g.name}”? Servers move to Ungrouped.`)) return;
+    if (!(await confirm({ title: `Delete group “${g.name}”?`, body: "Its servers move to Ungrouped. No server is deleted.", confirmLabel: "Delete group" }))) return;
     await run(() => deleteGroup(g.id), { refresh: false, success: "Group deleted" });
     setGroups((gs) => gs.filter((x) => x.id !== g.id));
     setCols((c) => {

@@ -39,7 +39,7 @@ async function api<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function resolveModrinth(slug: string, software: Software, mcVersion: string): Promise<{ url: string; filename: string; version: string }> {
+async function resolveModrinth(slug: string, software: Software, mcVersion: string): Promise<{ url: string; filename: string; version: string }> {
   const loaders = loadersFor(software);
   if (!loaders.length) throw new Error("Vanilla and Bedrock servers can't load plugins — switch to Paper, Purpur or Fabric first.");
   const q = (withGame: boolean) =>

@@ -121,16 +121,18 @@ export function TopUpModal({
           </p>
         </div>
 
-        <Tabs
-          tabs={[
-            { id: "transfer", label: <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4" />Fawran / QIB / transfer</span> },
-            { id: "card", label: <span className="inline-flex items-center gap-1.5"><Smartphone className="h-4 w-4" />Apple Pay / Google Pay / card</span> },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
+        {config.stripeEnabled && (
+          <Tabs
+            tabs={[
+              { id: "transfer", label: <span className="inline-flex items-center gap-1.5"><Building2 className="h-4 w-4" />Fawran / QIB / transfer</span> },
+              { id: "card", label: <span className="inline-flex items-center gap-1.5"><Smartphone className="h-4 w-4" />Apple Pay / Google Pay / card</span> },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        )}
 
-        {tab === "transfer" ? (
+        {tab === "transfer" || !config.stripeEnabled ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-brand/30 bg-brand/5 p-4 text-zinc-200">
               <div className="mb-2 flex items-center gap-2 font-semibold text-brand"><Wallet className="h-4 w-4" /> How to pay</div>
@@ -184,19 +186,13 @@ export function TopUpModal({
             </button>
             <p className="text-center text-xs text-zinc-500">Staff confirm the transfer and credit your wallet — you&apos;ll get a notification.</p>
           </div>
-        ) : config.stripeEnabled ? (
+        ) : (
           <div className="space-y-3 text-center">
             <p className="text-sm text-zinc-300">Pay securely on Stripe&apos;s checkout page — Apple Pay and Google Pay appear automatically on supported devices. Your wallet is credited instantly.</p>
             <button className="btn-primary w-full py-3" disabled={busy || !!problem} onClick={payInstantly}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />} Pay {formatMoney(minor, currency)} instantly
             </button>
             <p className="text-xs text-zinc-500">Card details are entered on Stripe, never on this site.</p>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-5 text-center" data-testid="stripe-fallback">
-            <CreditCard className="mx-auto h-8 w-8 text-zinc-500" />
-            <p className="mt-2 font-semibold text-white">Instant Apple Pay / Card checkout coming soon — use Fawran / QIB transfer tab.</p>
-            <button className="btn-ghost btn-sm mt-3" onClick={() => setTab("transfer")}>Go to transfer tab</button>
           </div>
         )}
       </div>

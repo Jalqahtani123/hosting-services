@@ -30,11 +30,13 @@ services:
       AUTH_URL: ${AUTH_URL:-https://servers.driftpvp.fun}
       AUTH_TRUST_HOST: "true" # required behind Cloudflare Tunnel / reverse proxies (HTTPS termination)
       TZ: Asia/Qatar
-      # ── First admin (used only by the initial seed) ──
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe123!}
-      SEED_DEMO: ${SEED_DEMO:-false} # true = sample player/staff accounts get known passwords (testing only)
-      PUBLIC_IP: ${PUBLIC_IP:-204.40.203.20}
+      # ── Owner account (first start only, when no ADMIN exists) ──
+      # Leave ADMIN_PASSWORD empty and a strong random password is generated and printed ONCE in the
+      # container log (boxed "OWNER ACCOUNT CREATED" block). ADMIN_EMAIL empty = owner@<DOMAIN_SUFFIX>.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # REQUIRED: the public IPv4 players connect to (your router's WAN IP). No default.
+      PUBLIC_IP: ${PUBLIC_IP:-}
       DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
       BRAND_NAME: ${BRAND_NAME:-DriftPVP Hosting}
       # ── Port pool (forward these on your router) ──
@@ -61,7 +63,7 @@ services:
       # ── Stripe-hosted Checkout for instant top-ups (optional; manual transfers only when empty) ──
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      # ── Provisioner: mock | docker | pterodactyl ──
+      # ── Provisioner: crafty (default) | docker | pterodactyl ──
       PROVISIONER_MODE: ${PROVISIONER_MODE:-crafty}
       # Server files live at the SAME path inside this container and on the host,
       # so itzg/minecraft-server containers can bind-mount them.
@@ -91,7 +93,7 @@ services:
       PTERODACTYL_NEST_ID: ${PTERODACTYL_NEST_ID:-1}
       PTERODACTYL_DEFAULT_EGG: ${PTERODACTYL_DEFAULT_EGG:-}
       PTERODACTYL_LOCATION_ID: ${PTERODACTYL_LOCATION_ID:-1}
-      # ── Crafty Controller monitor (optional; simulated fleet when empty) ──
+      # ── Crafty Controller monitor (optional; the monitor shows a setup card until configured) ──
       CRAFTY_URL: ${CRAFTY_URL:-}
       CRAFTY_API_TOKEN: ${CRAFTY_API_TOKEN:-}
       CRAFTY_ALLOW_SELF_SIGNED_TLS: ${CRAFTY_ALLOW_SELF_SIGNED_TLS:-true}
@@ -114,7 +116,7 @@ services:
       # and set CRAFTY_SERVERS_DIR to it, e.g. CRAFTY_SERVERS_DIR=/DATA/AppData/crafty/servers
       # - /DATA/AppData/crafty/servers:/DATA/AppData/crafty/servers
       # Optional: lets PROVISIONER_MODE=docker spawn itzg/minecraft-server containers on this ZimaOS host.
-      # Remove this line if you only use mock or pterodactyl mode.
+      # Remove this line if you only use crafty or pterodactyl mode.
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - mc-hosting
@@ -125,7 +127,7 @@ services:
             en_us: "Random secret for sessions — generate with: openssl rand -base64 32"
         - container: PROVISIONER_MODE
           description:
-            en_us: "crafty (Crafty Controller creates each customer's server), docker (itzg containers), pterodactyl or mock (simulation)"
+            en_us: "crafty (Crafty Controller creates each customer's server), docker (itzg containers), or pterodactyl"
         - container: AUTH_URL
           description:
             en_us: "Optional public URL for email links, e.g. https://servers.driftpvp.fun — redirects follow the browser's host either way"

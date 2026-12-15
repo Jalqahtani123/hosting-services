@@ -1,5 +1,6 @@
 /** Pure logic for the "build your own server" plan (5 QAR / GB model). Shared by storefront preview, admin and checkout. */
 import { z } from "zod";
+import { formatMoney } from "./money";
 
 export const SOFTWARE_KEYS = ["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE", "BEDROCK_GEYSER"] as const;
 export type SoftwareKey = (typeof SOFTWARE_KEYS)[number];
@@ -162,7 +163,7 @@ export function workloadFor(ramGb: number): Workload {
 
 /** Transparent price line, e.g. "6 GB × 5 QAR = 30 QAR / month". */
 export function priceMath(ramGb: number, cfg: Pick<PlanConfig, "pricePerGbQar">, currency = "QAR"): string {
-  return `${ramGb} GB × ${cfg.pricePerGbQar} ${currency} = ${ramGb * cfg.pricePerGbQar} ${currency}`;
+  return `${ramGb} GB × ${formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} = ${formatMoney(Math.round(ramGb * cfg.pricePerGbQar * 100), currency)}`;
 }
 
 /** Client-safe validation used by the admin form and the save action. Returns an error message or null. */

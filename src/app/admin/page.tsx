@@ -45,10 +45,8 @@ export default async function AdminHome() {
     mrr: { label: "Live monthly recurring revenue", hidden: walletHidden, value: walletHidden ? "" : formatMoney(customerServers._sum.monthlyPrice ?? 0, s.currency), sub: walletHidden ? hidden.sub : `from ${activeCount} active customer server(s)`, tone: "brand" },
     revenue: { label: "Revenue (last 30 days)", hidden: walletHidden, value: walletHidden ? "" : formatMoney(-(revenueAgg._sum.amount ?? 0), s.currency), sub: walletHidden ? hidden.sub : "purchases + renewals + upgrades", tone: "brand" },
     servers: { label: "Active Customer Servers", value: String(activeCount), sub: activeCount === 0 ? "0 Active Customer Servers — ready for your first player order" : `${running} running now`, tone: "accent", href: "/admin/servers" },
-    spots: { label: "Hosting spots", value: `${cap.spots.used} / ${cap.spots.max}`, sub: cap.spots.remaining ? `${cap.spots.remaining} open` : "Currently full — waitlist is collecting", tone: cap.spots.remaining ? "brand" : "warn" },
     topups: { label: "Pending top-up tickets", value: String(topups), sub: topups ? "Customers are waiting for a wallet credit" : "All top-ups handled", tone: topups ? "alert" : "accent", href: "/admin/tickets?filter=TOPUP" },
     credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? hidden.sub : "all-time deposits & credits", tone: "brand" },
-    ram: { label: "Allocated RAM", value: `${g.maxRamGb ? Math.round((g.usedRamGb / g.maxRamGb) * 100) : 0}%`, sub: `${g.usedRamGb} / ${g.maxRamGb} GB in pool`, tone: g.usedRamGb / (g.maxRamGb || 1) > 0.85 ? "warn" : "brand" },
     tickets: { label: "Open top-up / support tickets", value: String(openTickets), sub: `${topups} top-up request(s) waiting`, tone: topups ? "warn" : "accent", href: "/admin/tickets" },
     signups: { label: "Recent signups", value: String(signups), sub: "last 7 days", tone: "accent", href: "/admin/users" },
   };

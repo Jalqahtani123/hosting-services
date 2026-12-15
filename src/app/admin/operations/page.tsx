@@ -28,7 +28,7 @@ export default async function OperationsPage() {
   return (
     <Operations
       health={health}
-      env={{ mode: process.env.PROVISIONER_MODE ?? "mock", docker, pterodactyl: pteroConfigured(), integrations: { "Cloudflare DNS": cloudflareConfigured(), "Stripe checkout": stripeConfigured(), "Discord login": oauthEnabled.discord, "Discord role sync": discordRoleSyncEnabled(), "S3 / R2 off-site": !!offsiteConfig(), "Built-in SFTP": sftpEnabled() } }}
+      env={{ mode: process.env.PROVISIONER_MODE || "crafty", docker, pterodactyl: pteroConfigured(), integrations: { "Cloudflare DNS": cloudflareConfigured(), "Stripe checkout": stripeConfigured(), "Discord login": oauthEnabled.discord, "Discord role sync": discordRoleSyncEnabled(), "S3 / R2 off-site": !!offsiteConfig(), "Built-in SFTP": sftpEnabled() } }}
       nodes={nodes.map((n) => {
         const c = counts.find((x) => x.nodeId === n.id);
         return {

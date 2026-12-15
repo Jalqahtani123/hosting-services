@@ -238,16 +238,17 @@ describe("promo queue", () => {
   });
 });
 
-import { parseDateParam, SERVER_HEADERS, serverRow, TX_HEADERS, txRow } from "@/lib/export-rows";
+import { parseDateParam, serverHeaders, serverRow, txHeaders, txRow } from "@/lib/export-rows";
 describe("export rows", () => {
   it("builds transaction rows with decimal money", () => {
     const r = txRow({ createdAt: new Date("2026-01-01T00:00:00Z"), type: "DEPOSIT", amount: 5000, balanceAfter: 5050, note: "a,b", user: { email: "u@x.com" }, server: null });
-    expect(r).toHaveLength(TX_HEADERS.length);
+    expect(r).toHaveLength(txHeaders("QAR").length);
     expect(r.slice(1)).toEqual(["u@x.com", "DEPOSIT", "50.00", "50.50", "a,b", ""]);
   });
   it("builds server rows matching the header count", () => {
     const r = serverRow({ name: "S", status: "RUNNING", billingState: "ACTIVE", ramGb: 4, cpuCores: 2, storageGb: 20, monthlyPrice: 3500, port: 25600, bedrockPort: null, subdomain: "s", expiresAt: null, owner: { email: "o@x.com" }, node: { name: "Zima" } });
-    expect(r).toHaveLength(SERVER_HEADERS.length);
+    expect(r).toHaveLength(serverHeaders("QAR").length)
+    expect(serverHeaders("USD")).toContain("monthly USD");
     expect(r[7]).toBe("35.00");
   });
   it("parses date params", () => {

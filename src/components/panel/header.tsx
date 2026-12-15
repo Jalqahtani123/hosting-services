@@ -88,7 +88,7 @@ export function PanelHeader({
   const uptime = latest && latest.uptimeSec > 0 && now ? latest.uptimeSec + Math.max(0, Math.floor((now - latest.at) / 1000)) : 0;
   const running = status === "RUNNING" || status === "STARTING";
   const locked = status === "SUSPENDED" || status === "INSTALLING";
-  const address = server.numericIp ? `${server.numericIp}:${server.port ?? 25565}` : null;
+  const address = server.numericIp ? server.port && server.port !== 25565 ? `${server.numericIp}:${server.port}` : server.numericIp : null;
   const go = (a: PowerAction) => run(() => serverPower(server.id, a));
   const auto = recommendedJava(server.version, server.software);
   const canJava = canSettings && (server.provisioner === "DOCKER" || server.provisioner === "MOCK");

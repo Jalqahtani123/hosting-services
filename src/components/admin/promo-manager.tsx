@@ -10,7 +10,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Modal, Toggle } from "@/components/ui/primitives";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { deletePromo, savePromo } from "@/actions/admin/ops";
-import { savePromoBarText, savePromoQueue } from "@/actions/admin/promo-queue";
+import { savePromoBarText, savePromoQueue, setPromoBarEnabled } from "@/actions/admin/promo-queue";
 import { queuedIds } from "@/lib/promo-queue";
 import { formatMoney } from "@/lib/money";
 import { cn, shortDate } from "@/lib/utils";
@@ -87,7 +87,7 @@ function QueueDrop({ children, empty }: { children: React.ReactNode; empty: bool
 }
 
 /** Promo code CRUD + drag-and-drop campaign queue (PromoCode.barQueueOrder, null = not queued). */
-export function PromoManager({ promos, currency }: { promos: PromoRow[]; currency: string }) {
+export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRow[]; currency: string; barEnabled: boolean }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const sensors = useDndSensors();
@@ -133,9 +133,12 @@ export function PromoManager({ promos, currency }: { promos: PromoRow[]; currenc
   return (
     <div className="space-y-6">
       <section className="card card-pad space-y-4" data-testid="promo-queue-card">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Megaphone className="h-4 w-4 text-brand" /> Promo campaign queue</h2>
-          <p className="text-xs text-zinc-400">Drag codes into the queue and reorder them. The storefront promo bar shows the first <b>active, unexpired</b> code in the queue with its own English / Arabic text. Codes outside the queue are never advertised.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Megaphone className="h-4 w-4 text-brand" /> Storefront promo bar &amp; campaign queue</h2>
+            <p className="text-xs text-zinc-400">Drag codes into the queue and reorder them. The promo bar shows the first <b>active, unexpired</b> code in the queue with its own English / Arabic text. Codes outside the queue are never advertised.</p>
+          </div>
+          <div data-testid="promo-bar-switch"><OptimisticToggle checked={barEnabled} action={(v) => setPromoBarEnabled(v)} label="Promo bar on" /></div>
         </div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragId(null)}>
           <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">

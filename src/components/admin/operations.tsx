@@ -148,7 +148,7 @@ export function Operations({ env, nodes, webhooks, health }: { env: { mode: stri
       <Tabs tabs={[{ id: "nodes", label: "Nodes" }, { id: "webhooks", label: "Discord webhooks" }]} value={tab} onChange={setTab} />
       {tab === "nodes" && (
         <>
-          <PortMap />
+          <PortMap compact />
           <DnsDriftCard cloudflare={env.integrations["Cloudflare DNS"] === true} />
           <Nodes nodes={nodes} mode={env.mode} />
         </>

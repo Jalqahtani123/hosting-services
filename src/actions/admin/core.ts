@@ -158,32 +158,22 @@ const growthSchema = z.object({
   /** major units */
   referralReward: z.number().min(0).max(10_000),
   referralFriendBonus: z.number().min(0).max(10_000),
-  promoBarEnabled: z.boolean(),
-  promoBarText: z.string().trim().max(160),
-  promoBarTextAr: z.string().trim().max(160),
-  promoBarCode: z.string().trim().toUpperCase().max(40),
   alertRamPercent: z.number().int().min(50, "RAM alert is 50–100%").max(100, "RAM alert is 50–100%"),
   alertTpsBelow: z.number().int().min(1, "TPS alert is 1–20").max(20, "TPS alert is 1–20"),
   diskGuardMinGb: z.number().int().min(0, "Disk floor is 0–10000 GB").max(10_000, "Disk floor is 0–10000 GB"),
   ramGuardMinFreeGb: z.number().int().min(0, "RAM floor is 0–1024 GB (0 = off)").max(1024, "RAM floor is 0–1024 GB (0 = off)"),
 });
 
-/** Referral rewards, the storefront promo bar, server health alert thresholds and the host disk guard. */
+/** Referral rewards, server health alert thresholds and the host disk guard. */
 export async function saveGrowthSettings(input: z.input<typeof growthSchema>): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
     const parsed = growthSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
-    if (d.promoBarEnabled && !d.promoBarText) return fail("Write the promo bar text (English) before enabling it");
-    if (d.promoBarCode && !(await prisma.promoCode.findUnique({ where: { code: d.promoBarCode } }))) return fail(`Promo code ${d.promoBarCode} does not exist — create it in the Promo codes tab first`);
     const data = {
       referralReward: toMinor(d.referralReward),
       referralFriendBonus: toMinor(d.referralFriendBonus),
-      promoBarEnabled: d.promoBarEnabled,
-      promoBarText: d.promoBarText || null,
-      promoBarTextAr: d.promoBarTextAr || null,
-      promoBarCode: d.promoBarCode || null,
       alertRamPercent: d.alertRamPercent,
       alertTpsBelow: d.alertTpsBelow,
       diskGuardMinGb: d.diskGuardMinGb,

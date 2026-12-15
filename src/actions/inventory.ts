@@ -61,15 +61,6 @@ export async function editInventory(serverId: string, uuid: string, rawOp: InvOp
   });
 }
 
-export async function setInventorySlot(serverId: string, uuid: string, sec: "inventory" | "ender", slot: number, id: string, count: number) {
-  return editInventory(serverId, uuid, { kind: "set", section: sec, slot, id, count });
-}
-export async function clearInventorySlot(serverId: string, uuid: string, sec: "inventory" | "ender", slot: number) {
-  return editInventory(serverId, uuid, { kind: "clear", section: sec, slot });
-}
-export async function moveInventorySlot(serverId: string, uuid: string, from: { section: "inventory" | "ender"; slot: number }, to: { section: "inventory" | "ender"; slot: number }) {
-  return editInventory(serverId, uuid, { kind: "move", from, to });
-}
 export async function clearInventory(serverId: string, uuid: string) {
   return editInventory(serverId, uuid, { kind: "clearSection", section: "inventory" });
 }

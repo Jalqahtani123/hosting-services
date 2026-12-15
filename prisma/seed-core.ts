@@ -9,12 +9,13 @@
  */
 import type { PrismaClient, ProvisionerKind } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 import { defaultHomepageSections } from "../src/lib/sections";
 import { BUILTIN_LIBRARY } from "../src/lib/catalog";
 import { DEFAULT_BEDROCK_RANGE_END, DEFAULT_BEDROCK_RANGE_START, DEFAULT_PORT_RANGE_END, DEFAULT_PORT_RANGE_START } from "../src/lib/ports";
 
 export function provisionerFromEnv(): ProvisionerKind {
-  const m = (process.env.PROVISIONER_MODE ?? "mock").toLowerCase();
+  const m = (process.env.PROVISIONER_MODE || "crafty").toLowerCase();
   if (m === "crafty") return "CRAFTY";
   if (m === "docker") return "DOCKER";
   if (m === "pterodactyl" || m === "pelican") return "PTERODACTYL";
@@ -89,6 +90,15 @@ export const NETWORK_SHOWCASE_DEFAULTS = [
   },
 ];
 
+/** Strong random owner password (24 chars, mixed classes) — used only when ADMIN_PASSWORD is unset on a fresh install. */
+function generateOwnerPassword(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const bytes = randomBytes(24);
+  let out = "";
+  for (let i = 0; i < 20; i++) out += alphabet[bytes[i] % alphabet.length];
+  return `${out.slice(0, 5)}-${out.slice(5, 10)}-${out.slice(10, 15)}-${out.slice(15, 20)}#${bytes[20] % 10}`;
+}
+
 export async function seedProduction(prisma: PrismaClient, log: (m: string) => void = console.log) {
   // Site settings singleton
   await prisma.siteSettings.upsert({
@@ -112,15 +122,23 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
   // 1. Root admin — only when no ADMIN exists (a second ADMIN can never be created).
   const admins = await prisma.user.count({ where: { role: "ADMIN" } });
   if (admins === 0) {
-    const email = (process.env.ADMIN_EMAIL ?? "admin@example.com").toLowerCase().trim();
-    const password = process.env.ADMIN_PASSWORD ?? "ChangeMe123!";
+    const domain = (process.env.DOMAIN_SUFFIX || "driftpvp.fun").trim();
+    const email = (process.env.ADMIN_EMAIL?.trim() || `owner@${domain}`).toLowerCase();
+    const provided = process.env.ADMIN_PASSWORD?.trim() || "";
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       await prisma.user.update({ where: { id: existing.id }, data: { role: "ADMIN", isActive: true, status: "ACTIVE" } });
       log(`[seed] Promoted existing account ${email} to the root ADMIN.`);
     } else {
+      const password = provided || generateOwnerPassword();
       await prisma.user.create({ data: { email, name: "Owner", role: "ADMIN", passwordHash: await bcrypt.hash(password, 12), emailVerified: new Date() } });
-      log(`[seed] Root admin created: ${email}${process.env.ADMIN_PASSWORD ? "" : " / ChangeMe123! (change it immediately)"}`);
+      if (provided) {
+        log(`[seed] Owner account created: ${email} (password from ADMIN_PASSWORD).`);
+      } else {
+        const lines = [`OWNER ACCOUNT CREATED  (shown once)`, `Email:    ${email}`, `Password: ${password}`, `Change it now in Dashboard → Account.`];
+        const w = Math.max(...lines.map((l) => l.length));
+        log(["", `┌${"─".repeat(w + 2)}┐`, ...lines.map((l) => `│ ${l.padEnd(w)} │`), `└${"─".repeat(w + 2)}┘`].join("\n"));
+      }
     }
   }
 
@@ -134,7 +152,7 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
         name: "ZimaOS Local",
         region: "Doha, Qatar",
         flag: "🇶🇦",
-        publicIp: process.env.PUBLIC_IP ?? "127.0.0.1",
+        publicIp: process.env.PUBLIC_IP?.trim() || "127.0.0.1",
         provisioner: provisionerFromEnv(),
         maxSlots: 10,
         maxRamGb: 24,
@@ -147,6 +165,7 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
       },
     });
     log("[seed] Node “ZimaOS Local” created.");
+    if (!process.env.PUBLIC_IP?.trim()) log("[seed] WARNING: PUBLIC_IP is not set — the node advertises 127.0.0.1. Set PUBLIC_IP to your WAN IP (or edit the node in Admin → Operations) before selling servers.");
   }
 
   // 2b. A node must never advertise MOCK in production: when a real backend is configured, move MOCK nodes onto it

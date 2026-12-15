@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, PlugZap, RefreshCw, RotateCw, Skull, Square, Terminal, Users } from "lucide-react";
+import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, PlugZap, RefreshCw, RotateCw, Skull, Square, Terminal, Unlink, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { craftyConsole, craftyPower, linkCraftyServer, linkCraftyToShowcase } from "@/actions/admin/crafty";
+import { craftyConsole, craftyPower, linkCraftyServer, linkCraftyToShowcase, unlinkCraftyServer } from "@/actions/admin/crafty";
 import type { CraftyServer } from "@/lib/crafty-parse";
 import type { CraftyFeed } from "@/lib/crafty-feed";
 import { PortMap } from "./port-map";
@@ -20,7 +20,7 @@ function state(s: CraftyServer) {
   return s.crashed ? "CRASHED" : s.running ? "RUNNING" : "STOPPED";
 }
 
-export function CraftySetupCard() {
+function CraftySetupCard() {
   return (
     <div className="card card-pad space-y-3" data-testid="crafty-setup-card">
       <h2 className="flex items-center gap-2 text-lg font-bold text-white"><PlugZap className="h-5 w-5 text-brand" /> Connect Crafty Controller</h2>
@@ -90,6 +90,12 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
     if (action === "kill" && !(await confirm({ title: `Kill ${s.name}?`, body: "The process is force-stopped. Unsaved progress may be lost.", confirmLabel: "Kill server", typed: s.name }))) return;
     await run(() => craftyPower(s.id, action), { refresh: false });
     setTimeout(load, 600);
+  }
+
+  async function unlink(serverId: string, name: string) {
+    if (!(await confirm({ title: `Unlink “${name}” from the website?`, body: "The website record is retired and the customer loses access to it here. The server itself keeps running in Crafty and is not deleted.", confirmLabel: "Unlink server", typed: name }))) return;
+    await run(() => unlinkCraftyServer(serverId), { refresh: false });
+    setTimeout(load, 400);
   }
 
   const card = (s: CraftyServer, children?: React.ReactNode) => {
@@ -186,7 +192,14 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                     <span className="badge bg-white/10 text-zinc-200">{site.plan}</span>
                   </div>
                   <div className="text-zinc-400">{site.staffOnly ? "Staff only — not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
-                  <Link className="btn-ghost btn-sm w-fit" href={`/dashboard/servers/${site.serverId}`}>Open website control panel</Link>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Link className="btn-ghost btn-sm w-fit" href={`/dashboard/servers/${site.serverId}`}>Open website control panel</Link>
+                    {can.link && (
+                      <button className="btn-ghost btn-sm w-fit hover:!text-red-300" disabled={pending} data-testid={`unlink-${site.serverId}`} onClick={() => unlink(site.serverId, site.name)}>
+                        <Unlink className="h-3.5 w-3.5" /> Unlink
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2">

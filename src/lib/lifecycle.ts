@@ -12,7 +12,8 @@ import { audit } from "./audit";
 import { notifyUser } from "./notify";
 import { notifyDiscord } from "./discord";
 import { getCapacity } from "./capacity";
-import { sendMail, appUrl } from "./mail";
+import { sendMail } from "./mail";
+import { linkBase } from "./request-origin";
 import { formatMoney } from "./money";
 import { formatCountdown, dateTime } from "./utils";
 
@@ -24,13 +25,13 @@ async function settings() {
   return prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
 }
 
-export function graceMessage(endsAt: Date, now = new Date()): string {
+function graceMessage(endsAt: Date, now = new Date()): string {
   return `Payment overdue: You have ${formatCountdown(endsAt.getTime() - now.getTime())} remaining to renew or download your files before your server is permanently deleted.`;
 }
 
 /* ───────────── ACTIVE → GRACE_PERIOD ───────────── */
 
-export async function enterGrace(server: Server, now = new Date()) {
+async function enterGrace(server: Server, now = new Date()) {
   const s = await settings();
   const graceEndsAt = new Date(now.getTime() + s.gracePeriodDays * DAY);
   await suspendServer(server.id, `Payment overdue — renew before ${dateTime(graceEndsAt)} (Qatar time) or the server is permanently deleted`);
@@ -67,7 +68,7 @@ export async function renewFromWallet(server: Server, actorId: string | null, no
 }
 
 /** Expired, still-active servers: auto-renew from the wallet or enter the grace period. */
-export async function processRenewals(now = new Date()) {
+async function processRenewals(now = new Date()) {
   const due = await prisma.server.findMany({
     where: { expiresAt: { lte: now }, billingState: "ACTIVE", status: { not: "TERMINATED" }, isExternal: false, monthlyPrice: { gt: 0 } },
   });
@@ -107,7 +108,7 @@ export async function openHoldTicket(serverId: string) {
 
 /* ───────────── GRACE_PERIOD → DELETED ───────────── */
 
-export async function deleteForNonPayment(server: Server) {
+async function deleteForNonPayment(server: Server) {
   const hold = await openHoldTicket(server.id);
   let archive: string | null = null;
   if (hold) {
@@ -158,7 +159,7 @@ export async function deleteForNonPayment(server: Server) {
 }
 
 /** Grace reminders (24 h before) and deletions whose countdown has run out. */
-export async function processGraceExpiry(now = new Date()) {
+async function processGraceExpiry(now = new Date()) {
   const inGrace = await prisma.server.findMany({ where: { billingState: "GRACE_PERIOD", graceEndsAt: { not: null } } });
   let deleted = 0;
   let reminded = 0;
@@ -192,7 +193,7 @@ export async function notifyWaitlist(): Promise<number> {
   const waiting = await prisma.waitlistEntry.findMany({ where: { notifiedAt: null }, orderBy: { createdAt: "asc" }, take: 200 });
   if (!waiting.length) return 0;
   const s = await settings();
-  const base = await appUrl();
+  const base = await linkBase();
   for (const w of waiting) {
     await sendMail(
       w.email,

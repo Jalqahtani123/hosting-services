@@ -10,7 +10,7 @@ export function csvEscape(value: unknown): string {
   return NEEDS_QUOTE.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function csvRow(cells: unknown[]): string {
+function csvRow(cells: unknown[]): string {
   return cells.map(csvEscape).join(",");
 }
 

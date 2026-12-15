@@ -257,7 +257,7 @@ export function OrderWizard({
                   onChange={(e) => setSubdomain(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                   placeholder="myserver"
                   maxLength={32}
-                  aria-label="Subdomain"
+                  aria-label={tr("cfg.subdomainLabel")}
                   data-testid="subdomain-input"
                 />
                 <span className="border-l border-white/10 px-3 py-2 font-mono text-sm text-zinc-400">.{settings.domainSuffix}</span>
@@ -300,7 +300,7 @@ export function OrderWizard({
                   </button>
                 )}
                 {formError && <p className="text-center text-xs text-amber-400">{formError}</p>}
-                {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-amber-400">Orders are limited to {formatMoney(settings.maxOrderAmount, currency)} — pick less RAM or contact support.</p>}
+                {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-amber-400">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
               </>
             )}
             <p className="text-center text-[11px] text-zinc-500">{tr("cfg.walletOnly")}</p>

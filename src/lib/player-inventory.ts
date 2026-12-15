@@ -17,7 +17,7 @@ export const NO_DATA_ERROR = "Player hasn't joined this world yet";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function assertUuid(uuid: string): string {
+function assertUuid(uuid: string): string {
   if (typeof uuid !== "string" || !UUID_RE.test(uuid)) throw new Error("Invalid player UUID");
   return uuid.toLowerCase();
 }
@@ -132,7 +132,7 @@ export async function readInventory(server: Server, uuidIn: string): Promise<Pla
 export type MutationResult = { data: PlayerInventory; player: InvPlayer };
 
 /** Kicks the player if online, flushes, backs up the original, applies the change and writes the file. */
-export async function mutateInventory(server: Server, uuidIn: string, mutate: (root: NbtRoot) => void): Promise<MutationResult> {
+async function mutateInventory(server: Server, uuidIn: string, mutate: (root: NbtRoot) => void): Promise<MutationResult> {
   const uuid = assertUuid(uuidIn);
   return withLock(`${server.id}:${uuid}`, async () => {
     const player = await resolvePlayer(server, uuid);

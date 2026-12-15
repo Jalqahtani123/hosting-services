@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, CheckCircle2, RefreshCw } from "lucide-react";
 import type { PortScan } from "@/lib/port-scan";
 import type { PortClaim, PortRow } from "@/lib/port-scan-core";
 import { TimeAgo } from "@/components/time-ago";
@@ -31,7 +32,7 @@ function describe(row: PortRow | undefined, udp: PortRow | undefined): string {
   return [...new Set(claims.map((c) => `${c.label} (${SOURCE_LABEL[c.source]}${c.protocol === "udp" ? ", UDP" : ""})`))].join(" · ");
 }
 
-/** 100-cell customer pool grid + owner-reserved list + conflicts. Fed by GET /api/admin/port-scan. */
+/** Full map (100-cell pool grid + owner-reserved list + conflicts) for /admin/ports; `compact` = one-line summary + link. Fed by GET /api/admin/port-scan. */
 export function PortMap({ initial, compact = false }: { initial?: PortScan; compact?: boolean }) {
   const [scan, setScan] = useState<PortScan | null>(initial ?? null);
   const [loading, setLoading] = useState(false);
@@ -75,6 +76,33 @@ export function PortMap({ initial, compact = false }: { initial?: PortScan; comp
   const conflicts = (scan?.rows ?? []).filter((r) => r.conflict);
   const used = cells.filter((p) => maps.tcp.has(p)).length;
   const bedrockFor = (p: number) => (scan ? scan.pool.bedrockStart + (p - scan.pool.start) : p);
+
+  if (compact) {
+    const free = cells.length - used;
+    return (
+      <div className="card card-pad flex flex-wrap items-center justify-between gap-3" data-testid="port-summary">
+        <div className="min-w-0">
+          <h2 className="font-bold text-white">Customer ports {scan ? `${scan.pool.start}–${scan.pool.end}` : ""}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+            {scan ? (
+              <>
+                <span className="badge bg-white/10 text-zinc-200 tabular-nums">{free} free</span>
+                <span data-testid="next-free-port" className={cn("badge tabular-nums", scan.next ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300")}>
+                  {scan.next ? `Next free: ${scan.next.port}` : "No free port"}
+                </span>
+                <span className={cn("badge tabular-nums", conflicts.length ? "bg-red-500/15 text-red-300" : "bg-emerald-500/15 text-emerald-300")}>
+                  {conflicts.length ? `${conflicts.length} conflict${conflicts.length === 1 ? "" : "s"}` : "No conflicts"}
+                </span>
+              </>
+            ) : (
+              error ?? "Scanning…"
+            )}
+          </p>
+        </div>
+        <Link href="/admin/ports" className="btn-ghost btn-sm" data-testid="open-port-map">Open full port map <ArrowRight className="h-3.5 w-3.5" /></Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4" data-testid="port-map">
@@ -154,50 +182,48 @@ export function PortMap({ initial, compact = false }: { initial?: PortScan; comp
         </div>
       </div>
 
-      {!compact && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="card card-pad space-y-3" data-testid="owner-ports">
-            <h3 className="font-bold text-white">Owner-reserved ports</h3>
-            <p className="text-xs text-zinc-400">Below the customer pool (TCP &lt; {scan?.pool.start ?? 25600}, UDP &lt; {scan?.pool.bedrockStart ?? 19160}). Never handed to customers.</p>
-            {owner.length ? (
-              <div className="overflow-x-auto">
-                <table className="data-table w-full text-sm">
-                  <thead><tr><th>Port</th><th>Proto</th><th>Server</th><th>Source</th></tr></thead>
-                  <tbody>
-                    {owner.map((r) => (
-                      <tr key={`${r.protocol}-${r.port}`}>
-                        <td className="font-mono tabular-nums text-white">{r.port}</td>
-                        <td className="uppercase text-zinc-400">{r.protocol}</td>
-                        <td className="min-w-0 truncate text-zinc-200">{[...new Set(r.claims.map((c) => c.label))].join(", ")}</td>
-                        <td><SourceBadges claims={r.claims} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-sm text-zinc-500">{scan ? "No owner ports detected." : "…"}</p>
-            )}
-          </div>
-          <div className="card card-pad space-y-3" data-testid="port-conflicts">
-            <h3 className="flex items-center gap-2 font-bold text-white">
-              {conflicts.length ? <AlertTriangle className="h-4 w-4 text-red-300" /> : <CheckCircle2 className="h-4 w-4 text-emerald-300" />} Conflict detector
-            </h3>
-            {conflicts.length ? (
-              <ul className="space-y-2 text-sm">
-                {conflicts.map((r) => (
-                  <li key={`${r.protocol}-${r.port}`} className="rounded-xl border border-red-500/30 bg-red-500/10 p-3">
-                    <div className="font-mono text-white">{r.port} <span className="uppercase text-zinc-400">{r.protocol}</span></div>
-                    <div className="text-xs text-red-200">{r.claims.map((c) => `${c.label} (${SOURCE_LABEL[c.source]})`).join(" ⇄ ")}</div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-emerald-300">{scan ? "No port is claimed by two different servers." : "…"}</p>
-            )}
-          </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="card card-pad space-y-3" data-testid="owner-ports">
+          <h3 className="font-bold text-white">Owner-reserved ports</h3>
+          <p className="text-xs text-zinc-400">Below the customer pool (TCP &lt; {scan?.pool.start ?? 25600}, UDP &lt; {scan?.pool.bedrockStart ?? 19160}). Never handed to customers.</p>
+          {owner.length ? (
+            <div className="overflow-x-auto">
+              <table className="data-table w-full text-sm">
+                <thead><tr><th>Port</th><th>Proto</th><th>Server</th><th>Source</th></tr></thead>
+                <tbody>
+                  {owner.map((r) => (
+                    <tr key={`${r.protocol}-${r.port}`}>
+                      <td className="font-mono tabular-nums text-white">{r.port}</td>
+                      <td className="uppercase text-zinc-400">{r.protocol}</td>
+                      <td className="min-w-0 truncate text-zinc-200">{[...new Set(r.claims.map((c) => c.label))].join(", ")}</td>
+                      <td><SourceBadges claims={r.claims} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">{scan ? "No owner ports detected." : "…"}</p>
+          )}
         </div>
-      )}
+        <div className="card card-pad space-y-3" data-testid="port-conflicts">
+          <h3 className="flex items-center gap-2 font-bold text-white">
+            {conflicts.length ? <AlertTriangle className="h-4 w-4 text-red-300" /> : <CheckCircle2 className="h-4 w-4 text-emerald-300" />} Conflict detector
+          </h3>
+          {conflicts.length ? (
+            <ul className="space-y-2 text-sm">
+              {conflicts.map((r) => (
+                <li key={`${r.protocol}-${r.port}`} className="rounded-xl border border-red-500/30 bg-red-500/10 p-3">
+                  <div className="font-mono text-white">{r.port} <span className="uppercase text-zinc-400">{r.protocol}</span></div>
+                  <div className="text-xs text-red-200">{r.claims.map((c) => `${c.label} (${SOURCE_LABEL[c.source]})`).join(" ⇄ ")}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-emerald-300">{scan ? "No port is claimed by two different servers." : "…"}</p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

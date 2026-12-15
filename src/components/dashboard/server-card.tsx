@@ -7,7 +7,7 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 import type { DashServer } from "./types";
 
 export function ServerCard({ server, domainSuffix, handle }: { server: DashServer; domainSuffix: string; handle?: React.ReactNode }) {
-  const address = server.subdomain ? `${server.subdomain}.${domainSuffix}` : server.numericIp ? `${server.numericIp}:${server.port ?? 25565}` : "—";
+  const address = server.subdomain ? `${server.subdomain}.${domainSuffix}` : server.numericIp ? server.port && server.port !== 25565 ? `${server.numericIp}:${server.port}` : server.numericIp : "—";
   return (
     <div className="card group flex items-start gap-2 p-4 transition hover:border-brand/40">
       {handle}
