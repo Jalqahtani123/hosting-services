@@ -1,0 +1,56 @@
+import "server-only";
+import { prisma } from "./prisma";
+import { portPoolConfig } from "./ports";
+import { getSettings } from "./settings";
+import { maskEmailForStaff, type StaffPermissionSet } from "./rbac-types";
+import { planLabel, splitCraftyFleet, type SiteServerRow } from "./crafty-fleet";
+import type { CraftyServer } from "./crafty-parse";
+
+export type CustomerCraftyRow = {
+  crafty: CraftyServer;
+  site: { serverId: string; name: string; owner: string; plan: string; expiresAt: string | null; staffOnly: boolean } | null;
+};
+export type OwnerCraftyRow = CraftyServer & { showcaseSlug: string | null };
+export type CraftyFeed = {
+  mode: "unconfigured" | "live";
+  error?: string;
+  customer: CustomerCraftyRow[];
+  owner: OwnerCraftyRow[];
+  showcases: { slug: string; name: string; craftyServerId: string | null }[];
+  can: { control: boolean; link: boolean; showcase: boolean };
+};
+
+/** Assembles the monitor feed for one viewer: owner names are masked per the viewer's permissions. */
+export async function buildFleetFeed(fleet: { mode: "unconfigured" | "live"; servers: CraftyServer[]; error?: string }, perms: StaffPermissionSet, isAdmin: boolean): Promise<CraftyFeed> {
+  const [rows, showcases, settings] = await Promise.all([
+    prisma.server.findMany({
+      where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, OR: [{ craftyId: { not: null } }, { port: { not: null } }] },
+      select: { id: true, name: true, craftyId: true, port: true, monthlyPrice: true, ramGb: true, expiresAt: true, staffOnly: true, owner: { select: { name: true, email: true } } },
+    }),
+    prisma.networkShowcaseServer.findMany({ select: { slug: true, nameEn: true, craftyServerId: true }, orderBy: { sortOrder: "asc" } }),
+    getSettings(),
+  ]);
+  const site: SiteServerRow[] = rows.map((r) => ({ id: r.id, name: r.name, craftyId: r.craftyId, port: r.port, monthlyPrice: r.monthlyPrice, ramGb: r.ramGb, expiresAt: r.expiresAt, staffOnly: r.staffOnly, ownerName: r.owner.name, ownerEmail: r.owner.email }));
+  const split = splitCraftyFleet(fleet.servers, site, portPoolConfig());
+  const bySlug = new Map(showcases.filter((s) => s.craftyServerId).map((s) => [s.craftyServerId!, s.slug]));
+  return {
+    mode: fleet.mode,
+    error: fleet.error,
+    customer: split.customer.map(({ crafty, site: s }) => ({
+      crafty,
+      site: s
+        ? {
+            serverId: s.id,
+            name: s.name,
+            owner: s.ownerName?.trim() || maskEmailForStaff(s.ownerEmail, perms),
+            plan: planLabel(s.ramGb, s.monthlyPrice, settings.currency),
+            expiresAt: s.expiresAt ? new Date(s.expiresAt).toISOString() : null,
+            staffOnly: s.staffOnly,
+          }
+        : null,
+    })),
+    owner: split.owner.map((c) => ({ ...c, showcaseSlug: bySlug.get(c.id) ?? null })),
+    showcases: showcases.map((s) => ({ slug: s.slug, name: s.nameEn, craftyServerId: s.craftyServerId })),
+    can: { control: perms.canControlCraftyServers, link: isAdmin, showcase: perms.canManageNetworkShowcase },
+  };
+}

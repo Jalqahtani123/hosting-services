@@ -11,6 +11,7 @@ import { rconPassword } from "./provisioner/docker";
 import { customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
+import { craftyConfigured } from "./crafty";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -114,6 +115,8 @@ export async function provisionServer(serverId: string, { start = true } = {}) {
         pterodactylId: result.pterodactylId ?? server.pterodactylId,
         pterodactylUuid: result.pterodactylUuid ?? server.pterodactylUuid,
         numericIp: result.numericIp ?? server.numericIp,
+        craftyId: result.craftyId ?? server.craftyId,
+        craftyNodeId: result.craftyNodeId ?? server.craftyNodeId,
         port: result.port ?? server.port,
         startupDirty: false,
       },
@@ -210,10 +213,24 @@ export async function terminateServer(serverId: string) {
       containerId: null,
       groupId: null,
       craftyId: null,
+      craftyNodeId: null,
       dnsARecordId: null,
       dnsSrvRecordId: null,
       dnsStatus: null,
     },
   });
   void syncDiscordRole(server.ownerId);
+}
+
+/**
+ * Can an order on this node be provisioned right now? (checked by checkout before taking payment)
+ * CRAFTY nodes need CRAFTY_URL + CRAFTY_API_TOKEN; the other kinds are always orderable here.
+ */
+export function provisioningReady(node: { provisioner: string; name?: string } | null | undefined): { ok: true } | { ok: false; reason: string } {
+  if (!node) return { ok: false, reason: "No hosting node is available" };
+  if (node.provisioner === "CRAFTY" && !craftyConfigured()) {
+    return { ok: false, reason: "Server provisioning is temporarily unavailable: Crafty Controller is not connected (set CRAFTY_URL and CRAFTY_API_TOKEN)." };
+  }
+  if (node.provisioner === "EXTERNAL") return { ok: false, reason: "This node is listing-only and cannot provision new servers." };
+  return { ok: true };
 }

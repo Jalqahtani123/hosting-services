@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
+import { scrubInternalMessage } from "@/lib/customer-safe";
 import { assertServerPerm, type Permission } from "@/lib/access";
 
 export async function guard(serverId: string, perm: Permission) {
@@ -10,10 +11,10 @@ export async function guard(serverId: string, perm: Permission) {
     const access = await assertServerPerm(serverId, user, perm);
     return { user, ...access } as const;
   } catch (err) {
-    return { error: NextResponse.json({ error: err instanceof Error ? err.message : "Forbidden" }, { status: 403 }) } as const;
+    return { error: NextResponse.json({ error: err instanceof Error ? scrubInternalMessage(err.message) : "Forbidden" }, { status: 403 }) } as const;
   }
 }
 
 export function errorJson(err: unknown, status = 500) {
-  return NextResponse.json({ error: err instanceof Error ? err.message : "Request failed" }, { status });
+  return NextResponse.json({ error: err instanceof Error ? scrubInternalMessage(err.message) : "Request failed" }, { status });
 }

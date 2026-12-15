@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./prisma";
 import { aRecord, fqdn, srvRecord } from "./dns-payload";
+import { DNS_COMMENT, diffDns, orphanIds, serversToRepair, type CfRecord, type DriftRow } from "./dns-drift";
 
 /**
  * Cloudflare DNS automation for <subdomain>.<domainSuffix>:
@@ -96,3 +97,72 @@ export async function removeServerDns(server: { dnsARecordId: string | null; dns
 }
 
 export { fqdn };
+
+/* ───────────── Drift detection & repair (ADMIN, Operations) ───────────── */
+
+async function listGameRecords(): Promise<CfRecord[]> {
+  const out: CfRecord[] = [];
+  for (const type of ["A", "SRV"]) {
+    for (let page = 1; page <= 20; page++) {
+      const r = await cf<CfRecord[]>("GET", `/dns_records?type=${type}&per_page=500&page=${page}`);
+      if (!r.json.success) throw new Error(cfError(r.json));
+      out.push(...r.json.result);
+      if (r.json.result.length < 500) break;
+    }
+  }
+  return out;
+}
+
+export type DnsDriftReport = { configured: boolean; checked: number; rows: DriftRow[]; scannedAt: string };
+
+export async function scanDnsDrift(): Promise<DnsDriftReport> {
+  const scannedAt = new Date().toISOString();
+  if (!cloudflareConfigured()) return { configured: false, checked: 0, rows: [], scannedAt };
+  const [settings, servers, records] = await Promise.all([
+    prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } }),
+    prisma.server.findMany({
+      where: { subdomain: { not: null }, status: { not: "TERMINATED" }, billingState: { not: "DELETED" } },
+      include: { node: true },
+    }),
+    listGameRecords(),
+  ]);
+  const desired = servers.map((s) => ({
+    serverId: s.id,
+    name: s.name,
+    subdomain: s.subdomain!,
+    ip: s.numericIp ?? s.node?.publicIp ?? process.env.PUBLIC_IP ?? null,
+    port: s.port,
+    dnsARecordId: s.dnsARecordId,
+    dnsSrvRecordId: s.dnsSrvRecordId,
+  }));
+  return { configured: true, checked: desired.length, rows: diffDns(desired, records, settings.domainSuffix), scannedAt };
+}
+
+/** Re-runs syncServerDns for every drifted server and deletes orphan records that carry the panel's comment. */
+export async function repairDnsDrift(): Promise<{ repaired: number; failed: number; orphansRemoved: number; errors: string[] }> {
+  const report = await scanDnsDrift();
+  if (!report.configured) return { repaired: 0, failed: 0, orphansRemoved: 0, errors: [] };
+  const errors: string[] = [];
+  let repaired = 0;
+  let failed = 0;
+  for (const id of serversToRepair(report.rows)) {
+    const res = await syncServerDns(id);
+    if (res.status === "ACTIVE" || res.status === "REMOVED") repaired++;
+    else {
+      failed++;
+      errors.push(`${id}: ${res.error ?? res.status}`);
+    }
+  }
+  let orphansRemoved = 0;
+  for (const id of orphanIds(report.rows)) {
+    try {
+      await remove(id);
+      orphansRemoved++;
+    } catch (err) {
+      errors.push(`orphan ${id}: ${err instanceof Error ? err.message : "delete failed"}`);
+    }
+  }
+  return { repaired, failed, orphansRemoved, errors };
+}
+
+export { DNS_COMMENT };

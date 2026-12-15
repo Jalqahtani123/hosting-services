@@ -10,6 +10,10 @@ import { useAction } from "@/components/ui/use-action";
 import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { broadcastNode, deleteNode, deletePromo, saveNode, savePromo } from "@/actions/admin/ops";
+import { PortMap } from "./port-map";
+import { DRIFT_LABEL } from "@/lib/dns-drift";
+import type { DnsDriftReport } from "@/lib/dns";
+import { repairAllDns, runDnsDriftScan } from "@/actions/admin/ops";
 import { saveWebhooks, testWebhook } from "@/actions/admin/core";
 import { formatMoney } from "@/lib/money";
 import { cn, shortDate } from "@/lib/utils";
@@ -24,46 +28,69 @@ type Webhooks = { webhookSignups: string; webhookTopups: string; webhookOrders: 
 
 const FLAGS = ["🇶🇦", "🇸🇦", "🇦🇪", "🇰🇼", "🇧🇭", "🇴🇲", "🇩🇪", "🇫🇷", "🇬🇧", "🇺🇸", "🇸🇬", "🏠"];
 
-type PortPool = {
-  start: number;
-  end: number;
-  bedrockStart: number;
-  publicIp: string | null;
-  cloudflare: boolean;
-  domainSuffix: string;
-  nodes: { name: string; from: number; to: number; used: number }[];
-};
-
-function PortPoolCard({ pool }: { pool: PortPool }) {
+function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
+  const { run, pending } = useAction();
+  const [report, setReport] = useState<DnsDriftReport | null>(null);
+  async function scan() {
+    const r = await run(() => runDnsDriftScan(), { refresh: false, silent: true });
+    if (r.ok && r.data) setReport(r.data);
+  }
+  const off = !cloudflare || (report !== null && !report.configured);
   return (
-    <div className="card card-pad" data-testid="port-pool">
-      <h2 className="text-lg font-bold text-white">Port pool & DNS</h2>
-      <p className="mb-3 text-xs text-zinc-400">
-        New servers get the lowest free Java port in their node&apos;s range plus a matching Bedrock UDP port. Defaults come from <code>PORT_RANGE_START</code> /
-        <code> PORT_RANGE_END</code> / <code>BEDROCK_PORT_RANGE_START</code>; each node&apos;s range can be edited below.
-      </p>
-      <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Public IP</div><div className="font-mono text-white">{pool.publicIp ?? "set PUBLIC_IP"}</div></div>
-        <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Java TCP range (env)</div><div className="font-mono text-white">{pool.start}–{pool.end}</div></div>
-        <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Bedrock UDP from</div><div className="font-mono text-white">{pool.bedrockStart}+</div></div>
-        <div className="rounded-xl bg-white/5 p-3">
-          <div className="text-xs text-zinc-400">Cloudflare DNS (*.{pool.domainSuffix})</div>
-          <div className={pool.cloudflare ? "text-emerald-300" : "text-amber-300"}>{pool.cloudflare ? "Automated (A + SRV, TTL 60)" : "Not configured — set CLOUDFLARE_API_TOKEN + ZONE_ID"}</div>
+    <div className="card card-pad space-y-3" data-testid="dns-drift">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-white">DNS drift detector</h2>
+          <p className="text-xs text-zinc-400">Compares every server&apos;s subdomain in the database with the A + SRV records in Cloudflare.</p>
         </div>
-      </div>
-      <div className="mt-3 space-y-2">
-        {pool.nodes.map((n) => (
-          <div key={n.name}>
-            <div className="mb-1 flex justify-between text-xs text-zinc-400"><span>{n.name} · ports {n.from}–{n.to}</span><span>{n.used} / {n.to - n.from + 1} used</span></div>
-            <ProgressBar value={n.used} max={n.to - n.from + 1} />
+        {!off && (
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost btn-sm" data-testid="dns-scan" disabled={pending} onClick={() => void scan()}>{report ? "Re-scan" : "Scan DNS now"}</button>
+            <button
+              className="btn-primary btn-sm"
+              data-testid="dns-repair-all"
+              disabled={pending || !report?.rows.length}
+              onClick={async () => {
+                if (!confirm(`Re-sync DNS for ${new Set(report!.rows.filter((r) => r.serverId).map((r) => r.serverId)).size} server(s) and remove orphan records?`)) return;
+                const r = await run(() => repairAllDns(), { refresh: false });
+                if (r.ok && r.data) setReport(r.data);
+              }}
+            >
+              Repair all
+            </button>
           </div>
-        ))}
+        )}
       </div>
+      {off ? (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" data-testid="dns-off">DNS automation is off — set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID to enable it.</p>
+      ) : report ? (
+        report.rows.length ? (
+          <div className="overflow-x-auto">
+            <table className="data-table w-full text-sm">
+              <thead><tr><th>Problem</th><th>Server</th><th>Host</th><th>Detail</th></tr></thead>
+              <tbody>
+                {report.rows.map((r, i) => (
+                  <tr key={`${r.kind}-${r.recordId ?? r.serverId}-${i}`} data-testid="dns-drift-row">
+                    <td><span className={cn("badge", r.kind === "orphan" ? "bg-zinc-500/15 text-zinc-300" : "bg-red-500/15 text-red-300")}>{DRIFT_LABEL[r.kind]}</span></td>
+                    <td className="text-zinc-200">{r.serverName ?? "—"}</td>
+                    <td className="font-mono text-xs text-zinc-300">{r.host}</td>
+                    <td className="text-xs text-zinc-400">{r.detail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-emerald-300">All {report.checked} server record(s) match Cloudflare.</p>
+        )
+      ) : (
+        <p className="text-sm text-zinc-500">Not scanned yet.</p>
+      )}
     </div>
   );
 }
 
-export function Operations({ currency, env, nodes, promos, webhooks, portPool, growth }: { currency: string; env: { mode: string; docker: boolean; pterodactyl: boolean; integrations: Record<string, boolean> }; nodes: NodeRow[]; promos: Promo[]; webhooks: Webhooks; portPool: PortPool; growth: GrowthSettings }) {
+export function Operations({ currency, env, nodes, promos, webhooks, growth }: { currency: string; env: { mode: string; docker: boolean; pterodactyl: boolean; integrations: Record<string, boolean> }; nodes: NodeRow[]; promos: Promo[]; webhooks: Webhooks; growth: GrowthSettings }) {
   const [tab, setTab] = useState<"nodes" | "promos" | "growth" | "webhooks">("nodes");
   return (
     <div className="space-y-5">
@@ -85,7 +112,8 @@ export function Operations({ currency, env, nodes, promos, webhooks, portPool, g
       <Tabs tabs={[{ id: "nodes", label: "Nodes" }, { id: "promos", label: "Promo codes" }, { id: "growth", label: "Growth & alerts" }, { id: "webhooks", label: "Discord webhooks" }]} value={tab} onChange={setTab} />
       {tab === "nodes" && (
         <>
-          <PortPoolCard pool={portPool} />
+          <PortMap />
+          <DnsDriftCard cloudflare={env.integrations["Cloudflare DNS"] === true} />
           <Nodes nodes={nodes} />
         </>
       )}

@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
-import { requireStaff } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { craftyConfigured } from "@/lib/crafty";
 import { CraftyMonitor } from "@/components/admin/crafty-monitor";
 
 export const metadata: Metadata = { title: "Crafty monitor" };
+export const dynamic = "force-dynamic";
 
-/** ADMIN + STAFF only (middleware lets STAFF in; requireStaff re-checks the database role). */
 export default async function CraftyPage() {
-  const viewer = await requireStaff();
+  const { user } = await requirePermission("canViewCraftyMonitor");
+  const admin = user.role === "ADMIN";
+  // The customer list is only needed for the ADMIN-only "link to customer" migration tool.
   const [users, nodes] = await Promise.all([
-    prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" }, take: 1000 }),
+    admin ? prisma.user.findMany({ select: { id: true, name: true, email: true }, orderBy: { createdAt: "asc" }, take: 1000 }) : Promise.resolve([]),
     prisma.node.findMany({ select: { publicIp: true }, orderBy: { sortOrder: "asc" }, take: 1 }),
   ]);
-  return (
-    <CraftyMonitor
-      viewerId={viewer.id}
-      live={craftyConfigured()}
-      users={users}
-      defaultIp={nodes[0]?.publicIp ?? ""}
-      craftyUrl={craftyConfigured() ? (process.env.CRAFTY_URL ?? null) : null}
-    />
-  );
+  return <CraftyMonitor viewerId={user.id} users={users} defaultIp={admin ? (nodes[0]?.publicIp ?? "") : ""} craftyUrl={admin && craftyConfigured() ? (process.env.CRAFTY_URL ?? null) : null} />;
 }

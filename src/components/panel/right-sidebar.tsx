@@ -47,7 +47,7 @@ export function RightSidebar({ server, latest, locks, onPick }: { server: CtrlSe
       <Card icon={<Info className="h-4 w-4" />} title="Server info">
         <dl className="space-y-2 text-sm">
           {[
-            ["Node", server.nodeName ? `${server.nodeFlag ?? ""} ${server.nodeName}` : server.provisioner === "CRAFTY" ? "Crafty Controller" : "External"],
+            ["Node", server.nodeName ? `${server.nodeFlag ?? ""} ${server.nodeName}` : server.provisioner === "CRAFTY" ? "Crafty Controller" : server.provisioner === "MANAGED" ? "Hosting node" : "External"],
             ["Memory", `${(server.ramGb * 1024).toLocaleString()} MB`],
             ["Disk", `${(server.storageGb * 1024).toLocaleString()} MB`],
             ["CPU", `${server.cpuCores * 100}%`],

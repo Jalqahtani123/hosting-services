@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/settings";
 import { nextRun } from "@/lib/cron";
 import { scheduleOffset } from "@/lib/scheduler";
 import { openHoldTicket } from "@/lib/lifecycle";
+import { viewerProvisioner } from "@/lib/customer-safe";
 import { ServerPanel } from "@/components/panel/server-panel";
 
 export const metadata: Metadata = { title: "Server control" };
@@ -55,7 +56,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         numericIp: server.numericIp,
         port: server.port,
         subdomain: server.subdomain,
-        provisioner: server.provisioner,
+        provisioner: viewerProvisioner(server.provisioner, isStaff(user)),
         isExternal: server.isExternal,
         jvmPreset: server.jvmPreset,
         customJvmArgs: server.customJvmArgs,

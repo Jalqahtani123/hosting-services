@@ -18,6 +18,7 @@ import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
 import { syncServerDns } from "@/lib/dns";
+import { dnsToast } from "@/lib/dns-payload";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import type { PowerAction } from "@/lib/provisioner";
 
@@ -355,6 +356,6 @@ export async function changeSubdomain(serverId: string, subdomain: string): Prom
     const dns = await syncServerDns(serverId);
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "server.subdomain", subdomain);
-    return ok(undefined, dns.status === "ERROR" ? `Subdomain saved, but DNS update failed: ${dns.error}` : "Subdomain updated");
+    return ok(undefined, dnsToast(dns.status, "Subdomain", dns.error));
   });
 }

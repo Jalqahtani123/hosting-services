@@ -2,34 +2,57 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, RefreshCw, RotateCw, Skull, Square, Unlink, Users } from "lucide-react";
+import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, PlugZap, RefreshCw, RotateCw, Skull, Square, Terminal, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { Field, Modal, ProgressBar, Toggle } from "@/components/ui/primitives";
+import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { craftyPower, linkCraftyServer, unlinkCraftyServer } from "@/actions/admin/crafty";
+import { craftyConsole, craftyPower, linkCraftyServer, linkCraftyToShowcase } from "@/actions/admin/crafty";
 import type { CraftyServer } from "@/lib/crafty-parse";
+import type { CraftyFeed } from "@/lib/crafty-feed";
+import { PortMap } from "./port-map";
+import { TimeAgo } from "@/components/time-ago";
 import { cn } from "@/lib/utils";
 
-type LinkInfo = { serverId: string; staffOnly: boolean; monthlyPrice: number; owner: string };
-type Feed = { mode: "live" | "mock"; servers: CraftyServer[]; error?: string; links: Record<string, LinkInfo> };
 type U = { id: string; name: string | null; email: string };
 
 function state(s: CraftyServer) {
   return s.crashed ? "CRASHED" : s.running ? "RUNNING" : "STOPPED";
 }
 
-export function CraftyMonitor({ viewerId, live, users, defaultIp, craftyUrl }: { viewerId: string; live: boolean; users: U[]; defaultIp: string; craftyUrl: string | null }) {
+export function CraftySetupCard() {
+  return (
+    <div className="card card-pad space-y-3" data-testid="crafty-setup-card">
+      <h2 className="flex items-center gap-2 text-lg font-bold text-white"><PlugZap className="h-5 w-5 text-brand" /> Connect Crafty Controller</h2>
+      <p className="text-sm text-zinc-400">
+        Crafty Controller is not connected, so there is nothing to show yet. Customer servers on Crafty nodes are created and managed through its API — add these variables to the panel&apos;s environment and restart it:
+      </p>
+      <ul className="grid gap-2 text-sm sm:grid-cols-2">
+        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_URL</code><div className="text-xs text-zinc-400">Address of Crafty, e.g. https://192.168.1.50:8443</div></li>
+        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_API_TOKEN</code><div className="text-xs text-zinc-400">Crafty → your user → API Keys (full access)</div></li>
+        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_ALLOW_SELF_SIGNED_TLS=true</code><div className="text-xs text-zinc-400">Needed for Crafty&apos;s default self-signed certificate</div></li>
+        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_SERVERS_DIR</code><div className="text-xs text-zinc-400">Optional: Crafty&apos;s servers folder mounted here (enables binary files, world tools, SFTP, local backups)</div></li>
+      </ul>
+      <a className="btn-ghost btn-sm w-fit" href="https://docs.craftycontrol.com/pages/getting-started/" target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Crafty documentation</a>
+    </div>
+  );
+}
+
+export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewerId: string; users: U[]; defaultIp: string; craftyUrl: string | null }) {
   const { run, pending } = useAction();
-  const [feed, setFeed] = useState<Feed | null>(null);
+  const [feed, setFeed] = useState<CraftyFeed | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"customer" | "owner">("customer");
   const [filter, setFilter] = useState<"ALL" | "RUNNING" | "STOPPED" | "CRASHED">("ALL");
   const [linking, setLinking] = useState<{ server: CraftyServer; staffOnly: boolean } | null>(null);
+  const [consoleFor, setConsoleFor] = useState<CraftyServer | null>(null);
+  const [slugFor, setSlugFor] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/crafty", { cache: "no-store" });
-      if (!res.ok) throw new Error((await res.json()).error ?? "Failed to load");
-      setFeed(await res.json());
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Failed to load");
+      setFeed(json as CraftyFeed);
       setLoadError(null);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Failed to load");
@@ -42,11 +65,24 @@ export function CraftyMonitor({ viewerId, live, users, defaultIp, craftyUrl }: {
     return () => clearInterval(t);
   }, [load]);
 
-  const servers = feed?.servers ?? [];
+  if (feed?.mode === "unconfigured") {
+    return (
+      <div className="space-y-5">
+        <Header craftyUrl={null} onRefresh={load} />
+        <CraftySetupCard />
+        <PortMap compact />
+      </div>
+    );
+  }
+
+  const customer = feed?.customer ?? [];
+  const owner = feed?.owner ?? [];
+  const all = [...customer.map((c) => c.crafty), ...owner];
   const counts = { RUNNING: 0, STOPPED: 0, CRASHED: 0 } as Record<string, number>;
-  servers.forEach((s) => counts[state(s)]++);
-  const shown = servers.filter((s) => filter === "ALL" || state(s) === filter);
-  const players = servers.reduce((a, s) => a + s.players, 0);
+  all.forEach((s) => counts[state(s)]++);
+  const players = all.reduce((a, s) => a + s.players, 0);
+  const can = feed?.can ?? { control: false, link: false, showcase: false };
+  const match = (s: CraftyServer) => filter === "ALL" || state(s) === filter;
 
   async function power(s: CraftyServer, action: "start" | "stop" | "restart" | "kill") {
     if (action === "kill" && !confirm(`Kill ${s.name}? Unsaved progress may be lost.`)) return;
@@ -54,105 +90,146 @@ export function CraftyMonitor({ viewerId, live, users, defaultIp, craftyUrl }: {
     setTimeout(load, 600);
   }
 
+  const card = (s: CraftyServer, children?: React.ReactNode) => {
+    const st = state(s);
+    return (
+      <div key={s.id} data-testid="crafty-server" className={cn("card min-w-0 space-y-3 p-4", st === "CRASHED" && "border-red-500/40")}>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="truncate font-bold text-white">{s.name}</div>
+            <div className="truncate font-mono text-[11px] text-zinc-500">{s.version} · port {s.port ?? "—"}</div>
+          </div>
+          <StatusBadge status={st} />
+        </div>
+        <div className="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <div className="mb-1 flex justify-between text-zinc-400"><span className="inline-flex items-center gap-1"><Cpu className="h-3 w-3" /> CPU</span><span className="font-mono text-white">{s.cpuPercent}%</span></div>
+            <ProgressBar value={s.cpuPercent} max={100} />
+          </div>
+          <div>
+            <div className="mb-1 flex justify-between text-zinc-400"><span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" /> RAM</span><span className="font-mono text-white">{(s.memMb / 1024).toFixed(1)} GB</span></div>
+            <ProgressBar value={s.memPercent} max={100} tone="accent" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
+          <Users className="h-3.5 w-3.5 shrink-0" /> {s.players}/{s.maxPlayers || "—"} players
+          {s.playerNames.length > 0 && <span className="truncate text-zinc-300">· {s.playerNames.join(", ")}</span>}
+        </div>
+        {can.control && (
+          <div className="flex flex-wrap gap-1.5">
+            <button className="btn-ghost btn-sm" disabled={pending || s.running} onClick={() => power(s, "start")}><Play className="h-3.5 w-3.5" /> Start</button>
+            <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "restart")}><RotateCw className="h-3.5 w-3.5" /> Restart</button>
+            <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "stop")}><Square className="h-3.5 w-3.5" /> Stop</button>
+            <button className="btn-ghost btn-sm text-red-300" disabled={pending || (!s.running && !s.crashed)} onClick={() => power(s, "kill")} aria-label="Kill"><Skull className="h-3.5 w-3.5" /></button>
+            <button className="btn-ghost btn-sm" disabled={!s.running} onClick={() => setConsoleFor(s)}><Terminal className="h-3.5 w-3.5" /> Console</button>
+          </div>
+        )}
+        {children && <div className="border-t border-white/5 pt-3">{children}</div>}
+      </div>
+    );
+  };
+
+  const linkButtons = (s: CraftyServer) =>
+    can.link ? (
+      <div className="flex flex-wrap gap-1.5">
+        <button className="btn-primary btn-sm" onClick={() => setLinking({ server: s, staffOnly: false })}><Link2 className="h-3.5 w-3.5" /> Link to customer</button>
+        <button className="btn-ghost btn-sm" onClick={() => setLinking({ server: s, staffOnly: true })}><EyeOff className="h-3.5 w-3.5" /> Mark Staff Only</button>
+      </div>
+    ) : null;
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-black text-white">Crafty Controller monitor</h1>
-          <p className="text-sm text-zinc-400">Live view of every Crafty server, with power controls and tools to link servers to customers as you migrate billing here. Staff &amp; admins only.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {craftyUrl && (
-            <a className="btn-ghost btn-sm" href={craftyUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Open Crafty</a>
-          )}
-          <button className="btn-ghost btn-sm" onClick={load}><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
-        </div>
-      </div>
-
-      {!live && (
-        <p className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-200">
-          Demo mode — showing a simulated fleet. Set <code className="font-mono">CRAFTY_URL</code> and <code className="font-mono">CRAFTY_API_TOKEN</code> to connect your real Crafty Controller.
-        </p>
-      )}
+      <Header craftyUrl={craftyUrl} onRefresh={load} />
       {(feed?.error || loadError) && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{feed?.error ?? loadError}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          { k: "ALL", label: "All servers", v: servers.length, c: "text-white" },
+          { k: "ALL", label: "All servers", v: all.length, c: "text-white" },
           { k: "RUNNING", label: "Running", v: counts.RUNNING, c: "text-emerald-300" },
           { k: "STOPPED", label: "Stopped", v: counts.STOPPED, c: "text-zinc-300" },
           { k: "CRASHED", label: "Crashed", v: counts.CRASHED, c: "text-red-300" },
         ].map((x) => (
           <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-brand/60")}>
             <div className="text-xs uppercase tracking-wide text-zinc-400">{x.label}</div>
-            <div className={cn("text-3xl font-black", x.c)}>{feed ? x.v : "—"}</div>
+            <div className={cn("text-3xl font-black tabular-nums", x.c)}>{feed ? x.v : "—"}</div>
           </button>
         ))}
         <div className="card p-4">
           <div className="text-xs uppercase tracking-wide text-zinc-400">Players online</div>
-          <div className="text-3xl font-black text-accent">{feed ? players : "—"}</div>
+          <div className="text-3xl font-black tabular-nums text-accent">{feed ? players : "—"}</div>
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        {shown.map((s) => {
-          const link = feed?.links[s.id];
-          const st = state(s);
-          return (
-            <div key={s.id} data-testid="crafty-server" className={cn("card space-y-3 p-4", st === "CRASHED" && "border-red-500/40")}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="truncate font-bold text-white">{s.name}</div>
-                  <div className="truncate font-mono text-[11px] text-zinc-500">{s.version} · port {s.port ?? "—"} · {s.id.slice(0, 8)}</div>
-                </div>
-                <StatusBadge status={st} />
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <div className="mb-1 flex justify-between text-zinc-400"><span className="inline-flex items-center gap-1"><Cpu className="h-3 w-3" /> CPU</span><span className="font-mono text-white">{s.cpuPercent}%</span></div>
-                  <ProgressBar value={s.cpuPercent} max={100} />
-                </div>
-                <div>
-                  <div className="mb-1 flex justify-between text-zinc-400"><span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" /> RAM</span><span className="font-mono text-white">{(s.memMb / 1024).toFixed(1)} GB</span></div>
-                  <ProgressBar value={s.memPercent} max={100} tone="accent" />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-zinc-400">
-                <Users className="h-3.5 w-3.5" /> {s.players}/{s.maxPlayers || "—"} players
-                {s.playerNames.length > 0 && <span className="truncate text-zinc-300">· {s.playerNames.join(", ")}</span>}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <button className="btn-ghost btn-sm" disabled={pending || s.running} onClick={() => power(s, "start")}><Play className="h-3.5 w-3.5" /> Start</button>
-                <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "restart")}><RotateCw className="h-3.5 w-3.5" /> Restart</button>
-                <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "stop")}><Square className="h-3.5 w-3.5" /> Stop</button>
-                <button className="btn-ghost btn-sm text-red-300" disabled={pending || (!s.running && !s.crashed)} onClick={() => power(s, "kill")}><Skull className="h-3.5 w-3.5" /></button>
-              </div>
-              <div className="border-t border-white/5 pt-3">
-                {link ? (
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    {link.staffOnly ? (
-                      <span className="badge bg-violet-500/15 text-violet-300"><EyeOff className="h-3 w-3" /> Staff Only (hidden from storefront)</span>
-                    ) : (
-                      <span className="badge bg-emerald-500/15 text-emerald-300"><Link2 className="h-3 w-3" /> Linked to {link.owner}</span>
-                    )}
-                    <Link className="btn-ghost btn-sm" href={`/dashboard/servers/${link.serverId}`}>Open panel</Link>
-                    <button className="btn-ghost btn-sm" onClick={() => setLinking({ server: s, staffOnly: link.staffOnly })}>Edit</button>
-                    <button className="btn-ghost btn-sm" onClick={() => confirm(`Unlink ${s.name}? It keeps running in Crafty.`) && run(() => unlinkCraftyServer(link.serverId), { refresh: false }).then(load)}>
-                      <Unlink className="h-3.5 w-3.5" /> Unlink
-                    </button>
+      <Tabs
+        tabs={[
+          { id: "customer", label: <span data-testid="tab-customer">Customer dedicated servers (25600+) · {customer.length}</span> },
+          { id: "owner", label: <span data-testid="tab-owner">Owner / network servers (&lt; 25600) · {owner.length}</span> },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {tab === "customer" && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {customer.filter((c) => match(c.crafty)).map(({ crafty: s, site }) =>
+            card(
+              s,
+              site ? (
+                <div className="space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-white">{site.name}</div>
+                      <div className="truncate text-zinc-400">{site.owner}</div>
+                    </div>
+                    <span className="badge bg-white/10 text-zinc-200">{site.plan}</span>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    <button className="btn-primary btn-sm" onClick={() => setLinking({ server: s, staffOnly: false })}><Link2 className="h-3.5 w-3.5" /> Link to customer</button>
-                    <button className="btn-ghost btn-sm" onClick={() => setLinking({ server: s, staffOnly: true })}><EyeOff className="h-3.5 w-3.5" /> Mark Staff Only</button>
+                  <div className="text-zinc-400">{site.staffOnly ? "Staff only — not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
+                  <Link className="btn-ghost btn-sm w-fit" href={`/dashboard/servers/${site.serverId}`}>Open website control panel</Link>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-amber-300">Not matched to a website server.</p>
+                  {linkButtons(s)}
+                </div>
+              ),
+            ),
+          )}
+          {feed && !customer.some((c) => match(c.crafty)) && <p className="text-sm text-zinc-500">No customer servers match.</p>}
+        </div>
+      )}
+
+      {tab === "owner" && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {owner.filter(match).map((s) =>
+            card(
+              s,
+              <div className="space-y-3">
+                {can.showcase && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <select className="input min-w-0 flex-1 !py-1.5 text-xs" aria-label="Network showcase" value={slugFor[s.id] ?? s.showcaseSlug ?? ""} onChange={(e) => setSlugFor({ ...slugFor, [s.id]: e.target.value })}>
+                      <option value="">Choose showcase card…</option>
+                      {(feed?.showcases ?? []).map((sc) => <option key={sc.slug} value={sc.slug}>{sc.name}</option>)}
+                    </select>
+                    <button
+                      className="btn-primary btn-sm"
+                      data-testid="link-showcase"
+                      disabled={pending || !(slugFor[s.id] ?? s.showcaseSlug)}
+                      onClick={() => run(() => linkCraftyToShowcase(s.id, slugFor[s.id] ?? s.showcaseSlug ?? null), { refresh: false }).then(load)}
+                    >
+                      Link to network showcase
+                    </button>
+                    {s.showcaseSlug && <button className="btn-ghost btn-sm" onClick={() => run(() => linkCraftyToShowcase(s.id, null), { refresh: false }).then(load)}>Unlink</button>}
                   </div>
                 )}
-              </div>
-            </div>
-          );
-        })}
-        {feed && !shown.length && <p className="text-sm text-zinc-500">No servers match.</p>}
-      </div>
+                {linkButtons(s)}
+              </div>,
+            ),
+          )}
+          {feed && !owner.some(match) && <p className="text-sm text-zinc-500">No owner servers match.</p>}
+        </div>
+      )}
+
+      <PortMap compact />
 
       {linking && (
         <LinkModal
@@ -168,7 +245,43 @@ export function CraftyMonitor({ viewerId, live, users, defaultIp, craftyUrl }: {
           }}
         />
       )}
+      {consoleFor && <ConsoleModal server={consoleFor} onClose={() => setConsoleFor(null)} />}
     </div>
+  );
+}
+
+function Header({ craftyUrl, onRefresh }: { craftyUrl: string | null; onRefresh: () => void }) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-black text-white">Crafty Controller monitor</h1>
+        <p className="text-sm text-zinc-400">Live view of customer dedicated servers and your own network servers. Power and console need the &ldquo;control Crafty servers&rdquo; permission.</p>
+      </div>
+      <div className="flex items-center gap-2">
+        {craftyUrl && <a className="btn-ghost btn-sm" href={craftyUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Open Crafty</a>}
+        <button className="btn-ghost btn-sm" onClick={onRefresh}><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
+      </div>
+    </div>
+  );
+}
+
+function ConsoleModal({ server, onClose }: { server: CraftyServer; onClose: () => void }) {
+  const { run, pending } = useAction();
+  const [cmd, setCmd] = useState("");
+  return (
+    <Modal open onClose={onClose} title={`Console — ${server.name}`}>
+      <form
+        className="flex gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const r = await run(() => craftyConsole(server.id, cmd), { refresh: false });
+          if (r.ok) setCmd("");
+        }}
+      >
+        <input className="input min-w-0 flex-1 font-mono" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="say Hello" aria-label="Console command" autoFocus />
+        <button className="btn-primary" disabled={pending || !cmd.trim()}>Send</button>
+      </form>
+    </Modal>
   );
 }
 

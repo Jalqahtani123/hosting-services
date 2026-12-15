@@ -4,7 +4,9 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Server } from "@prisma/client";
-import { serverDir } from "./paths";
+import { craftyLocalDir, serverDir } from "./paths";
+import { craftyDeleteFiles, craftyListFiles, craftyMkdir, craftyReadFile, craftyRenameFile, craftyUploadFile, craftyWriteFile } from "./crafty";
+import { guardPath } from "./crafty-payload";
 import { usesLocalFiles } from "./provisioner";
 import { ptero } from "./provisioner/pterodactyl";
 
@@ -177,9 +179,47 @@ class PterodactylFileStore implements FileStore {
   }
 }
 
-export function fileStore(server: Pick<Server, "id" | "provisioner" | "pterodactylUuid">): FileStore {
+/** Files of a Crafty server that is NOT mounted into this container: everything goes through the Crafty API. */
+class CraftyApiFileStore implements FileStore {
+  constructor(private craftyId: string) {}
+
+  list(dir: string) {
+    return craftyListFiles(this.craftyId, dir);
+  }
+  async read(file: string) {
+    const text = await craftyReadFile(this.craftyId, file);
+    if (Buffer.byteLength(text) > MAX_EDIT_BYTES) throw new Error("File is too large to edit in the browser (max 2 MB)");
+    return text;
+  }
+  async readBinary(file: string): Promise<Buffer> {
+    guardPath(file);
+    throw new Error("Binary file access needs CRAFTY_SERVERS_DIR (mount Crafty's servers folder into this container)");
+  }
+  write(file: string, content: string) {
+    return craftyWriteFile(this.craftyId, file, content);
+  }
+  async upload(dir: string, name: string, data: Buffer, extract = false) {
+    await craftyUploadFile(this.craftyId, dir, safeName(name), data);
+    if (extract && name.toLowerCase().endsWith(".zip")) throw new Error("Extracting archives needs CRAFTY_SERVERS_DIR — the zip was uploaded but not unpacked");
+  }
+  mkdir(dir: string, name: string) {
+    return craftyMkdir(this.craftyId, dir, safeName(name));
+  }
+  remove(paths: string[]) {
+    return craftyDeleteFiles(this.craftyId, paths.map((p) => guardPath(p)));
+  }
+  rename(from: string, to: string) {
+    return craftyRenameFile(this.craftyId, from, to);
+  }
+}
+
+export function fileStore(server: Pick<Server, "id" | "provisioner" | "pterodactylUuid"> & { craftyId?: string | null }): FileStore {
   if (usesLocalFiles(server.provisioner)) return new LocalFileStore(serverDir(server.id));
   if (server.provisioner === "PTERODACTYL" && server.pterodactylUuid) return new PterodactylFileStore(server.pterodactylUuid);
-  if (server.provisioner === "CRAFTY") throw new Error("Files for Crafty-linked servers are managed in Crafty Controller until the server is migrated to this panel.");
+  if (server.provisioner === "CRAFTY") {
+    if (!server.craftyId) throw new Error("This server is not linked to a game host yet");
+    const local = craftyLocalDir(server.craftyId);
+    return local ? new LocalFileStore(local) : new CraftyApiFileStore(server.craftyId);
+  }
   throw new Error("Files are not available for externally managed servers");
 }
