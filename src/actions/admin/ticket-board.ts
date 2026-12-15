@@ -7,12 +7,12 @@ import { audit } from "@/lib/audit";
 import { BOARD_COLUMNS, isDroppable, moveFor, type BoardColumn } from "@/lib/ticket-board";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
-/** Drag-and-drop on the triage board. Needs canReplyTickets; TOP-UP and HOLD are category filter columns and reject drops. */
+/** Drag-and-drop on the triage board. Needs canReplyTickets; HOLD is a category filter column and rejects drops. */
 export async function moveTicketToColumn(ticketId: number, column: BoardColumn): Promise<ActionResult> {
   return safe(async () => {
     const { user: staff } = await requirePermission("canReplyTickets");
     if (!(BOARD_COLUMNS as readonly string[]).includes(column)) return fail("Unknown column");
-    if (!isDroppable(column)) return fail("TOP-UP and HOLD are filter columns — tickets can't be dropped there");
+    if (!isDroppable(column)) return fail("HOLD is a filter column — tickets can't be dropped there");
     const move = moveFor(column);
     if (!move) return fail("This column doesn't accept drops");
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, select: { id: true, status: true, priority: true } });

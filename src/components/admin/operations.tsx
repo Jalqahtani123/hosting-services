@@ -123,7 +123,7 @@ export function Operations({ env, nodes, webhooks, health }: { env: { mode: stri
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/settings" className="btn-ghost" data-testid="to-settings"><Settings2 className="h-4 w-4" /> Promos &amp; growth</Link>
-          <Link href="/admin/tickets" className="btn-ghost"><Ticket className="h-4 w-4" /> Support & top-up desk</Link>
+          <Link href="/admin/tickets" className="btn-ghost"><Ticket className="h-4 w-4" /> Support desk</Link>
         </div>
       </div>
       <HealthPills pills={health} />
@@ -277,7 +277,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
 
 const HOOKS: { key: keyof Webhooks; label: string; hint: string }[] = [
   { key: "webhookSignups", label: "New signups", hint: "Every new account (email or OAuth)" },
-  { key: "webhookTopups", label: "Top-up requests", hint: "Wallet top-up tickets with the requested amount" },
+  { key: "webhookTopups", label: "Online payments", hint: "Wallet payments credited automatically via Stripe / SkipCash" },
   { key: "webhookOrders", label: "Server orders", hint: "Every checkout, with resources & address" },
   { key: "webhookTickets", label: "Support tickets", hint: "New tickets and customer replies" },
   { key: "webhookBilling", label: "Billing alerts", hint: "Unpaid servers entering the grace period, deletions and world-backup hold requests (falls back to the tickets channel)" },

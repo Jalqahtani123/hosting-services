@@ -317,12 +317,10 @@ export function OrderWizard({
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
         initialAmount={topUpAmount}
-        stayOnPage
         config={{
-          instructions: settings.topUpInstructions,
           currency,
           minTopUp: settings.minTopUp,
-          stripeEnabled: settings.stripeEnabled,
+          gateways: settings.gateways,
           maxWalletCap: settings.maxWalletCap,
           maxOrderAmount: settings.maxOrderAmount,
           balance: wallet ?? undefined,
