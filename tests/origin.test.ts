@@ -12,6 +12,13 @@ describe("getRequestOrigin", () => {
     expect(getRequestOrigin(h({ host: "192.168.100.236:3084" }), {})).toBe("http://192.168.100.236:3084");
     expect(getRequestOrigin(h({ host: "192.168.100.236:3084", "x-forwarded-proto": "http" }), {})).toBe("http://192.168.100.236:3084");
   });
+  it("defaults to https for the configured https public host when no proto header is sent", () => {
+    const env = { AUTH_URL: "https://servers.driftpvp.fun" };
+    expect(getRequestOrigin(h({ host: "servers.driftpvp.fun" }), env)).toBe("https://servers.driftpvp.fun");
+    expect(getRequestOrigin(h({ host: "192.168.100.236:3084" }), env)).toBe("http://192.168.100.236:3084");
+    expect(getRequestOrigin(h({ host: "servers.driftpvp.fun", "x-forwarded-proto": "http" }), env)).toBe("http://servers.driftpvp.fun");
+    expect(getRequestOrigin(h({ host: "localhost:3000", "x-forwarded-host": "192.168.100.236:3084" }), env)).toBe("http://192.168.100.236:3084");
+  });
   it("takes the first value of comma-separated proxy chains", () => {
     expect(getRequestOrigin(h({ "x-forwarded-host": "servers.driftpvp.fun, 10.0.0.5:3000", "x-forwarded-proto": "https,http" }), {})).toBe("https://servers.driftpvp.fun");
   });

@@ -1,7 +1,14 @@
-export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
+export type ToastLink = { href: string; label: string };
+
+export type ActionResult<T = undefined> = { ok: true; data?: T; message?: string; link?: ToastLink } | { ok: false; error: string };
 
 export function ok<T>(data?: T, message?: string): ActionResult<T> {
   return { ok: true, data, message };
+}
+
+/** Success with a toast action link, e.g. “Top-up approved (+50 QAR) — View receipt”. */
+export function okLink<T>(data: T | undefined, message: string, link: ToastLink): ActionResult<T> {
+  return { ok: true, data, message, link };
 }
 
 export function fail(error: string): { ok: false; error: string } {

@@ -25,6 +25,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/plans", label: "Plans & pricing", icon: "Layers", adminOnly: true },
     { href: "/admin/presets", label: "Preset builder", icon: "Boxes", adminOnly: true },
     { href: "/admin/appearance", label: "Appearance", icon: "Palette", adminOnly: true },
+    { href: "/admin/settings", label: "Promos & growth", icon: "SlidersHorizontal", adminOnly: true },
     { href: "/admin/operations", label: "Operations", icon: "Settings2", adminOnly: true },
     { href: "/admin/audit", label: "Audit log", icon: "ScrollText", adminOnly: true },
     { href: "/dashboard", label: "My dashboard", icon: "LayoutDashboard", exact: true },

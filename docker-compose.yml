@@ -25,9 +25,9 @@ services:
       # ── Core ──
       DATABASE_URL: postgresql://mchost:${POSTGRES_PASSWORD:-change-this-db-password}@mc-host-db:5432/mchost?schema=public
       AUTH_SECRET: ${AUTH_SECRET:-replace-with-openssl-rand-base64-32}
-      # Optional. Redirects always follow the host the browser used (LAN IP:3084 or the tunnel domain);
+      # Public URL. Redirects always follow the host the browser used (LAN IP:3084 or the tunnel domain);
       # AUTH_URL is only the fallback for emails / background links. Never set it to localhost.
-      AUTH_URL: ${AUTH_URL:-}
+      AUTH_URL: ${AUTH_URL:-https://servers.driftpvp.fun}
       AUTH_TRUST_HOST: "true" # required behind Cloudflare Tunnel / reverse proxies (HTTPS termination)
       TZ: Asia/Qatar
       # ── First admin (used only by the initial seed) ──
@@ -38,9 +38,12 @@ services:
       DOMAIN_SUFFIX: ${DOMAIN_SUFFIX:-driftpvp.fun}
       BRAND_NAME: ${BRAND_NAME:-DriftPVP Hosting}
       # ── Port pool (forward these on your router) ──
-      PORT_RANGE_START: ${PORT_RANGE_START:-25565}
-      PORT_RANGE_END: ${PORT_RANGE_END:-25600}
-      BEDROCK_PORT_RANGE_START: ${BEDROCK_PORT_RANGE_START:-19132}
+      # Customer hosting pool. Everything below 25600 TCP / 19160 UDP stays reserved for your own
+      # network servers (Velocity, Lobby, Practice, BoxPvP, Lifesteal) and is never sold.
+      PORT_RANGE_START: ${PORT_RANGE_START:-25600}
+      PORT_RANGE_END: ${PORT_RANGE_END:-25699}
+      BEDROCK_PORT_RANGE_START: ${BEDROCK_PORT_RANGE_START:-19160}
+      BEDROCK_PORT_RANGE_END: ${BEDROCK_PORT_RANGE_END:-19259}
       # ── Cloudflare DNS: A + SRV per subdomain (optional) ──
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
@@ -59,13 +62,13 @@ services:
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       # ── Provisioner: mock | docker | pterodactyl ──
-      PROVISIONER_MODE: ${PROVISIONER_MODE:-mock}
+      PROVISIONER_MODE: ${PROVISIONER_MODE:-crafty}
       # Server files live at the SAME path inside this container and on the host,
       # so itzg/minecraft-server containers can bind-mount them.
       SERVERS_DATA_DIR: /DATA/AppData/mc-hosting/servers
       HOST_SERVERS_DIR: /DATA/AppData/mc-hosting/servers
       BACKUPS_DATA_DIR: /DATA/AppData/mc-hosting/backups
-      UPLOADS_DATA_DIR: /DATA/AppData/mc-hosting/uploads # receipts + SFTP host key
+      UPLOADS_DATA_DIR: /app/uploads # Fawran/QIB receipts + SFTP host key (persistent volume below)
       SERVER_TZ: Asia/Qatar
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
       # ── Built-in SFTP ──
@@ -91,7 +94,10 @@ services:
       # ── Crafty Controller monitor (optional; simulated fleet when empty) ──
       CRAFTY_URL: ${CRAFTY_URL:-}
       CRAFTY_API_TOKEN: ${CRAFTY_API_TOKEN:-}
-      CRAFTY_INSECURE_TLS: ${CRAFTY_INSECURE_TLS:-false}
+      CRAFTY_ALLOW_SELF_SIGNED_TLS: ${CRAFTY_ALLOW_SELF_SIGNED_TLS:-true}
+      # Optional: Crafty's servers folder mounted below — enables binary-safe files, SFTP, world tools and the inventory editor
+      CRAFTY_SERVERS_DIR: ${CRAFTY_SERVERS_DIR:-}
+      CRAFTY_NODE_ID: ${CRAFTY_NODE_ID:-zimaos-local}
       # ── External cron trigger for /api/cron/lifecycle (optional) ──
       CRON_SECRET: ${CRON_SECRET:-}
       # ── Optional SMTP for password-reset emails ──
@@ -103,7 +109,10 @@ services:
     volumes:
       - /DATA/AppData/mc-hosting/servers:/DATA/AppData/mc-hosting/servers
       - /DATA/AppData/mc-hosting/backups:/DATA/AppData/mc-hosting/backups
-      - /DATA/AppData/mc-hosting/uploads:/DATA/AppData/mc-hosting/uploads
+      - /DATA/AppData/mc-hosting/uploads:/app/uploads
+      # Optional (Crafty mode): mount Crafty Controller's servers folder at the SAME path inside this container
+      # and set CRAFTY_SERVERS_DIR to it, e.g. CRAFTY_SERVERS_DIR=/DATA/AppData/crafty/servers
+      # - /DATA/AppData/crafty/servers:/DATA/AppData/crafty/servers
       # Optional: lets PROVISIONER_MODE=docker spawn itzg/minecraft-server containers on this ZimaOS host.
       # Remove this line if you only use mock or pterodactyl mode.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -116,7 +125,7 @@ services:
             en_us: "Random secret for sessions — generate with: openssl rand -base64 32"
         - container: PROVISIONER_MODE
           description:
-            en_us: "mock (simulation), docker (real itzg containers) or pterodactyl"
+            en_us: "crafty (Crafty Controller creates each customer's server), docker (itzg containers), pterodactyl or mock (simulation)"
         - container: AUTH_URL
           description:
             en_us: "Optional public URL for email links, e.g. https://servers.driftpvp.fun — redirects follow the browser's host either way"

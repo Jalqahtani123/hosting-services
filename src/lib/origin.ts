@@ -17,14 +17,25 @@ function first(v: string | null | undefined): string | null {
   return s ? s : null;
 }
 
-/** Origin from `x-forwarded-proto` + `x-forwarded-host` (or `host`); null when the headers carry no usable host. */
-export function originFromHeaders(h: HeaderBag): string | null {
+/**
+ * Origin from `x-forwarded-proto` + `x-forwarded-host` (or `host`); null when the headers carry no usable host.
+ * Without a proto header the request is plain http (the Node server only speaks HTTP) — except when the host is
+ * the configured public URL's host and that URL is https (e.g. servers.driftpvp.fun behind the tunnel).
+ */
+export function originFromHeaders(h: HeaderBag, publicOrigin?: string | null): string | null {
   if (!h) return null;
   const host = first(h.get("x-forwarded-host")) ?? first(h.get("host"));
   if (!host || !HOST_RE.test(host)) return null;
   const p = first(h.get("x-forwarded-proto"))?.toLowerCase().replace(/:$/, "");
-  // The Node server itself only speaks plain HTTP, so without a proxy header the request was http.
-  const proto = p === "https" ? "https" : "http";
+  let proto: "http" | "https" = p === "https" ? "https" : "http";
+  if (!p && publicOrigin) {
+    try {
+      const pub = new URL(publicOrigin);
+      if (pub.protocol === "https:" && pub.host.toLowerCase() === host.toLowerCase()) proto = "https";
+    } catch {
+      /* ignore */
+    }
+  }
   return `${proto}://${host.toLowerCase()}`;
 }
 
@@ -46,7 +57,8 @@ export function configuredOrigin(env: Record<string, string | undefined> = proce
  * headers (background jobs); returns "" when nothing is known, so callers can emit relative links.
  */
 export function getRequestOrigin(h?: HeaderBag, env?: Record<string, string | undefined>): string {
-  return originFromHeaders(h) ?? configuredOrigin(env) ?? "";
+  const configured = configuredOrigin(env);
+  return originFromHeaders(h, configured) ?? configured ?? "";
 }
 
 /** Absolute URL for `path` on the request's own origin (path must start with "/"). */

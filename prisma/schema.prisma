@@ -366,6 +366,8 @@ model Server {
   /// Opt-in public /servers directory
   listed           Boolean         @default(false)
   listingBlurb     String?
+  /// Optional banner image (https URL) for the public /servers directory card
+  listingBannerUrl String?
   lastPlayers      Int?
   lastMaxPlayers   Int?
   lastSeenOnlineAt DateTime?

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useToast } from "./toast";
 import { createPortal } from "react-dom";
 import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -76,27 +77,65 @@ export function Slider({
   );
 }
 
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab / Shift+Tab inside `box`, focuses the first field on open and restores focus on close. */
+function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const previous = document.activeElement as HTMLElement | null;
+    const t = setTimeout(() => {
+      const el = box.current;
+      if (!el || el.contains(document.activeElement)) return;
+      const first = el.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), textarea, select") ?? el.querySelector<HTMLElement>(FOCUSABLE);
+      first?.focus();
+    }, 20);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !box.current) return;
+      const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((n) => n.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, [open, box, onClose]);
+}
+
+export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const [mounted, setMounted] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => setMounted(true), []);
+  useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={onClose}>
       <div
+        ref={box}
         role="dialog"
         aria-modal
         aria-label={title}
-        className={cn("card max-h-[90vh] w-full overflow-y-auto bg-zinc-900 p-6 shadow-2xl scrollbar-thin", wide ? "max-w-3xl" : "max-w-lg")}
+        className={cn("modal-in card max-h-[90vh] w-full overflow-y-auto bg-zinc-900 p-6 shadow-2xl scrollbar-thin", wide ? "max-w-3xl" : "max-w-lg")}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white">{title}</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="min-w-0 text-lg font-bold text-white">{title}</h2>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-white/10" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
@@ -110,12 +149,18 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
+  const box = useRef<HTMLElement>(null);
   useEffect(() => setMounted(true), []);
+  useFocusTrap(open, box, onClose);
   if (!mounted) return null;
   return createPortal(
     <div className={cn("fixed inset-0 z-50 transition", open ? "pointer-events-auto" : "pointer-events-none")}>
       <div className={cn("absolute inset-0 bg-black/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside
+        ref={box}
+        role="dialog"
+        aria-modal={open}
+        aria-hidden={!open}
         className={cn(
           "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-zinc-950 shadow-2xl transition-transform duration-300",
           open ? "translate-x-0" : "translate-x-full",
@@ -155,19 +200,29 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
 
 export function CopyButton({ value, label }: { value: string; label?: string }) {
   const [done, setDone] = useState(false);
+  const toast = useToast();
   return (
     <button
       type="button"
       onClick={async () => {
-        await navigator.clipboard.writeText(value).catch(() => undefined);
+        try {
+          await navigator.clipboard.writeText(value);
+          toast("success", `Copied ${label && label.length < 24 ? label.toLowerCase() : value.length > 40 ? "to clipboard" : value}`);
+        } catch {
+          toast("error", "Couldn't copy — select the text and copy it manually");
+        }
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-zinc-100 hover:bg-white/10"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-zinc-100 transition hover:bg-white/10"
       title="Copy to clipboard"
+      aria-label={`Copy ${label ?? value}`}
     >
-      {label ?? value}
-      {done ? <Check className="h-3.5 w-3.5 text-brand" /> : <Copy className="h-3.5 w-3.5 opacity-60" />}
+      <span className="truncate">{label ?? value}</span>
+      <span className="relative h-3.5 w-3.5 shrink-0">
+        <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition duration-200", done && "scale-50 opacity-0")} />
+        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-brand transition duration-200", done ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
+      </span>
     </button>
   );
 }
