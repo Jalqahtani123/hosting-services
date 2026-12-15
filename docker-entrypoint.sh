@@ -35,7 +35,7 @@ until $PRISMA migrate deploy --schema /app/prisma/schema.prisma; do
   sleep 3
 done
 
-echo "[entrypoint] Seeding initial data (skipped automatically when the database already has users)…"
+echo "[entrypoint] Applying the production seed (idempotent: owner account, node, plan formula, network showcase — never demo data)…"
 node /app/prisma/seed.js
 
 echo "[entrypoint] Starting web server on port ${PORT:-3000} (PROVISIONER_MODE=${PROVISIONER_MODE:-mock})"

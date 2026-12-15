@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard, Rocket, Wallet, LifeBuoy, UserCog, Shield, Gauge, Layers, Server, Boxes, Users, Settings2, Ticket, Palette, ScrollText, Radar,
-} from "lucide-react";
+  LayoutDashboard, Rocket, Wallet, LifeBuoy, UserCog, Shield, Gauge, Layers, Server, Boxes, Users, Settings2, Ticket, Palette, ScrollText, Radar, Network, Cable, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONS = { LayoutDashboard, Rocket, Wallet, LifeBuoy, UserCog, Shield, Gauge, Layers, Server, Boxes, Users, Settings2, Ticket, Palette, ScrollText, Radar };
+const ICONS = { LayoutDashboard, Rocket, Wallet, LifeBuoy, UserCog, Shield, Gauge, Layers, Server, Boxes, Users, Settings2, Ticket, Palette, ScrollText, Radar, Network, Cable, SlidersHorizontal };
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean; count?: number };
 

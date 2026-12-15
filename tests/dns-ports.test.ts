@@ -29,7 +29,9 @@ describe("port pool", () => {
     const old = { ...process.env };
     delete process.env.PORT_RANGE_START;
     delete process.env.PORT_RANGE_END;
-    expect(portPoolConfig()).toMatchObject({ start: 25565, end: 25600, bedrockStart: 19132 });
+    delete process.env.BEDROCK_PORT_RANGE_START;
+    delete process.env.BEDROCK_PORT_RANGE_END;
+    expect(portPoolConfig()).toMatchObject({ start: 25600, end: 25699, bedrockStart: 19160, bedrockEnd: 19259 });
     process.env.PORT_RANGE_START = "30000";
     process.env.PORT_RANGE_END = "29000";
     expect(portPoolConfig()).toMatchObject({ start: 30000, end: 30000 });

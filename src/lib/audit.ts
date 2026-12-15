@@ -41,7 +41,18 @@ export type AuditAction =
   | "server.tool"
   | "crafty.power"
   | "waitlist.update"
-  | "world.archive";
+  | "world.archive"
+  | "ADMIN_PURGED_DEMO_DATA"
+  | "staff.create"
+  | "staff.permissions"
+  | "staff.status"
+  | "network.update"
+  | "plan_config.update"
+  | "server.port_change"
+  | "dns.repair"
+  | "PLAYER_INVENTORY_EDITED"
+  | "crafty.provision"
+  | "server.bulk";
 
 export async function audit(
   actorId: string | null | undefined,

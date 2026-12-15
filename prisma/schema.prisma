@@ -182,6 +182,12 @@ model User {
   /// Ordered KPI card ids for the admin command center
   adminLayout        Json?
   lastLoginAt        DateTime?
+  /// Staff accounts: granular permission flags (src/lib/rbac-types.ts StaffPermissionSet)
+  staffPermissions   Json?
+  staffTitle         String?
+  createdByAdminId   String?
+  /// false = staff/customer login switched off by the Admin (sessions are revoked)
+  isActive           Boolean       @default(true)
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
@@ -285,25 +291,28 @@ model WalletTransaction {
 // ─────────────────────────────── Infrastructure ───────────────────────────────
 
 model Node {
-  id            String          @id @default(cuid())
-  name          String
-  region        String          @default("Local")
-  flag          String          @default("🏠")
+  id              String          @id @default(cuid())
+  name            String
+  region          String          @default("Local")
+  flag            String          @default("🏠")
   /// Public numeric IP players connect to
-  publicIp      String
+  publicIp        String
   /// Internal hostname / IP used by the panel (optional)
-  internalHost  String?
-  provisioner   ProvisionerKind @default(MOCK)
+  internalHost    String?
+  provisioner     ProvisionerKind @default(MOCK)
   /// Pterodactyl node / location id for remote nodes
-  externalRef   String?
-  maxSlots      Int             @default(10)
-  maxRamGb      Int             @default(24)
-  portRangeFrom Int             @default(25565)
-  portRangeTo   Int             @default(25665)
-  status        NodeStatus      @default(ONLINE)
-  sortOrder     Int             @default(0)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  externalRef     String?
+  maxSlots        Int             @default(10)
+  maxRamGb        Int             @default(24)
+  portRangeFrom   Int             @default(25600)
+  portRangeTo     Int             @default(25699)
+  /// Paired Bedrock / Geyser UDP range (bedrockPortFrom + (javaPort - portRangeFrom))
+  bedrockPortFrom Int             @default(19160)
+  bedrockPortTo   Int             @default(19259)
+  status          NodeStatus      @default(ONLINE)
+  sortOrder       Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   servers Server[]
 }
@@ -377,6 +386,10 @@ model Server {
   staffOnly        Boolean         @default(false)
   /// Linked Crafty Controller server id (UUID)
   craftyId         String?         @unique
+  /// Crafty Controller host/node label the dedicated server lives on
+  craftyNodeId     String?
+  /// Owner / network server on a reserved port below the customer pool (never sold, never reallocated)
+  isOwnerReserved  Boolean         @default(false)
   billingState     BillingState    @default(ACTIVE)
   graceEndsAt      DateTime?
   graceNotifiedAt  DateTime?
@@ -542,16 +555,20 @@ model ScheduledTask {
 // ─────────────────────────────── Commerce ───────────────────────────────
 
 model PromoCode {
-  id        String    @id @default(cuid())
-  code      String    @unique
-  type      PromoType @default(PERCENT)
+  id            String    @id @default(cuid())
+  code          String    @unique
+  type          PromoType @default(PERCENT)
   /// PERCENT: whole percent (e.g. 20). FIXED: minor units.
-  value     Int
-  maxUses   Int?
-  uses      Int       @default(0)
-  expiresAt DateTime?
-  active    Boolean   @default(true)
-  createdAt DateTime  @default(now())
+  value         Int
+  maxUses       Int?
+  uses          Int       @default(0)
+  expiresAt     DateTime?
+  active        Boolean   @default(true)
+  /// Promo bar campaign queue: lowest number shows first; null = not queued
+  barQueueOrder Int?
+  barTextEn     String?
+  barTextAr     String?
+  createdAt     DateTime  @default(now())
 
   redemptions PromoRedemption[]
 }
@@ -635,6 +652,8 @@ model SiteSettings {
   gracePeriodDays     Int      @default(5)
   /// Pause new orders when the host has less free disk than this (GB)
   diskGuardMinGb      Int      @default(15)
+  /// Pause checkout when the host has less free RAM than this (GB, 0 = off)
+  ramGuardMinFreeGb   Int      @default(1)
   /// Owner alerts when a running server crosses these thresholds
   alertRamPercent     Int      @default(90)
   alertTpsBelow       Int      @default(15)
@@ -825,4 +844,60 @@ model UserSession {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ─────────────────────────────── Storefront catalog (v3) ───────────────────────────────
+
+/// Build-your-own plan formula (singleton "default"): price = ramGb × pricePerGbQar
+model CustomPlanConfig {
+  id                      String   @id @default("default")
+  /// whole QAR per GB of RAM per month
+  pricePerGbQar           Int      @default(5)
+  minRamGb                Int      @default(2)
+  maxRamGb                Int      @default(16)
+  ramStepGb               Int      @default(1)
+  nvmeGbPerRamGb          Int      @default(10)
+  backupSlotsIncluded     Int      @default(3)
+  /// whole QAR, 0 = free custom subdomain
+  customSubdomainPriceQar Int      @default(0)
+  dedicatedPortIncluded   Boolean  @default(true)
+  /// [{ maxRam, vcpu }] ascending — first tier whose maxRam >= selected RAM
+  vcpuTiersJson           Json     @default("[{\"maxRam\":3,\"vcpu\":2},{\"maxRam\":6,\"vcpu\":3},{\"maxRam\":12,\"vcpu\":4},{\"maxRam\":999,\"vcpu\":6}]")
+  allowedSoftwareJson     Json     @default("[\"PAPER\",\"PURPUR\",\"VANILLA\",\"FABRIC\",\"FORGE\",\"BEDROCK_GEYSER\"]")
+  /// Quick-start chips on the configurator: [{ label, labelAr, ramGb }]
+  workloadChipsJson       Json     @default("[{\"label\":\"4 GB Friends SMP\",\"labelAr\":\"4 جيجابايت سيرفر أصدقاء\",\"ramGb\":4},{\"label\":\"8 GB Paper PvP\",\"labelAr\":\"8 جيجابايت PvP\",\"ramGb\":8},{\"label\":\"12 GB Modded\",\"labelAr\":\"12 جيجابايت مودات\",\"ramGb\":12}]")
+  updatedAt               DateTime @updatedAt
+}
+
+/// Official DriftPVP network modes shown on the storefront — separate from billed customer servers
+model NetworkShowcaseServer {
+  id                  String    @id @default(cuid())
+  slug                String    @unique
+  nameEn              String
+  nameAr              String
+  categoryBadgeEn     String
+  categoryBadgeAr     String
+  descriptionEn       String
+  descriptionAr       String
+  accentColor         String    @default("#10b981")
+  iconName            String    @default("Swords")
+  connectAddress      String    @default("play.driftpvp.fun")
+  supportedVersions   String    @default("1.8 – 1.21.11")
+  pingHost            String?
+  pingPort            Int?
+  /// Owner Crafty server (port < customer pool) used for live player counts
+  craftyServerId      String?
+  /// MANUAL = use the cached numbers as typed by the admin
+  pingSource          String    @default("MANUAL")
+  cachedOnlinePlayers Int       @default(0)
+  cachedMaxPlayers    Int       @default(100)
+  cachedOnline        Boolean   @default(true)
+  lastPingedAt        DateTime?
+  sortOrder           Int       @default(0)
+  isFeatured          Boolean   @default(false)
+  isVisible           Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([isVisible, sortOrder])
 }

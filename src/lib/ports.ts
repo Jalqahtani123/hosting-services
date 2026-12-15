@@ -1,17 +1,72 @@
-/** Port pool configuration (env) — Java TCP ports and matching Bedrock UDP ports. */
+/**
+ * Port pools (pure).
+ *   Customer hosting pool: Java TCP PORT_RANGE_START–PORT_RANGE_END (default 25600–25699)
+ *                          Bedrock UDP BEDROCK_PORT_RANGE_START–BEDROCK_PORT_RANGE_END (default 19160–19259)
+ *   Everything below the pool start is reserved for the owner's own network servers
+ *   (Velocity, Lobby, Practice, BoxPvP, Lifesteal …) and is never handed to a customer.
+ */
+
+export const DEFAULT_PORT_RANGE_START = 25600;
+export const DEFAULT_PORT_RANGE_END = 25699;
+export const DEFAULT_BEDROCK_RANGE_START = 19160;
+export const DEFAULT_BEDROCK_RANGE_END = 19259;
 
 function num(v: string | undefined, fallback: number): number {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : fallback;
 }
 
-export function portPoolConfig() {
-  const start = num(process.env.PORT_RANGE_START, 25565);
-  const end = Math.max(start, num(process.env.PORT_RANGE_END, 25600));
-  return { start, end, bedrockStart: num(process.env.BEDROCK_PORT_RANGE_START, 19132), publicIp: process.env.PUBLIC_IP ?? null };
+export type PortPool = { start: number; end: number; bedrockStart: number; bedrockEnd: number; publicIp: string | null };
+
+export function portPoolConfig(env: Record<string, string | undefined> = process.env): PortPool {
+  const start = num(env.PORT_RANGE_START, DEFAULT_PORT_RANGE_START);
+  const end = Math.max(start, num(env.PORT_RANGE_END, DEFAULT_PORT_RANGE_END));
+  const bedrockStart = num(env.BEDROCK_PORT_RANGE_START, DEFAULT_BEDROCK_RANGE_START);
+  const bedrockEnd = Math.max(bedrockStart, num(env.BEDROCK_PORT_RANGE_END, bedrockStart + (end - start)));
+  return { start, end, bedrockStart, bedrockEnd, publicIp: env.PUBLIC_IP ?? null };
 }
 
 /** Bedrock UDP port paired with a Java port: same offset inside the range, so it's unique whenever the Java port is. */
 export function bedrockPortFor(javaPort: number, rangeFrom: number, bedrockStart: number): number {
   return bedrockStart + Math.max(0, javaPort - rangeFrom);
+}
+
+export function isCustomerPort(port: number, pool: PortPool = portPoolConfig()): boolean {
+  return Number.isInteger(port) && port >= pool.start && port <= pool.end;
+}
+
+export function isCustomerBedrockPort(port: number, pool: PortPool = portPoolConfig()): boolean {
+  return Number.isInteger(port) && port >= pool.bedrockStart && port <= pool.bedrockEnd;
+}
+
+/** Owner / network ports: anything below the customer pool. */
+export function isOwnerReservedPort(port: number, pool: PortPool = portPoolConfig()): boolean {
+  return Number.isInteger(port) && port > 0 && port < pool.start;
+}
+
+/**
+ * The range a customer allocation on this node may use: the node's own range clamped into the
+ * customer pool, so a misconfigured node can never hand out an owner-reserved port.
+ */
+export function customerRangeForNode(node: { portRangeFrom: number; portRangeTo: number }, pool: PortPool = portPoolConfig()): { from: number; to: number } | null {
+  const from = Math.max(node.portRangeFrom, pool.start);
+  const to = Math.min(node.portRangeTo, pool.end);
+  return from <= to ? { from, to } : null;
+}
+
+/** Lowest free Java port in [from, to] (or `preferred` when free and inside), with its paired Bedrock port. */
+export function pickCustomerPortPair(
+  used: Set<number>,
+  usedBedrock: Set<number>,
+  range: { from: number; to: number },
+  pool: PortPool,
+  preferred?: number,
+): { port: number; bedrockPort: number } | null {
+  const ok = (p: number) => {
+    const b = bedrockPortFor(p, pool.start, pool.bedrockStart);
+    return p >= range.from && p <= range.to && !used.has(p) && !usedBedrock.has(b) && b <= pool.bedrockEnd;
+  };
+  if (preferred !== undefined && ok(preferred)) return { port: preferred, bedrockPort: bedrockPortFor(preferred, pool.start, pool.bedrockStart) };
+  for (let p = range.from; p <= range.to; p++) if (ok(p)) return { port: p, bedrockPort: bedrockPortFor(p, pool.start, pool.bedrockStart) };
+  return null;
 }

@@ -22,7 +22,7 @@ export async function getSessionUser(): Promise<User | null> {
   if (!session?.user?.id || session.user.mfaPending) return null;
   if (await sessionRevoked(session.user.sid)) return null;
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
-  if (!user || user.status === "SUSPENDED") return null;
+  if (!user || user.status === "SUSPENDED" || !user.isActive) return null;
   return user;
 }
 

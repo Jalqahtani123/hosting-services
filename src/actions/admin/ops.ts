@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { audit } from "@/lib/audit";
 import { sendCommand } from "@/lib/servers";
+import { previewDemoData, purgeDemoData, type DemoDataReport } from "@/lib/purge";
+import { PURGE_CONFIRMATION } from "@/lib/demo-data";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 const nodeSchema = z
@@ -116,5 +118,27 @@ export async function broadcastNode(nodeId: string, message: string, enterMainte
     revalidatePath("/admin/operations");
     revalidatePath("/status");
     return ok(undefined, `Broadcast sent to ${sent} running server(s)${enterMaintenance ? " · node in maintenance (new orders skip it)" : ""}`);
+  });
+}
+
+/* ───────────── Clean slate: purge demo / test data ───────────── */
+
+export async function getDemoDataReport(): Promise<ActionResult<DemoDataReport>> {
+  return safe(async () => {
+    await requireAdmin();
+    return ok(await previewDemoData());
+  });
+}
+
+/** Admin-only. Requires the exact confirmation text "PURGE". */
+export async function purgeDemoDataAction(confirmationText: string): Promise<ActionResult<DemoDataReport>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    if (confirmationText !== PURGE_CONFIRMATION) return fail(`Type ${PURGE_CONFIRMATION} to confirm`);
+    const report = await purgeDemoData();
+    await audit(admin.id, "ADMIN_PURGED_DEMO_DATA", { type: "system", id: "demo-data" }, report);
+    revalidatePath("/", "layout");
+    const total = report.users + report.servers + report.tickets + report.transactions + report.nodes + report.promoCodes;
+    return ok(report, total ? `Removed ${report.users} demo account(s), ${report.servers} server(s), ${report.tickets} ticket(s), ${report.transactions} ledger row(s), ${report.nodes} node(s) and ${report.promoCodes} promo code(s)` : "No demo data found — nothing to remove");
   });
 }

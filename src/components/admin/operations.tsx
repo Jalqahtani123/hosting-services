@@ -2,6 +2,7 @@
 
 import { GrowthSettingsCard, type GrowthSettings } from "./growth-settings";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
+import { PurgeDemoCard } from "./purge-demo";
 import Link from "next/link";
 import { useState } from "react";
 import { CheckCircle2, Megaphone, Plus, Save, Send, Trash2, XCircle, Ticket, Pencil } from "lucide-react";
@@ -91,6 +92,7 @@ export function Operations({ currency, env, nodes, promos, webhooks, portPool, g
       {tab === "promos" && <Promos promos={promos} currency={currency} />}
       {tab === "growth" && <GrowthSettingsCard initial={growth} currency={currency} codes={promos.filter((p) => p.active).map((p) => p.code)} />}
       {tab === "webhooks" && <WebhookForm initial={webhooks} />}
+      <PurgeDemoCard />
     </div>
   );
 }

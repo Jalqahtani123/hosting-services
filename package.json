@@ -15,7 +15,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "apple-secret": "node scripts/apple-secret.mjs",
-    "test:e2e": "playwright test -c e2e/playwright.config.ts"
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "db:seed:test": "tsx prisma/seed-test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

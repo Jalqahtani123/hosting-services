@@ -35,7 +35,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (!user?.passwordHash) return null;
         const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
         if (!valid) return null;
-        if (user.status === "SUSPENDED") throw new SuspendedError();
+        if (user.status === "SUSPENDED" || !user.isActive) throw new SuspendedError();
         return { id: user.id, email: user.email, name: user.name, image: user.image, role: user.role };
       },
     }),
@@ -44,8 +44,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     ...authConfig.callbacks,
     async signIn({ user }) {
       if (!user?.email) return false;
-      const db = await prisma.user.findUnique({ where: { email: user.email.toLowerCase() }, select: { status: true } });
-      if (db?.status === "SUSPENDED") return "/login?error=suspended";
+      const db = await prisma.user.findUnique({ where: { email: user.email.toLowerCase() }, select: { status: true, isActive: true } });
+      if (db?.status === "SUSPENDED" || db?.isActive === false) return "/login?error=suspended";
       return true;
     },
     async jwt({ token, user, trigger, session }) {
@@ -72,8 +72,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       }
       // Re-sync role/status and session revocation from the database at most once a minute (Node runtime only).
       if (token.sub && (!token.refreshedAt || Date.now() - token.refreshedAt > 60_000)) {
-        const db = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true, status: true } });
-        if (!db || db.status === "SUSPENDED") return null;
+        const db = await prisma.user.findUnique({ where: { id: token.sub }, select: { role: true, status: true, isActive: true } });
+        if (!db || db.status === "SUSPENDED" || !db.isActive) return null;
         if (token.sid && !(await touchUserSession(token.sid))) return null;
         token.role = db.role;
         token.refreshedAt = Date.now();

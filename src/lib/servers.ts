@@ -8,7 +8,7 @@ import { DEFAULT_PROPERTIES, parseProperties, updateProperties } from "./propert
 import { parsePresetItems } from "./catalog";
 import { defaultPort } from "./minecraft";
 import { rconPassword } from "./provisioner/docker";
-import { bedrockPortFor, portPoolConfig } from "./ports";
+import { customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
@@ -20,21 +20,27 @@ export async function loadServer(id: string): Promise<ServerWithNode> {
 }
 
 /** Lowest free Java port + its paired Bedrock UDP port on the node (call inside the checkout transaction). */
-export async function allocatePorts(db: Db, nodeId: string, preferred?: number): Promise<{ port: number; bedrockPort: number }> {
+/**
+ * Customer port pair (Java TCP + Bedrock UDP) from the customer pool only (default 25600–25699 / 19160–19259).
+ * Call inside the checkout's serializable transaction; `extraUsed` lets callers add ports seen live
+ * (Crafty, Docker) so a port bound outside the database is never handed out.
+ */
+export async function allocatePorts(
+  db: Db,
+  nodeId: string,
+  preferred?: number,
+  extraUsed: { tcp?: Iterable<number>; udp?: Iterable<number> } = {},
+): Promise<{ port: number; bedrockPort: number }> {
   const node = await db.node.findUniqueOrThrow({ where: { id: nodeId } });
-  const port = await allocatePort(db, nodeId, preferred);
-  return { port, bedrockPort: bedrockPortFor(port, node.portRangeFrom, portPoolConfig().bedrockStart) };
-}
-
-/** First free host port on the node within its configured range. */
-export async function allocatePort(db: Db, nodeId: string, preferred?: number): Promise<number> {
-  const node = await db.node.findUniqueOrThrow({ where: { id: nodeId } });
-  const used = new Set(
-    (await db.server.findMany({ where: { nodeId, port: { not: null } }, select: { port: true } })).map((s) => s.port!),
-  );
-  if (preferred && preferred >= node.portRangeFrom && preferred <= node.portRangeTo && !used.has(preferred)) return preferred;
-  for (let p = node.portRangeFrom; p <= node.portRangeTo; p++) if (!used.has(p)) return p;
-  throw new Error(`No free ports left on node ${node.name} (${node.portRangeFrom}-${node.portRangeTo})`);
+  const pool = portPoolConfig();
+  const range = customerRangeForNode(node, pool);
+  if (!range) throw new Error(`Node ${node.name} has no ports inside the customer pool ${pool.start}-${pool.end}`);
+  const rows = await db.server.findMany({ where: { port: { not: null }, OR: [{ nodeId }, { nodeId: null }] }, select: { port: true, bedrockPort: true } });
+  const used = new Set<number>([...rows.map((r) => r.port!), ...(extraUsed.tcp ?? [])]);
+  const usedUdp = new Set<number>([...rows.filter((r) => r.bedrockPort).map((r) => r.bedrockPort!), ...(extraUsed.udp ?? [])]);
+  const pair = pickCustomerPortPair(used, usedUdp, range, pool, preferred);
+  if (!pair) throw new Error(`No free customer ports left on ${node.name} (${range.from}-${range.to})`);
+  return pair;
 }
 
 const RESERVED = new Set(["www", "mail", "admin", "panel", "api", "play", "mc", "smtp", "ftp", "ns1", "ns2", "status", "dashboard", "support"]);
