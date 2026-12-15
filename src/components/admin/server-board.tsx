@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
 import { AlertTriangle, AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
@@ -13,7 +14,7 @@ import { StatusBadge } from "@/components/ui/status";
 import { broadcastNode } from "@/actions/admin/ops";
 import { Megaphone } from "lucide-react";
 import { saveServerAsTemplate } from "@/actions/advanced";
-import { adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setStaffOnly } from "@/actions/admin/servers";
+import { adminDeleteServerRecordAction, adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setStaffOnly } from "@/actions/admin/servers";
 import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney } from "@/lib/money";
 import { JAVA_VERSIONS, SOFTWARE_INFO } from "@/lib/minecraft";
@@ -25,11 +26,25 @@ type Row = {
   numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
   provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
   billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean;
+  lastPlayers: number | null; lastMaxPlayers: number | null; ghost: boolean;
   bedrockPort: number | null; dnsStatus: string | null; dnsError: string | null; vcpu: import("@/lib/vcpu-status").VcpuStatus;
 };
 type U = { id: string; name: string | null; email: string };
 type N = { id: string; name: string; flag: string; region: string; status: string; maxSlots: number; maxRamGb: number; provisioner: string };
 type View = "table" | "users" | "nodes";
+
+/** Online / Offline with the last reported player count (refreshed every 20 s by the board). */
+function LiveStatus({ status, players, max }: { status: string; players: number | null; max: number | null }) {
+  const online = status === "RUNNING";
+  return (
+    <div className="flex items-center gap-2 text-xs" data-testid="live-status">
+      <span className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-emerald-300" : "text-zinc-400")}>
+        <span className={cn("h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-zinc-600")} aria-hidden /> {online ? "Online" : "Offline"}
+      </span>
+      <span className="text-zinc-400 tabular-nums" data-testid="live-players">{online ? `${players ?? 0}${max ? `/${max}` : ""} players` : "—"}</span>
+    </div>
+  );
+}
 
 function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   return (
@@ -54,6 +69,12 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
 
 export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, users, nodes, portPool }: { isAdmin: boolean; perms: { power: boolean; template: boolean; broadcast: boolean; viewAll: boolean; console: boolean }; currency: string; domainSuffix: string; servers: Row[]; users: U[]; nodes: N[]; portPool: PortPoolView }) {
   const sensors = useDndSensors();
+  const router = useRouter();
+  // Keep status / player counts live without a manual reload.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 20_000);
+    return () => clearInterval(t);
+  }, [router]);
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -228,10 +249,10 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                     )}
                     {s.staffOnly && <div className="mt-1"><span className="badge bg-violet-500/15 text-violet-300">Staff only</span></div>}
                   </td>
-                  <td><StatusBadge status={s.status} />{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
+                  <td><LiveStatus status={s.status} players={s.lastPlayers} max={s.lastMaxPlayers} /><div className="mt-1"><StatusBadge status={s.status} /></div>{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
                   <td className="text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1">
-                      <Link href={`/dashboard/servers/${s.id}`} className="btn-ghost btn-sm" title="Open control center"><ExternalLink className="h-3.5 w-3.5" /></Link>
+                      <Link href={`/dashboard/servers/${s.id}`} className="btn-primary btn-sm" data-testid={`manage-server-${s.id}`} title="Open this server's control panel"><ExternalLink className="h-3.5 w-3.5" /> Manage Server</Link>
                       {perms.power && s.provisioner !== "EXTERNAL" && s.status !== "SUSPENDED" && (
                         <>
                           <button className="btn-ghost btn-sm" title="Start" disabled={pending} onClick={() => run(() => adminPower(s.id, "start"))}><Play className="h-3.5 w-3.5" /></button>
@@ -260,6 +281,7 @@ export function ServerBoard({ isAdmin, perms, currency, domainSuffix, servers, u
                             <button className="btn-ghost btn-sm text-orange-300" title="Suspend" onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
                           )}
                           {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
+                          {s.ghost && <button className="btn-ghost btn-sm text-red-300" title="Delete record (external / unlinked server)" data-testid={`delete-record-${s.id}`} onClick={async () => { if (await confirm({ title: `Delete the record for ${s.name}?`, body: "Hard-deletes this external / unlinked server's record, its Cloudflare DNS records and its port. A linked Crafty server is deleted too (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: s.name })) void run(() => adminDeleteServerRecordAction(s.id, s.name)); }}><Trash2 className="h-3.5 w-3.5" /> Delete record</button>}
                           <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
                       )}

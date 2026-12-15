@@ -1,4 +1,5 @@
 import { maskEmailForStaff, maskWalletForStaff, type StaffPermissionSet } from "./rbac-types";
+import { normalizeServerAccess, type StaffServerAccess } from "./staff-server-access";
 
 /** Pure DTO builders for the admin Users screens. Masking happens HERE, before data reaches React props. */
 
@@ -41,7 +42,7 @@ export function buildUserRow(u: UserRowSource, perms: StaffPermissionSet, isAdmi
 
 export type UserDetailSource = {
   id: string; name: string | null; email: string; image: string | null; role: string; status: string; isActive: boolean;
-  staffTitle: string | null; staffPermissions: unknown; walletBalance: number; maxOrderAmount: number | null; maxWalletCap: number | null;
+  staffTitle: string | null; staffPermissions: unknown; serverAccessMode?: string; allowedServerIds?: string[]; walletBalance: number; maxOrderAmount: number | null; maxWalletCap: number | null;
   discordUsername: string | null; providers: string[]; hasPassword: boolean; totpEnabled: boolean; activeSessions: number;
   createdAt: Date; lastLoginAt: Date | null; totalSpent: number;
   servers: { id: string; name: string; status: string; ramGb: number }[];
@@ -53,6 +54,8 @@ export type UserDetailDTO = {
   isRoot: boolean;
   /** Only ever populated for ADMIN viewers. */
   staffPermissions: unknown | null;
+  /** ADMIN viewers only */
+  serverAccess: StaffServerAccess | null;
   walletBalance: number | null; totalSpent: number | null;
   maxOrderAmount: number | null; maxWalletCap: number | null;
   discordUsername: string | null; providers: string[]; hasPassword: boolean; totpEnabled: boolean; activeSessions: number;
@@ -74,6 +77,7 @@ export function buildUserDetail(u: UserDetailSource, perms: StaffPermissionSet, 
     staffTitle: u.staffTitle,
     isRoot: u.id === rootId,
     staffPermissions: isAdmin ? u.staffPermissions ?? null : null,
+    serverAccess: isAdmin ? normalizeServerAccess({ serverAccessMode: u.serverAccessMode, allowedServerIds: u.allowedServerIds }) : null,
     walletBalance: maskWalletForStaff(u.walletBalance, perms),
     totalSpent: maskWalletForStaff(u.totalSpent, perms),
     maxOrderAmount: isAdmin ? u.maxOrderAmount : null,

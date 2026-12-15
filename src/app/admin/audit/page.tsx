@@ -58,6 +58,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <select name="action" defaultValue={sp.action ?? ""} className="input !w-auto" aria-label="Action">
           <option value="">All actions</option>
           {["wallet", "user", "staff", "server", "capacity", "settings", "appearance", "plan", "addon", "preset", "node", "network", "crafty", "dns", "promo", "ticket"].map((a) => <option key={a} value={a}>{a}.*</option>)}
+          <option value="ADMIN_">ADMIN_* (account &amp; record deletions)</option>
         </select>
         <select name="actor" defaultValue={sp.actor ?? ""} className="input !w-auto" aria-label="Actor" data-testid="audit-actor">
           <option value="">All actors</option>
@@ -96,7 +97,15 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 <td className="text-sm">{r.actor ? r.actor.name ?? r.actor.email : <span className="text-zinc-500">system</span>}</td>
                 <td><span className="font-mono text-xs text-brand">{r.action}</span></td>
                 <td className="font-mono text-xs text-zinc-400">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 12)}` : ""}</td>
-                <td><pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-zinc-300">{r.details ? JSON.stringify(r.details) : ""}</pre></td>
+                <td>
+                  {/* The deleted account has no row anymore, so the entry is rendered from its stored details. */}
+                  {r.action === "ADMIN_DELETED_USER" && r.details && typeof r.details === "object" && !Array.isArray(r.details) && (
+                    <div className="mb-1 text-xs text-red-300" data-testid="audit-deleted-user">
+                      Deleted account <b>{String((r.details as Record<string, unknown>).email ?? "unknown")}</b> — {String((r.details as Record<string, unknown>).reason ?? "")}
+                    </div>
+                  )}
+                  <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-zinc-300">{r.details ? JSON.stringify(r.details) : ""}</pre>
+                </td>
                 <td className="font-mono text-xs text-zinc-500">{r.ip ?? ""}</td>
               </tr>
             ))}

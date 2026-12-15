@@ -11,7 +11,7 @@ const PRESET_LABEL: Record<StaffPresetKey, string> = {
   CUSTOM: "Custom",
 };
 
-/** Preset selector + the 18 grouped permission checkboxes. Editing a box switches the preset to CUSTOM. */
+/** Preset selector + the grouped permission checkboxes. Editing a box switches the preset to CUSTOM. */
 export function PermissionMatrix({ value, onChange, disabled }: { value: StaffPermissionSet; onChange: (next: StaffPermissionSet) => void; disabled?: boolean }) {
   return (
     <div className="space-y-5" data-testid="staff-permissions">

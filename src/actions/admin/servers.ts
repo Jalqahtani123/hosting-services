@@ -6,6 +6,8 @@ import type { ProvisionerKind, Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
+import { canDeleteServerRecord } from "@/lib/server-record";
+import { removeServerForDeletion } from "@/lib/server-removal";
 import { assertServerInScope } from "@/lib/staff-scope";
 import { audit } from "@/lib/audit";
 import { ownerPortConflict } from "@/lib/ports";
@@ -120,6 +122,39 @@ export async function adminTerminate(serverId: string): Promise<ActionResult> {
     await notifyWaitlist();
     refresh();
     return ok(undefined, "Server terminated and resources released");
+  });
+}
+
+/**
+ * Hard-deletes the panel record of an EXTERNAL / ghost / unlinked (or already terminated) server: removes the Crafty
+ * server when it has a crafty id (a 404 counts as gone), the Cloudflare A + SRV records, frees its ports (the row
+ * owns them), deletes the row with its dependent rows, writes the audit entry. Live customer servers are refused.
+ */
+export async function adminDeleteServerRecordAction(serverId: string, confirmName: string): Promise<ActionResult<{ remoteFailures: string[] }>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const server = await prisma.server.findUnique({ where: { id: serverId } });
+    if (!server) return fail("Server not found");
+    if (confirmName.trim() !== server.name) return fail("Type the server's name exactly to confirm");
+    const verdict = canDeleteServerRecord(server);
+    if (!verdict.ok) return fail(verdict.reason);
+    const report = await removeServerForDeletion(server);
+    await audit(admin.id, "ADMIN_DELETED_SERVER_RECORD", { type: "server", id: serverId }, {
+      name: server.name,
+      ownerId: server.ownerId,
+      provisioner: server.provisioner,
+      external: server.isExternal,
+      craftyId: server.craftyId,
+      subdomain: server.subdomain,
+      port: server.port,
+      recordDeleted: report.deleted,
+      remoteFailures: report.errors,
+    });
+    await notifyWaitlist();
+    refresh();
+    revalidatePath("/admin/crafty");
+    if (!report.deleted) return fail(`The record could not be deleted: ${report.errors.join("; ")}`);
+    return ok({ remoteFailures: report.errors }, report.errors.length ? `Record deleted, but remote cleanup failed: ${report.errors.join("; ").slice(0, 200)}` : "Server record deleted — DNS and ports released");
   });
 }
 

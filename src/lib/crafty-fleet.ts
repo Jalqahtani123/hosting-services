@@ -14,6 +14,7 @@ export type SiteServerRow = {
   vcpuCount?: number | null;
   expiresAt: Date | string | null;
   staffOnly: boolean;
+  isExternal?: boolean;
   ownerName: string | null;
   ownerEmail: string;
 };

@@ -10,7 +10,7 @@ import { staffServerFilter, type ServerScopeUser } from "./staff-server-access";
 
 export type CustomerCraftyRow = {
   crafty: CraftyServer;
-  site: { serverId: string; name: string; owner: string; plan: string; vcpu: VcpuStatus; expiresAt: string | null; staffOnly: boolean } | null;
+  site: { serverId: string; name: string; owner: string; plan: string; vcpu: VcpuStatus; expiresAt: string | null; staffOnly: boolean; external: boolean } | null;
 };
 export type OwnerCraftyRow = CraftyServer & { showcaseSlug: string | null };
 export type CraftyFeed = {
@@ -19,7 +19,7 @@ export type CraftyFeed = {
   customer: CustomerCraftyRow[];
   owner: OwnerCraftyRow[];
   showcases: { slug: string; name: string; craftyServerId: string | null }[];
-  can: { control: boolean; link: boolean; showcase: boolean };
+  can: { control: boolean; kill: boolean; link: boolean; showcase: boolean };
 };
 
 /** Assembles the monitor feed for one viewer: owner names are masked per the viewer's permissions. */
@@ -29,12 +29,12 @@ export async function buildFleetFeed(fleet: { mode: "unconfigured" | "live"; ser
   const [rows, showcases, settings] = await Promise.all([
     prisma.server.findMany({
       where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" }, OR: [{ craftyId: { not: null } }, { port: { not: null } }], ...scope },
-      select: { id: true, name: true, craftyId: true, port: true, monthlyPrice: true, ramGb: true, cpuCores: true, vcpuCount: true, expiresAt: true, staffOnly: true, owner: { select: { name: true, email: true } } },
+      select: { id: true, name: true, craftyId: true, port: true, monthlyPrice: true, ramGb: true, cpuCores: true, vcpuCount: true, expiresAt: true, staffOnly: true, isExternal: true, owner: { select: { name: true, email: true } } },
     }),
     prisma.networkShowcaseServer.findMany({ select: { slug: true, nameEn: true, craftyServerId: true }, orderBy: { sortOrder: "asc" } }),
     getSettings(),
   ]);
-  const site: SiteServerRow[] = rows.map((r) => ({ id: r.id, name: r.name, craftyId: r.craftyId, port: r.port, monthlyPrice: r.monthlyPrice, ramGb: r.ramGb, cpuCores: r.cpuCores, vcpuCount: r.vcpuCount, expiresAt: r.expiresAt, staffOnly: r.staffOnly, ownerName: r.owner.name, ownerEmail: r.owner.email }));
+  const site: SiteServerRow[] = rows.map((r) => ({ id: r.id, name: r.name, craftyId: r.craftyId, port: r.port, monthlyPrice: r.monthlyPrice, ramGb: r.ramGb, cpuCores: r.cpuCores, vcpuCount: r.vcpuCount, expiresAt: r.expiresAt, staffOnly: r.staffOnly, isExternal: r.isExternal, ownerName: r.owner.name, ownerEmail: r.owner.email }));
   // Limited staff only see Crafty servers that belong to a panel server they are assigned to.
   const allowedCrafty = new Set(site.map((r) => r.craftyId).filter((x): x is string => !!x));
   const visibleFleet = limited ? fleet.servers.filter((c) => allowedCrafty.has(c.id)) : fleet.servers;
@@ -54,11 +54,12 @@ export async function buildFleetFeed(fleet: { mode: "unconfigured" | "live"; ser
             vcpu: vcpuStatus({ provisioner: "CRAFTY", vcpuCount: s.vcpuCount, cpuCores: s.cpuCores ?? 2, craftyCommand: crafty.executionCommand }),
             expiresAt: s.expiresAt ? new Date(s.expiresAt).toISOString() : null,
             staffOnly: s.staffOnly,
+            external: !!s.isExternal,
           }
         : null,
     })),
     owner: split.owner.map((c) => ({ ...c, executionCommand: null, showcaseSlug: bySlug.get(c.id) ?? null })),
     showcases: limited ? [] : showcases.map((s) => ({ slug: s.slug, name: s.nameEn, craftyServerId: s.craftyServerId })),
-    can: { control: perms.canControlCraftyServers, link: isAdmin, showcase: perms.canManageNetworkShowcase },
+    can: { control: perms.canControlCraftyServers, kill: perms.canKillServer, link: isAdmin, showcase: perms.canManageNetworkShowcase },
   };
 }

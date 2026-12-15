@@ -44,7 +44,7 @@ async function main() {
   const proxyPreset = await prisma.serverPreset.findUniqueOrThrow({ where: { slug: "velocity-proxy" } });
 
   await prisma.user.create({
-    data: { email: "staff@example.com", name: "Support Staff", role: "STAFF", staffTitle: "Support & Server Specialist", staffPermissions: { ...ALL_PERMISSIONS, presetName: "CUSTOM" }, createdByAdminId: admin.id, passwordHash: await bcrypt.hash("Staff123!", 12) },
+    data: { email: "staff@example.com", name: "Support Staff", role: "STAFF", serverAccessMode: "ALL", staffTitle: "Support & Server Specialist", staffPermissions: { ...ALL_PERMISSIONS, presetName: "CUSTOM" }, createdByAdminId: admin.id, passwordHash: await bcrypt.hash("Staff123!", 12) },
   });
   const demo = await prisma.user.create({
     data: { email: "player@example.com", name: "Demo Player", passwordHash: await bcrypt.hash("Player123!", 12), discordUsername: "demoplayer" },

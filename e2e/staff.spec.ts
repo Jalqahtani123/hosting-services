@@ -27,6 +27,8 @@ test("admin creates a Ticket Helper staff login (role forced to STAFF, credentia
   await expect(page.getByTestId("perm-canViewTickets")).toBeChecked();
   await expect(page.getByTestId("perm-canViewCustomerEmail")).not.toBeChecked();
   await expect(page.getByTestId("perm-canPowerServers")).not.toBeChecked();
+  await expect(page.getByTestId("perm-canKillServer")).not.toBeChecked();
+  await expect(page.getByTestId("server-access-NONE")).toBeChecked();
   await page.getByTestId("staff-submit").click();
   const card = page.getByTestId("staff-credentials");
   await expect(card).toBeVisible();

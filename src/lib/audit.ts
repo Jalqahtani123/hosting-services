@@ -57,7 +57,9 @@ export type AuditAction =
   | "PLAYER_INVENTORY_EDITED"
   | "crafty.provision"
   | "server.bulk"
-  | "server.subdomain";
+  | "server.subdomain"
+  | "ADMIN_DELETED_USER"
+  | "ADMIN_DELETED_SERVER_RECORD";
 
 export async function audit(
   actorId: string | null | undefined,

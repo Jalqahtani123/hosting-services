@@ -9,12 +9,15 @@ import { requireAdmin } from "@/lib/session";
 import { requireAnyPermission, rootAdminId, assertAssignableRole, ForbiddenError, normalizePermissions, type StaffPermissionSet } from "@/lib/rbac";
 import { buildUserDetail, totalSpent as sumSpent, type UserDetailDTO } from "@/lib/user-dto";
 import { parseStaffCreateInput, type StaffCreateInput } from "@/lib/staff-input";
-import { staffServerFilter } from "@/lib/staff-server-access";
+import { staffServerFilter, validateServerAccessInput, normalizeServerAccess, type StaffServerAccess } from "@/lib/staff-server-access";
 import { requestOrigin } from "@/lib/request-origin";
 import { audit } from "@/lib/audit";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { createResetLink } from "@/lib/reset";
 import { sendMail } from "@/lib/mail";
+import { sendDiscordDm, discordDmConfigured } from "@/lib/discord-dm";
+import { removeServerForDeletion } from "@/lib/server-removal";
+import { assertCanDeleteUser, buildDeletionEmail, deletionNoticeText, normalizeDeletionReason, summarizeChannels, DELETED_ACCOUNT_EMAIL, type DeletionChannel } from "@/lib/account-deletion";
 import { suspendServer } from "@/lib/servers";
 import { formatMoney, toMinor } from "@/lib/money";
 import { effectiveLimits } from "@/lib/limits";
@@ -44,7 +47,7 @@ export async function getUserDetail(userId: string): Promise<ActionResult<UserDe
       buildUserDetail(
         {
           id: u.id, name: u.name, email: u.email, image: u.image, role: u.role, status: u.status, isActive: u.isActive,
-          staffTitle: u.staffTitle, staffPermissions: u.staffPermissions, walletBalance: u.walletBalance,
+          staffTitle: u.staffTitle, staffPermissions: u.staffPermissions, serverAccessMode: u.serverAccessMode, allowedServerIds: u.allowedServerIds, walletBalance: u.walletBalance,
           maxOrderAmount: u.maxOrderAmount, maxWalletCap: u.maxWalletCap, discordUsername: u.discordUsername,
           providers: [...new Set([...u.accounts.map((a) => a.provider), ...(u.passwordHash ? ["email"] : [])])],
           hasPassword: !!u.passwordHash, totpEnabled: u.totpEnabled, activeSessions, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
@@ -202,6 +205,8 @@ export async function createStaffAccountAction(input: unknown): Promise<ActionRe
     if (!parsed.ok) return fail(parsed.error);
     const d: StaffCreateInput = parsed.data;
     if (await prisma.user.findUnique({ where: { email: d.email } })) return fail("That email is already registered");
+    const access = await resolveServerAccess(d);
+    if (!access.ok) return fail(access.error);
     const created = await prisma.user.create({
       data: {
         // The role is ALWAYS STAFF here — never taken from the client.
@@ -211,27 +216,58 @@ export async function createStaffAccountAction(input: unknown): Promise<ActionRe
         passwordHash: await bcrypt.hash(d.password, 12),
         staffTitle: d.staffTitle || null,
         staffPermissions: d.permissions as unknown as Prisma.InputJsonValue,
+        serverAccessMode: access.value.serverAccessMode,
+        allowedServerIds: access.value.allowedServerIds,
         createdByAdminId: admin.id,
         isActive: true,
         emailVerified: new Date(),
       },
       select: { id: true },
     });
-    await audit(admin.id, "staff.create", { type: "user", id: created.id }, { email: d.email, title: d.staffTitle, preset: d.presetName, permissions: d.permissions as unknown as Prisma.InputJsonValue });
+    await audit(admin.id, "staff.create", { type: "user", id: created.id }, { email: d.email, title: d.staffTitle, preset: d.presetName, permissions: d.permissions as unknown as Prisma.InputJsonValue, serverAccess: access.value as unknown as Prisma.InputJsonValue });
     revalidatePath("/admin/users");
     return ok({ loginUrl: `${await requestOrigin()}/login`, email: d.email }, "Staff account created");
   });
 }
 
-export async function updateStaffPermissionsAction(userId: string, presetName: string, permissions: Partial<StaffPermissionSet>, staffTitle?: string): Promise<ActionResult> {
+export type ServerAccessOption = { id: string; name: string; owner: string; port: number | null };
+
+/** ADMIN only: every live server for the staff "Selected servers" checklist. */
+export async function listServerAccessOptions(): Promise<ActionResult<ServerAccessOption[]>> {
+  return safe(async () => {
+    await requireAdmin();
+    const rows = await prisma.server.findMany({
+      where: { status: { not: "TERMINATED" }, billingState: { not: "DELETED" } },
+      select: { id: true, name: true, port: true, owner: { select: { name: true, email: true } } },
+      orderBy: { name: "asc" },
+      take: 2000,
+    });
+    return ok(rows.map((s) => ({ id: s.id, name: s.name, owner: s.owner.name ?? s.owner.email, port: s.port })));
+  });
+}
+
+/** Validated mode + ids; every selected id must be a real server. */
+async function resolveServerAccess(raw: { serverAccessMode?: unknown; allowedServerIds?: unknown }): Promise<{ ok: true; value: StaffServerAccess } | { ok: false; error: string }> {
+  const ids = Array.isArray(raw.allowedServerIds) ? raw.allowedServerIds.filter((x): x is string => typeof x === "string") : [];
+  const existing = ids.length ? new Set((await prisma.server.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((s) => s.id)) : new Set<string>();
+  return validateServerAccessInput(raw, existing);
+}
+
+export async function updateStaffPermissionsAction(userId: string, presetName: string, permissions: Partial<StaffPermissionSet>, staffTitle?: string, access?: { serverAccessMode: string; allowedServerIds: string[] }): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
     const target = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     if (target.role !== "STAFF") return fail("Permissions can only be edited for staff accounts");
     const next = normalizePermissions({ ...permissions, presetName });
     const title = staffTitle === undefined ? target.staffTitle : staffTitle.trim().slice(0, 60) || null;
-    await prisma.user.update({ where: { id: userId }, data: { staffPermissions: next as unknown as Prisma.InputJsonValue, staffTitle: title } });
-    await audit(admin.id, "staff.permissions", { type: "user", id: userId }, { before: normalizePermissions(target.staffPermissions) as unknown as Prisma.InputJsonValue, after: next as unknown as Prisma.InputJsonValue, title });
+    let nextAccess = normalizeServerAccess(target);
+    if (access) {
+      const v = await resolveServerAccess(access);
+      if (!v.ok) return fail(v.error);
+      nextAccess = v.value;
+    }
+    await prisma.user.update({ where: { id: userId }, data: { staffPermissions: next as unknown as Prisma.InputJsonValue, staffTitle: title, serverAccessMode: nextAccess.serverAccessMode, allowedServerIds: nextAccess.allowedServerIds } });
+    await audit(admin.id, "staff.permissions", { type: "user", id: userId }, { before: normalizePermissions(target.staffPermissions) as unknown as Prisma.InputJsonValue, after: next as unknown as Prisma.InputJsonValue, title, serverAccess: { before: normalizeServerAccess(target), after: nextAccess } as unknown as Prisma.InputJsonValue });
     revalidatePath("/admin/users");
     return ok(undefined, "Permissions saved");
   });
@@ -248,5 +284,100 @@ export async function setStaffActiveAction(userId: string, active: boolean): Pro
     await audit(admin.id, "staff.status", { type: "user", id: userId }, { active, sessionsRevoked: revoked, role: target.role });
     revalidatePath("/admin/users");
     return ok(undefined, active ? "Account is active" : `Account suspended — ${revoked} session(s) signed out`);
+  });
+}
+
+/* ───────────── Permanent account deletion (ADMIN only) ───────────── */
+
+/**
+ * Deletes an account for good. Order matters:
+ *  1. snapshot email / name / Discord id (the row disappears at step 5);
+ *  2. notify FIRST (email + Discord DM, both best-effort) so the person is told even if cleanup half-fails;
+ *  3. remove every owned server through removeServerForDeletion (runtime, files, DNS, ports, rows) — remote
+ *     failures are collected, never fatal;
+ *  4. revoke sessions;
+ *  5. delete the User row in one transaction. FK decision: nearly every relation to User is ON DELETE CASCADE
+ *     (tickets, messages, notifications, promo redemptions, referrals, sessions, accounts, 2FA…), which is what we
+ *     want for personal data. The exceptions are FINANCIAL records (WalletTransaction, Payment): their userId is
+ *     required, so before deleting we re-home them on one inert "deleted account" user (no password, suspended) —
+ *     the ledger and payment history survive without any personal data. Audit rows keep their text and just lose
+ *     the actor link (SET NULL); WalletTransaction.actorId / ServerActivity.userId are SET NULL too;
+ *  6. write ADMIN_DELETED_USER afterwards, with the admin as actor (the admin still exists).
+ */
+export async function deleteUserPermanentlyAction(userId: string, reason: string): Promise<ActionResult<{ remoteFailures: string[] }>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const parsed = normalizeDeletionReason(reason);
+    if (!parsed.ok) return fail(parsed.error);
+    const target = await prisma.user.findUnique({ where: { id: userId }, include: { accounts: { select: { provider: true, providerAccountId: true } } } });
+    if (!target) return fail("User not found");
+    assertCanDeleteUser(admin, target, await rootAdminId());
+
+    // 1. snapshot
+    const snapshot = {
+      email: target.email,
+      name: target.name,
+      role: target.role,
+      discordId: target.accounts.find((a) => a.provider === "discord")?.providerAccountId ?? null,
+    };
+
+    // 2. notify first — never blocks the deletion
+    const channels: DeletionChannel[] = [];
+    const notice = buildDeletionEmail(parsed.reason);
+    try {
+      const mail = await sendMail(snapshot.email, notice.subject, notice.text);
+      channels.push({ channel: "email", attempted: true, delivered: mail.delivered, ...(mail.delivered ? {} : { note: "SMTP not configured (logged only)" }) });
+    } catch (err) {
+      console.error("[delete-user] email failed", err);
+      channels.push({ channel: "email", attempted: true, delivered: false, note: err instanceof Error ? err.message.slice(0, 120) : "failed" });
+    }
+    if (snapshot.discordId && discordDmConfigured()) {
+      const dm = await sendDiscordDm(snapshot.discordId, deletionNoticeText(parsed.reason));
+      channels.push({ channel: "discord", attempted: dm.attempted, delivered: dm.delivered, ...(dm.error ? { note: dm.error } : {}) });
+    } else {
+      channels.push({ channel: "discord", attempted: false, delivered: false, note: snapshot.discordId ? "DISCORD_BOT_TOKEN not set" : "no linked Discord account" });
+    }
+
+    // 3. owned servers
+    const owned = await prisma.server.findMany({ where: { ownerId: userId } });
+    const reports = [];
+    for (const server of owned) reports.push(await removeServerForDeletion(server));
+    const remoteFailures = reports.flatMap((r) => r.errors.map((e) => `${r.name}: ${e}`));
+
+    // 4. sessions
+    await prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    await prisma.session.deleteMany({ where: { userId } });
+
+    // 5. user row + financial records
+    const kept = await prisma.$transaction(async (tx) => {
+      const tomb = await tx.user.upsert({
+        where: { email: DELETED_ACCOUNT_EMAIL },
+        update: {},
+        create: { email: DELETED_ACCOUNT_EMAIL, name: "Deleted account", role: "USER", status: "SUSPENDED", isActive: false },
+        select: { id: true },
+      });
+      const tx1 = await tx.walletTransaction.updateMany({ where: { userId }, data: { userId: tomb.id } });
+      const pay = await tx.payment.updateMany({ where: { userId }, data: { userId: tomb.id } });
+      await tx.user.delete({ where: { id: userId } });
+      return { walletTransactions: tx1.count, payments: pay.count };
+    });
+
+    // 6. audit (after: the actor still exists, the target does not)
+    await audit(admin.id, "ADMIN_DELETED_USER", { type: "user", id: userId }, {
+      email: snapshot.email,
+      name: snapshot.name,
+      role: snapshot.role,
+      reason: parsed.reason,
+      serversDeleted: reports.filter((r) => r.deleted).map((r) => r.name),
+      serverCount: owned.length,
+      remoteFailures,
+      channels: channels as unknown as Prisma.InputJsonValue,
+      financialRecordsKept: kept,
+    } as Prisma.InputJsonValue);
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/servers");
+    revalidatePath("/admin/audit");
+    const message = `Account deleted. ${summarizeChannels(channels)}.${remoteFailures.length ? ` ${remoteFailures.length} remote cleanup(s) failed: ${remoteFailures.join("; ").slice(0, 300)}` : ""}`;
+    return ok({ remoteFailures }, message);
   });
 }

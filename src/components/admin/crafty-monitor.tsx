@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, PlugZap, RefreshCw, RotateCw, Skull, Square, Terminal, Unlink, Users } from "lucide-react";
+import { Cpu, ExternalLink, EyeOff, Link2, MemoryStick, Play, PlugZap, RefreshCw, RotateCw, Skull, Square, Terminal, Trash2, Unlink, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/status";
 import { craftyConsole, craftyPower, linkCraftyServer, linkCraftyToShowcase, unlinkCraftyServer } from "@/actions/admin/crafty";
 import type { CraftyServer } from "@/lib/crafty-parse";
 import type { CraftyFeed } from "@/lib/crafty-feed";
+import { adminDeleteServerRecordAction } from "@/actions/admin/servers";
 import { PortMap } from "./port-map";
 import { TimeAgo } from "@/components/time-ago";
 import { cn } from "@/lib/utils";
@@ -83,7 +84,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
   const counts = { RUNNING: 0, STOPPED: 0, CRASHED: 0 } as Record<string, number>;
   all.forEach((s) => counts[state(s)]++);
   const players = all.reduce((a, s) => a + s.players, 0);
-  const can = feed?.can ?? { control: false, link: false, showcase: false };
+  const can = feed?.can ?? { control: false, kill: false, link: false, showcase: false };
   const match = (s: CraftyServer) => filter === "ALL" || state(s) === filter;
 
   async function power(s: CraftyServer, action: "start" | "stop" | "restart" | "kill") {
@@ -95,6 +96,12 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
   async function unlink(serverId: string, name: string) {
     if (!(await confirm({ title: `Unlink “${name}” from the website?`, body: "The website record is retired and the customer loses access to it here. The server itself keeps running in Crafty and is not deleted.", confirmLabel: "Unlink server", typed: name }))) return;
     await run(() => unlinkCraftyServer(serverId), { refresh: false });
+    setTimeout(load, 400);
+  }
+
+  async function deleteRecord(serverId: string, name: string) {
+    if (!(await confirm({ title: `Delete the record for “${name}”?`, body: "Permanently removes this server's website record, its Cloudflare DNS records and its port. The matching Crafty server is also deleted (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: name }))) return;
+    await run(() => adminDeleteServerRecordAction(serverId, name), { refresh: false });
     setTimeout(load, 400);
   }
 
@@ -128,7 +135,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
             <button className="btn-ghost btn-sm" disabled={pending || s.running} onClick={() => power(s, "start")}><Play className="h-3.5 w-3.5" /> Start</button>
             <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "restart")}><RotateCw className="h-3.5 w-3.5" /> Restart</button>
             <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "stop")}><Square className="h-3.5 w-3.5" /> Stop</button>
-            <button className="btn-ghost btn-sm text-red-300" disabled={pending || (!s.running && !s.crashed)} onClick={() => power(s, "kill")} aria-label="Kill"><Skull className="h-3.5 w-3.5" /></button>
+            {can.kill && <button className="btn-ghost btn-sm text-red-300" disabled={pending || (!s.running && !s.crashed)} onClick={() => power(s, "kill")} aria-label="Kill"><Skull className="h-3.5 w-3.5" /></button>}
             <button className="btn-ghost btn-sm" disabled={!s.running} onClick={() => setConsoleFor(s)}><Terminal className="h-3.5 w-3.5" /> Console</button>
           </div>
         )}
@@ -199,6 +206,11 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                     {can.link && (
                       <button className="btn-ghost btn-sm w-fit hover:!text-red-300" disabled={pending} data-testid={`unlink-${site.serverId}`} onClick={() => unlink(site.serverId, site.name)}>
                         <Unlink className="h-3.5 w-3.5" /> Unlink
+                      </button>
+                    )}
+                    {can.link && site.external && (
+                      <button className="btn-ghost btn-sm w-fit text-red-300" disabled={pending} data-testid={`delete-record-${site.serverId}`} onClick={() => deleteRecord(site.serverId, site.name)}>
+                        <Trash2 className="h-3.5 w-3.5" /> Delete record
                       </button>
                     )}
                   </div>

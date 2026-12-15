@@ -16,9 +16,9 @@ import {
 } from "@/lib/rbac-types";
 
 describe("permission model", () => {
-  it("has exactly 18 flags", () => {
-    expect(PERMISSION_KEYS).toHaveLength(18);
-    expect(new Set(PERMISSION_KEYS).size).toBe(18);
+  it("has exactly 24 flags (18 original + 6 split from coarser ones)", () => {
+    expect(PERMISSION_KEYS).toHaveLength(24);
+    expect(new Set(PERMISSION_KEYS).size).toBe(24);
   });
   it("ADMIN gets everything, USER nothing, inactive nothing", () => {
     expect(permissionsFor({ role: "ADMIN" })).toEqual(ALL_PERMISSIONS);

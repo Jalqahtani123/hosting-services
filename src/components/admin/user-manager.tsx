@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Crown, Eye, EyeOff, KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck } from "lucide-react";
+import { Crown, Eye, EyeOff, KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck, Trash2 } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
+import { DELETION_REASON_MIN } from "@/lib/account-deletion";
 import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, type UserDetail } from "@/actions/admin/users";
+import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, deleteUserPermanentlyAction, type UserDetail } from "@/actions/admin/users";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { PermissionMatrix } from "@/components/admin/permission-matrix";
 import { CreateStaffButton } from "@/components/admin/staff-create";
@@ -17,6 +18,8 @@ import { permissionsEqual } from "@/lib/staff-input";
 import { toMajor } from "@/lib/money";
 import { adminResetTwoFactor, adminRevokeSessions } from "@/actions/security";
 import { formatMoney } from "@/lib/money";
+import { ServerAccessPicker } from "@/components/admin/server-access-picker";
+import { normalizeServerAccess, type StaffServerAccess } from "@/lib/staff-server-access";
 import { cn, dateTime, shortDate } from "@/lib/utils";
 
 type Row = { id: string; name: string | null; email: string; role: string; status: string; isActive: boolean; staffTitle: string | null; isRoot: boolean; walletBalance: number | null; totalSpent: number | null; servers: number; providers: string[]; createdAt: string };
@@ -98,15 +101,16 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
         </table>
       </div>
       <Drawer open={!!openId} onClose={() => setOpenId(null)} title="User details">
-        {openId && <UserDrawer key={openId} userId={openId} isAdmin={isAdmin} canInspect={canInspect} isSelf={openId === viewerId} currency={currency} />}
+        {openId && <UserDrawer key={openId} userId={openId} isAdmin={isAdmin} canInspect={canInspect} isSelf={openId === viewerId} currency={currency} onDeleted={() => setOpenId(null)} />}
       </Drawer>
     </div>
   );
 }
 
-function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId: string; isAdmin: boolean; canInspect: boolean; isSelf: boolean; currency: string }) {
+function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }: { userId: string; isAdmin: boolean; canInspect: boolean; isSelf: boolean; currency: string; onDeleted: () => void }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const [u, setU] = useState<UserDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"wallet" | "account" | "profile">("wallet");
@@ -120,6 +124,8 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
   const [perms, setPerms] = useState<StaffPermissionSet>(normalizePermissions({}));
   const [savedPerms, setSavedPerms] = useState<StaffPermissionSet>(normalizePermissions({}));
   const [title, setTitle] = useState("");
+  const [access, setAccess] = useState<StaffServerAccess>(normalizeServerAccess({}));
+  const [savedAccess, setSavedAccess] = useState<StaffServerAccess>(normalizeServerAccess({}));
 
   async function load() {
     const r = await getUserDetail(userId);
@@ -129,6 +135,9 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
       setPerms(np);
       setSavedPerms(np);
       setTitle(r.data.staffTitle ?? "");
+      const na = normalizeServerAccess(r.data.serverAccess ?? {});
+      setAccess(na);
+      setSavedAccess(na);
       setProfile({ name: r.data.name ?? "", email: r.data.email, discordUsername: r.data.discordUsername ?? "" });
       setLimits({
         maxOrderAmount: r.data.maxOrderAmount === null ? "" : String(toMajor(r.data.maxOrderAmount)),
@@ -139,6 +148,20 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
   useEffect(() => {
     void load();
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const accessDirty = access.serverAccessMode !== savedAccess.serverAccessMode || access.allowedServerIds.slice().sort().join(",") !== savedAccess.allowedServerIds.slice().sort().join(",");
+  async function deleteForever() {
+    if (!u) return;
+    const reason = await prompt({ title: "Delete account permanently", body: <>Their servers, files and DNS are removed and they are told by email (and Discord when linked). This cannot be undone. Enter the <b>Admin Reason</b> they will be sent.</>, label: `Admin Reason (min ${DELETION_REASON_MIN} characters)`, placeholder: "e.g. Repeated terms of service violations", confirmLabel: "Continue", maxLength: 500 });
+    if (reason === null) return;
+    if (reason.trim().length < DELETION_REASON_MIN) {
+      await run(async () => ({ ok: false as const, error: `The Admin Reason needs at least ${DELETION_REASON_MIN} characters` }), { refresh: false });
+      return;
+    }
+    if (!(await confirm({ title: `Permanently delete ${u.email}?`, body: "Type the account's email to confirm. Servers and personal data are erased; payment history is kept anonymously.", confirmLabel: "Delete Account Permanently", typed: u.email }))) return;
+    const r = await run(() => deleteUserPermanentlyAction(userId, reason), { refresh: true });
+    if (r.ok) onDeleted();
+  }
 
   if (err) return <p className="text-red-400">{err}</p>;
   if (!u) return <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />;
@@ -264,12 +287,13 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
               </div>
               <Field label="Title"><input className="input" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Support lead" aria-label="Staff title" /></Field>
               <PermissionMatrix value={perms} onChange={setPerms} />
-              {(!permissionsEqual(perms, savedPerms) || title !== (u.staffTitle ?? "")) && (
+              <ServerAccessPicker value={access} onChange={setAccess} />
+              {(!permissionsEqual(perms, savedPerms) || accessDirty || title !== (u.staffTitle ?? "")) && (
                 <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-between gap-2 rounded-b-2xl border-t border-white/10 bg-zinc-950/95 px-4 py-3 backdrop-blur" data-testid="save-permissions-bar">
                   <span className="text-xs text-zinc-400">Unsaved changes</span>
                   <span className="flex gap-2">
-                    <button className="btn-ghost btn-sm" onClick={() => { setPerms(savedPerms); setTitle(u.staffTitle ?? ""); }}>Discard</button>
-                    <button className="btn-primary btn-sm" disabled={pending} data-testid="save-permissions" onClick={async () => { const r = await run(() => updateStaffPermissionsAction(userId, perms.presetName, perms, title)); if (r.ok) await load(); }}>Save permissions</button>
+                    <button className="btn-ghost btn-sm" onClick={() => { setPerms(savedPerms); setAccess(savedAccess); setTitle(u.staffTitle ?? ""); }}>Discard</button>
+                    <button className="btn-primary btn-sm" disabled={pending} data-testid="save-permissions" onClick={async () => { const r = await run(() => updateStaffPermissionsAction(userId, perms.presetName, perms, title, access)); if (r.ok) await load(); }}>Save permissions</button>
                   </span>
                 </div>
               )}
@@ -286,6 +310,12 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency }: { userId:
               ) : (
                 <button className="btn-primary w-full" disabled={pending} onClick={async () => { const r = await run(() => setUserStatus(userId, "ACTIVE")); if (r.ok) await load(); }}><UserCheck className="h-4 w-4" /> Reactivate account</button>
               )}
+            </div>
+          )}
+          {isAdmin && !isSelf && u.role !== "ADMIN" && !u.isRoot && (
+            <div className="space-y-2 rounded-xl border border-red-500/30 p-3" data-testid="delete-account-card">
+              <div className="text-sm font-semibold text-white">Danger zone</div>
+              <button className="btn-danger w-full" disabled={pending} data-testid="delete-account" onClick={() => void deleteForever()}><Trash2 className="h-4 w-4" /> Delete Account Permanently</button>
             </div>
           )}
           {isAdmin && u.role !== "ADMIN" && (

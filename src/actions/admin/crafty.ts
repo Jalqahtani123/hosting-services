@@ -166,8 +166,13 @@ export async function unlinkCraftyServer(serverId: string): Promise<ActionResult
     const staff = await requireAdmin();
     const server = await prisma.server.findUnique({ where: { id: serverId } });
     if (!server || server.provisioner !== "CRAFTY") return fail("Not a Crafty-linked server");
-    // The Crafty server keeps running — only the panel record is retired.
-    await prisma.server.update({ where: { id: serverId }, data: { status: "TERMINATED", billingState: "DELETED", deletedAt: new Date(), craftyId: null } });
+    // The Crafty server keeps running — only the panel record is retired. Its DNS records and ports are released
+    // too, otherwise a retired record would keep the subdomain and the port reserved.
+    await removeServerDns(server);
+    await prisma.server.update({
+      where: { id: serverId },
+      data: { status: "TERMINATED", billingState: "DELETED", deletedAt: new Date(), craftyId: null, subdomain: null, port: null, bedrockPort: null, dnsARecordId: null, dnsSrvRecordId: null, dnsStatus: null, dnsError: null },
+    });
     await audit(staff.id, "server.link_crafty", { type: "server", id: serverId }, { unlinked: server.craftyId });
     await notifyWaitlist();
     revalidatePath("/admin/crafty");

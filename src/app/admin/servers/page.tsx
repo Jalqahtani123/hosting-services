@@ -4,6 +4,7 @@ import { maskEmailForStaff, maskIp } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { portPoolView } from "@/lib/ports";
 import { getSettings } from "@/lib/settings";
+import { isGhostOrExternal } from "@/lib/server-record";
 import { serverScope } from "@/lib/staff-scope";
 import { listCraftyCommands } from "@/lib/crafty";
 import { vcpuStatus } from "@/lib/vcpu-status";
@@ -34,6 +35,7 @@ export default async function AdminServersPage() {
         nodeId: x.nodeId, nodeLabel: x.node ? `${x.node.flag} ${x.node.name}` : null, provisioner: x.provisioner, isExternal: x.isExternal,
         countsTowardPool: x.countsTowardPool, monthlyPrice: x.monthlyPrice, expiresAt: x.expiresAt?.toISOString() ?? null, suspendedReason: x.suspendedReason,
         billingState: x.billingState, graceEndsAt: x.graceEndsAt?.toISOString() ?? null, staffOnly: x.staffOnly,
+        lastPlayers: x.lastPlayers, lastMaxPlayers: x.lastMaxPlayers, ghost: isGhostOrExternal(x),
         bedrockPort: x.bedrockPort, dnsStatus: x.dnsStatus, dnsError: x.dnsError,
         vcpu: vcpuStatus({ provisioner: x.provisioner, vcpuCount: x.vcpuCount, cpuCores: x.cpuCores, craftyCommand: x.craftyId ? commands?.get(x.craftyId) ?? null : null }),
       }))}

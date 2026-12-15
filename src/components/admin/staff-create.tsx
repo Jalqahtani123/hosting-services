@@ -11,6 +11,8 @@ import { PermissionMatrix } from "@/components/admin/permission-matrix";
 import { createStaffAccountAction } from "@/actions/admin/users";
 import { NO_PERMISSIONS, STAFF_PRESETS, type StaffPermissionSet, type StaffPresetKey } from "@/lib/rbac-types";
 import { passwordFromBytes, permissionsForPreset, sanitizePresetOrder } from "@/lib/staff-input";
+import { ServerAccessPicker } from "@/components/admin/server-access-picker";
+import type { StaffServerAccess } from "@/lib/staff-server-access";
 import { cn } from "@/lib/utils";
 
 const ORDER_KEY = "staffPresetOrder";
@@ -34,6 +36,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
   const { run, pending } = useAction();
   const [f, setF] = useState({ displayName: "", staffTitle: "", email: "", password: "" });
   const [perms, setPerms] = useState<StaffPermissionSet>({ ...NO_PERMISSIONS });
+  const [access, setAccess] = useState<StaffServerAccess>({ serverAccessMode: "NONE", allowedServerIds: [] });
   const [order, setOrder] = useState<StaffPresetKey[]>(sanitizePresetOrder(null));
   const [done, setDone] = useState<{ loginUrl: string; email: string; password: string } | null>(null);
   const sensors = useDndSensors();
@@ -63,7 +66,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const r = await run(() => createStaffAccountAction({ ...f, presetName: perms.presetName, permissions: perms }), { refresh: true });
+    const r = await run(() => createStaffAccountAction({ ...f, presetName: perms.presetName, permissions: perms, ...access }), { refresh: true });
     if (r.ok && r.data) setDone({ ...r.data, password: f.password });
   }
 
@@ -129,6 +132,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <PermissionMatrix value={perms} onChange={setPerms} />
+      <ServerAccessPicker value={access} onChange={setAccess} />
 
       <div className="flex justify-end gap-2 border-t border-white/10 pt-4">
         <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
