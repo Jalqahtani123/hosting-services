@@ -269,13 +269,13 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
   }
 
   return (
-    <div className="space-y-6" data-testid="network-manager">
+    <div className="space-y-5" data-testid="network-manager">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-2xl font-black text-white">Network showcase</h1>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-400">The live game modes shown on the homepage and /servers. Drag to reorder — the order saves as soon as you drop. Online counts refresh about every 30 seconds.</p>
+          <p className="max-w-2xl text-sm text-zinc-400">The live game modes shown on the homepage and /servers. Drag to reorder — the order saves as soon as you drop. Online counts refresh about every 30 seconds.</p>
         </div>
-        <button className="btn-primary" onClick={() => setAdding(true)} data-testid="add-network-mode"><Plus className="h-4 w-4" /> Add server / game mode</button>
+        <button className="btn-primary shrink-0" onClick={() => setAdding(true)} data-testid="add-network-mode"><Plus className="h-4 w-4" /> Add server / game mode</button>
       </div>
 
       {modes.length === 0 ? (

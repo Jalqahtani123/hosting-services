@@ -22,7 +22,7 @@ export default async function AdminHome() {
   await runLifecycle().catch((err) => console.error("[admin] lifecycle", err));
   const since7 = new Date(Date.now() - 7 * 86_400_000);
   const since30 = new Date(Date.now() - 30 * 86_400_000);
-  const [s, cap, nodes, credits, revenueAgg, customerServers, running, openTickets, topups, signups, recentUsers, audit, waitlist, inGrace] = await Promise.all([
+  const [s, cap, nodes, credits, revenueAgg, customerServers, running, openTickets, signups, recentUsers, audit, waitlist, inGrace] = await Promise.all([
     getSettings(),
     getCapacity(),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
@@ -31,7 +31,6 @@ export default async function AdminHome() {
     prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { not: "TERMINATED" }, billingState: "ACTIVE", staffOnly: false } }),
     prisma.server.count({ where: { status: "RUNNING" } }),
     prisma.ticket.count({ where: { status: { in: ["OPEN", "PENDING"] } } }),
-    prisma.ticket.count({ where: { category: "TOPUP", topUpCreditedAt: null, status: { in: ["OPEN", "PENDING"] } } }),
     prisma.user.count({ where: { createdAt: { gte: since7 } } }),
     prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, name: true, email: true, createdAt: true } }),
     prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { actor: { select: { name: true, email: true } } } }),
@@ -45,9 +44,8 @@ export default async function AdminHome() {
     mrr: { label: "Live monthly recurring revenue", hidden: walletHidden, value: walletHidden ? "" : formatMoney(customerServers._sum.monthlyPrice ?? 0, s.currency), sub: walletHidden ? hidden.sub : `from ${activeCount} active customer server(s)`, tone: "brand" },
     revenue: { label: "Revenue (last 30 days)", hidden: walletHidden, value: walletHidden ? "" : formatMoney(-(revenueAgg._sum.amount ?? 0), s.currency), sub: walletHidden ? hidden.sub : "purchases + renewals + upgrades", tone: "brand" },
     servers: { label: "Active Customer Servers", value: String(activeCount), sub: activeCount === 0 ? "0 Active Customer Servers — ready for your first player order" : `${running} running now`, tone: "accent", href: "/admin/servers" },
-    topups: { label: "Pending top-up tickets", value: String(topups), sub: topups ? "Customers are waiting for a wallet credit" : "All top-ups handled", tone: topups ? "alert" : "accent", href: "/admin/tickets?filter=TOPUP" },
     credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? hidden.sub : "all-time deposits & credits", tone: "brand" },
-    tickets: { label: "Open top-up / support tickets", value: String(openTickets), sub: `${topups} top-up request(s) waiting`, tone: topups ? "warn" : "accent", href: "/admin/tickets" },
+    tickets: { label: "Open tickets", value: String(openTickets), sub: openTickets ? "Waiting on a reply from support" : "Inbox is clear", tone: openTickets ? "warn" : "accent", href: "/admin/tickets" },
     signups: { label: "Recent signups", value: String(signups), sub: "last 7 days", tone: "accent", href: "/admin/users" },
   };
   const disk = hostDisk();
