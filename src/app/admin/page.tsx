@@ -47,7 +47,8 @@ export default async function AdminHome() {
     servers: { label: "Active Customer Servers", value: String(activeCount), sub: activeCount === 0 ? "0 Active Customer Servers — ready for your first player order" : `${running} running now`, tone: "accent", href: "/admin/servers" },
     topups: { label: "Online payments (30 days)", value: String(topups), sub: topups ? "Stripe / SkipCash payments credited automatically" : "No online payments yet", tone: "accent" },
     credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? hidden.sub : "all-time deposits & credits", tone: "brand" },
-    tickets: { label: "Open support tickets", value: String(openTickets), sub: "awaiting a reply", tone: openTickets ? "warn" : "accent", href: "/admin/tickets" },
+
+    tickets: { label: "Open tickets", value: String(openTickets), sub: openTickets ? "Waiting on a reply from support" : "Inbox is clear", tone: openTickets ? "warn" : "accent", href: "/admin/tickets" },
     signups: { label: "Recent signups", value: String(signups), sub: "last 7 days", tone: "accent", href: "/admin/users" },
   };
   const disk = hostDisk();

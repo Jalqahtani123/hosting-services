@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/ui/status";
 import { TOOLS, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
 import { useImageOk } from "./use-image-ok";
+import { pillStyle, useSlidingPill } from "./sliding-pill";
 
 export function LeftRail({
   serverId,
@@ -39,6 +40,7 @@ export function LeftRail({
 }) {
   const [switcher, setSwitcher] = useState(false);
   const icon = useImageOk(iconUrl);
+  const { ref: navRef, box, animate } = useSlidingPill(tool);
   return (
     <aside className="flex h-full w-64 flex-col border-r border-indigo-400/10 bg-[#0b0d1d]">
       <div className="relative border-b border-white/5 p-3">
@@ -80,7 +82,8 @@ export function LeftRail({
           <kbd className="rounded border border-white/10 px-1 text-[10px]">Ctrl K</kbd>
         </button>
       </div>
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-thin" aria-label="Server tools">
+      <nav ref={navRef as React.RefObject<HTMLElement>} className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-thin" aria-label="Server tools">
+        {box && <span aria-hidden data-testid="rail-pill" className={cn("pointer-events-none absolute rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 shadow-lg shadow-indigo-500/20", animate && "pill-slide")} style={pillStyle(box)} />}
         {(["SERVER", "MANAGEMENT"] as const).map((group) => (
           <div key={group} className="mb-3">
             <div className="mb-1 px-2 text-[10px] font-bold tracking-widest text-slate-500">{group}</div>
@@ -93,9 +96,10 @@ export function LeftRail({
                   key={t.id}
                   title={lock ?? undefined}
                   onClick={() => !lock && onPick(t.id)}
+                  data-pill-active={active}
                   className={cn(
-                    "mb-0.5 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
-                    active ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/20" : "text-slate-300 hover:bg-white/5 hover:text-white",
+                    "relative z-10 mb-0.5 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+                    active ? (box ? "text-white" : "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/20") : "text-slate-300 hover:bg-white/5 hover:text-white",
                     lock && "cursor-not-allowed opacity-40 hover:bg-transparent",
                   )}
                   aria-current={active ? "page" : undefined}
