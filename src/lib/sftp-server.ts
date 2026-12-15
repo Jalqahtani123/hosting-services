@@ -5,7 +5,7 @@ import path from "node:path";
 import bcrypt from "bcryptjs";
 import { Server as SshServer, utils, type Connection, type SFTPWrapper, type Attributes } from "ssh2";
 import { prisma } from "./prisma";
-import { serverDir, uploadsRoot } from "./paths";
+import { hasLocalRoot, serverRoot, uploadsRoot } from "./paths";
 
 const { STATUS_CODE, flagsToString } = utils.sftp;
 
@@ -259,7 +259,7 @@ function startSftpServerUnsafe() {
         const ok =
           !!s &&
           !!s.sftpPasswordHash &&
-          (s.provisioner === "MOCK" || s.provisioner === "DOCKER") &&
+          hasLocalRoot(s) &&
           s.status !== "TERMINATED" &&
           (s.status !== "SUSPENDED" || s.billingState === "GRACE_PERIOD") &&
           (await bcrypt.compare(ctx.password, s.sftpPasswordHash));
@@ -267,7 +267,7 @@ function startSftpServerUnsafe() {
           noteFailure(ip);
           return ctx.reject();
         }
-        root = serverDir(s.id);
+        root = serverRoot(s);
         await fsp.mkdir(root, { recursive: true });
         await prisma.serverActivity.create({ data: { serverId: s.id, action: "sftp.login", detail: `SFTP login from ${ip}` } }).catch(() => undefined);
         ctx.accept();

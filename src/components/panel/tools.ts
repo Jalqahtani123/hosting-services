@@ -32,7 +32,7 @@ export const TOOLS: ToolDef[] = [
 
 /** Returns null when the tool is usable, or a plain-English reason why it's locked. */
 export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): string | null {
-  const hasFiles = server.provisioner === "MOCK" || server.provisioner === "DOCKER" || server.provisioner === "PTERODACTYL";
+  const hasFiles = server.provisioner === "MOCK" || server.provisioner === "DOCKER" || server.provisioner === "PTERODACTYL" || server.provisioner === "CRAFTY" || server.provisioner === "MANAGED";
   const external = server.provisioner === "EXTERNAL";
   const suspended = server.status === "SUSPENDED" && !perms.staff;
   const grace = server.billingState === "GRACE_PERIOD";
@@ -58,7 +58,7 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
   };
   const n = need[id];
   if (!n.perm) return "You don't have permission for this — ask the server owner.";
-  if (n.files && !hasFiles) return server.provisioner === "CRAFTY" ? "Managed in Crafty Controller until this server is migrated." : "Not available for externally managed servers.";
+  if (n.files && !hasFiles) return "Not available for externally managed servers.";
   if (suspended && !n.allowSuspended) return grace ? "Locked while payment is overdue — renew to unlock." : "Unavailable while the server is suspended.";
   return null;
 }

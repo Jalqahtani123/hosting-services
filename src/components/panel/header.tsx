@@ -96,7 +96,7 @@ export function PanelHeader({
         <div>
           <h1 className="text-xl font-black text-white">{server.name}</h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : "External")}
+            Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External")}
             <DnsBadge server={server} isStaff={isStaff} />
           </div>
         </div>

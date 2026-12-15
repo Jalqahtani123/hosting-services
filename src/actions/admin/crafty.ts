@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Software } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireStaff } from "@/lib/session";
-import { craftyAction, getCraftyServer, type CraftyAction } from "@/lib/crafty";
+import { requireAdmin } from "@/lib/session";
+import { requirePermission } from "@/lib/rbac";
+import { CraftyError, craftyAction, getCraftyServer, listCraftyServers, sendCraftyConsoleCommand, type CraftyAction } from "@/lib/crafty";
 import { audit } from "@/lib/audit";
 import { notifyWaitlist } from "@/lib/lifecycle";
 import { toMinor } from "@/lib/money";
@@ -33,14 +34,67 @@ function guessSoftware(version: string): { software: Software; version: string }
   return { software, version: software === "VELOCITY" ? (version.match(/\d+\.\d+\.\d+/)?.[0] ?? "3.4.0") : num };
 }
 
+/** Staff see the real Crafty error text (customers never reach these actions). */
+async function staffCrafty<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof CraftyError) return fail(err.message);
+    throw err;
+  }
+}
+
 export async function craftyPower(craftyId: string, action: CraftyAction): Promise<ActionResult> {
-  return safe(async () => {
-    const staff = await requireStaff();
-    if (!["start", "stop", "restart", "kill"].includes(action)) return fail("Unknown action");
-    await craftyAction(craftyId, action);
-    await audit(staff.id, "crafty.power", { type: "crafty", id: craftyId }, { action });
-    return ok(undefined, `${action[0].toUpperCase()}${action.slice(1)} sent to Crafty`);
-  });
+  return safe(() =>
+    staffCrafty(async () => {
+      const { user } = await requirePermission("canControlCraftyServers");
+      if (!["start", "stop", "restart", "kill"].includes(action)) return fail("Unknown action");
+      await craftyAction(craftyId, action);
+      await audit(user.id, "crafty.power", { type: "crafty", id: craftyId }, { action });
+      return ok(undefined, `${action[0].toUpperCase()}${action.slice(1)} sent to Crafty`);
+    }),
+  );
+}
+
+export async function craftyConsole(craftyId: string, command: string): Promise<ActionResult> {
+  return safe(() =>
+    staffCrafty(async () => {
+      const { user } = await requirePermission("canControlCraftyServers");
+      const text = command.trim().replace(/^\//, "");
+      if (!text || text.length > 500) return fail("Enter a command (max 500 characters)");
+      await sendCraftyConsoleCommand(craftyId, text);
+      await audit(user.id, "crafty.power", { type: "crafty", id: craftyId }, { console: text.slice(0, 200) });
+      return ok(undefined, "Command sent");
+    }),
+  );
+}
+
+/** Point a network showcase card at an owner Crafty server so its player count comes from Crafty. Pass slug=null to unlink. */
+export async function linkCraftyToShowcase(craftyId: string, slug: string | null): Promise<ActionResult> {
+  return safe(() =>
+    staffCrafty(async () => {
+      const { user } = await requirePermission("canManageNetworkShowcase");
+      const id = craftyId.trim();
+      if (!id) return fail("Missing Crafty server");
+      const fleet = await listCraftyServers();
+      if (fleet.mode === "unconfigured") return fail("Crafty Controller is not connected");
+      if (fleet.servers.length && !fleet.servers.some((s) => s.id === id)) return fail("That Crafty server no longer exists");
+      await prisma.networkShowcaseServer.updateMany({ where: { craftyServerId: id }, data: { craftyServerId: null, pingSource: "MANUAL" } });
+      if (slug) {
+        const card = await prisma.networkShowcaseServer.findUnique({ where: { slug } });
+        if (!card) return fail("Showcase server not found");
+        await prisma.networkShowcaseServer.update({ where: { slug }, data: { craftyServerId: id, pingSource: "CRAFTY" } });
+        await audit(user.id, "network.update", { type: "showcase", id: card.id }, { craftyServerId: id, pingSource: "CRAFTY" });
+        revalidatePath("/admin/crafty");
+        revalidatePath("/");
+        return ok(undefined, `${card.nameEn} now shows live players from Crafty`);
+      }
+      await audit(user.id, "network.update", { type: "crafty", id }, { unlinked: true });
+      revalidatePath("/admin/crafty");
+      revalidatePath("/");
+      return ok(undefined, "Showcase link removed");
+    }),
+  );
 }
 
 const linkSchema = z.object({
@@ -57,7 +111,7 @@ const linkSchema = z.object({
 /** Bring a Crafty server under this panel: billing, ownership and power controls (migration bridge). */
 export async function linkCraftyServer(input: z.input<typeof linkSchema>): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const staff = await requireAdmin();
     const parsed = linkSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
@@ -104,7 +158,7 @@ export async function linkCraftyServer(input: z.input<typeof linkSchema>): Promi
 
 export async function unlinkCraftyServer(serverId: string): Promise<ActionResult> {
   return safe(async () => {
-    const staff = await requireStaff();
+    const staff = await requireAdmin();
     const server = await prisma.server.findUnique({ where: { id: serverId } });
     if (!server || server.provisioner !== "CRAFTY") return fail("Not a Crafty-linked server");
     // The Crafty server keeps running — only the panel record is retired.

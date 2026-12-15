@@ -10,6 +10,7 @@ import { sendCommand } from "@/lib/servers";
 import { previewDemoData, purgeDemoData, type DemoDataReport } from "@/lib/purge";
 import { PURGE_CONFIRMATION } from "@/lib/demo-data";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
+import { repairDnsDrift, scanDnsDrift, type DnsDriftReport } from "@/lib/dns";
 
 const nodeSchema = z
   .object({
@@ -142,5 +143,28 @@ export async function purgeDemoDataAction(confirmationText: string): Promise<Act
     revalidatePath("/", "layout");
     const total = report.users + report.servers + report.tickets + report.transactions + report.nodes + report.promoCodes;
     return ok(report, total ? `Removed ${report.users} demo account(s), ${report.servers} server(s), ${report.tickets} ticket(s), ${report.transactions} ledger row(s), ${report.nodes} node(s) and ${report.promoCodes} promo code(s)` : "No demo data found — nothing to remove");
+  });
+}
+
+/** Compare every server's DNS (A + SRV) in the database with Cloudflare. ADMIN only. */
+export async function runDnsDriftScan(): Promise<ActionResult<DnsDriftReport>> {
+  return safe(async () => {
+    await requireAdmin();
+    const report = await scanDnsDrift();
+    if (!report.configured) return ok(report, "DNS automation is off");
+    return ok(report, report.rows.length ? `${report.rows.length} DNS problem(s) found` : "DNS is in sync");
+  });
+}
+
+/** Re-sync every drifted server (and remove orphan panel records). ADMIN only. */
+export async function repairAllDns(): Promise<ActionResult<DnsDriftReport>> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const result = await repairDnsDrift();
+    await audit(admin.id, "dns.repair", { type: "dns", id: "bulk" }, result);
+    const report = await scanDnsDrift();
+    revalidatePath("/admin/operations");
+    const msg = `Repaired ${result.repaired} server(s)${result.orphansRemoved ? `, removed ${result.orphansRemoved} orphan record(s)` : ""}${result.failed ? `, ${result.failed} failed` : ""}`;
+    return result.failed ? fail(`${msg}: ${result.errors[0]}`) : ok(report, msg);
   });
 }

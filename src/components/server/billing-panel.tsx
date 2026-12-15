@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarCheck, Copy, Globe2, RefreshCcw } from "lucide-react";
 import { Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
+import { listFreeCustomerPorts, switchServerPort } from "@/actions/network";
 import { changeSubdomain, renameServer, renewServer, setAutoRenew } from "@/actions/server";
 import { saveServerAsTemplate, setListing } from "@/actions/advanced";
 import { UpgradeWizard } from "../panel/upgrade-wizard";
@@ -18,6 +19,21 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
   const [listed, setListed] = useState(server.listed);
   const [autoRenew, setAutoRenewLocal] = useState(server.autoRenew);
   const [blurb, setBlurb] = useState(server.listingBlurb ?? "");
+  const [portOptions, setPortOptions] = useState<number[]>([]);
+  const [newPort, setNewPort] = useState("");
+  const switchable = canSettings && server.port !== null && !server.isExternal && server.provisioner !== "EXTERNAL";
+  useEffect(() => {
+    if (!switchable) return;
+    let alive = true;
+    void listFreeCustomerPorts(server.id).then((r) => {
+      if (!alive || !r.ok || !r.data) return;
+      setPortOptions(r.data.ports);
+      setNewPort((cur) => (r.data!.ports.includes(Number(cur)) ? cur : String(r.data!.ports[0] ?? "")));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [switchable, server.id, server.port]);
   const daysLeft = server.expiresAt ? Math.ceil((new Date(server.expiresAt).getTime() - Date.now()) / 86_400_000) : null;
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -68,11 +84,34 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
               <button className="btn-ghost">Change</button>
             </form>
           )}
+          {switchable && (
+            <form
+              className="space-y-2 rounded-xl border border-white/10 p-3"
+              data-testid="port-switcher"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (newPort) void run(() => switchServerPort(server.id, Number(newPort)));
+              }}
+            >
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-zinc-400">Server port</span>
+                <span className="font-mono text-white" data-testid="current-port">{server.port}</span>
+              </div>
+              <div className="flex gap-2">
+                <select className="input min-w-0 flex-1 font-mono" value={newPort} onChange={(e) => setNewPort(e.target.value)} aria-label="New port" data-testid="port-select" disabled={!portOptions.length}>
+                  {!portOptions.length && <option value="">No free ports</option>}
+                  {portOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+                <button className="btn-ghost" data-testid="port-apply" disabled={pending || !newPort}>Apply</button>
+              </div>
+              <p className="text-xs text-zinc-500">Changing the port updates your Bedrock port and DNS records. Restart the server to apply.</p>
+            </form>
+          )}
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-zinc-400">Resources</dt><dd className="text-white">{server.ramGb} GB · {server.cpuCores} vCPU · {server.storageGb} GB</dd>
             <dt className="text-zinc-400">Databases</dt><dd className="text-white">{server.databases}</dd>
             <dt className="text-zinc-400">Node</dt><dd className="text-white">{server.nodeFlag} {server.nodeName ?? "External"}</dd>
-            <dt className="text-zinc-400">Backend</dt><dd className="text-white">{server.provisioner}</dd>
+            <dt className="text-zinc-400">Backend</dt><dd className="text-white">{server.provisioner === "MANAGED" ? "Managed" : server.provisioner}</dd>
             <dt className="text-zinc-400">Owner</dt><dd className="text-white">{server.ownerEmail}</dd>
           </dl>
         </div>

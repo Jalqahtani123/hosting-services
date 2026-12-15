@@ -1,8 +1,14 @@
-import { craftyAction, craftyCommand, craftyLogs, getCraftyServer } from "../crafty";
+import { craftyNodeLabel, createDedicatedCraftyServer, deleteCraftyServer, getCraftyServerLogs, getCraftyServerStats, sendCraftyConsoleCommand, sendCraftyPowerAction, updateCraftyServerConfig } from "../crafty";
+import { toCraftyPowerAction } from "../crafty-payload";
+import { isCustomerPort } from "../ports";
 import { newLines } from "../crafty-parse";
 import { classifyLine, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
-/** Servers that still live in Crafty Controller but are billed & managed from this panel (migration bridge). */
+/**
+ * Crafty Controller backend.
+ *  - Panel-provisioned servers (craftyNodeId set): created, reconfigured and deleted by this panel (one dedicated Crafty server per customer).
+ *  - Linked servers (craftyNodeId null): already existed in Crafty and were attached from Admin → Crafty monitor — never deleted from here.
+ */
 
 type LogState = { lines: string[]; buffer: LogLine[]; lastTs: number };
 const g = globalThis as unknown as { __craftyLogState?: Map<string, LogState> };
@@ -14,25 +20,37 @@ function id(server: ServerWithNode): string {
 
 export const craftyAdapter: ProvisionerAdapter = {
   kind: "CRAFTY",
-  async install() {
-    throw new ProvisionerError("Crafty-linked servers are created in Crafty Controller, then linked from Admin → Crafty monitor.");
+  async install(server) {
+    if (server.craftyId) return { craftyId: server.craftyId, craftyNodeId: server.craftyNodeId };
+    if (!server.port) throw new ProvisionerError("No customer port was allocated for this server");
+    const craftyId = await createDedicatedCraftyServer({
+      serverId: server.id,
+      name: server.name,
+      subdomain: server.subdomain,
+      port: server.port,
+      bedrockPort: server.bedrockPort,
+      ramGb: server.ramGb,
+      software: server.software,
+      version: server.version,
+    });
+    return { craftyId, craftyNodeId: craftyNodeLabel() };
   },
   async power(server, action) {
-    await craftyAction(id(server), action);
+    await sendCraftyPowerAction(id(server), toCraftyPowerAction(action));
     return action === "start" || action === "restart" ? "STARTING" : "STOPPED";
   },
   async telemetry(server): Promise<Telemetry> {
-    const s = await getCraftyServer(id(server));
+    const s = await getCraftyServerStats(id(server));
     return {
-      status: s.crashed ? "CRASHED" : s.running ? "RUNNING" : "STOPPED",
+      status: s.running ? "RUNNING" : "STOPPED",
       cpuPercent: s.cpuPercent,
-      memoryMb: s.memMb,
+      memoryMb: s.memUsedMb,
       memoryLimitMb: server.ramGb * 1024,
       tps: null,
-      players: s.players,
+      players: s.onlinePlayers,
       maxPlayers: s.maxPlayers,
-      playerNames: s.playerNames,
-      uptimeSec: s.running && s.startedAt ? Math.max(0, Math.floor((Date.now() - new Date(s.startedAt).getTime()) / 1000)) : 0,
+      playerNames: s.playerList,
+      uptimeSec: s.uptimeSeconds,
       diskMb: null,
       netRxBytes: null,
       netTxBytes: null,
@@ -40,7 +58,7 @@ export const craftyAdapter: ProvisionerAdapter = {
     };
   },
   async logs(server, since): Promise<LogLine[]> {
-    const lines = await craftyLogs(id(server));
+    const lines = await getCraftyServerLogs(id(server));
     const states = (g.__craftyLogState ??= new Map<string, LogState>());
     const st = states.get(server.id) ?? { lines: [], buffer: [], lastTs: 0 };
     for (const text of newLines(st.lines, lines)) {
@@ -53,10 +71,14 @@ export const craftyAdapter: ProvisionerAdapter = {
     return st.buffer.filter((l) => l.ts > since);
   },
   async command(server, command) {
-    await craftyCommand(id(server), command.replace(/^\//, ""));
+    await sendCraftyConsoleCommand(id(server), command.replace(/^\//, ""));
   },
-  async applyStartup() {},
-  async destroy() {
-    // The Crafty server itself is never deleted from this panel — only unlinked.
+  async applyStartup(server) {
+    await updateCraftyServerConfig(id(server), { ramGb: server.ramGb, ...(server.port ? { port: server.port } : {}) });
+  },
+  async destroy(server) {
+    // Only servers this panel created, and only inside the customer pool. Linked (migrated) servers are never deleted.
+    if (!server.craftyNodeId || !server.craftyId || !server.port || !isCustomerPort(server.port)) return;
+    await deleteCraftyServer(server.craftyId);
   },
 };

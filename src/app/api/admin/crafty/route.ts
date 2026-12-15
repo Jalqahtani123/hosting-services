@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
-import { getSessionUser, isStaff } from "@/lib/session";
+import { ForbiddenError, requireAnyPermission } from "@/lib/rbac";
 import { listCraftyServers } from "@/lib/crafty";
-import { prisma } from "@/lib/prisma";
+import { buildFleetFeed } from "@/lib/crafty-feed";
 
 export const dynamic = "force-dynamic";
 
-/** Live fleet feed for the Crafty monitor — ADMIN / STAFF only. */
+/** Live fleet feed for the Crafty monitor — staff with canViewCraftyMonitor (or ADMIN). */
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user || !isStaff(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const [fleet, links] = await Promise.all([
-    listCraftyServers(),
-    prisma.server.findMany({ where: { craftyId: { not: null } }, select: { id: true, craftyId: true, staffOnly: true, monthlyPrice: true, owner: { select: { email: true, name: true } } } }),
-  ]);
-  return NextResponse.json({
-    ...fleet,
-    links: Object.fromEntries(links.map((l) => [l.craftyId!, { serverId: l.id, staffOnly: l.staffOnly, monthlyPrice: l.monthlyPrice, owner: l.owner.name ?? l.owner.email }])),
-  });
+  try {
+    const { user, perms } = await requireAnyPermission("canViewCraftyMonitor");
+    const fleet = await listCraftyServers();
+    return NextResponse.json(await buildFleetFeed(fleet, perms, user.role === "ADMIN"));
+  } catch (err) {
+    const status = err instanceof ForbiddenError ? 403 : 500;
+    return NextResponse.json({ error: status === 403 ? "Forbidden" : err instanceof Error ? err.message : "Failed" }, { status });
+  }
 }

@@ -6,8 +6,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Backup, Server } from "@prisma/client";
 import { prisma } from "./prisma";
-import { backupsRoot, serverDir } from "./paths";
-import { usesLocalFiles } from "./provisioner";
+import { backupsRoot, hasLocalRoot, serverRoot } from "./paths";
+import { craftyListBackups, craftyRestoreBackup, craftyTriggerBackup } from "./crafty";
 import { ptero } from "./provisioner/pterodactyl";
 import { powerServer } from "./servers";
 
@@ -29,14 +29,23 @@ export async function createBackup(server: Server, name?: string): Promise<Backu
     data: { serverId: server.id, name: name?.trim() || `Backup ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, status: "CREATING", slot: count + 1 },
   });
   try {
-    if (usesLocalFiles(server.provisioner)) {
+    if (hasLocalRoot(server)) {
+      const root = serverRoot(server);
       const dir = path.join(backupsRoot(), server.id);
       await fs.mkdir(dir, { recursive: true });
-      await fs.mkdir(serverDir(server.id), { recursive: true });
+      await fs.mkdir(root, { recursive: true });
       const file = path.join(dir, `${backup.id}.tar.gz`);
-      await run("tar", ["-czf", file, "-C", serverDir(server.id), "."], { timeout: 30 * 60_000 });
+      await run("tar", ["-czf", file, "-C", root, "."], { timeout: 30 * 60_000 });
       const st = await fs.stat(file);
       return prisma.backup.update({ where: { id: backup.id }, data: { status: "READY", path: file, sizeBytes: BigInt(st.size) } });
+    }
+    if (server.provisioner === "CRAFTY" && server.craftyId) {
+      // No mounted servers dir: let Crafty create the archive itself and remember which one it is.
+      const before = new Set((await craftyListBackups(server.craftyId).catch(() => [])).map((b) => b.id));
+      await craftyTriggerBackup(server.craftyId);
+      const after = await craftyListBackups(server.craftyId).catch(() => []);
+      const created = after.find((b) => !before.has(b.id)) ?? after[after.length - 1];
+      return prisma.backup.update({ where: { id: backup.id }, data: { status: "READY", remoteId: created?.id ?? `crafty-${Date.now()}`, sizeBytes: BigInt(created?.sizeBytes ?? 0) } });
     }
     if (server.provisioner === "PTERODACTYL" && server.pterodactylUuid) {
       const res = await ptero<{ attributes: { uuid: string; bytes: number } }>("client", `/servers/${server.pterodactylUuid}/backups`, {
@@ -65,15 +74,17 @@ export async function restoreBackup(server: Server, backup: Backup) {
   if (backup.status !== "READY") throw new Error("Backup is not ready");
   await prisma.backup.update({ where: { id: backup.id }, data: { status: "RESTORING" } });
   try {
-    if (usesLocalFiles(server.provisioner)) {
+    if (hasLocalRoot(server) && (backup.path || !backup.remoteId)) {
       if (!backup.path) throw new Error("Backup archive missing");
       const wasRunning = server.status === "RUNNING" || server.status === "STARTING";
       if (wasRunning) await powerServer(server.id, "kill");
-      const dir = serverDir(server.id);
-      await fs.rm(dir, { recursive: true, force: true });
+      const dir = serverRoot(server);
       await fs.mkdir(dir, { recursive: true });
+      for (const entry of await fs.readdir(dir)) await fs.rm(path.join(dir, entry), { recursive: true, force: true });
       await run("tar", ["-xzf", backup.path, "-C", dir], { timeout: 30 * 60_000 });
       if (wasRunning) await powerServer(server.id, "start");
+    } else if (server.provisioner === "CRAFTY" && server.craftyId && backup.remoteId) {
+      await craftyRestoreBackup(server.craftyId, backup.remoteId);
     } else if (backup.remoteId && server.pterodactylUuid) {
       await ptero("client", `/servers/${server.pterodactylUuid}/backups/${backup.remoteId}/restore`, {
         method: "POST",

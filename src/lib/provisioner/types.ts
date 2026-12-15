@@ -35,6 +35,8 @@ export type InstallResult = {
   pterodactylId?: string | null;
   pterodactylUuid?: string | null;
   numericIp?: string | null;
+  craftyId?: string | null;
+  craftyNodeId?: string | null;
   port?: number | null;
 };
 

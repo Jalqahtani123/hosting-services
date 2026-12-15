@@ -4,19 +4,19 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Server } from "@prisma/client";
-import { serverDir } from "./paths";
+import { hasLocalRoot, serverRoot } from "./paths";
 import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "./properties";
 import { folderSizeMb } from "./disk";
-import { usesLocalFiles } from "./provisioner";
+
 
 const run = promisify(execFile);
 
 export function assertLocal(server: Server) {
-  if (!usesLocalFiles(server.provisioner)) throw new Error("World tools work on servers hosted on this machine. For remote servers use the Files tab.");
+  if (!hasLocalRoot(server)) throw new Error("World tools work on servers hosted on this machine. For remote servers use the Files tab.");
 }
 
 export async function levelName(server: Server): Promise<string> {
-  const text = await fs.readFile(path.join(serverDir(server.id), "server.properties"), "utf8").catch(() => DEFAULT_PROPERTIES);
+  const text = await fs.readFile(path.join(serverRoot(server), "server.properties"), "utf8").catch(() => DEFAULT_PROPERTIES);
   const name = parseProperties(text)["level-name"] || "world";
   return name.replace(/[^\w.\- ]/g, "") || "world";
 }
@@ -24,7 +24,7 @@ export async function levelName(server: Server): Promise<string> {
 /** The overworld plus Paper/Spigot-style split dimension folders. */
 export async function worldFolders(server: Server): Promise<string[]> {
   const name = await levelName(server);
-  const dir = serverDir(server.id);
+  const dir = serverRoot(server);
   const candidates = [name, `${name}_nether`, `${name}_the_end`];
   const out: string[] = [];
   for (const c of candidates) if (await fs.stat(path.join(dir, c)).then((s) => s.isDirectory()).catch(() => false)) out.push(c);
@@ -33,7 +33,7 @@ export async function worldFolders(server: Server): Promise<string[]> {
 
 export async function worldInfo(server: Server) {
   assertLocal(server);
-  const dir = serverDir(server.id);
+  const dir = serverRoot(server);
   const name = await levelName(server);
   const folders = await worldFolders(server);
   const dims = [];
@@ -50,9 +50,9 @@ export async function zipWorld(server: Server): Promise<{ file: string; name: st
   assertLocal(server);
   const folders = await worldFolders(server);
   if (!folders.length) throw new Error("This server has no world yet — start it once to generate one.");
-  const tmp = await fs.mkdtemp(path.join(serverDir(server.id), "..", `.zip-${server.id}-`));
+  const tmp = await fs.mkdtemp(path.join(serverRoot(server), "..", `.zip-${server.id}-`));
   const file = path.join(tmp, "world.zip");
-  await run("zip", ["-r", "-q", file, ...folders], { cwd: serverDir(server.id), timeout: 30 * 60_000, maxBuffer: 1024 * 1024 });
+  await run("zip", ["-r", "-q", file, ...folders], { cwd: serverRoot(server), timeout: 30 * 60_000, maxBuffer: 1024 * 1024 });
   return { file, name: `${server.name.replace(/[^\w.-]+/g, "_")}-world.zip` };
 }
 
@@ -72,7 +72,7 @@ async function findLevelDir(root: string, depth = 0): Promise<string | null> {
 /** Replaces the current world with an uploaded .zip (server must be stopped). */
 export async function replaceWorldFromZip(server: Server, zip: Buffer) {
   assertLocal(server);
-  const dir = serverDir(server.id);
+  const dir = serverRoot(server);
   const tmp = await fs.mkdtemp(path.join(dir, "..", `.upload-${server.id}-`));
   try {
     await fs.writeFile(path.join(tmp, "upload.zip"), zip);
@@ -91,7 +91,7 @@ export async function replaceWorldFromZip(server: Server, zip: Buffer) {
 /** Deletes the world folders (a fresh world generates on next start), optionally with a new seed. */
 export async function resetWorld(server: Server, seed?: string) {
   assertLocal(server);
-  const dir = serverDir(server.id);
+  const dir = serverRoot(server);
   for (const f of await worldFolders(server)) await fs.rm(path.join(dir, f), { recursive: true, force: true });
   if (seed !== undefined) {
     const propsPath = path.join(dir, "server.properties");

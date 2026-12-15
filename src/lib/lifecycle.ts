@@ -5,8 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Server } from "@prisma/client";
 import { prisma } from "./prisma";
-import { backupsRoot, serverDir } from "./paths";
-import { usesLocalFiles } from "./provisioner";
+import { backupsRoot, hasLocalRoot, serverRoot } from "./paths";
 import { suspendServer, terminateServer } from "./servers";
 import { adjustWallet, InsufficientFundsError } from "./wallet";
 import { audit } from "./audit";
@@ -93,12 +92,12 @@ export async function processRenewals(now = new Date()) {
 /* ───────────── World archives (backup holds) ───────────── */
 
 export async function archiveWorld(server: Server): Promise<string> {
-  if (!usesLocalFiles(server.provisioner)) throw new Error("Automatic archives are only available for servers on local nodes — download the world from the panel instead.");
+  if (!hasLocalRoot(server)) throw new Error("Automatic archives are only available for servers on local nodes — download the world from the panel instead.");
   const dir = path.join(backupsRoot(), "archives");
   await fs.mkdir(dir, { recursive: true });
   const name = `${server.id}-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}.tar.gz`;
-  await fs.mkdir(serverDir(server.id), { recursive: true });
-  await run("tar", ["-czf", path.join(dir, name), "-C", serverDir(server.id), "."], { timeout: 30 * 60_000 });
+  await fs.mkdir(serverRoot(server), { recursive: true });
+  await run("tar", ["-czf", path.join(dir, name), "-C", serverRoot(server), "."], { timeout: 30 * 60_000 });
   return name;
 }
 
