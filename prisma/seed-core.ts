@@ -116,8 +116,6 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
       maxSlots: 10,
       maxRamGb: 24,
       homepageSections: defaultHomepageSections() as unknown as object,
-      topUpInstructions:
-        "1. Choose an amount and send it by **Fawran** or **QIB transfer** (reference: your account email).\n2. Upload a screenshot of the receipt here — it opens a top-up ticket.\n3. We credit your wallet as soon as the transfer is confirmed.",
     },
   });
 

@@ -9,10 +9,10 @@ import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Tabs } from "@/components/ui/primitives";
 import { StorefrontSections } from "@/components/storefront/sections";
-import { SimpleMarkdown } from "@/components/markdown";
 import { saveAppearance } from "@/actions/admin/core";
 import { SECTION_FIELDS, SECTION_LABELS, SECTION_TYPES, defaultSectionProps, type HomepageSection, type SectionProps, type SectionType } from "@/lib/sections";
 import { CURRENCIES, formatMoney } from "@/lib/money";
+import { MIN_ONLINE_PAYMENT } from "@/lib/gateways";
 import type { StoreData, StoreSettings } from "@/lib/store-types";
 import { cn, uid } from "@/lib/utils";
 import { LOCALIZED_FIELDS, type Lang } from "@/lib/i18n-dict";
@@ -222,14 +222,8 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           )}
           {tab === "topup" && (
             <div className="space-y-4">
-              <Field label="Payment / top-up instructions" hint="Shown in the Add Funds modal and Wallet page. Supports **bold**, `code`, [links](https://…) and - bullet lines.">
-                <textarea className="input min-h-48 font-mono text-xs" value={draft.topUpInstructions} onChange={(e) => set("topUpInstructions", e.target.value)} />
-              </Field>
               <MoneyInput label="Minimum top-up" value={draft.minTopUp} onChange={(v) => set("minTopUp", v)} currency={draft.currency} />
-              <div className="rounded-xl border border-brand/30 bg-brand/5 p-4">
-                <div className="mb-2 text-xs uppercase tracking-wide text-zinc-400">Preview · minimum {formatMoney(draft.minTopUp, draft.currency)}</div>
-                <SimpleMarkdown text={draft.topUpInstructions} />
-              </div>
+              <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-zinc-400">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)} — payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
             </div>
           )}
         </div>

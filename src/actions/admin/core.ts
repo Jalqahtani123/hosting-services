@@ -43,7 +43,6 @@ const appearanceSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "Enter a domain like driftpvp.fun"),
   discordInviteUrl: optionalUrl,
-  topUpInstructions: z.string().max(5000),
   minTopUp: z.number().int().min(0),
   homepageSections: z.array(
     z.object({

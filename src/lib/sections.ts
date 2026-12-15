@@ -85,7 +85,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
       return {
         title: "Frequently asked questions",
         items: [
-          { q: "How do I pay?", a: "Top up your account wallet via a Top-Up ticket, then order servers instantly from your balance." },
+          { q: "How do I pay?", a: "Add funds to your account wallet online (Apple Pay, Google Pay, NAPS, Visa or Mastercard), then order servers instantly from your balance." },
           { q: "Can I upload my own plugins and worlds?", a: "Yes — drag and drop .jar plugins, mods and .zip worlds straight into the web file manager." },
           { q: "Do you support cracked servers?", a: "You can toggle online-mode from the visual server.properties editor at any time." },
         ],

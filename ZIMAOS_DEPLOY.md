@@ -91,7 +91,7 @@ Every integration below is **optional**. When its variables are empty the featur
 | --- | --- | --- |
 | Automatic DNS (A + SRV per subdomain) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | 5 |
 | Discord login + "Client" role | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_CLIENT_ROLE_ID` | 7, 13 |
-| Instant Apple Pay / Google Pay / card top-ups | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | 11 |
+| Online wallet payments (Apple Pay / Google Pay / cards via Stripe; NAPS / Visa / Mastercard via SkipCash) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET`, `SKIPCASH_WEBHOOK_SECRET` | 11 |
 | Off-site backups to S3 / Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | 12 |
 | Built-in SFTP | `SFTP_ENABLED` (default on), `SFTP_PORT`, `SFTP_PUBLIC_HOST`, `SFTP_PUBLIC_PORT` | 10 |
 | Password-reset email | `SMTP_*` | 7 |
@@ -265,20 +265,17 @@ More tools:
 
 ## 11. Wallet top-ups
 
-**Bank transfer (Fawran / QIB / Discord), always available:**
+Wallet funding is fully automated through online gateways. A customer clicks **Add Funds**, picks an amount (min 10 QAR; also checked against your max-order and wallet caps) and pays on the provider's hosted page. The signed webhook credits the exact amount stored when the payment was created, once, with a ledger entry and audit record. If no gateway has keys, customers see "Online payment gateway awaiting API keys"; if only one is configured, only that one is shown. Manual adjustments (corrections) are made from **Admin -> Users & wallets -> user -> Add Credit / Deduct Credit** (a note is required).
 
-1. A customer clicks **Add Funds / Top Up**, picks an amount (10 / 25 / 50 / 100 / 250 QAR or a custom amount, checked against your max-order and wallet caps), follows your instructions (account numbers have copy buttons) and drops a screenshot of the transfer (PNG / JPG / WebP, max 5 MB).
-2. This opens a **HIGH-priority top-up ticket** with the receipt attached. You see it in **Admin → Support desk** (and on Discord, if a webhook is set), with the receipt shown inline.
-3. An **admin** checks the transfer and clicks **Approve & Credit X QAR**. The wallet is credited in one database transaction with a ledger entry and audit record, the customer is notified, and the ticket closes. Staff can see receipts but can't credit wallets.
-4. Manual adjustments (cash, corrections) are made from **Admin → Users & wallets → user → + Add Credit / − Deduct Credit**, and a note is required.
+**Stripe (Apple Pay / Google Pay / cards).** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`:
 
-**Instant Apple Pay / Google Pay / card (optional, Stripe).** Without Stripe keys the card tab is hidden and customers see only the Fawran / QIB transfer flow. To turn it on:
+1. Stripe Dashboard -> **Developers -> API keys**: copy the secret key into `STRIPE_SECRET_KEY`.
+2. **Developers -> Webhooks -> Add endpoint** `https://servers.driftpvp.fun/api/webhooks/stripe` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+3. Enable Apple Pay / Google Pay under **Settings -> Payment methods**, and check that QAR is supported for your Stripe account. Checkout Sessions are created in QAR with automatic payment methods.
 
-1. Stripe Dashboard → **Developers → API keys**: copy the secret key into `STRIPE_SECRET_KEY`.
-2. **Developers → Webhooks → Add endpoint** `https://servers.driftpvp.fun/api/webhooks/stripe` with the events `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
-3. Enable Apple Pay / Google Pay under **Settings → Payment methods**, and check that QAR is supported for your Stripe account.
+**SkipCash (NAPS debit cards, Visa, Mastercard - Qatar).** Set `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET` (signs payment requests) and `SKIPCASH_WEBHOOK_SECRET`. In the SkipCash dashboard set the webhook URL to `https://servers.driftpvp.fun/api/webhooks/skipcash` and paste its webhook key into `SKIPCASH_WEBHOOK_SECRET`. `SKIPCASH_SANDBOX=1` targets SkipCash's sandbox; `SKIPCASH_API_URL` overrides the API base (default `https://api.skipcash.app`).
 
-Customers are sent to Stripe-hosted Checkout, so card details never touch your server. The wallet is only credited by the signed webhook, and each payment exactly once (re-deliveries are ignored, and amount/currency mismatches are rejected).
+Card details never touch your server. Each payment is credited exactly once (re-deliveries are ignored, and amount/currency mismatches are rejected).
 
 Every wallet transaction has a printable receipt (**Wallet → Receipt**, or `/dashboard/receipts/<id>`).
 
@@ -334,7 +331,7 @@ Server files, backup archives and uploads (receipts, SFTP host key) are plain fo
 | Players can't connect | Check router port forwarding for the server's port and that `PUBLIC_IP` / the node's public IP is right. |
 | DNS badge is red / "DNS not automated" | Check the token has **DNS → Edit** on the zone and that `CLOUDFLARE_ZONE_ID` is that zone's ID, then press **Re-sync DNS**. The hover text shows Cloudflare's error. |
 | SFTP: "connection refused" | Map and forward `2022/tcp`, and check that `SFTP_ENABLED` isn't `false`. The username is the server id shown in Files → SFTP. |
-| Stripe payment made but wallet not credited | Check the webhook endpoint URL and `STRIPE_WEBHOOK_SECRET` (Stripe → Webhooks → recent deliveries should show `200`). Re-sending the event is safe. |
+| Stripe / SkipCash payment made but wallet not credited | Check the webhook endpoint URL (`/api/webhooks/stripe`, `/api/webhooks/skipcash`) and its secret (Stripe → Webhooks → recent deliveries should show `200`). Re-sending the event is safe. |
 | Orders paused with free spots | The Host Disk Guard tripped. Free disk space or lower the floor in Operations → Growth & alerts. |
 | Customer lost their 2FA phone | They can use a backup code; otherwise an admin can reset 2FA from Users & wallets → Role & access. |
 | Discord role not given | The user must have linked Discord, own an ACTIVE server and be in your guild, and the bot's role must be above the Client role. |
