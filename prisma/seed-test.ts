@@ -89,7 +89,7 @@ async function main() {
   }
   await prisma.user.update({ where: { id: demo.id }, data: { walletBalance: balance } });
   const ticket = await prisma.ticket.create({ data: { userId: demo.id, subject: "Top-up request: 100 QAR", category: "TOPUP", status: "OPEN", topUpAmount: q(100) } });
-  await prisma.ticketMessage.create({ data: { ticketId: ticket.id, authorId: demo.id, body: "Hi! I just sent 100 QAR by bank transfer, reference player@example.com. Thanks!" } });
+  await prisma.ticketMessage.create({ data: { ticketId: ticket.id, authorId: demo.id, body: "Hi! I just sent 100 QAR by bank transfer, reference TOPUP-1042. Thanks!" } });
   await prisma.scheduledTask.create({ data: { serverId: practice.id, name: "Nightly restart (05:00 Qatar)", cron: "0 5 * * *", action: "RESTART" } });
   console.log("[seed-test] Fixtures ready: admin@example.com / ChangeMe123!, staff@example.com / Staff123!, player@example.com / Player123!");
 }

@@ -50,7 +50,7 @@ export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: numbe
           orderBy: { createdAt: "asc" },
           include: { author: { select: { name: true, email: true } } },
         })
-      ).map((m) => ({ id: m.id, body: m.body, isStaff: m.isStaff, createdAt: m.createdAt.toISOString(), author: m.isStaff ? `${m.author.name ?? "Staff"} (staff)` : m.author.name ?? m.author.email }))
+      ).map((m) => ({ id: m.id, body: m.body, isStaff: m.isStaff, createdAt: m.createdAt.toISOString(), author: m.isStaff ? `${m.author.name ?? "Staff"} (staff)` : m.author.name ?? (viewer && !viewer.isAdmin ? maskEmailForStaff(m.author.email, viewer.perms) : m.author.email) }))
     : [];
   return { tickets: rows.map((r) => toDesk(r, viewer)), selected: selected ? toDesk(selected, viewer) : null, messages };
 }
