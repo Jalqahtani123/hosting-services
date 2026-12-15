@@ -1,14 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Ban, Crown, DoorOpen, ListChecks, Plus, ShieldOff, UserMinus, Users } from "lucide-react";
+import { Backpack, Ban, Crown, DoorOpen, ListChecks, Plus, ShieldOff, UserMinus, Users } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { EmptyState, Tabs } from "@/components/ui/primitives";
 import { getPlayers, playerAction, type PlayerAction } from "@/actions/tools";
+import { listInventoryPlayersAction } from "@/actions/inventory";
 import type { PlayerLists } from "@/lib/players";
+import type { InvPlayer } from "@/lib/player-inventory";
+import { InventoryEditor, type EditorPlayer } from "./inventory-editor";
 import { PanelCard, ToolHeader } from "./tool-header";
 
-type Tab = "online" | "whitelist" | "ops" | "banned";
+type Tab = "online" | "whitelist" | "ops" | "banned" | "saved";
 
 function Avatar({ name }: { name: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -20,11 +23,27 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
   const [tab, setTab] = useState<Tab>("online");
   const [lists, setLists] = useState<PlayerLists>({ whitelist: [], ops: [], banned: [] });
   const [name, setName] = useState("");
+  // null = the viewer may not use the inventory editor (or it hasn't loaded yet)
+  const [invPlayers, setInvPlayers] = useState<InvPlayer[] | null>(null);
+  const [editing, setEditing] = useState<EditorPlayer | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
 
   const load = useCallback(() => getPlayers(serverId).then((r) => r.ok && r.data && setLists(r.data)), [serverId]);
   useEffect(() => {
     void load();
   }, [load]);
+  const loadInv = useCallback(() => listInventoryPlayersAction(serverId).then((r) => setInvPlayers(r.ok && r.data ? r.data : null)), [serverId]);
+  useEffect(() => {
+    void loadInv();
+  }, [loadInv, online.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function inspect(p: { name: string; uuid?: string }) {
+    const known = invPlayers?.find((i) => (p.uuid ? i.uuid === p.uuid.toLowerCase() : i.name.toLowerCase() === p.name.toLowerCase()));
+    const uuid = (p.uuid ?? known?.uuid)?.toLowerCase();
+    if (!uuid) return;
+    setEditing({ uuid, name: known?.name ?? p.name, online: known?.online ?? online.some((n) => n.toLowerCase() === p.name.toLowerCase()) });
+    setEditorOpen(true);
+  }
 
   async function act(action: PlayerAction, player: string) {
     const reason = action === "ban" || action === "kick" ? prompt(`Reason for ${action === "ban" ? "banning" : "kicking"} ${player}? (optional)`) ?? undefined : undefined;
@@ -35,7 +54,10 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
 
   const addAction: Partial<Record<Tab, PlayerAction>> = { whitelist: "whitelist_add", ops: "op", banned: "ban" };
   const removeAction: Partial<Record<Tab, PlayerAction>> = { whitelist: "whitelist_remove", ops: "deop", banned: "pardon" };
-  const entries: { name: string; reason?: string }[] = tab === "online" ? online.map((n) => ({ name: n })) : lists[tab];
+  const saved = (invPlayers ?? []).filter((p) => p.hasData);
+  const entries: { name: string; reason?: string; uuid?: string }[] =
+    tab === "online" ? online.map((n) => ({ name: n })) : tab === "saved" ? saved.map((p) => ({ name: p.name, uuid: p.uuid })) : lists[tab];
+  const canInspect = invPlayers !== null;
 
   return (
     <div className="space-y-5">
@@ -49,12 +71,13 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
           { id: "whitelist", label: `Whitelist (${lists.whitelist.length})` },
           { id: "ops", label: `OPs (${lists.ops.length})` },
           { id: "banned", label: `Banned (${lists.banned.length})` },
+          ...(canInspect ? [{ id: "saved" as const, label: `Saved data (${saved.length})` }] : []),
         ]}
         value={tab}
         onChange={setTab}
       />
       <PanelCard className="space-y-4">
-        {tab !== "online" && (
+        {tab !== "online" && tab !== "saved" && (
           <form
             className="flex gap-2"
             onSubmit={async (e) => {
@@ -71,7 +94,7 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
           </form>
         )}
         {entries.length === 0 ? (
-          <EmptyState icon={<ListChecks className="h-8 w-8" />} title={tab === "online" ? (running ? "Nobody is online right now" : "The server is offline") : "This list is empty"} />
+          <EmptyState icon={<ListChecks className="h-8 w-8" />} title={tab === "online" ? (running ? "Nobody is online right now" : "The server is offline") : tab === "saved" ? "No player has saved data in this world yet" : "This list is empty"} />
         ) : (
           <ul className="divide-y divide-white/5">
             {entries.map((p) => (
@@ -79,7 +102,18 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
                 <Avatar name={p.name} />
                 <span className="flex-1 font-medium text-white">{p.name}</span>
                 {p.reason && <span className="text-xs text-slate-500">{p.reason}</span>}
-                {tab === "online" ? (
+                {canInspect && (
+                  <button
+                    className="btn-ghost btn-sm"
+                    data-testid={`inspect-inventory-${p.name}`}
+                    onClick={() => inspect(p)}
+                    disabled={!p.uuid && !invPlayers?.some((i) => i.name.toLowerCase() === p.name.toLowerCase())}
+                    title="View and edit this player's inventory and ender chest"
+                  >
+                    <Backpack className="h-3.5 w-3.5" /> Inspect inventory
+                  </button>
+                )}
+                {tab === "saved" ? null : tab === "online" ? (
                   <div className="flex gap-1">
                     <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title="Kick — removes them, they can rejoin"><DoorOpen className="h-3.5 w-3.5" /> Kick</button>
                     <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title="Ban — blocks them from joining"><Ban className="h-3.5 w-3.5" /> Ban</button>
@@ -95,6 +129,7 @@ export function PlayerManagerTool({ serverId, online, running }: { serverId: str
           </ul>
         )}
       </PanelCard>
+      <InventoryEditor serverId={serverId} player={editing} open={editorOpen} onClose={() => setEditorOpen(false)} />
     </div>
   );
 }
