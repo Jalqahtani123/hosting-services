@@ -16,7 +16,7 @@ export function UptimeBars({ bars, label }: { bars: UptimeBar[]; label: string }
           type="button"
           data-testid="uptime-bar"
           className={cn("relative flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand", b.color)}
-          aria-label={`${b.date}: ${b.pct}${b.note ? ` — ${b.note}` : ""}`}
+          aria-label={`${b.date}: ${b.pct}${b.note ? `, ${b.note}` : ""}`}
           onMouseEnter={() => setActive(i)}
           onFocus={() => setActive(i)}
           onBlur={() => setActive((a) => (a === i ? null : a))}

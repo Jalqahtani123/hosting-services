@@ -9,13 +9,13 @@ describe("dns badge wording", () => {
     for (const status of ["DISABLED", null, undefined]) {
       const m = dnsBadgeModel({ status, isStaff: false });
       expect(m.tone).toBe("neutral");
-      expect(m.label).toBe("DNS automation off — players use IP:port");
+      expect(m.label).toBe("DNS automation off, players use IP:port");
       expect(m.label.toLowerCase()).not.toContain("pending");
     }
   });
   it("PENDING (checkout sync running or timed out) is a syncing state, never 'automation off'", () => {
     for (const isStaff of [true, false]) {
-      expect(dnsBadgeModel({ status: "PENDING", isStaff })).toMatchObject({ tone: "syncing", label: "Syncing DNS — use IP:port meanwhile" });
+      expect(dnsBadgeModel({ status: "PENDING", isStaff })).toMatchObject({ tone: "syncing", label: "Syncing DNS, use IP:port meanwhile" });
     }
   });
   it("ERROR shows the message to staff and a calm note to customers", () => {

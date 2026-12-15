@@ -48,7 +48,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
   return (
     <div className="space-y-5">
       <ToolHeader icon={<Gauge className="h-5 w-5" />} title="Lag Profiler">
-        A plain-English health check. We look at TPS (game speed — 20 is perfect), memory, CPU and your settings, then tell you exactly what to change. It uses the
+        A plain-English health check. We look at TPS (game speed, 20 is perfect), memory, CPU and your settings, then tell you exactly what to change. It uses the
         last few minutes of live data, so leave this open while players are online.
       </ToolHeader>
       {!report ? (
@@ -65,7 +65,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xl font-bold text-white">{report.verdict}</div>
-              <div className="text-sm text-slate-400">{history.length} live samples analysed · {running ? "server online" : "server offline — start it for TPS & memory readings"}</div>
+              <div className="text-sm text-slate-400">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
             </div>
             {ctx?.hasSpark ? (
               <button className="btn-ghost" disabled={pending || !running} onClick={() => run(() => runSparkProfiler(server.id), { refresh: false })}>

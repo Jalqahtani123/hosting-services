@@ -92,7 +92,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
         <span className={cn("badge border", running ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-slate-500/30 bg-slate-500/10 text-slate-400")}>
           <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse")} /> {running ? "Live" : "Offline"}
         </span>
-        <span className="badge border border-white/10 bg-white/5 tabular-nums text-slate-200" title="Ticks per second — 20 is perfect, below 15 players feel lag">
+        <span className="badge border border-white/10 bg-white/5 tabular-nums text-slate-200" title="Ticks per second, 20 is perfect, below 15 players feel lag">
           <Zap className="h-3 w-3 text-amber-300" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
         </span>
         <div className="ml-auto flex items-center gap-1">
@@ -112,7 +112,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
       </div>
       {oomSeen && (
         <div role="status" className="border-b border-orange-500/30 bg-orange-500/10 px-4 py-2 text-xs text-orange-200">
-          ⚠️ Out of memory detected — Java ran out of RAM. The watchdog restarts the server automatically; see the Lag Profiler for ways to prevent it.
+          ⚠️ Out of memory detected. Java ran out of RAM. The watchdog restarts the server automatically; see the Lag Profiler for ways to prevent it.
         </div>
       )}
       {showFilters && (
@@ -147,7 +147,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
         className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0a0c1c]")}
         onClick={() => input.current?.focus()}
         empty={
-          error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet — start the server to see its console here."}</div>
+          error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet, start the server to see its console here."}</div>
         }
         render={(g) => {
           const lite = mode === "lite";
@@ -168,7 +168,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
                   ))
                 ) : (
                   <button className="pl-4 text-slate-500 hover:text-slate-300" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
-                    ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden — click to show
+                    ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden, click to show
                   </button>
                 ))}
             </div>

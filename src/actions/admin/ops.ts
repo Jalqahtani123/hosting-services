@@ -147,7 +147,7 @@ export async function purgeDemoDataAction(confirmationText: string): Promise<Act
     await audit(admin.id, "ADMIN_PURGED_DEMO_DATA", { type: "system", id: "demo-data" }, report);
     revalidatePath("/", "layout");
     const total = report.users + report.servers + report.tickets + report.transactions + report.nodes + report.promoCodes;
-    return ok(report, total ? `Removed ${report.users} demo account(s), ${report.servers} server(s), ${report.tickets} ticket(s), ${report.transactions} ledger row(s), ${report.nodes} node(s) and ${report.promoCodes} promo code(s)` : "No demo data found — nothing to remove");
+    return ok(report, total ? `Removed ${report.users} demo account(s), ${report.servers} server(s), ${report.tickets} ticket(s), ${report.transactions} ledger row(s), ${report.nodes} node(s) and ${report.promoCodes} promo code(s)` : "No demo data found, nothing to remove");
   });
 }
 

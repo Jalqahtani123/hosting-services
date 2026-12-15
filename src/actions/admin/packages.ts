@@ -54,7 +54,7 @@ export async function createPackage(input: PackageInput): Promise<ActionResult<S
     });
     await audit(admin.id, "package.create", { type: "package", id: row.id }, { name: v.name, price: row.price, ramGb: v.ramGb, vcpu: v.vcpu, maxPlayers: v.maxPlayers });
     refresh();
-    return ok(toStorePackage(row), "Package created (hidden — turn on its visibility to sell it)");
+    return ok(toStorePackage(row), "Package created (hidden, turn on its visibility to sell it)");
   });
 }
 

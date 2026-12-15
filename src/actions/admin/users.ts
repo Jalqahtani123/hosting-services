@@ -151,7 +151,7 @@ export async function adminResetPassword(userId: string, mode: "link" | "set", n
     const link = await createResetLink(userId);
     const mail = await sendMail(user.email, "Reset your password", `An administrator generated a password reset link for you (valid 1 hour):\n${link}`);
     await audit(admin.id, "user.password_reset_link", { type: "user", id: userId }, { emailed: mail.delivered });
-    return ok({ link }, mail.delivered ? "Reset link emailed (also shown below)" : "SMTP not configured — share this link with the user");
+    return ok({ link }, mail.delivered ? "Reset link emailed (also shown below)" : "SMTP not configured, share this link with the user");
   });
 }
 
@@ -283,7 +283,7 @@ export async function setStaffActiveAction(userId: string, active: boolean): Pro
     if (!active) revoked = (await prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } })).count;
     await audit(admin.id, "staff.status", { type: "user", id: userId }, { active, sessionsRevoked: revoked, role: target.role });
     revalidatePath("/admin/users");
-    return ok(undefined, active ? "Account is active" : `Account suspended — ${revoked} session(s) signed out`);
+    return ok(undefined, active ? "Account is active" : `Account suspended, ${revoked} session(s) signed out`);
   });
 }
 

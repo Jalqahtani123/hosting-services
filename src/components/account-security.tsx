@@ -21,7 +21,7 @@ function device(ua: string | null) {
 function BackupCodes({ codes }: { codes: string[] }) {
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4" data-testid="backup-codes">
-      <p className="mb-2 text-sm font-semibold text-amber-200">Save these backup codes now — each works once if you lose your phone. They won&apos;t be shown again.</p>
+      <p className="mb-2 text-sm font-semibold text-amber-200">Save these backup codes now, each works once if you lose your phone. They won&apos;t be shown again.</p>
       <div className="grid grid-cols-2 gap-1 font-mono text-sm text-white sm:grid-cols-4">{codes.map((c) => <span key={c}>{c}</span>)}</div>
       <div className="mt-2"><CopyButton value={codes.join("\n")} label="Copy all" /></div>
     </div>
@@ -105,7 +105,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
         <div className="card card-pad flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-white">Discord</h2>
-            <p className="text-sm text-zinc-400">{discord.linked ? "Linked — you get the Client role in our Discord while you have an active server." : "Link Discord to sign in with it and get the Client role in our server."}</p>
+            <p className="text-sm text-zinc-400">{discord.linked ? "Linked, you get the Client role in our Discord while you have an active server." : "Link Discord to sign in with it and get the Client role in our server."}</p>
           </div>
           {discord.linked ? (
             <span className="badge bg-[#5865F2]/20 text-[#aab3ff]">Linked</span>

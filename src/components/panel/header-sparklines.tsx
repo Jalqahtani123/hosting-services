@@ -7,7 +7,7 @@ import { lastWindow, sparkPoints } from "@/lib/sparkline";
 function Spark({ label, value, unit, values, color, min, max }: { label: string; value: string; unit: string; values: number[]; color: string; min?: number; max?: number }) {
   const points = sparkPoints(values, 72, 24, { min, max });
   return (
-    <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title={`${label} — last 60 seconds`}>
+    <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title={`${label}, last 60 seconds`}>
       <div>
         <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">{label}</div>
         <div className="font-mono text-sm font-semibold tabular-nums text-white">{value}<span className="ml-0.5 text-[10px] font-normal text-slate-500">{unit}</span></div>

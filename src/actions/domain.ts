@@ -44,7 +44,7 @@ export async function setServerSubdomain(serverId: string, input: string): Promi
 
     if (!server.subdomain && user.role !== "ADMIN") {
       const cfg = await prisma.customPlanConfig.findUnique({ where: { id: "default" } });
-      if ((cfg?.customSubdomainPriceQar ?? 0) > 0) return fail("A custom domain is a paid add-on — please contact support to add it to this server.");
+      if ((cfg?.customSubdomainPriceQar ?? 0) > 0) return fail("A custom domain is a paid add-on, please contact support to add it to this server.");
     }
 
     const now = Date.now();
@@ -71,10 +71,10 @@ export async function setServerSubdomain(serverId: string, input: string): Promi
     revalidatePath(`/dashboard/servers/${serverId}`);
     const status = after?.dnsStatus ?? null;
     const message =
-      status === "ACTIVE" ? "Domain updated — DNS is live" :
-      status === "PENDING" ? "Domain saved — DNS is syncing, use the IP:port meanwhile" :
-      status === "ERROR" ? "Domain saved, but DNS update failed — it will be retried; use the IP:port meanwhile" :
-      "Domain saved — DNS automation is off, players use the IP:port";
+      status === "ACTIVE" ? "Domain updated. DNS is live" :
+      status === "PENDING" ? "Domain saved. DNS is syncing, use the IP:port meanwhile" :
+      status === "ERROR" ? "Domain saved, but DNS update failed, it will be retried; use the IP:port meanwhile" :
+      "Domain saved. DNS automation is off, players use the IP:port";
     return ok({ subdomain: name, dnsStatus: status }, message);
   });
 }

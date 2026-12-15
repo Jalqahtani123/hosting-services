@@ -27,7 +27,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix }: { open: boole
               <li>Click <b>Done</b>, then double-click your server to join.</li>
             </ol>
             {dnsLive && numeric && <p className="mt-2 text-xs text-slate-400">If the name doesn&apos;t work yet (new DNS can take a minute), use the numeric address: <CopyButton value={numeric} /></p>}
-            {server.subdomain && !dnsLive && <p className="mt-2 text-xs text-amber-300">Your subdomain {server.subdomain}.{domainSuffix} is being set up — use the numeric address meanwhile.</p>}
+            {server.subdomain && !dnsLive && <p className="mt-2 text-xs text-amber-300">Your subdomain {server.subdomain}.{domainSuffix} is being set up, use the numeric address meanwhile.</p>}
           </section>
         )}
         {bedrockPort && server.numericIp ? (
@@ -39,7 +39,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix }: { open: boole
               <li>Port: <CopyButton value={String(bedrockPort)} /></li>
               <li>Tap <b>Save</b>, then join.</li>
             </ol>
-            <p className="mt-2 text-xs text-slate-400">Consoles may need a “server joiner” app — search “BedrockTogether” or “MC Server Connector”.</p>
+            <p className="mt-2 text-xs text-slate-400">Consoles may need a “server joiner” app, search “BedrockTogether” or “MC Server Connector”.</p>
           </section>
         ) : (
           server.edition === "JAVA" && (
@@ -48,7 +48,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix }: { open: boole
             </p>
           )
         )}
-        <p className="text-xs text-slate-500">Tip: press <b>Start</b> first — the server needs to be running before anyone can join.</p>
+        <p className="text-xs text-slate-500">Tip: press <b>Start</b> first, the server needs to be running before anyone can join.</p>
       </div>
     </Modal>
   );

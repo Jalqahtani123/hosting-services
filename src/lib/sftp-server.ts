@@ -242,13 +242,13 @@ export function startSftpServer() {
   try {
     startSftpServerUnsafe();
   } catch (err) {
-    console.error("[sftp] disabled — could not start:", err instanceof Error ? err.message : err);
+    console.error("[sftp] disabled, could not start:", err instanceof Error ? err.message : err);
   }
 }
 
 function startSftpServerUnsafe() {
   const port = Number(process.env.SFTP_PORT || 2022);
-  const server = new SshServer({ hostKeys: [hostKey()], banner: "Minecraft server files — SFTP" }, (client: Connection, info) => {
+  const server = new SshServer({ hostKeys: [hostKey()], banner: "Minecraft server files. SFTP" }, (client: Connection, info) => {
     let root: string | null = null;
     const ip = info.ip;
     client

@@ -275,9 +275,9 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
               {visible.map((e) => (
                 <tr key={e.key} data-testid="port-row">
                   <td className="font-mono tabular-nums text-white">{e.port}{!e.bedrockPort && <span className="ms-1 text-xs uppercase text-zinc-500">{e.protocol}</span>}</td>
-                  <td className="font-mono tabular-nums text-zinc-400">{e.bedrockPort ?? "—"}</td>
+                  <td className="font-mono tabular-nums text-zinc-400">{e.bedrockPort ?? "-"}</td>
                   <td className="max-w-[16rem] truncate text-zinc-200">{e.server}</td>
-                  <td className="max-w-[12rem] truncate text-zinc-400">{e.owner ?? "—"}</td>
+                  <td className="max-w-[12rem] truncate text-zinc-400">{e.owner ?? "-"}</td>
                   <td><StatusPill e={e} /></td>
                   <td><SourceBadges sources={e.sources} /></td>
                   {isAdmin && <td className="text-end">{actionFor(e)}</td>}

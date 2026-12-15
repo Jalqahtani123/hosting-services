@@ -23,7 +23,7 @@ describe("host stats", () => {
     expect(formatGb(8)).toBe("8 GB");
     expect(formatGb(3.46)).toBe("3.5 GB");
     expect(formatGb(2048)).toBe("2.0 TB");
-    expect(formatGb(-1)).toBe("—");
+    expect(formatGb(-1)).toBe("-");
     expect(bytesToGb(1.5 * GB)).toBe(1.5);
   });
   it("RAM gauge", () => {
@@ -199,11 +199,11 @@ describe("bulk summary", () => {
       { id: "1", name: "A", ok: true }, { id: "2", name: "B", ok: true }, { id: "3", name: "C", ok: true },
       { id: "4", name: "D", ok: false, error: "Server is suspended" },
     ];
-    expect(bulkSummary("restart", r)).toBe("Restarted 3 of 4 — 1 failed: D (Server is suspended)");
+    expect(bulkSummary("restart", r)).toBe("Restarted 3 of 4, 1 failed: D (Server is suspended)");
   });
   it("truncates long failure lists", () => {
     const r = ["a", "b", "c", "d"].map((n) => ({ id: n, name: n, ok: false, error: "x" }));
-    expect(bulkSummary("dns", r)).toBe("Re-synced DNS for 0 of 4 — 4 failed: a (x), b (x) +2 more");
+    expect(bulkSummary("dns", r)).toBe("Re-synced DNS for 0 of 4, 4 failed: a (x), b (x) +2 more");
   });
 });
 

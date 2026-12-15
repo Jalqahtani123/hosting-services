@@ -122,7 +122,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
         <div className="flex items-center justify-between gap-2 border-b border-white/10 p-4">
           <div>
             <h1 className="text-lg font-black text-white">Storefront builder</h1>
-            <p className="text-xs text-zinc-500">{dirty ? "Unsaved changes — preview is live" : "All changes published"}</p>
+            <p className="text-xs text-zinc-500">{dirty ? "Unsaved changes, preview is live" : "All changes published"}</p>
           </div>
           <div className="flex gap-1">
             <button className="btn-ghost btn-sm" disabled={!dirty} onClick={() => setDraft(saved)} title="Discard changes"><Undo2 className="h-3.5 w-3.5" /></button>
@@ -223,17 +223,17 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           {tab === "topup" && (
             <div className="space-y-4">
               <MoneyInput label="Minimum top-up" value={draft.minTopUp} onChange={(v) => set("minTopUp", v)} currency={draft.currency} />
-              <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-zinc-400">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)} — payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
+              <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-zinc-400">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
             </div>
           )}
         </div>
       </div>
       <div className="flex min-h-0 flex-col bg-zinc-900/40">
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2 text-xs text-zinc-400">
           <span>Live preview</span>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
             <label className="flex items-center gap-2">Zoom <input type="range" min={0.4} max={1} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Preview zoom" /></label>
-            <a href="/" target="_blank" className="inline-flex items-center gap-1 hover:text-white">Open storefront <ExternalLink className="h-3 w-3" /></a>
+            <a href="/" target="_blank" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-white">Open storefront <ExternalLink className="h-3 w-3" /></a>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-4 scrollbar-thin">

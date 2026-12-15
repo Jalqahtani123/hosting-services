@@ -21,14 +21,14 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
       <PanelCard className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-1.5 font-semibold text-white">Bedrock & mobile players <HelpTip label="What does Bedrock / Geyser do?">Minecraft has two editions: Java (PC) and Bedrock (phones, consoles, Windows 10/11). Turning this on installs Geyser and Floodgate so Bedrock players can join your Java server and play in the same world — they do not need a Java account. Restart after changing it.</HelpTip></div>
-            <div className="text-sm text-slate-400">{server.bedrockEnabled ? "Enabled — restart the server after changing this." : "Off — only Java Edition players can join."}</div>
+            <div className="flex items-center gap-1.5 font-semibold text-white">Bedrock & mobile players <HelpTip label="What does Bedrock / Geyser do?">Minecraft has two editions: Java (PC) and Bedrock (phones, consoles, Windows 10/11). Turning this on installs Geyser and Floodgate so Bedrock players can join your Java server and play in the same world, they do not need a Java account. Restart after changing it.</HelpTip></div>
+            <div className="text-sm text-slate-400">{server.bedrockEnabled ? "Enabled, restart the server after changing this." : "Off, only Java Edition players can join."}</div>
           </div>
           <OptimisticToggle checked={server.bedrockEnabled} disabled={!canEdit || !supported || pending} action={(v) => setBedrock(server.id, v)} />
         </div>
         {!supported && (
           <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
-            {server.edition === "BEDROCK" ? "This is already a Bedrock server — phones and consoles can join it directly." : "Bedrock support needs Paper, Purpur, Fabric or Velocity. Change it in Versions first (your world is kept)."}
+            {server.edition === "BEDROCK" ? "This is already a Bedrock server, phones and consoles can join it directly." : "Bedrock support needs Paper, Purpur, Fabric or Velocity. Change it in Versions first (your world is kept)."}
           </p>
         )}
         {server.bedrockEnabled && server.numericIp && (
@@ -37,13 +37,13 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
             <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-300">
               <li>Open Minecraft → <b>Play</b> → <b>Servers</b> → <b>Add Server</b>.</li>
               <li>
-                Server address: <CopyButton value={server.numericIp} /> <span className="text-xs text-slate-500">(Bedrock needs the numeric IP — subdomains with SRV records only work for Java)</span>
+                Server address: <CopyButton value={server.numericIp} /> <span className="text-xs text-slate-500">(Bedrock needs the numeric IP, subdomains with SRV records only work for Java)</span>
               </li>
               <li>
                 Port: <CopyButton value={String(server.bedrockPort ?? server.port ?? 19132)} />
               </li>
             </ol>
-            {server.provisioner === "PTERODACTYL" && <p className="mt-2 text-xs text-amber-300">Remote panel servers also need a UDP allocation on this port — ask support if Bedrock players can&apos;t connect.</p>}
+            {server.provisioner === "PTERODACTYL" && <p className="mt-2 text-xs text-amber-300">Remote panel servers also need a UDP allocation on this port, ask support if Bedrock players can&apos;t connect.</p>}
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-3">

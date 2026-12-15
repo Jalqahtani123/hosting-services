@@ -108,6 +108,10 @@ services:
       CRAFTY_NODE_ID: ${CRAFTY_NODE_ID:-zimaos-local}
       # ── External cron trigger for /api/cron/lifecycle (optional) ──
       CRON_SECRET: ${CRON_SECRET:-}
+      # ── Downtime protection: after the website was offline (restart, update, crash) nothing is switched off, suspended
+      # or deleted automatically for this many hours once it is back. Customer containers never depend on this container. ──
+      DOWNTIME_GRACE_HOURS: ${DOWNTIME_GRACE_HOURS:-6}
+      DOWNTIME_OUTAGE_MINUTES: ${DOWNTIME_OUTAGE_MINUTES:-5}
       # ── Optional SMTP for password-reset emails ──
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
@@ -151,6 +155,26 @@ services:
         - container: /var/run/docker.sock
           description:
             en_us: "Docker socket (only for docker provisioner)"
+
+  # Emergency control when mc-host-web or the database is down. Zero dependencies, talks only to the Docker socket.
+  # Open http://<zimaos-ip>:3085 and sign in with ADMIN_EMAIL + FALLBACK_ADMIN_PASSWORD (or CRON_SECRET).
+  # Keep this port on your LAN or behind your tunnel's access rules. It can stop and start every customer server.
+  mc-host-fallback:
+    image: ${FALLBACK_IMAGE:-ghcr.io/jalqahtani123/mc-hosting-fallback:latest}
+    container_name: mc-host-fallback
+    restart: unless-stopped
+    ports:
+      - "3085:3085"
+    environment:
+      PORT: "3085"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      FALLBACK_ADMIN_PASSWORD: ${FALLBACK_ADMIN_PASSWORD:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      TZ: Asia/Qatar
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - mc-hosting
 
   mc-host-db:
     image: postgres:16-alpine

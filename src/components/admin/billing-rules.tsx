@@ -95,7 +95,7 @@ export function BillingRulesCard({
               </span>
             </div>
             <ProgressBar value={spots.used} max={maxSpots || 1} />
-            {maxSpots < spots.used && <p className="mt-2 text-xs text-amber-300">Below the {spots.used} servers already running — nobody is removed, but no new orders are taken until enough are released.</p>}
+            {maxSpots < spots.used && <p className="mt-2 text-xs text-amber-300">Below the {spots.used} servers already running, nobody is removed, but no new orders are taken until enough are released.</p>}
           </div>
           <div>
             <span className="label flex items-center gap-1.5"><MemoryStick className="h-3.5 w-3.5" /> Max RAM pool (GB)</span>
@@ -123,11 +123,11 @@ export function BillingRulesCard({
           </div>
           <div className="space-y-3 md:col-span-2 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
             <label className="block">
-              <span className="label">Max order amount ({currency}) — blank = unlimited</span>
+              <span className="label">Max order amount ({currency}), blank = unlimited</span>
               <input className="input font-mono" type="number" min={0} step="0.5" value={maxOrder} disabled={!isAdmin} onChange={(e) => setMaxOrder(e.target.value)} placeholder="unlimited" />
             </label>
             <label className="block">
-              <span className="label">Max wallet balance ({currency}) — blank = unlimited</span>
+              <span className="label">Max wallet balance ({currency}), blank = unlimited</span>
               <input className="input font-mono" type="number" min={0} step="0.5" value={walletCap} disabled={!isAdmin} onChange={(e) => setWalletCap(e.target.value)} placeholder="unlimited" />
             </label>
             <label className="block">
@@ -139,13 +139,13 @@ export function BillingRulesCard({
             </label>
           </div>
         </div>
-        <div className="mt-6 overflow-x-auto" data-testid="capacity-nodes">
-          <table className="data-table">
-            <thead><tr><th>Node</th><th>Status</th><th>Slots</th><th>RAM (GB)</th></tr></thead>
+        <div className="table-scroll mt-6" data-testid="capacity-nodes">
+          <table className="data-table min-w-[26rem]">
+            <thead><tr><th className="sticky-col">Node</th><th>Status</th><th>Slots</th><th>RAM (GB)</th></tr></thead>
             <tbody>
               {nodes.map((n) => (
                 <tr key={n.id}>
-                  <td><span className="me-1">{n.flag}</span><span className="font-medium text-white">{n.name}</span><div className="text-xs text-zinc-500">{n.region} · {n.provisioner}</div></td>
+                  <td className="sticky-col"><span className="me-1">{n.flag}</span><span className="font-medium text-white">{n.name}</span><div className="text-xs text-zinc-500">{n.region} · {n.provisioner}</div></td>
                   <td><StatusBadge status={n.status} /></td>
                   <td className="font-mono text-sm tabular-nums">{n.usedSlots} / {n.maxSlots}<div className="mt-1 w-28"><ProgressBar value={n.usedSlots} max={n.maxSlots || 1} /></div></td>
                   <td className="font-mono text-sm tabular-nums">{n.usedRamGb} / {n.maxRamGb}<div className="mt-1 w-28"><ProgressBar value={n.usedRamGb} max={n.maxRamGb || 1} tone="accent" /></div></td>

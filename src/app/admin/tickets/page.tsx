@@ -36,7 +36,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-black text-white">Support desk</h1>
-            <p className="text-sm text-zinc-400">Triage board — drag tickets between columns.</p>
+            <p className="text-sm text-zinc-400">Triage board, drag tickets between columns.</p>
           </div>
           <div className="flex rounded-lg border border-white/10 text-sm" role="group" aria-label="View">
             <Link href="/admin/tickets" className="rounded-l-lg px-3 py-1.5 text-zinc-400 hover:bg-white/10" data-testid="view-list">List</Link>

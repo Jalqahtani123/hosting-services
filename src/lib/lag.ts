@@ -23,11 +23,11 @@ export type Finding = { severity: "good" | "info" | "warn" | "bad"; title: strin
 
 export function analyzeLag(i: LagInput): { score: number; verdict: string; findings: Finding[] } {
   const f: Finding[] = [];
-  if (i.tpsAvg === null) f.push({ severity: "info", title: "No TPS reading yet", detail: "Start the server and let it run for a minute — TPS (ticks per second) shows how smooth the game feels. 20 is perfect." });
+  if (i.tpsAvg === null) f.push({ severity: "info", title: "No TPS reading yet", detail: "Start the server and let it run for a minute. TPS (ticks per second) shows how smooth the game feels. 20 is perfect." });
   else if (i.tpsAvg >= 19.5) f.push({ severity: "good", title: `TPS is perfect (${i.tpsAvg.toFixed(1)})`, detail: "The server keeps up with the game at full speed." });
   else if (i.tpsAvg >= 17) f.push({ severity: "warn", title: `Slight lag (TPS ${i.tpsAvg.toFixed(1)})`, detail: "Players may notice small delays when mining or fighting.", fix: "Lower view-distance to 8 and simulation-distance to 6 in Properties.", tool: "properties" });
-  else f.push({ severity: "bad", title: `Heavy lag (TPS ${i.tpsAvg.toFixed(1)})`, detail: "The server can't keep up — blocks and mobs will rubber-band.", fix: "Lower view/simulation distance, remove heavy plugins, and pre-generate the world with Chunky.", tool: "properties" });
-  if (i.tpsMin !== null && i.tpsAvg !== null && i.tpsAvg - i.tpsMin > 4) f.push({ severity: "warn", title: "TPS drops in spikes", detail: `It dips to ${i.tpsMin.toFixed(1)} at times — usually world generation when players explore new land, or a big farm.`, fix: "Pre-generate the world with Chunky so new chunks don't load during play.", tool: "plugins" });
+  else f.push({ severity: "bad", title: `Heavy lag (TPS ${i.tpsAvg.toFixed(1)})`, detail: "The server can't keep up, blocks and mobs will rubber-band.", fix: "Lower view/simulation distance, remove heavy plugins, and pre-generate the world with Chunky.", tool: "properties" });
+  if (i.tpsMin !== null && i.tpsAvg !== null && i.tpsAvg - i.tpsMin > 4) f.push({ severity: "warn", title: "TPS drops in spikes", detail: `It dips to ${i.tpsMin.toFixed(1)} at times, usually world generation when players explore new land, or a big farm.`, fix: "Pre-generate the world with Chunky so new chunks don't load during play.", tool: "plugins" });
 
   if (i.ramPct !== null) {
     if (i.ramPct >= 90) f.push({ severity: "bad", title: `RAM is almost full (${i.ramPct.toFixed(0)}%)`, detail: "Java spends lots of time freeing memory, which causes lag spikes and can crash the server.", fix: "Upgrade RAM, or remove heavy plugins/mods.", tool: "billing" });

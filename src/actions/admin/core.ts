@@ -110,7 +110,7 @@ export async function testWebhook(url: string): Promise<ActionResult> {
       description: `This channel will now receive notifications from **${s.brandName}**.`,
       fields: [{ name: "Sent at", value: new Date().toUTCString() }],
     });
-    return sent ? ok(undefined, "Test embed delivered") : fail("Discord rejected the webhook — check the URL");
+    return sent ? ok(undefined, "Test embed delivered") : fail("Discord rejected the webhook, check the URL");
   });
 }
 

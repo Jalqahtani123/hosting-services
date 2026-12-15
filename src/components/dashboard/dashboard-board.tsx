@@ -216,7 +216,7 @@ export function DashboardBoard(props: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-black text-white">Overview</h1>
-          <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard — the layout is saved automatically.</p>
+          <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
         </div>
         <Link href="/dashboard/deploy" className="btn-primary">
           <Rocket className="h-4 w-4" /> Add / Deploy New Server
@@ -322,7 +322,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
           </ul>
           {p.transactions.length === 0 && (
             <div data-testid="empty-transactions" className="mt-4">
-              <EmptyState icon={<Wallet className="h-6 w-6" />} title="No transactions yet">Top up your wallet to deploy or renew a server — every charge and credit will show up here.</EmptyState>
+              <EmptyState icon={<Wallet className="h-6 w-6" />} title="No transactions yet">Add funds to deploy or renew a server. Charges and credits show up here.</EmptyState>
             </div>
           )}
           <TopUpModal open={topUp} onClose={() => setTopUp(false)} config={settings.topUp} />

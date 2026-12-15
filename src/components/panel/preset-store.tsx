@@ -16,7 +16,7 @@ export function PresetStoreTool({ serverId, presets, edition, ramGb, running, cu
   return (
     <div className="space-y-5">
       <ToolHeader icon={<Store className="h-5 w-5" />} title="Preset Store">
-        Turn your server into a ready-to-play setup in one click — the right software, Minecraft version, Java runtime, settings and plugins. We take a backup first, and
+        Turn your server into a ready-to-play setup in one click, the right software, Minecraft version, Java runtime, settings and plugins. We take a backup first, and
         your world is kept.
       </ToolHeader>
       {running && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">Stop the server before installing a preset.</p>}

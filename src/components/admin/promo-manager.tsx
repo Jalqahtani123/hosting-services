@@ -62,7 +62,7 @@ function QueueItem({ p, index, currency, onRemove, onSaveText, pending }: { p: P
             <span className="font-mono font-bold text-white">{p.code}</span>
             <span className="text-xs text-zinc-400">{discountLabel(p, currency)}</span>
             {index === 0 && <span className="badge bg-brand/15 text-brand">Showing first</span>}
-            {!p.active && <span className="badge bg-zinc-500/20 text-zinc-300">inactive — skipped</span>}
+            {!p.active && <span className="badge bg-zinc-500/20 text-zinc-300">inactive, skipped</span>}
             <button type="button" className="ms-auto rounded p-1 text-zinc-500 hover:text-red-400" onClick={onRemove} aria-label={`Remove ${p.code} from queue`}><X className="h-4 w-4" /></button>
           </div>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">

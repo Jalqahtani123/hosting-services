@@ -59,7 +59,7 @@ export async function confirmTwoFactor(code: string): Promise<ActionResult<{ bac
     const user = await requireUser();
     if (user.totpEnabled) return fail("Two-factor authentication is already on");
     if (!user.totpSecret) return fail("Start the setup again");
-    if (verifyTotp(decryptSecret(user.totpSecret), code) === null) return fail("That code didn't match — make sure your phone's time is set automatically and try the newest code.");
+    if (verifyTotp(decryptSecret(user.totpSecret), code) === null) return fail("That code didn't match, make sure your phone's time is set automatically and try the newest code.");
     const backupCodes = generateBackupCodes();
     await prisma.user.update({ where: { id: user.id }, data: { totpEnabled: true, totpBackupCodes: backupCodes.map(hashBackupCode) } });
     await audit(user.id, "user.update", { type: "user", id: user.id }, { twoFactor: "enabled" });
@@ -86,7 +86,7 @@ export async function regenerateBackupCodes(code: string): Promise<ActionResult<
     if (!(await checkSecondFactor(user, code))) return fail("Enter a valid authenticator code first");
     const backupCodes = generateBackupCodes();
     await prisma.user.update({ where: { id: user.id }, data: { totpBackupCodes: backupCodes.map(hashBackupCode) } });
-    return ok({ backupCodes }, "New backup codes created — the old ones no longer work");
+    return ok({ backupCodes }, "New backup codes created, the old ones no longer work");
   });
 }
 

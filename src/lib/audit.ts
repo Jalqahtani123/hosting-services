@@ -2,6 +2,7 @@ import "server-only";
 import { headers } from "next/headers";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { clientIp } from "./client-ip";
 
 export type AuditAction =
   | "user.update"
@@ -75,7 +76,7 @@ export async function audit(
   let ip: string | null = null;
   try {
     const h = await headers();
-    ip = h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    ip = clientIp(h);
   } catch {
     // called outside a request scope (scheduler)
   }

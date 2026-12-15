@@ -41,7 +41,7 @@ export async function resetWorldAction(serverId: string, seed: string | null): P
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "world.reset", newSeed: seed !== null });
     if (wasRunning) await powerServer(serverId, "start");
     revalidatePath(page(serverId));
-    return ok(undefined, wasRunning ? "World reset — a fresh world is generating now" : "World reset — a fresh world generates on next start");
+    return ok(undefined, wasRunning ? "World reset, a fresh world is generating now" : "World reset, a fresh world generates on next start");
   });
 }
 
@@ -55,7 +55,7 @@ export async function saveMotd(serverId: string, line1: string, line2: string): 
     const store = fileStore(server);
     const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
     await store.write("/server.properties", updateProperties(text, { motd: toPropertiesMotd(line1.replace(/[\r\n]/g, ""), line2.replace(/[\r\n]/g, "")) }));
-    return ok(undefined, "MOTD saved — restart the server to show it in the server list");
+    return ok(undefined, "MOTD saved, restart the server to show it in the server list");
   });
 }
 
@@ -100,7 +100,7 @@ export async function playerAction(serverId: string, action: PlayerAction, name:
     if (online) {
       await sendCommand(serverId, cmd[action]);
     } else {
-      if (action === "kick") return fail("The server is offline — nobody to kick");
+      if (action === "kick") return fail("The server is offline, nobody to kick");
       const props = parseProperties(await fileStore(server).read("/server.properties").catch(() => DEFAULT_PROPERTIES));
       const profile = await lookupUuid(player, props["online-mode"] !== "false");
       const map = {
@@ -124,7 +124,7 @@ export async function playerAction(serverId: string, action: PlayerAction, name:
       whitelist_remove: "removed from the whitelist",
     };
     await logActivity(serverId, user.id, "player.action", `${player} ${label[action]}`);
-    return ok(undefined, `${player} ${label[action]}${online ? "" : " (saved — applies when the server starts)"}`);
+    return ok(undefined, `${player} ${label[action]}${online ? "" : " (saved, applies when the server starts)"}`);
   });
 }
 
@@ -154,7 +154,7 @@ export async function toggleAddon(serverId: string, filePath: string, enabled: b
     const base = filePath.replace(/\.disabled$/i, "");
     const to = enabled ? base : `${base}.disabled`;
     if (to !== filePath) await fileStore(server).rename(filePath, to);
-    return ok(undefined, enabled ? "Enabled — restart to load it" : "Disabled — restart to unload it");
+    return ok(undefined, enabled ? "Enabled, restart to load it" : "Disabled, restart to unload it");
   });
 }
 
@@ -174,7 +174,7 @@ export async function installAddon(serverId: string, slug: string): Promise<Acti
     if (!/^[a-z0-9][a-z0-9_.-]{0,63}$/i.test(slug)) return fail("Invalid project");
     const file = await installModrinth(server, slug);
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file });
-    return ok(undefined, `Installed ${file} — restart the server to load it`);
+    return ok(undefined, `Installed ${file}, restart the server to load it`);
   });
 }
 
@@ -184,7 +184,7 @@ export async function setBedrock(serverId: string, enabled: boolean): Promise<Ac
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "properties");
-    if (server.edition === "BEDROCK") return fail("This is already a Bedrock server — phones and consoles can join directly");
+    if (server.edition === "BEDROCK") return fail("This is already a Bedrock server, phones and consoles can join directly");
     if (server.software === "VANILLA") return fail("Vanilla can't run plugins. Switch to Paper or Purpur in Versions first, then enable Bedrock.");
     if (server.software === "FORGE" || server.software === "NEOFORGE") return fail("Geyser needs Paper, Purpur, Fabric or Velocity");
     const store = fileStore(server);
@@ -198,7 +198,7 @@ export async function setBedrock(serverId: string, enabled: boolean): Promise<Ac
     await prisma.server.update({ where: { id: serverId }, data: { bedrockEnabled: enabled, startupDirty: true } });
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "bedrock", enabled });
     revalidatePath(page(serverId));
-    return ok(undefined, enabled ? "Bedrock support installed — restart the server to apply" : "Bedrock support turned off — restart to apply");
+    return ok(undefined, enabled ? "Bedrock support installed, restart the server to apply" : "Bedrock support turned off, restart to apply");
   });
 }
 
@@ -211,6 +211,6 @@ export async function setJavaVersion(serverId: string, version: number | null): 
     if (version !== null && !(JAVA_VERSIONS as readonly number[]).includes(version)) return fail("Unsupported Java version");
     await prisma.server.update({ where: { id: serverId }, data: { javaVersion: version, startupDirty: true } });
     revalidatePath(page(serverId));
-    return ok(undefined, `Java ${version ?? "(automatic)"} selected — restart the server to switch`);
+    return ok(undefined, `Java ${version ?? "(automatic)"} selected, restart the server to switch`);
   });
 }

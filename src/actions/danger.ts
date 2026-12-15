@@ -32,7 +32,7 @@ export async function reinstallServerSoftware(serverId: string, typedName: strin
     await logActivity(serverId, user.id, "server.reinstall", "Runtime re-created (files kept)");
     await audit(user.id, "server.update", { type: "server", id: serverId }, { reinstalled: true, by: "customer-panel" });
     revalidatePath(page(serverId));
-    return ok(undefined, "Server software reinstalled — your files were kept. Press Start when ready.");
+    return ok(undefined, "Server software reinstalled, your files were kept. Press Start when ready.");
   });
 }
 

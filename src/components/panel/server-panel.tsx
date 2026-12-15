@@ -167,7 +167,7 @@ function Panel(props: Props) {
               </p>
             )}
             {server.startupDirty && status !== "SUSPENDED" && (
-              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">Settings changed — press <b>Restart</b> (or Start) to apply them.</p>
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
             )}
             {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
@@ -194,7 +194,7 @@ function Panel(props: Props) {
                 {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation — save, then restart to apply.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation, save, then restart to apply.</ToolHeader>
                     <PropertiesEditor server={server} />
                   </>
                 )}
@@ -212,7 +212,7 @@ function Panel(props: Props) {
                 {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.properties} />}
                 {tool === "schedules" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Schedules">Automatic jobs — nightly restarts keep servers fast, scheduled backups keep worlds safe, and timed messages remind players.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Schedules">Automatic jobs, nightly restarts keep servers fast, scheduled backups keep worlds safe, and timed messages remind players.</ToolHeader>
                     <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} />
                   </>
                 )}

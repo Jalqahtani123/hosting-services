@@ -49,7 +49,7 @@ function PackageRow({ pkg, currency, soldOut, busy, onEdit, onDelete, onVisible 
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate font-semibold text-white" data-testid="package-name">{pkg.name}</span>
               {pkg.nameAr && <span className="truncate text-sm text-zinc-400" dir="rtl">{pkg.nameAr}</span>}
-              {soldOut && <span className="badge bg-amber-500/15 text-amber-300" data-testid="package-soldout">Sold out — needs more free RAM</span>}
+              {soldOut && <span className="badge bg-amber-500/15 text-amber-300" data-testid="package-soldout">Sold out, needs more free RAM</span>}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <Spec icon={MemoryStick} label="RAM">{pkg.ramGb} GB</Spec>

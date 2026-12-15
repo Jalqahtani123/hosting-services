@@ -201,7 +201,7 @@ class CraftyApiFileStore implements FileStore {
   }
   async upload(dir: string, name: string, data: Buffer, extract = false) {
     await craftyUploadFile(this.craftyId, dir, safeName(name), data);
-    if (extract && name.toLowerCase().endsWith(".zip")) throw new Error("Extracting archives needs CRAFTY_SERVERS_DIR — the zip was uploaded but not unpacked");
+    if (extract && name.toLowerCase().endsWith(".zip")) throw new Error("Extracting archives needs CRAFTY_SERVERS_DIR, the zip was uploaded but not unpacked");
   }
   mkdir(dir: string, name: string) {
     return craftyMkdir(this.craftyId, dir, safeName(name));

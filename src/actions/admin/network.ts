@@ -133,7 +133,7 @@ export async function reorderNetworkModes(ids: string[]): Promise<ActionResult> 
     if (!Array.isArray(ids) || ids.length === 0 || new Set(ids).size !== ids.length) return fail("Invalid order");
     const existing = await prisma.networkShowcaseServer.findMany({ select: { id: true } });
     const known = new Set(existing.map((e) => e.id));
-    if (ids.some((i) => !known.has(i))) return fail("Unknown mode in the list — refresh and try again");
+    if (ids.some((i) => !known.has(i))) return fail("Unknown mode in the list, refresh and try again");
     await prisma.$transaction(ids.map((id, i) => prisma.networkShowcaseServer.update({ where: { id }, data: { sortOrder: i } })));
     await audit(user.id, "network.update", { type: "network", id: "order" }, { op: "reorder", ids });
     refresh();

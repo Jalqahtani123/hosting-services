@@ -29,7 +29,7 @@ export function bytesToGb(bytes: number, digits = 1): number {
 
 /** "3.4 GB" / "512 MB" style size. */
 export function formatGb(gb: number): string {
-  if (!Number.isFinite(gb) || gb < 0) return "—";
+  if (!Number.isFinite(gb) || gb < 0) return "-";
   if (gb < 1) return `${Math.round(gb * 1024)} MB`;
   if (gb >= 1000) return `${(gb / 1024).toFixed(1)} TB`;
   return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;

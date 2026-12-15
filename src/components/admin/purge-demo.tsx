@@ -61,7 +61,7 @@ export function PurgeDemoCard() {
             </dl>
           )}
           {report && total === 0 ? (
-            <p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">No demo data found — your database is already clean.</p>
+            <p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">No demo data found, your database is already clean.</p>
           ) : (
             <form
               className="space-y-3"

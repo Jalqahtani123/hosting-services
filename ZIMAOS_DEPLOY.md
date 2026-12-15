@@ -355,3 +355,13 @@ Server files, backup archives and uploads (receipts, SFTP host key) are plain fo
 | Discord role not given | The user must have linked Discord, own an ACTIVE server and be in your guild, and the bot's role must be above the Client role. |
 
 Logs: `docker logs -f mc-host-web` · Health check: `curl http://localhost:3084/api/health`
+
+## Emergency fallback (port 3085)
+
+`mc-host-fallback` is a tiny separate container that lists every `driftpvp_customer_*` server straight from Docker and lets you start, stop or restart it. It does not use the website or the database, so it still works when `mc-host-web` is down.
+
+- Open `http://<zimaos-ip>:3085`. Sign in with `ADMIN_EMAIL` and `FALLBACK_ADMIN_PASSWORD` (or `CRON_SECRET` if you did not set one). It refuses to run with no password.
+- Keep the port on your LAN or behind tunnel access rules. Anyone who signs in can stop every customer server.
+- Customer servers are standalone containers with restart policy `unless-stopped`. Restarting, updating or crashing `mc-host-web` does not stop them.
+- After the website was offline for more than `DOWNTIME_OUTAGE_MINUTES` (default 5), no server is suspended, deleted or stopped by a schedule for `DOWNTIME_GRACE_HOURS` (default 6) after it comes back.
+- If you stop a server here, the website may start it again when it is back, because it still sees the server as wanted running. Press Stop in the panel to make it stick.

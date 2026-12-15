@@ -15,7 +15,8 @@ describe("homepage sections singletons", () => {
   it("parseSections inserts missing singletons exactly once", () => {
     const out = parseSections([sec("a", "HeroBanner"), sec("f", "FaqAccordion")]);
     expect(count(out, "NetworkShowcase")).toBe(1);
-    expect(count(out, "CustomRamBuilder")).toBe(1);
+    // the custom builder has its own page now, so it is no longer added to the home page
+    expect(count(out, "CustomRamBuilder")).toBe(0);
   });
   it("prefers a visible copy over a hidden one", () => {
     const out = parseSections([sec("a", "HeroBanner"), sec("h", "NetworkShowcase", false), sec("v", "NetworkShowcase", true), sec("d", "CustomRamBuilder")]);

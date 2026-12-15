@@ -20,8 +20,8 @@ export type ArchiveResult = { archivedPath: string | null; warnings: string[] };
 export async function archiveServer(serverId: string): Promise<ArchiveResult> {
   const server = await loadServer(serverId);
   if (server.status === "ARCHIVED" || server.status === "TERMINATED") throw new Error("This server is already archived or terminated");
-  if (server.status === "INSTALLING") throw new Error("This server is still installing — wait for it to finish first");
-  if (server.craftyId) throw new Error("This server is linked to the owner network — use “Delete record” instead of archiving it");
+  if (server.status === "INSTALLING") throw new Error("This server is still installing, wait for it to finish first");
+  if (server.craftyId) throw new Error("This server is linked to the owner network, use “Delete record” instead of archiving it");
   const warnings: string[] = [];
 
   if (server.containerId || server.pterodactylId || server.provisioner === "DOCKER") {
@@ -127,7 +127,7 @@ export async function restoreServer(serverId: string, opts: RestoreOptions): Pro
     await markDnsPending(serverId);
     await syncDnsBounded(serverId);
   }
-  if (plan.suspend) await suspendServer(serverId, "Payment overdue — renew to bring the server back online");
+  if (plan.suspend) await suspendServer(serverId, "Payment overdue, renew to bring the server back online");
   else if (opts.start) await powerServer(serverId, "start");
   return { warnings, subdomain, port: ports.port };
 }

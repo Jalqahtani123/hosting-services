@@ -39,7 +39,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged }: { serverId: str
       const res = await fetch(`/api/servers/${serverId}/files/upload`, { method: "POST", body: form });
       if (!res.ok) throw new Error(((await res.json()) as { error?: string }).error ?? "Upload failed");
       setMissing(false);
-      toast("success", "Server icon updated — restart to show it in the server list");
+      toast("success", "Server icon updated, restart to show it in the server list");
       onChanged();
     } catch (err) {
       toast("error", err instanceof Error ? err.message : "Upload failed");
@@ -51,7 +51,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged }: { serverId: str
   return (
     <div className="space-y-5">
       <ToolHeader icon={<ImageIcon className="h-5 w-5" />} title="Server Icon">
-        The little picture next to your server in the multiplayer list. Upload any image — we crop and resize it to the 64×64 PNG Minecraft needs.
+        The little picture next to your server in the multiplayer list. Upload any image, we crop and resize it to the 64×64 PNG Minecraft needs.
       </ToolHeader>
       <PanelCard className="flex flex-wrap items-center gap-6">
         <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-white/10 bg-black/40">

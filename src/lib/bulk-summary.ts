@@ -12,7 +12,7 @@ export function bulkSummary(action: BulkAction, results: BulkResult[]): string {
   const base = `${VERB[action]} ${okN} of ${results.length}`;
   if (!failed.length) return base;
   const first = failed.slice(0, 2).map((f) => `${f.name} (${f.error ?? "failed"})`).join(", ");
-  return `${base} — ${failed.length} failed: ${first}${failed.length > 2 ? ` +${failed.length - 2} more` : ""}`;
+  return `${base}, ${failed.length} failed: ${first}${failed.length > 2 ? ` +${failed.length - 2} more` : ""}`;
 }
 
 export const BULK_MAX = 50;

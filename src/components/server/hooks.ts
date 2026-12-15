@@ -36,13 +36,13 @@ export function useTelemetry(serverId: string | null, intervalMs = 3000, keep = 
         const res = await fetch(`/api/servers/${serverId}/telemetry`, { cache: "no-store" });
         const json = await res.json();
         if (!alive) return;
-        if (!res.ok) setError(json.error ?? "Telemetry unavailable");
+        if (!res.ok) setError(json.error ?? "Live stats unavailable");
         else {
           setError(null);
           setHistory((h) => [...h.slice(-(keep - 1)), sanitize(json as Telemetry)]);
         }
       } catch {
-        if (alive) setError("Connection lost — retrying…");
+        if (alive) setError("Connection lost, retrying…");
       }
     };
     void tick();
@@ -78,7 +78,7 @@ export function useConsole(serverId: string | null, intervalMs = 1500, max = 400
           setLines((l) => [...l, ...incoming].slice(-max));
         }
       } catch {
-        if (alive) setError("Connection lost — retrying…");
+        if (alive) setError("Connection lost, retrying…");
       }
     };
     void tick();

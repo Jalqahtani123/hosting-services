@@ -16,6 +16,7 @@ import { sendMail } from "./mail";
 import { linkBase } from "./request-origin";
 import { formatMoney } from "./money";
 import { formatCountdown, dateTime } from "./utils";
+import { shutdownsPaused } from "./downtime-guard";
 
 const run = promisify(execFile);
 const DAY = 86_400_000;
@@ -34,11 +35,11 @@ function graceMessage(endsAt: Date, now = new Date()): string {
 async function enterGrace(server: Server, now = new Date()) {
   const s = await settings();
   const graceEndsAt = new Date(now.getTime() + s.gracePeriodDays * DAY);
-  await suspendServer(server.id, `Payment overdue — renew before ${dateTime(graceEndsAt)} (Qatar time) or the server is permanently deleted`);
+  await suspendServer(server.id, `Payment overdue, renew before ${dateTime(graceEndsAt)} (Qatar time) or the server is permanently deleted`);
   await prisma.server.update({ where: { id: server.id }, data: { billingState: "GRACE_PERIOD", graceEndsAt, graceNotifiedAt: now } });
   const owner = await prisma.user.findUnique({ where: { id: server.ownerId } });
   const body = `${graceMessage(graceEndsAt, now)}\n\nServer: ${server.name}\nRenewal price: ${formatMoney(server.monthlyPrice, s.currency)}\nDeletion date: ${dateTime(graceEndsAt)} (Qatar time)\n\nYou can still download your world and backups from the server page during this time, or ask us to hold a copy of your world.`;
-  await notifyUser(server.ownerId, { title: `⚠️ ${server.name}: payment overdue — ${s.gracePeriodDays} days until deletion`, body, level: "danger", link: `/dashboard/servers/${server.id}`, serverId: server.id });
+  await notifyUser(server.ownerId, { title: `⚠️ ${server.name}: payment overdue, ${s.gracePeriodDays} days until deletion`, body, level: "danger", link: `/dashboard/servers/${server.id}`, serverId: server.id });
   void notifyDiscord("billing", "⏳ Server entered grace period", `**${server.name}** (${owner?.email ?? server.ownerId}) was not renewed.`, [
     { name: "Deletes at", value: `${dateTime(graceEndsAt)} (Qatar)`, inline: true },
     { name: "Renewal", value: formatMoney(server.monthlyPrice, s.currency), inline: true },
@@ -50,7 +51,7 @@ async function enterGrace(server: Server, now = new Date()) {
 export async function renewFromWallet(server: Server, actorId: string | null, now = new Date()) {
   await prisma.$transaction(async (tx) => {
     const walletTx = await adjustWallet(tx, { userId: server.ownerId, amount: -server.monthlyPrice, type: "RENEWAL", note: `${actorId ? "Renewal" : "Auto-renewal"}: ${server.name}`, serverId: server.id, actorId });
-    await tx.walletTransaction.update({ where: { id: walletTx.id }, data: { details: [{ label: `Renewal — ${server.name} (${server.ramGb} GB, 30 days)`, amount: server.monthlyPrice }] } });
+    await tx.walletTransaction.update({ where: { id: walletTx.id }, data: { details: [{ label: `Renewal, ${server.name} (${server.ramGb} GB, 30 days)`, amount: server.monthlyPrice }] } });
     const base = server.billingState === "ACTIVE" && server.expiresAt && server.expiresAt > now ? server.expiresAt : now;
     await tx.server.update({
       where: { id: server.id },
@@ -63,7 +64,7 @@ export async function renewFromWallet(server: Server, actorId: string | null, no
     });
   });
   if (server.billingState === "GRACE_PERIOD") {
-    await notifyUser(server.ownerId, { title: `✅ ${server.name} renewed`, body: "Thanks! Your server is active again — press Start to bring it back online.", level: "success", link: `/dashboard/servers/${server.id}`, serverId: server.id, email: false });
+    await notifyUser(server.ownerId, { title: `✅ ${server.name} renewed`, body: "Thanks! Your server is active again, press Start to bring it back online.", level: "success", link: `/dashboard/servers/${server.id}`, serverId: server.id, email: false });
   }
 }
 
@@ -84,6 +85,8 @@ async function processRenewals(now = new Date()) {
         if (!(err instanceof InsufficientFundsError)) throw err;
       }
     }
+    // website was offline recently: no server is suspended until the grace window after recovery has passed
+    if (shutdownsPaused(now.getTime())) continue;
     await enterGrace(server, now);
     graced++;
   }
@@ -93,7 +96,7 @@ async function processRenewals(now = new Date()) {
 /* ───────────── World archives (backup holds) ───────────── */
 
 export async function archiveWorld(server: Server): Promise<string> {
-  if (!hasLocalRoot(server)) throw new Error("Automatic archives are only available for servers on local nodes — download the world from the panel instead.");
+  if (!hasLocalRoot(server)) throw new Error("Automatic archives are only available for servers on local nodes, download the world from the panel instead.");
   const dir = path.join(backupsRoot(), "archives");
   await fs.mkdir(dir, { recursive: true });
   const name = `${server.id}-${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}.tar.gz`;
@@ -146,14 +149,14 @@ async function deleteForNonPayment(server: Server) {
   await notifyUser(server.ownerId, {
     title: `🗑️ ${server.name} was deleted`,
     body: hold
-      ? "Your server was deleted after the unpaid grace period. Because you asked us to hold your world, a copy was archived — we'll send it via your support ticket."
+      ? "Your server was deleted after the unpaid grace period. Because you asked us to hold your world, a copy was archived, we'll send it via your support ticket."
       : "Your server was deleted after the unpaid grace period ended. You can order a new server any time.",
     level: "danger",
     link: hold ? `/dashboard/support?ticket=${hold.id}` : "/dashboard",
     serverId: server.id,
   });
   void notifyDiscord("billing", "🗑️ Unpaid server deleted", `**${server.name}** was deleted after the grace period. Its hosting spot is free again.`, [
-    { name: "World archive", value: archive ?? (hold ? "archive failed — check logs" : "not requested") },
+    { name: "World archive", value: archive ?? (hold ? "archive failed, check logs" : "not requested") },
   ]);
   await audit(null, "server.delete_unpaid", { type: "server", id: server.id }, { archive, holdTicket: hold?.id ?? null });
 }
@@ -166,6 +169,7 @@ async function processGraceExpiry(now = new Date()) {
   for (const server of inGrace) {
     const ends = server.graceEndsAt!;
     if (ends <= now) {
+      if (shutdownsPaused(now.getTime())) continue;
       await deleteForNonPayment(server);
       deleted++;
     } else if (ends.getTime() - now.getTime() < DAY && server.graceNotifiedAt && server.graceNotifiedAt.getTime() < ends.getTime() - DAY) {
@@ -198,11 +202,11 @@ export async function notifyWaitlist(): Promise<number> {
     await sendMail(
       w.email,
       `${s.brandName}: a hosting spot just opened`,
-      `Hi ${w.name ?? ""},\n\nGood news — ${cap.spots.remaining} hosting spot(s) are available right now. Spots are first come, first served:\n${base}/order\n\nYou're receiving this because you joined the waitlist.`,
+      `Hi ${w.name ?? ""},\n\nGood news, ${cap.spots.remaining} hosting spot(s) are available right now. Spots are first come, first served:\n${base}/order\n\nYou're receiving this because you joined the waitlist.`,
     ).catch(() => undefined);
   }
   await prisma.waitlistEntry.updateMany({ where: { id: { in: waiting.map((w) => w.id) } }, data: { notifiedAt: new Date() } });
-  void notifyDiscord("order", "📣 Hosting spot available", `${cap.spots.remaining} spot(s) free — notified ${waiting.length} waitlisted visitor(s).`, [
+  void notifyDiscord("order", "📣 Hosting spot available", `${cap.spots.remaining} spot(s) free, notified ${waiting.length} waitlisted visitor(s).`, [
     { name: "Waitlist", value: waiting.map((w) => w.email).slice(0, 10).join("\n") },
   ]);
   return waiting.length;

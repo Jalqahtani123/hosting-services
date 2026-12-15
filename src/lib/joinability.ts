@@ -37,13 +37,13 @@ export function cleanMotd(raw: string): string {
 export function dnsCheck(raw: JoinabilityRaw["dns"], ip: string | null, port: number | null, showAddress: boolean): CheckItem {
   const label = "Domain name";
   if (!raw.fqdn) return { id: "dns", label, state: "skip", detail: "no subdomain" };
-  if (raw.aRecords === null) return { id: "dns", label, state: "fail", detail: `${raw.fqdn} did not resolve yet — new names can take a minute` };
+  if (raw.aRecords === null) return { id: "dns", label, state: "fail", detail: `${raw.fqdn} did not resolve yet, new names can take a minute` };
   if (!raw.aRecords.length) return { id: "dns", label, state: "fail", detail: `${raw.fqdn} has no A record yet` };
   const aOk = !!ip && raw.aRecords.includes(ip);
   const srvOk = !!raw.srv && raw.srv.some((r) => (port === null || r.port === port) && trimDot(r.name) === trimDot(raw.fqdn!));
   const srvAny = !!raw.srv && raw.srv.length > 0;
   if (aOk && srvOk) return { id: "dns", label, state: "pass", detail: `${raw.fqdn} points to the server (A + SRV)` };
-  if (aOk && !srvAny) return { id: "dns", label, state: "warn", detail: `${raw.fqdn} points to the server, but the SRV record is missing — players must type the port` };
+  if (aOk && !srvAny) return { id: "dns", label, state: "warn", detail: `${raw.fqdn} points to the server, but the SRV record is missing, players must type the port` };
   if (aOk) return { id: "dns", label, state: "warn", detail: `${raw.fqdn} points to the server, but the SRV record has a different port or target` };
   const got = showAddress ? ` (it points to ${raw.aRecords.slice(0, 2).join(", ")})` : "";
   return { id: "dns", label, state: "fail", detail: `${raw.fqdn} points to a different address than the server${got}` };
@@ -55,7 +55,7 @@ export function buildJoinability(raw: JoinabilityRaw, opts: { showAddress: boole
   const bedrock = raw.edition === "BEDROCK";
 
   if (!where) {
-    items.push({ id: "tcp", label: "Server reachable", state: "fail", detail: "The server has no address yet — it appears once the install finishes" });
+    items.push({ id: "tcp", label: "Server reachable", state: "fail", detail: "The server has no address yet, it appears once the install finishes" });
   } else if (bedrock) {
     items.push({ id: "tcp", label: "Server reachable", state: "skip", detail: "Bedrock uses UDP, which can't be tested from here" });
   } else if (raw.tcp?.ok) {
@@ -63,7 +63,7 @@ export function buildJoinability(raw: JoinabilityRaw, opts: { showAddress: boole
     const slow = ms !== null && ms > 400;
     items.push({ id: "tcp", label: "Server reachable", state: slow ? "warn" : "pass", detail: `Connected to ${where}${ms !== null ? ` in ${ms} ms` : ""}${slow ? " (slow)" : ""}` });
   } else {
-    items.push({ id: "tcp", label: "Server reachable", state: "fail", detail: `Could not connect to ${where} — start the server and check the port is forwarded` });
+    items.push({ id: "tcp", label: "Server reachable", state: "fail", detail: `Could not connect to ${where}, start the server and check the port is forwarded` });
   }
 
   items.push(dnsCheck(raw.dns, raw.ip, raw.port, opts.showAddress));
@@ -77,9 +77,9 @@ export function buildJoinability(raw: JoinabilityRaw, opts: { showAddress: boole
     items.push({ id: "motd", label: "Server list message", state: "fail", detail: d }, { id: "players", label: "Players", state: "fail", detail: d }, { id: "version", label: "Version", state: "fail", detail: d });
   } else {
     const motd = cleanMotd(raw.slp.description);
-    items.push({ id: "motd", label: "Server list message", state: motd ? "pass" : "warn", detail: motd || "Empty MOTD — set one in MOTD Studio" });
+    items.push({ id: "motd", label: "Server list message", state: motd ? "pass" : "warn", detail: motd || "Empty MOTD, set one in MOTD Studio" });
     const { online, max } = raw.slp;
-    items.push({ id: "players", label: "Players", state: max > 0 && online >= max ? "warn" : "pass", detail: max > 0 ? `${online} / ${max} online${online >= max ? " — server is full" : ""}` : `${online} online` });
+    items.push({ id: "players", label: "Players", state: max > 0 && online >= max ? "warn" : "pass", detail: max > 0 ? `${online} / ${max} online${online >= max ? ", server is full" : ""}` : `${online} online` });
     const v = raw.slp.version.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 40);
     items.push({ id: "version", label: "Version", state: v ? "pass" : "warn", detail: v || "Unknown" });
   }
@@ -90,7 +90,7 @@ export function buildJoinability(raw: JoinabilityRaw, opts: { showAddress: boole
   const anyProblem = considered.some((i) => i.state === "fail" || i.state === "warn");
   const overall: Overall = hardDown ? "down" : anyProblem ? "partial" : "ok";
   const headline =
-    overall === "ok" ? "Players can join right now" : overall === "partial" ? "Players can probably join — a few things need attention" : "Players can't join yet";
+    overall === "ok" ? "Players can join right now" : overall === "partial" ? "Players can probably join, a few things need attention" : "Players can't join yet";
   return { overall, headline, items, checkedAt: (opts.now ?? new Date()).toISOString() };
 }
 

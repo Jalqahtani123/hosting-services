@@ -66,7 +66,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
                     <KeyRound className="h-3.5 w-3.5" /> {details.hasPassword ? "Reset password" : "Create password"}
                   </button>
                 )}
-                {password && <p className="text-xs text-amber-300">Copy this password now — for security it won&apos;t be shown again.</p>}
+                {password && <p className="text-xs text-amber-300">Copy this password now, for security it won&apos;t be shown again.</p>}
               </>
             )}
           </div>

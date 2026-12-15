@@ -27,7 +27,7 @@ export async function lookupUuid(name: string, onlineMode: boolean): Promise<{ u
   if (!onlineMode) return { uuid: offlineUuid(name), name };
   const res = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(name)}`, { signal: AbortSignal.timeout(8000) });
   if (res.status === 404 || res.status === 204) throw new Error(`No Minecraft account is called “${name}”`);
-  if (!res.ok) throw new Error("Couldn't reach Mojang to look up that player — start the server and try again");
+  if (!res.ok) throw new Error("Couldn't reach Mojang to look up that player, start the server and try again");
   const j = (await res.json()) as { id: string; name: string };
   const id = j.id;
   return { uuid: `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`, name: j.name };

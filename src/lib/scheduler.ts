@@ -17,8 +17,9 @@ import { syncOffsite } from "./offsite";
 import { runAfterTelemetry } from "./alerts";
 import { retryStalePendingDns } from "./dns";
 import { maybeRefreshNetworkShowcase } from "./network-ping";
+import { heartbeat, shutdownsPaused } from "./downtime-guard";
 
-const g = globalThis as unknown as { __schedulerRunning?: boolean; __schedulerStarted?: boolean };
+const g = globalThis as unknown as { __schedulerRunning?: boolean; __schedulerStarted?: boolean; __policiesEnsured?: boolean };
 
 export { BILLING_PERIOD_DAYS } from "./lifecycle";
 
@@ -27,6 +28,15 @@ export async function runSchedulerTick(now = new Date()) {
   if (g.__schedulerRunning) return;
   g.__schedulerRunning = true;
   try {
+    // Beat first: if the last beat is old, the website was offline and automatic shutdowns pause for the grace window.
+    heartbeat(now.getTime());
+    if (!g.__policiesEnsured && process.env.PROVISIONER_MODE !== "mock" && process.env.PROVISIONER_MODE !== "pterodactyl") {
+      g.__policiesEnsured = true;
+      void import("./provisioner/docker")
+        .then((m) => m.ensureRestartPolicies())
+        .then((n) => n && console.info(`[scheduler] set restart policy unless-stopped on ${n} server container(s)`))
+        .catch((err) => console.error("[scheduler] restart policy sync skipped", err instanceof Error ? err.message : err));
+    }
     await runTasks(now);
     await runLifecycle(now);
     const telemetry = await runWatchdog(now);
@@ -65,6 +75,8 @@ async function runTasks(now: Date) {
           await powerServer(task.serverId, "start");
           break;
         case "STOP":
+          // after a website outage nothing is switched off automatically until the grace window has passed
+          if (shutdownsPaused(now.getTime())) continue;
           await powerServer(task.serverId, "stop");
           break;
         case "COMMAND":

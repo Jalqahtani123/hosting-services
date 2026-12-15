@@ -46,7 +46,7 @@ describe("DNS drift diff", () => {
 describe("dns toast", () => {
   it("maps statuses to messages", () => {
     expect(dnsToast("ACTIVE", "Port")).toBe("VPS IP & Cloudflare DNS synced");
-    expect(dnsToast("DISABLED", "Port")).toBe("Port changed — DNS automation is off");
+    expect(dnsToast("DISABLED", "Port")).toBe("Port changed. DNS automation is off");
     expect(dnsToast("ERROR", "Subdomain", "boom")).toBe("Subdomain changed, but DNS update failed: boom");
   });
 });

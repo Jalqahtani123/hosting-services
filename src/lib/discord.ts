@@ -53,7 +53,7 @@ export async function sendDiscordEmbed(
             title: embed.title.slice(0, 256),
             description: embed.description.slice(0, 4000),
             color: embed.color ?? 0x22c55e,
-            fields: (embed.fields ?? []).slice(0, 25).map((f) => ({ ...f, value: f.value.slice(0, 1024) || "—" })),
+            fields: (embed.fields ?? []).slice(0, 25).map((f) => ({ ...f, value: f.value.slice(0, 1024) || "-" })),
             timestamp: new Date().toISOString(),
           },
         ],

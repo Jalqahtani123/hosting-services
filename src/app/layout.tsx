@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
   return {
-    title: { default: `${s.brandName} — Minecraft Server Hosting`, template: `%s · ${s.brandName}` },
+    title: { default: `${s.brandName}. Minecraft Server Hosting`, template: `%s · ${s.brandName}` },
     description: `Lag-free Minecraft server hosting by ${s.brandName}. Instant setup, wallet billing, full control panel.`,
     icons: {
       icon: s.faviconUrl ? [{ url: s.faviconUrl }] : [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],

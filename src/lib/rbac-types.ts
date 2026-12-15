@@ -66,7 +66,7 @@ export const PERMISSION_GROUPS: { title: string; keys: { key: PermissionKey; lab
       { key: "canViewTickets", label: "View support tickets", help: "Support desk access" },
       { key: "canReplyTickets", label: "Reply to tickets", help: "Post replies and change ticket status" },
       { key: "canManageGraceHolds", label: "Manage world backup holds", help: "Archive worlds for unpaid servers" },
-      { key: "canViewTopUpReceipts", label: "View top-up receipts", help: "See receipt images — crediting wallets stays Admin-only" },
+      { key: "canViewTopUpReceipts", label: "View top-up receipts", help: "See receipt images, crediting wallets stays Admin-only" },
     ],
   },
   {

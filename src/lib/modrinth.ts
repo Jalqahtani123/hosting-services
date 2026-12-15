@@ -41,7 +41,7 @@ async function api<T>(path: string): Promise<T> {
 
 async function resolveModrinth(slug: string, software: Software, mcVersion: string): Promise<{ url: string; filename: string; version: string }> {
   const loaders = loadersFor(software);
-  if (!loaders.length) throw new Error("Vanilla and Bedrock servers can't load plugins — switch to Paper, Purpur or Fabric first.");
+  if (!loaders.length) throw new Error("Vanilla and Bedrock servers can't load plugins, switch to Paper, Purpur or Fabric first.");
   const q = (withGame: boolean) =>
     `/project/${encodeURIComponent(slug)}/version?loaders=${encodeURIComponent(JSON.stringify(loaders))}${withGame && software !== "VELOCITY" ? `&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}` : ""}`;
   let versions = await api<Version[]>(q(true));
@@ -70,7 +70,7 @@ export async function installModrinth(server: Server, slug: string): Promise<str
   const folder = addonFolder(server.software);
   if (server.provisioner === "MOCK") {
     const filename = `${slug}.jar`;
-    await store.upload(folder, filename, Buffer.from(`Mock provisioner placeholder for Modrinth project "${slug}" — real servers download the actual jar.\n`));
+    await store.upload(folder, filename, Buffer.from(`Mock provisioner placeholder for Modrinth project "${slug}", real servers download the actual jar.\n`));
     return filename;
   }
   const { url, filename } = await resolveModrinth(slug, server.software, server.version);

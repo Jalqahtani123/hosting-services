@@ -127,16 +127,16 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Globe2 className="h-5 w-5 text-brand" /> Public server directory</h3>
           <p className="text-sm text-zinc-400">Show this server on our public <a href="/servers" className="text-brand hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
           <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
-          <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description — e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
+          <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description, e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
           <div>
-            <input className="input" value={banner} onChange={(e) => { setBanner(e.target.value); setBannerBroken(false); }} placeholder="Optional banner image — https://… (wide image, e.g. 800×200)" aria-label="Directory banner image URL" data-testid="listing-banner-input" />
+            <input className="input" value={banner} onChange={(e) => { setBanner(e.target.value); setBannerBroken(false); }} placeholder="Optional banner image, https://… (wide image, e.g. 800×200)" aria-label="Directory banner image URL" data-testid="listing-banner-input" />
             {bannerCheck.error && <p className="mt-1 text-xs text-amber-300">{bannerCheck.error}</p>}
           </div>
           {bannerCheck.url && !bannerBroken && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-white/10 object-cover" />
           )}
-          {bannerCheck.url && bannerBroken && <p className="text-xs text-amber-300">That image could not be loaded — check the link.</p>}
+          {bannerCheck.url && bannerBroken && <p className="text-xs text-amber-300">That image could not be loaded, check the link.</p>}
           <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>Save listing</button>
         </div>
       )}
@@ -180,7 +180,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       {isStaff && (
         <div className="card card-pad space-y-3">
           <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Copy className="h-5 w-5 text-brand" /> Staff: clone as template</h3>
-          <p className="text-sm text-zinc-400">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden — activate it in the Preset builder).</p>
+          <p className="text-sm text-zinc-400">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
           <button
             className="btn-ghost btn-sm"
             data-testid="save-template"

@@ -21,7 +21,7 @@ export function reduceHealth(name: string, p: Probe): Pill {
   if (!p.configured) {
     return p.required
       ? { status: "red", label: `${name} missing`, tooltip: `${name} is required but not configured.` }
-      : { status: "amber", label: `${name} off`, tooltip: `${name} is not configured — optional, the panel works without it.` };
+      : { status: "amber", label: `${name} off`, tooltip: `${name} is not configured, optional, the panel works without it.` };
   }
   if (p.reachable === undefined) return { status: "green", label: `${name} on`, tooltip: `${name} is configured.` };
   if (!p.reachable) return { status: "red", label: `${name} down`, tooltip: `${name} is configured but not reachable${p.error ? `: ${p.error}` : "."}` };

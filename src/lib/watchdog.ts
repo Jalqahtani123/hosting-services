@@ -44,7 +44,7 @@ export async function runWatchdog(now = new Date()): Promise<Map<string, Telemet
       await prisma.crashEvent.create({ data: { serverId: s.id, kind, detail: errorLine, restarted: false } });
       await prisma.server.update({ where: { id: s.id }, data: { desiredRunning: false, status: "CRASHED" } });
       await notifyUser(s.ownerId, {
-        title: `🛑 ${s.name} keeps crashing — auto-restart paused`,
+        title: `🛑 ${s.name} keeps crashing, auto-restart paused`,
         body: `It crashed ${MAX_RESTARTS + 1} times in 10 minutes${kind === "OOM" ? " (out of memory)" : ""}. Open the console to see the error, fix it, then press Start.`,
         level: "danger",
         link: `/dashboard/servers/${s.id}?tool=console`,

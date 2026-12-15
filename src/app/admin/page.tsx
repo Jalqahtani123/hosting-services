@@ -45,7 +45,7 @@ export default async function AdminHome() {
   const kpis: Record<string, Kpi> = {
     mrr: { label: "Live monthly recurring revenue", hidden: walletHidden, value: walletHidden ? "" : formatMoney(customerServers._sum.monthlyPrice ?? 0, s.currency), sub: walletHidden ? hidden.sub : `from ${activeCount} active customer server(s)`, tone: "brand" },
     revenue: { label: "Revenue (last 30 days)", hidden: walletHidden, value: walletHidden ? "" : formatMoney(-(revenueAgg._sum.amount ?? 0), s.currency), sub: walletHidden ? hidden.sub : "purchases + renewals + upgrades", tone: "brand" },
-    servers: { label: "Active Customer Servers", value: String(activeCount), sub: activeCount === 0 ? "0 Active Customer Servers — ready for your first player order" : `${running} running now`, tone: "accent", href: "/admin/servers" },
+    servers: { label: "Active Customer Servers", value: String(activeCount), sub: activeCount === 0 ? "0 Active Customer Servers, ready for your first player order" : `${running} running now`, tone: "accent", href: "/admin/servers" },
     topups: { label: "Online payments (30 days)", value: String(topups), sub: topups ? "Stripe / SkipCash payments credited automatically" : "No online payments yet", tone: "accent" },
     credits: { label: "Wallet credits issued", hidden: walletHidden, value: walletHidden ? "" : formatMoney(credits._sum.amount ?? 0, s.currency), sub: walletHidden ? hidden.sub : "all-time deposits & credits", tone: "brand" },
 

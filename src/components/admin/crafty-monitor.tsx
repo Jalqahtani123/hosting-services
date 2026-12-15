@@ -26,7 +26,7 @@ function CraftySetupCard() {
     <div className="card card-pad space-y-3" data-testid="crafty-setup-card">
       <h2 className="flex items-center gap-2 text-lg font-bold text-white"><PlugZap className="h-5 w-5 text-brand" /> Connect Crafty Controller</h2>
       <p className="text-sm text-zinc-400">
-        Crafty Controller is not connected, so there is nothing to show yet. Customer servers on Crafty nodes are created and managed through its API — add these variables to the panel&apos;s environment and restart it:
+        Crafty Controller is not connected, so there is nothing to show yet. Customer servers on Crafty nodes are created and managed through its API, add these variables to the panel&apos;s environment and restart it:
       </p>
       <ul className="grid gap-2 text-sm sm:grid-cols-2">
         <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_URL</code><div className="text-xs text-zinc-400">Address of Crafty, e.g. https://192.168.1.50:8443</div></li>
@@ -112,7 +112,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="truncate font-bold text-white">{s.name}</div>
-            <div className="truncate font-mono text-[11px] text-zinc-500">{s.version} · port {s.port ?? "—"}</div>
+            <div className="truncate font-mono text-[11px] text-zinc-500">{s.version} · port {s.port ?? "-"}</div>
           </div>
           <StatusBadge status={st} />
         </div>
@@ -127,7 +127,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs text-zinc-400">
-          <Users className="h-3.5 w-3.5 shrink-0" /> {s.players}/{s.maxPlayers || "—"} players
+          <Users className="h-3.5 w-3.5 shrink-0" /> {s.players}/{s.maxPlayers || "-"} players
           {s.playerNames.length > 0 && <span className="truncate text-zinc-300">· {s.playerNames.join(", ")}</span>}
         </div>
         {can.control && (
@@ -166,12 +166,12 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
         ].map((x) => (
           <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-brand/60")}>
             <div className="text-xs uppercase tracking-wide text-zinc-400">{x.label}</div>
-            <div className={cn("text-3xl font-black tabular-nums", x.c)}>{feed ? x.v : "—"}</div>
+            <div className={cn("text-3xl font-black tabular-nums", x.c)}>{feed ? x.v : "-"}</div>
           </button>
         ))}
         <div className="card p-4">
           <div className="text-xs uppercase tracking-wide text-zinc-400">Players online</div>
-          <div className="text-3xl font-black tabular-nums text-accent">{feed ? players : "—"}</div>
+          <div className="text-3xl font-black tabular-nums text-accent">{feed ? players : "-"}</div>
         </div>
       </div>
 
@@ -200,7 +200,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                   </div>
                   {site.vcpu.state === "enforced" && <span className="badge bg-emerald-500/15 text-emerald-300" data-testid="vcpu-enforced">vCPU Enforced ({site.vcpu.vcpu} vCPU)</span>}
                   {site.vcpu.state === "not-enforced" && <span className="badge bg-amber-500/15 text-amber-300" data-testid="vcpu-not-enforced" title="The stored startup command has no matching -XX:ActiveProcessorCount flag.">vCPU not enforced</span>}
-                  <div className="text-zinc-400">{site.staffOnly ? "Staff only — not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
+                  <div className="text-zinc-400">{site.staffOnly ? "Staff only, not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
                   <div className="flex flex-wrap gap-1.5">
                     <Link className="btn-ghost btn-sm w-fit" href={`/dashboard/servers/${site.serverId}`}>Open website control panel</Link>
                     {can.link && (
@@ -298,7 +298,7 @@ function ConsoleModal({ server, onClose }: { server: CraftyServer; onClose: () =
   const { run, pending } = useAction();
   const [cmd, setCmd] = useState("");
   return (
-    <Modal open onClose={onClose} title={`Console — ${server.name}`}>
+    <Modal open onClose={onClose} title={`Console, ${server.name}`}>
       <form
         className="flex gap-2"
         onSubmit={async (e) => {
@@ -336,10 +336,10 @@ function LinkModal({ server, staffOnly: initialStaff, users, viewerId, defaultIp
         }}
       >
         <p className="text-xs text-zinc-400">The server stays in Crafty. Linking adds it to this panel so the owner sees it, gets billed from their wallet and can use power/console controls.</p>
-        <Toggle checked={f.staffOnly} onChange={(v) => setF({ ...f, staffOnly: v, ownerId: v ? viewerId : f.ownerId })} label="Staff Only — internal server, hidden from the storefront, never uses a customer spot" />
+        <Toggle checked={f.staffOnly} onChange={(v) => setF({ ...f, staffOnly: v, ownerId: v ? viewerId : f.ownerId })} label="Staff Only, internal server, hidden from the storefront, never uses a customer spot" />
         <Field label={f.staffOnly ? "Managed by" : "Customer"}>
           <select className="input" value={f.ownerId} onChange={(e) => setF({ ...f, ownerId: e.target.value })}>
-            {users.map((u) => <option key={u.id} value={u.id}>{u.name ? `${u.name} — ${u.email}` : u.email}</option>)}
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name ? `${u.name}, ${u.email}` : u.email}</option>)}
           </select>
         </Field>
         <div className="grid grid-cols-2 gap-3">

@@ -73,7 +73,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
   if (done) {
     return (
       <div className="space-y-4" data-testid="staff-credentials">
-        <p className="text-sm text-zinc-400">Account created. Share these sign-in details securely — the password is not stored anywhere readable and will not be shown again.</p>
+        <p className="text-sm text-zinc-400">Account created. Share these sign-in details securely, the password is not stored anywhere readable and will not be shown again.</p>
         <div className="space-y-2 rounded-2xl border border-white/10 bg-zinc-950 p-4">
           {([["Login URL", done.loginUrl], ["Email", done.email], ["Password", done.password]] as const).map(([label, value]) => (
             <div key={label} className="flex flex-wrap items-center justify-between gap-2">
@@ -105,7 +105,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <div>
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Presets — drag to reorder</div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Presets, drag to reorder</div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={order} strategy={rectSortingStrategy}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="staff-preset-cards">

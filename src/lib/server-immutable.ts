@@ -5,7 +5,7 @@
  */
 export const IMMUTABLE_SERVER_FIELDS = ["name", "slug"] as const;
 
-export const SERVER_NAME_LOCKED_MESSAGE = "A server's name is permanent after it is created — it also names its folder. You can still change the MOTD in server.properties.";
+export const SERVER_NAME_LOCKED_MESSAGE = "A server's name is permanent after it is created, it also names its folder. You can still change the MOTD in server.properties.";
 
 /** Throws when an update payload tries to change a permanent identity field. Unchanged values are tolerated. */
 export function assertServerUpdateAllowed(data: Record<string, unknown>, current?: { name?: string | null; slug?: string | null }): void {

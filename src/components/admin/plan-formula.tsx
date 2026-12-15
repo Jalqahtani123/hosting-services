@@ -83,7 +83,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
       <div>
         <h3 className="text-lg font-bold text-white">Custom RAM slider formula &amp; limits</h3>
-        <p className="mt-1 text-sm text-zinc-400">Slider customers pick RAM only — price, vCPU, NVMe and player slots follow this formula.</p>
+        <p className="mt-1 text-sm text-zinc-400">Slider customers pick RAM only, price, vCPU, NVMe and player slots follow this formula.</p>
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
@@ -107,13 +107,13 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
             <p className="mb-3 text-xs text-zinc-500">The first tier whose “up to RAM” covers the selected RAM decides the vCPU count. Use a big last value (e.g. 999) as the catch-all.</p>
             <div className="space-y-2" data-testid="vcpu-tiers">
               {cfg.vcpuTiers.map((t, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-zinc-400">Up to</span>
-                  <input className="input w-24 tabular-nums" type="number" min={1} value={Number.isFinite(t.maxRam) ? t.maxRam : ""} aria-label="Max RAM for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, maxRam: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
-                  <span className="text-sm text-zinc-400">GB →</span>
-                  <input className="input w-20 tabular-nums" type="number" min={1} value={Number.isFinite(t.vcpu) ? t.vcpu : ""} aria-label="vCPU for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, vcpu: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
-                  <span className="text-sm text-zinc-400">vCPU</span>
-                  <button type="button" className="rounded p-1.5 text-zinc-500 hover:text-red-400 disabled:opacity-30" disabled={cfg.vcpuTiers.length <= 1} aria-label="Remove tier" onClick={() => set("vcpuTiers", cfg.vcpuTiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
+                <div key={i} className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
+                  <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">Up to</span>
+                  <input className="input min-w-0 max-w-24 flex-1 tabular-nums" type="number" min={1} value={Number.isFinite(t.maxRam) ? t.maxRam : ""} aria-label="Max RAM for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, maxRam: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
+                  <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">GB →</span>
+                  <input className="input min-w-0 max-w-20 flex-1 tabular-nums" type="number" min={1} value={Number.isFinite(t.vcpu) ? t.vcpu : ""} aria-label="vCPU for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, vcpu: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
+                  <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">vCPU</span>
+                  <button type="button" className="ms-auto shrink-0 rounded p-1.5 text-zinc-500 hover:text-red-400 disabled:opacity-30" disabled={cfg.vcpuTiers.length <= 1} aria-label="Remove tier" onClick={() => set("vcpuTiers", cfg.vcpuTiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -147,7 +147,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
                   <button type="button" className="rounded p-1.5 text-zinc-500 hover:text-red-400" aria-label="Remove chip" onClick={() => set("workloadChips", cfg.workloadChips.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
-              {cfg.workloadChips.length === 0 && <p className="text-sm text-zinc-500">No chips — the storefront will only show the slider.</p>}
+              {cfg.workloadChips.length === 0 && <p className="text-sm text-zinc-500">No chips, the storefront will only show the slider.</p>}
             </div>
           </div>
         </div>

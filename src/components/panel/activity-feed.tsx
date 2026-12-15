@@ -65,7 +65,7 @@ export function ActivityFeedTool({ serverId }: { serverId: string }) {
   };
   return (
     <div className="space-y-5">
-      <ToolHeader icon={<History className="h-5 w-5" />} title="Activity">Who did what, and when — every action by you, your sub-users and our support team on this server.</ToolHeader>
+      <ToolHeader icon={<History className="h-5 w-5" />} title="Activity">Who did what, and when, every action by you, your sub-users and our support team on this server.</ToolHeader>
       <PanelCard>
         {error ? (
           <p className="text-sm text-amber-300">{error}</p>

@@ -7,7 +7,7 @@ export const externalAdapter: ProvisionerAdapter = {
     return {};
   },
   async power() {
-    throw new ProvisionerError("This server is managed externally — power controls are unavailable. Link a Docker container or Pterodactyl ID to control it.");
+    throw new ProvisionerError("This server is managed externally, power controls are unavailable. Link a Docker container or Pterodactyl ID to control it.");
   },
   async telemetry(server): Promise<Telemetry> {
     return emptyTelemetry(server.status, server.ramGb);
@@ -16,7 +16,7 @@ export const externalAdapter: ProvisionerAdapter = {
     return [];
   },
   async command() {
-    throw new ProvisionerError("This server is managed externally — console is unavailable.");
+    throw new ProvisionerError("This server is managed externally, console is unavailable.");
   },
   async applyStartup() {},
   async destroy() {},

@@ -161,7 +161,7 @@ function GiveItemModal({
       <div className="space-y-3">
         <p className="text-xs text-zinc-400">
           {target ? `${sectionLabel(target.section)} slot ${ARMOR_LABEL[target.slot] ?? target.slot}` : ""}
-          {existing ? " — changing only the quantity keeps enchantments; picking another item replaces the stack." : ""}
+          {existing ? ", changing only the quantity keeps enchantments; picking another item replaces the stack." : ""}
         </p>
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
@@ -184,7 +184,7 @@ function GiveItemModal({
               </button>
             </li>
           ))}
-          {results.length === 0 && !customId && <li className="px-2 py-3 text-center text-sm text-zinc-500">No match — type a full id like mod:ruby to use a custom item.</li>}
+          {results.length === 0 && !customId && <li className="px-2 py-3 text-center text-sm text-zinc-500">No match, type a full id like mod:ruby to use a custom item.</li>}
         </ul>
         <div className="flex flex-wrap items-end gap-3">
           <label className="block">

@@ -40,12 +40,12 @@ export async function requestWorldBackupHold(serverId: string): Promise<ActionRe
         },
       },
     });
-    void notifyDiscord("billing", `🗄️ World backup hold requested — ticket #${ticket.id}`, `**${user.name ?? user.email}** asked us to keep the world of **${server.name}**.`, [
+    void notifyDiscord("billing", `🗄️ World backup hold requested, ticket #${ticket.id}`, `**${user.name ?? user.email}** asked us to keep the world of **${server.name}**.`, [
       { name: "Deletion", value: server.graceEndsAt ? `${dateTime(server.graceEndsAt)} (Qatar)` : "not scheduled", inline: true },
     ]);
     await audit(user.id, "ticket.world_backup", { type: "server", id: serverId }, { ticketId: ticket.id });
     revalidatePath(`/dashboard/servers/${serverId}`);
-    return ok({ ticketId: ticket.id }, "Request sent — our team will keep a copy of your world");
+    return ok({ ticketId: ticket.id }, "Request sent, our team will keep a copy of your world");
   });
 }
 
@@ -56,10 +56,10 @@ export async function archiveWorldForTicket(ticketId: number): Promise<ActionRes
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, include: { server: true } });
     if (!ticket?.server) return fail("This ticket is not linked to a server");
     assertServerInScope(staff, ticket.server.id);
-    if (ticket.server.status === "TERMINATED" || ticket.server.status === "ARCHIVED") return fail("The server was already deleted — check earlier messages for the automatic archive");
+    if (ticket.server.status === "TERMINATED" || ticket.server.status === "ARCHIVED") return fail("The server was already deleted, check earlier messages for the automatic archive");
     const file = await archiveWorld(ticket.server);
     await prisma.ticketMessage.create({
-      data: { ticketId, authorId: staff.id, isStaff: true, body: `🗄️ World archived (${file}). We'll keep it and send it to you — no further action needed.` },
+      data: { ticketId, authorId: staff.id, isStaff: true, body: `🗄️ World archived (${file}). We'll keep it and send it to you, no further action needed.` },
     });
     await prisma.ticket.update({ where: { id: ticketId }, data: { status: "PENDING" } });
     await audit(staff.id, "world.archive", { type: "server", id: ticket.server.id }, { file, ticketId });
@@ -88,7 +88,7 @@ export async function joinWaitlist(input: z.input<typeof waitlistSchema>): Promi
     });
     const position = await prisma.waitlistEntry.count({ where: { notifiedAt: null, createdAt: { lte: entry.createdAt } } });
     void notifyDiscord("order", "📝 New waitlist signup", `${parsed.data.email} joined the hosting waitlist (position #${position}).`);
-    return ok({ position }, `You're #${position} on the waitlist — we'll email you the moment a spot opens.`);
+    return ok({ position }, `You're #${position} on the waitlist, we'll email you the moment a spot opens.`);
   });
 }
 
@@ -106,7 +106,7 @@ export async function notifyWaitlistNow(): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
     const cap = await getCapacity();
-    if (cap.outOfStock) return fail("No hosting spot is free yet — free a spot or raise the limit first");
+    if (cap.outOfStock) return fail("No hosting spot is free yet, free a spot or raise the limit first");
     const n = await notifyWaitlist();
     await audit(admin.id, "waitlist.update", { type: "waitlist", id: "all" }, { notified: n });
     revalidatePath("/admin");

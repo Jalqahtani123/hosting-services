@@ -49,7 +49,7 @@ export async function worldInfo(server: Server) {
 export async function zipWorld(server: Server): Promise<{ file: string; name: string }> {
   assertLocal(server);
   const folders = await worldFolders(server);
-  if (!folders.length) throw new Error("This server has no world yet — start it once to generate one.");
+  if (!folders.length) throw new Error("This server has no world yet, start it once to generate one.");
   const tmp = await fs.mkdtemp(path.join(serverRoot(server), "..", `.zip-${server.id}-`));
   const file = path.join(tmp, "world.zip");
   await run("zip", ["-r", "-q", file, ...folders], { cwd: serverRoot(server), timeout: 30 * 60_000, maxBuffer: 1024 * 1024 });

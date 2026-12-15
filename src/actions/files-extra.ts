@@ -46,7 +46,7 @@ export async function resetSftpPassword(serverId: string): Promise<ActionResult<
     const password = crypto.randomBytes(12).toString("base64url");
     await prisma.server.update({ where: { id: serverId }, data: { sftpPasswordHash: await bcrypt.hash(password, 10) } });
     await logActivity(serverId, user.id, "sftp.password_reset", "SFTP password reset");
-    return ok({ password }, "New SFTP password created — copy it now, it won't be shown again");
+    return ok({ password }, "New SFTP password created, copy it now, it won't be shown again");
   });
 }
 
@@ -75,7 +75,7 @@ export async function updateAddon(serverId: string, file: string): Promise<Actio
     const { server } = await assertServerPerm(serverId, user, "files");
     const msg = await applyAddonUpdate(server, file);
     await logActivity(serverId, user.id, "plugins.update", msg);
-    return ok(undefined, `Updated ${msg} (backup taken first) — restart to load it`);
+    return ok(undefined, `Updated ${msg} (backup taken first), restart to load it`);
   });
 }
 
@@ -83,7 +83,7 @@ export async function applyPreset(serverId: string, presetId: string): Promise<A
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "settings");
-    if (server.status === "RUNNING" || server.status === "STARTING") return fail("Stop the server first — installing a preset changes its software and files");
+    if (server.status === "RUNNING" || server.status === "STARTING") return fail("Stop the server first, installing a preset changes its software and files");
     const msg = await applyPresetToServer(server, presetId);
     await logActivity(serverId, user.id, "preset.apply", msg);
     revalidatePath(`/dashboard/servers/${serverId}`);

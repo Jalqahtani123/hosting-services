@@ -77,12 +77,12 @@ export async function register(_: ActionResult | null, form: FormData): Promise<
   await attachReferral(user.id);
   void notifyDiscord("signup", "🆕 New signup", `**${name}** registered with email`, [
     { name: "Email", value: email, inline: true },
-    { name: "Discord", value: discord || "—", inline: true },
+    { name: "Discord", value: discord || "-", inline: true },
   ]);
   try {
     await signIn("credentials", { email, password, redirect: false });
   } catch (err) {
-    if (err instanceof AuthError) return ok(undefined, "Account created — please sign in.");
+    if (err instanceof AuthError) return ok(undefined, "Account created, please sign in.");
     throw err;
   }
   redirect("/dashboard"); // relative: stays on the host the visitor used
@@ -113,7 +113,7 @@ export async function resetPassword(_: ActionResult | null, form: FormData): Pro
     prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
   ]);
   await audit(record.userId, "user.password_reset", { type: "user", id: record.userId }, { via: "reset-link" });
-  return ok(undefined, "Password updated — you can now sign in.");
+  return ok(undefined, "Password updated, you can now sign in.");
 }
 
 export async function updateProfile(_: ActionResult | null, form: FormData): Promise<ActionResult> {
@@ -139,6 +139,6 @@ export async function changePassword(_: ActionResult | null, form: FormData): Pr
     if (user.passwordHash && !(await bcrypt.compare(current, user.passwordHash))) return fail("Current password is incorrect.");
     await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(parsed.data, 12) } });
     await audit(user.id, "user.password_reset", { type: "user", id: user.id }, { via: "account-settings" });
-    return ok(undefined, user.passwordHash ? "Password changed" : "Password set — you can now also sign in with email.");
+    return ok(undefined, user.passwordHash ? "Password changed" : "Password set, you can now also sign in with email.");
   });
 }

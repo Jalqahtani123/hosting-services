@@ -14,7 +14,7 @@ import type { CtrlTask } from "../server/types";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ACTIONS = [
-  { id: "RESTART", label: "Restart server", hint: "Clears lag build-up — most servers restart once a day." },
+  { id: "RESTART", label: "Restart server", hint: "Clears lag build-up, most servers restart once a day." },
   { id: "BACKUP", label: "Take a backup", hint: "Saves a copy of the whole server you can restore later." },
   { id: "SAVE", label: "Save the world", hint: "Runs save-all so progress is written to disk." },
   { id: "COMMAND", label: "Run commands", hint: "Anything you would type in the console, one per line." },
@@ -49,7 +49,7 @@ function specOf(d: Draft): ScheduleSpec | null {
 }
 
 function countdown(to: Date | null, now: number | null) {
-  if (!to || now === null) return "—";
+  if (!to || now === null) return "-";
   const s = Math.max(0, Math.round((to.getTime() - now) / 1000));
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
@@ -75,7 +75,7 @@ function draftFromTask(t: CtrlTask, children: CtrlTask[]): Draft {
   try {
     warn10s = !!(t.payload && t.action === "RESTART" && JSON.parse(t.payload).warn10s);
   } catch {}
-  const warnings = children.map((c) => Number(c.name.match(/— (\d+) min warning$/)?.[1])).filter((n) => WARNINGS.includes(n));
+  const warnings = children.map((c) => Number(c.name.match(/- (\d+) min warning$/)?.[1])).filter((n) => WARNINGS.includes(n));
   return {
     ...blank(),
     id: t.id,
@@ -159,7 +159,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
       </div>
 
       {parents.length === 0 ? (
-        <EmptyState icon={<CalendarClock className="h-6 w-6" />} title="No schedules yet">Add a nightly restart — it is the single best thing you can do for a smooth server.</EmptyState>
+        <EmptyState icon={<CalendarClock className="h-6 w-6" />} title="No schedules yet">A nightly restart keeps the server running smoothly.</EmptyState>
       ) : (
         <div className="grid gap-3 md:grid-cols-2" data-testid="schedule-list">
           {parents.map((t) => {
@@ -286,7 +286,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               ) : preview ? (
                 <>
                   <div className="text-white">{preview.text}</div>
-                  <div className="text-xs text-slate-400 tabular-nums">Next run {preview.next ? `${dateTime(preview.next.toISOString())} · in ${countdown(preview.next, now)}` : "—"} · <span className="font-mono">{preview.cron}</span></div>
+                  <div className="text-xs text-slate-400 tabular-nums">Next run {preview.next ? `${dateTime(preview.next.toISOString())} · in ${countdown(preview.next, now)}` : "-"} · <span className="font-mono">{preview.cron}</span></div>
                 </>
               ) : null}
             </div>

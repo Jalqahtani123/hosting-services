@@ -31,7 +31,7 @@ export function RightSidebar({ server, latest, locks, onPick, domainSuffix }: { 
       <Card icon={<Plug className="h-4 w-4" />} title="Connect">
         <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
       </Card>
-      <Card icon={<Users className="h-4 w-4" />} title="Players online" right={<span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs tabular-nums text-emerald-300" data-testid="players-count">{online}/{max || "—"}</span>}>
+      <Card icon={<Users className="h-4 w-4" />} title="Players online" right={<span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs tabular-nums text-emerald-300" data-testid="players-count">{online}/{max || "-"}</span>}>
         {names.length ? (
           <ul className="space-y-1.5">
             {names.map((n) => (

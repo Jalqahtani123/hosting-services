@@ -47,14 +47,14 @@ export async function rewardReferralInTx(tx: Prisma.TransactionClient, refereeId
   const claimed = await tx.referralReward.updateMany({ where: { id: reward.id, status: "PENDING" }, data: { status: "REWARDED", rewardedAt: new Date() } });
   if (claimed.count === 0) return null;
   const s = await tx.siteSettings.findUniqueOrThrow({ where: { id: "default" } });
-  if (s.referralReward > 0) await adjustWallet(tx, { userId: reward.referrerId, amount: s.referralReward, type: "REFERRAL_BONUS", note: "Referral reward — your friend placed their first order", reference: `ref:${reward.id}` });
-  if (s.referralFriendBonus > 0) await adjustWallet(tx, { userId: refereeId, amount: s.referralFriendBonus, type: "REFERRAL_BONUS", note: "Welcome bonus — you joined with a referral link", reference: `ref:${reward.id}` });
+  if (s.referralReward > 0) await adjustWallet(tx, { userId: reward.referrerId, amount: s.referralReward, type: "REFERRAL_BONUS", note: "Referral reward, your friend placed their first order", reference: `ref:${reward.id}` });
+  if (s.referralFriendBonus > 0) await adjustWallet(tx, { userId: refereeId, amount: s.referralFriendBonus, type: "REFERRAL_BONUS", note: "Welcome bonus, you joined with a referral link", reference: `ref:${reward.id}` });
   return { referrerId: reward.referrerId, refereeId, referrerAmount: s.referralReward, friendAmount: s.referralFriendBonus, currency: s.currency };
 }
 
 export async function notifyReferral(r: Awaited<ReturnType<typeof rewardReferralInTx>>) {
   if (!r) return;
-  if (r.referrerAmount > 0) await notifyUser(r.referrerId, { title: "Referral reward 🎉", body: `Your friend placed their first order — ${formatMoney(r.referrerAmount, r.currency)} was added to your wallet.`, level: "success", link: "/dashboard/wallet" }).catch(() => undefined);
+  if (r.referrerAmount > 0) await notifyUser(r.referrerId, { title: "Referral reward 🎉", body: `Your friend placed their first order, ${formatMoney(r.referrerAmount, r.currency)} was added to your wallet.`, level: "success", link: "/dashboard/wallet" }).catch(() => undefined);
   if (r.friendAmount > 0) await notifyUser(r.refereeId, { title: "Welcome bonus", body: `${formatMoney(r.friendAmount, r.currency)} referral bonus was added to your wallet.`, level: "success", link: "/dashboard/wallet" }).catch(() => undefined);
 }
 

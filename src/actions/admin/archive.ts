@@ -38,7 +38,7 @@ export async function archiveServerAction(serverId: string, confirmName: string)
     });
     await notifyWaitlist().catch(() => undefined);
     refresh();
-    return ok({ warnings: result.warnings }, result.warnings.length ? `Server archived (${result.warnings.join("; ").slice(0, 160)})` : "Server archived — its folder was moved to the archive and its port and domain were released");
+    return ok({ warnings: result.warnings }, result.warnings.length ? `Server archived (${result.warnings.join("; ").slice(0, 160)})` : "Server archived, its folder was moved to the archive and its port and domain were released");
   });
 }
 

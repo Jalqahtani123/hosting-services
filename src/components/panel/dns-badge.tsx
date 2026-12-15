@@ -14,7 +14,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
   if (!server.subdomain) {
     return (
       <span className="badge border border-sky-500/30 bg-sky-500/10 text-sky-300" title="Players join with the numeric IP and port">
-        <Globe className="h-3 w-3" /> Port {server.port ?? "—"} open
+        <Globe className="h-3 w-3" /> Port {server.port ?? "-"} open
       </span>
     );
   }
@@ -33,7 +33,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
         {m.tone === "live" ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> : m.tone === "error" ? <AlertTriangle className="h-3 w-3 shrink-0" /> : m.tone === "syncing" ? <RefreshCw className="h-3 w-3 shrink-0 animate-spin" /> : <Globe className="h-3 w-3 shrink-0" />}
         <span className="truncate">{m.label}</span>
       </span>
-      <HelpTip label="What is the DNS badge?">Your friendly address (like <b>yourserver.example.com</b>) is set up with two DNS records. The <b>A record</b> points the name at our server, and the <b>SRV record</b> tells Minecraft which port to use — so players type just the name, without a port number. “Live” means both records are active.</HelpTip>
+      <HelpTip label="What is the DNS badge?">Your friendly address (like <b>yourserver.example.com</b>) is set up with two DNS records. The <b>A record</b> points the name at our server, and the <b>SRV record</b> tells Minecraft which port to use, so players type just the name, without a port number. “Live” means both records are active.</HelpTip>
       {isStaff && (
         <button className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white" disabled={pending} onClick={() => run(() => resyncDns(server.id))} title="Re-sync DNS (A + SRV)" aria-label="Re-sync DNS">
           <RefreshCw className={cn("h-3.5 w-3.5", pending && "animate-spin")} />

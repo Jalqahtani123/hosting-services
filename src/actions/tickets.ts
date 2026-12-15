@@ -24,7 +24,7 @@ export async function createTicket(input: z.input<typeof ticketSchema>): Promise
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;
     const open = await prisma.ticket.count({ where: { userId: user.id, status: { in: ["OPEN", "PENDING"] } } });
-    if (open >= 10) return fail("You have too many open tickets — please wait for staff to reply.");
+    if (open >= 10) return fail("You have too many open tickets, please wait for staff to reply.");
     if (d.serverId) {
       const s = await prisma.server.findFirst({ where: { id: d.serverId, ownerId: user.id } });
       if (!s) return fail("Server not found");
@@ -61,7 +61,7 @@ export async function replyTicket(ticketId: number, body: string): Promise<Actio
     const staff = isStaff(user);
     if (staff && ticket && ticket.userId !== user.id) await requirePermission("canReplyTickets");
     if (!ticket || (!staff && ticket.userId !== user.id)) return fail("Ticket not found");
-    if (ticket.status === "CLOSED" && !staff) return fail("This ticket is closed — open a new one");
+    if (ticket.status === "CLOSED" && !staff) return fail("This ticket is closed, open a new one");
     await prisma.$transaction([
       prisma.ticketMessage.create({ data: { ticketId, authorId: user.id, body: text, isStaff: staff } }),
       prisma.ticket.update({ where: { id: ticketId }, data: { status: staff ? "PENDING" : "OPEN" } }),

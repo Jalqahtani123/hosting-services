@@ -30,5 +30,5 @@ export async function applyPresetToServer(server: Server, presetId: string): Pro
       }
     }
   }
-  return `${preset.name} installed${installed ? ` (${installed} add-ons)` : ""} — ${SOFTWARE_INFO[preset.software].label} ${preset.version}. Press Start to apply.`;
+  return `${preset.name} installed${installed ? ` (${installed} add-ons)` : ""}, ${SOFTWARE_INFO[preset.software].label} ${preset.version}. Press Start to apply.`;
 }

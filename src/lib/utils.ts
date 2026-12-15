@@ -45,13 +45,13 @@ function toAppTime(date: Date | string): Date {
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function shortDate(date: Date | string | null | undefined): string {
-  if (!date) return "—";
+  if (!date) return "-";
   const d = toAppTime(date);
   return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 export function dateTime(date: Date | string | null | undefined): string {
-  if (!date) return "—";
+  if (!date) return "-";
   const d = toAppTime(date);
   return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
@@ -82,7 +82,7 @@ export function uid(prefix = "id"): string {
 
 /** "15 Dec 2026, 14:05" in Qatar time (UTC+3, deterministic on server and client). */
 export function fullDateTime(date: Date | string | null | undefined): string {
-  if (!date) return "—";
+  if (!date) return "-";
   const d = toAppTime(date);
   return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }

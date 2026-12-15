@@ -125,7 +125,7 @@ export async function restoreFolderFromArchive(serversRootDir: string, archivedP
   const from = archivedChild(path.join(serversRootDir, ARCHIVE_DIR_NAME), archivedPath);
   const to = restoreTarget(serversRootDir, folderName);
   if (!(await exists(from))) throw new Error("The archived folder is missing on disk");
-  if (await exists(to)) throw new Error("A folder with the server's permanent name already exists — nothing was restored");
+  if (await exists(to)) throw new Error("A folder with the server's permanent name already exists, nothing was restored");
   await fs.rename(from, to);
   return to;
 }

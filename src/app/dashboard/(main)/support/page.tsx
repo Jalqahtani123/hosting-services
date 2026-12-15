@@ -21,7 +21,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
     <div className="space-y-4">
       {desk.tickets.length === 0 && (
         <EmptyState testId="empty-support" icon={<LifeBuoy className="h-7 w-7" />} title="No tickets yet">
-          Questions about billing, a top-up or your server? Open a ticket below and our team will reply here — you will also get a bell notification.
+          Got a billing problem or a server issue? Open a ticket and we will reply here.
         </EmptyState>
       )}
       <TicketDesk mode="user" {...desk} currency={s.currency} basePath="/dashboard/support" servers={servers} />

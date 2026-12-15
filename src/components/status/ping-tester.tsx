@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 import { collectDohaPings, median as medianOf } from "@/lib/ping-measure";
 
 function rate(ms: number) {
-  if (ms < 30) return { label: "Excellent — perfect for PvP", tone: "text-emerald-300" };
-  if (ms < 70) return { label: "Great — smooth gameplay", tone: "text-emerald-300" };
-  if (ms < 120) return { label: "Good — fine for survival & SMP", tone: "text-amber-300" };
-  return { label: "High — you may feel some delay", tone: "text-red-300" };
+  if (ms < 30) return { label: "Excellent, perfect for PvP", tone: "text-emerald-300" };
+  if (ms < 70) return { label: "Great, smooth gameplay", tone: "text-emerald-300" };
+  if (ms < 120) return { label: "Good, fine for survival & SMP", tone: "text-amber-300" };
+  return { label: "High, you may feel some delay", tone: "text-red-300" };
 }
 
 /** Measures round-trip time from this browser to the Doha panel (median of 10 requests, shared with the storefront ping chip). */
@@ -36,11 +36,11 @@ export function PingTester({ labels }: { labels: { title: string; run: string; a
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-white/5 p-4">
           <div className="text-xs text-zinc-400">{labels.median}</div>
-          <div className="text-3xl font-black tabular-nums text-white">{median !== null ? `${Math.round(median)} ms` : "—"}</div>
+          <div className="text-3xl font-black tabular-nums text-white">{median !== null ? `${Math.round(median)} ms` : "-"}</div>
         </div>
         <div className="rounded-xl bg-white/5 p-4">
           <div className="text-xs text-zinc-400">{labels.best}</div>
-          <div className="text-3xl font-black tabular-nums text-white">{best !== null ? `${Math.round(best)} ms` : "—"}</div>
+          <div className="text-3xl font-black tabular-nums text-white">{best !== null ? `${Math.round(best)} ms` : "-"}</div>
         </div>
         <div className="flex items-center rounded-xl bg-white/5 p-4">
           <div className={cn("font-semibold", r?.tone ?? "text-zinc-500")} aria-live="polite">{r?.label ?? "Press the button to test"}</div>

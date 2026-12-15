@@ -12,8 +12,8 @@ import { GATEWAY_CURRENCY, type GatewayId } from "./gateways";
 import { createSkipCashPayment, splitName } from "./skipcash";
 
 const PROVIDER_LABEL: Record<GatewayId, { note: string; line: string; via: string }> = {
-  STRIPE: { note: "Online top-up (Apple Pay / Google Pay / card via Stripe)", line: "Wallet top-up — Stripe", via: "Stripe" },
-  SKIPCASH: { note: "Online top-up (NAPS / Visa / Mastercard via SkipCash)", line: "Wallet top-up — SkipCash", via: "SkipCash" },
+  STRIPE: { note: "Online top-up (Apple Pay / Google Pay / card via Stripe)", line: "Wallet top-up via Stripe", via: "Stripe" },
+  SKIPCASH: { note: "Online top-up (NAPS / Visa / Mastercard via SkipCash)", line: "Wallet top-up via SkipCash", via: "SkipCash" },
 };
 
 export type SettleResult = "credited" | "duplicate" | "ignored" | "failed";
@@ -61,7 +61,7 @@ export async function failPendingPayment(providerRef: string): Promise<void> {
 /** Starts a SkipCash hosted payment for `amount` (QAR minor units) and records the PENDING Payment row. */
 export async function startSkipCashCheckout(user: { id: string; name: string | null; email: string }, amount: number): Promise<string> {
   const origin = await requestOrigin();
-  if (!origin) throw new Error("Can't work out this site's address for the SkipCash return link — set AUTH_URL");
+  if (!origin) throw new Error("Can't work out this site's address for the SkipCash return link, set AUTH_URL");
   const transactionId = `wt_${randomUUID().replace(/-/g, "").slice(0, 24)}`;
   const { paymentId, payUrl } = await createSkipCashPayment({
     uid: randomUUID(),

@@ -93,7 +93,7 @@ export function CommandCenter({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black text-white">Command center</h1>
-        <p className="text-sm text-zinc-400">Live capacity and KPIs. Drag the KPI cards to rearrange — your layout is saved per admin.</p>
+        <p className="text-sm text-zinc-400">Live capacity and KPIs. Drag the KPI cards to rearrange, your layout is saved per admin.</p>
         {isAdmin && <Link href="/admin/reports/monthly" data-testid="monthly-report-link" className="btn-ghost btn-sm mt-2"><Printer className="h-3.5 w-3.5" /> Printable monthly report</Link>}
       </div>
 

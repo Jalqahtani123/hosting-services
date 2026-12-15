@@ -5,7 +5,7 @@ import nodemailer from "nodemailer";
 export async function sendMail(to: string, subject: string, text: string): Promise<{ delivered: boolean }> {
   const host = process.env.SMTP_HOST;
   if (!host) {
-    console.info(`[mail] SMTP not configured — message for ${to}\nSubject: ${subject}\n${text}`);
+    console.info(`[mail] SMTP not configured, message for ${to}\nSubject: ${subject}\n${text}`);
     return { delivered: false };
   }
   const transport = nodemailer.createTransport({

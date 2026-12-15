@@ -39,7 +39,7 @@ export const GATEWAY_INFO: Record<GatewayId, { label: string; methods: string; b
   STRIPE: {
     label: "Apple Pay / Google Pay",
     methods: "Apple Pay, Google Pay and cards",
-    blurb: "Pay securely on Stripe's checkout page — Apple Pay and Google Pay appear automatically on supported devices.",
+    blurb: "Pay securely on Stripe's checkout page. Apple Pay and Google Pay appear automatically on supported devices.",
   },
   SKIPCASH: {
     label: "NAPS / Visa / Mastercard",

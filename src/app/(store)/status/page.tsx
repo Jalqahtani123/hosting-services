@@ -52,7 +52,7 @@ export default async function StatusPage() {
               : t(lang, "status.spotsFull", { used: spots.used, max: spots.max })}
           </div>
         </div>
-        <Link href={spots.remaining ? "/order" : "/#configurator"} className="btn-primary">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
+        <Link href={spots.remaining ? "/order" : "/configure"} className="btn-primary">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
       </div>
 
       <div className="card card-pad space-y-6">
@@ -71,7 +71,7 @@ export default async function StatusPage() {
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="font-semibold text-white">{n.flag} {n.name} <span className="text-sm font-normal text-zinc-400">· {n.region}</span></div>
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="tabular-nums text-zinc-300">{tot ? `${((up / tot) * 100).toFixed(2)}%` : "—"} {t(lang, "status.last30")}</span>
+                  <span className="tabular-nums text-zinc-300">{tot ? `${((up / tot) * 100).toFixed(2)}%` : "-"} {t(lang, "status.last30")}</span>
                   <span className={cn("badge border", n.status === "ONLINE" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : n.status === "MAINTENANCE" ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-red-500/30 bg-red-500/10 text-red-300")}>
                     {t(lang, `node.${n.status}`)}
                   </span>

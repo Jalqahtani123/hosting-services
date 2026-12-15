@@ -240,7 +240,7 @@ export function FileManager({ serverId }: { serverId: string }) {
                         <Draggable handle id={`item:${e.path}`}>{row}</Draggable>
                       )}
                     </td>
-                    <td className="font-mono text-xs text-zinc-400">{e.isDir ? "—" : formatBytes(e.size)}</td>
+                    <td className="font-mono text-xs text-zinc-400">{e.isDir ? "-" : formatBytes(e.size)}</td>
                     <td className="text-xs text-zinc-400">{dateTime(e.modifiedAt)}</td>
                     <td className="text-right">
                       <div className="inline-flex gap-1">
@@ -254,7 +254,7 @@ export function FileManager({ serverId }: { serverId: string }) {
                 );
               })}
               {!loading && entries.length === 0 && (
-                <tr><td colSpan={5} className="py-10 text-center text-zinc-500">This folder is empty — drag files here to upload.</td></tr>
+                <tr><td colSpan={5} className="py-10 text-center text-zinc-500">This folder is empty, drag files here to upload.</td></tr>
               )}
             </tbody>
           </table>

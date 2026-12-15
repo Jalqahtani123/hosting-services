@@ -176,6 +176,6 @@ export async function unlinkCraftyServer(serverId: string): Promise<ActionResult
     await audit(staff.id, "server.link_crafty", { type: "server", id: serverId }, { unlinked: server.craftyId });
     await notifyWaitlist();
     revalidatePath("/admin/crafty");
-    return ok(undefined, "Unlinked — the server keeps running in Crafty");
+    return ok(undefined, "Unlinked, the server keeps running in Crafty");
   });
 }

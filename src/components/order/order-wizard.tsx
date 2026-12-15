@@ -42,12 +42,15 @@ export function OrderWizard({
   sharedIp,
   initial,
   loginHref,
+  view = "all",
 }: {
   data: StoreData;
   wallet: number | null;
   sharedIp: string;
   initial: OrderInitial;
   loginHref: string;
+  /** "plans" shows preset packages only, "custom" the RAM slider only, "all" both (the /order page) */
+  view?: "all" | "plans" | "custom";
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -65,9 +68,9 @@ export function OrderWizard({
     return wanted && allowed.includes(wanted) ? wanted : allowed.includes("PAPER") ? "PAPER" : allowed[0];
   };
 
-  const showPackages = packagesEnabled(cfg.packageMode) && data.packages.length > 0;
-  const showSlider = sliderEnabled(cfg.packageMode) && available >= cfg.minRamGb;
-  const orderablePackages = data.packages.filter((p) => !packageSoldOut(p, available));
+  const showPackages = view !== "custom" && packagesEnabled(cfg.packageMode) && data.packages.length > 0;
+  const showSlider = view !== "plans" && sliderEnabled(cfg.packageMode) && available >= cfg.minRamGb;
+  const orderablePackages = showPackages ? data.packages.filter((p) => !packageSoldOut(p, available)) : [];
   const [pkgId, setPkgId] = useState<string | null>(() => (showPackages && !(showSlider && initial.ramGb) && orderablePackages[0] ? orderablePackages[0].id : null));
   const pkg: StorePackage | null = showPackages ? data.packages.find((p) => p.id === pkgId) ?? null : null;
   const [ram, setRam] = useState(() => clampRam(initial.ramGb ?? initialPreset?.recommendedRamGb ?? 4, cfg, available));
@@ -153,7 +156,7 @@ export function OrderWizard({
   }, [ram, pkg, cfg, addressMode, subFee, promo, lang]);
 
   const extraLines: SummaryLine[] = [...quote.lines.slice(1), ...(quote.discount > 0 ? [{ label: `${tr("cfg.promo")} ${promo?.code ?? ""}`, amount: quote.discount, tone: "discount" as const }] : [])];
-  const minOrderRamGb = Math.min(showSlider || !showPackages ? cfg.minRamGb : Infinity, ...data.packages.map((p) => p.ramGb));
+  const minOrderRamGb = Math.min(showSlider || !showPackages ? cfg.minRamGb : Infinity, ...(showPackages ? data.packages : []).map((p) => p.ramGb));
   const availability = orderAvailability({
     remainingSlots: capacity.remainingSlots,
     remainingRamGb: capacity.remainingRamGb,
@@ -355,7 +358,7 @@ export function OrderWizard({
             </button>
             <button type="button" onClick={() => setAddressMode("subdomain")} data-testid="address-subdomain" className={cn("rounded-xl border p-4 text-start", addressMode === "subdomain" ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
               <div className="flex flex-wrap items-center gap-2 font-semibold text-white">
-                <Globe className="h-4 w-4" /> {tr("cfg.addrSub")} —{" "}
+                <Globe className="h-4 w-4" /> {tr("cfg.addrSub")} -{" "}
                 <span className="tabular-nums">{subFee > 0 ? tr("cfg.subFee", { price: formatMoney(subFee, currency) }) : tr("cfg.subFree")}</span>
               </div>
               <div className="mt-1 font-mono text-sm text-zinc-400" dir="ltr">yourname.{settings.domainSuffix}</div>
@@ -379,7 +382,7 @@ export function OrderWizard({
               <div className="mt-1.5 min-h-5 text-xs" data-testid="subdomain-status" data-state={subStatus.state}>
                 {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
                 {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
-                {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {tr("cfg.taken")}{subStatus.reason ? ` — ${subStatus.reason}` : ""}</span>}
+                {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {tr("cfg.taken")}{subStatus.reason ? `, ${subStatus.reason}` : ""}</span>}
               </div>
             </div>
           )}

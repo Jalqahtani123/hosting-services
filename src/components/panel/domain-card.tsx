@@ -82,7 +82,7 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
             <DnsBadge server={{ ...server, subdomain: current, dnsStatus }} isStaff={isStaff} />
           </div>
         ) : (
-          <p className="text-sm text-zinc-400">None yet — players join with the IP and port below.</p>
+          <p className="text-sm text-zinc-400">None yet, players join with the IP and port below.</p>
         )}
         {shown.numeric && (
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-zinc-400">

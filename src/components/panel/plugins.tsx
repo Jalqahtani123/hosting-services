@@ -52,7 +52,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
     files.filter((f) => f.name.endsWith(".jar")).forEach((f) => form.append("files", f));
     const res = await fetch(`/api/servers/${serverId}/files/upload`, { method: "POST", body: form });
     if (res.ok) {
-      toast("success", `Uploaded — restart to load the ${word}(s)`);
+      toast("success", `Uploaded, restart to load the ${word}(s)`);
       void load();
     } else toast("error", ((await res.json()) as { error?: string }).error ?? "Upload failed");
   }
@@ -90,7 +90,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
           <button className="btn-ghost btn-sm" onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar</button>
           <input ref={input} type="file" accept=".jar" multiple hidden onChange={(e) => { void uploadJars(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
-        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">No {word}s yet — drag .jar files here or install one below.</p>}
+        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">No {word}s yet, drag .jar files here or install one below.</p>}
         <ul className="divide-y divide-white/5">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
@@ -131,7 +131,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
               <li className="flex items-center justify-between py-2">
                 <span className="text-white">Paper {updates.paper.version} build #{updates.paper.current}</span>
                 {updates.paper.latest > updates.paper.current ? (
-                  <span className="badge bg-amber-500/15 text-amber-300">Update available: build #{updates.paper.latest} — restart installs it</span>
+                  <span className="badge bg-amber-500/15 text-amber-300">Update available: build #{updates.paper.latest}, restart installs it</span>
                 ) : (
                   <span className="badge bg-emerald-500/15 text-emerald-300">Up to date</span>
                 )}
@@ -148,7 +148,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
                 ) : a.current ? (
                   <span className="badge bg-emerald-500/15 text-emerald-300">Up to date ({a.current})</span>
                 ) : (
-                  <span className="badge bg-white/10 text-slate-400">Not from Modrinth — check manually</span>
+                  <span className="badge bg-white/10 text-slate-400">Not from Modrinth, check manually</span>
                 )}
               </li>
             ))}

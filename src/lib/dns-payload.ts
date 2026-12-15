@@ -26,5 +26,5 @@ export function srvRecord(subdomain: string, domain: string, port: number) {
 export function dnsToast(status: string, subject: "Port" | "Subdomain", error?: string): string {
   if (status === "ACTIVE") return "VPS IP & Cloudflare DNS synced";
   if (status === "ERROR") return `${subject} changed, but DNS update failed: ${error ?? "unknown error"}`;
-  return `${subject} changed — DNS automation is off`;
+  return `${subject} changed. DNS automation is off`;
 }

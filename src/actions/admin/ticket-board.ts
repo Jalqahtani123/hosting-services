@@ -12,7 +12,7 @@ export async function moveTicketToColumn(ticketId: number, column: BoardColumn):
   return safe(async () => {
     const { user: staff } = await requirePermission("canReplyTickets");
     if (!(BOARD_COLUMNS as readonly string[]).includes(column)) return fail("Unknown column");
-    if (!isDroppable(column)) return fail("HOLD is a filter column — tickets can't be dropped there");
+    if (!isDroppable(column)) return fail("HOLD is a filter column, tickets can't be dropped there");
     const move = moveFor(column);
     if (!move) return fail("This column doesn't accept drops");
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId }, select: { id: true, status: true, priority: true } });

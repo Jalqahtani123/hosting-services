@@ -4,7 +4,7 @@ import { PingChip } from "./ping-chip";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, MessageCircle, Sparkles, Info, AlertTriangle, PartyPopper } from "lucide-react";
-import type { HomepageSection } from "@/lib/sections";
+import { HOME_HIDDEN_TYPES, type HomepageSection } from "@/lib/sections";
 import type { StoreData } from "@/lib/store-types";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
@@ -59,12 +59,12 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         ) : (
         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
           {p.ctaText && (
-            <Cta preview={ctx.preview} href={p.ctaHref || "#plans"} className="btn-primary px-6 py-3 text-base">
+            <Cta preview={ctx.preview} href={p.ctaHref || "/plans"} className="btn-primary px-6 py-3 text-base">
               {p.ctaText}
             </Cta>
           )}
           {p.secondaryText && (
-            <Cta preview={ctx.preview} href={p.secondaryHref || "#configurator"} className="btn-ghost px-6 py-3 text-base">
+            <Cta preview={ctx.preview} href={p.secondaryHref || "/configure"} className="btn-ghost px-6 py-3 text-base">
               {p.secondaryText}
             </Cta>
           )}
@@ -262,7 +262,7 @@ export function StorefrontSections(props: Ctx) {
   return (
     <>
       {localizeSections(props.settings.homepageSections, props.settings.homepageSectionsAr, props.lang ?? "en")
-        .filter((s) => s.visible)
+        .filter((s) => s.visible && !HOME_HIDDEN_TYPES.includes(s.type))
         .map((s) => {
           switch (s.type) {
             case "HeroBanner":

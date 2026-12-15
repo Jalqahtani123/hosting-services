@@ -33,7 +33,7 @@ export async function removeServerForDeletion(server: Server): Promise<RemovalRe
 
   try {
     if (server.craftyId) {
-      if (!craftyConfigured()) throw new Error("Crafty Controller is not configured — remove the Crafty server by hand");
+      if (!craftyConfigured()) throw new Error("Crafty Controller is not configured, remove the Crafty server by hand");
       try {
         await deleteCraftyServer(server.craftyId);
       } catch (err) {

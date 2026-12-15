@@ -7,7 +7,7 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 import type { DashServer } from "./types";
 
 export function ServerCard({ server, domainSuffix, handle }: { server: DashServer; domainSuffix: string; handle?: React.ReactNode }) {
-  const address = server.subdomain ? `${server.subdomain}.${domainSuffix}` : server.numericIp ? server.port && server.port !== 25565 ? `${server.numericIp}:${server.port}` : server.numericIp : "—";
+  const address = server.subdomain ? `${server.subdomain}.${domainSuffix}` : server.numericIp ? server.port && server.port !== 25565 ? `${server.numericIp}:${server.port}` : server.numericIp : "-";
   return (
     <div className="card group flex items-start gap-2 p-4 transition hover:border-brand/40">
       {handle}
@@ -29,7 +29,7 @@ export function ServerCard({ server, domainSuffix, handle }: { server: DashServe
           <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-200">
             <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
             <span>
-              Payment overdue — <Countdown to={server.graceEndsAt} className="font-mono font-bold" /> left before permanent deletion
+              Payment overdue, <Countdown to={server.graceEndsAt} className="font-mono font-bold" /> left before permanent deletion
             </span>
           </div>
         )}

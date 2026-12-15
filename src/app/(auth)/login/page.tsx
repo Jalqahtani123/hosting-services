@@ -11,7 +11,7 @@ const ERRORS: Record<string, string> = {
   OAuthAccountNotLinked: "This email already has an account. Sign in with your password, then link Discord from Account settings.",
   AdminLinkBlocked: "For security, admin accounts can't be linked automatically. Sign in with your password, then link the provider from Account settings.",
   AccessDenied: "Access denied.",
-  Configuration: "Sign-in is misconfigured — check the OAuth environment variables.",
+  Configuration: "Sign-in is misconfigured, check the OAuth environment variables.",
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string; error?: string }> }) {

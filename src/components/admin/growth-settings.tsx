@@ -67,7 +67,7 @@ export function GrowthSettingsCard({ initial, currency }: { initial: GrowthSetti
         <h2 className="flex items-center gap-2 font-bold text-white"><MemoryStick className="h-4 w-4 text-brand" /> ZimaOS host RAM guard</h2>
         <p className="text-xs text-zinc-400">New orders pause automatically when the host has less free RAM than this floor. 0 turns the guard off.</p>
         <Field label="Minimum free host RAM (GB)"><input className="input" data-testid="ram-guard-floor" type="number" min={0} max={1024} value={d.ramGuardMinFreeGb} onChange={(e) => set("ramGuardMinFreeGb", num(e.target.value))} /></Field>
-        <p className="text-xs tabular-nums text-zinc-400">Now: {initial.hostFreeRamGb} GB free (os.freemem — excludes reclaimable cache on some hosts)</p>
+        <p className="text-xs tabular-nums text-zinc-400">Now: {initial.hostFreeRamGb} GB free (os.freemem, excludes reclaimable cache on some hosts)</p>
       </div>
       <div className="lg:col-span-2">
         <button className="btn-primary" disabled={pending}><Save className="h-4 w-4" /> Save growth & alert settings</button>

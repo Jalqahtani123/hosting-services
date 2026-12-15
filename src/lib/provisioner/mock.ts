@@ -221,7 +221,7 @@ export const mockAdapter: ProvisionerAdapter = {
     const command = raw.replace(/^\//, "").trim();
     push(s, `> ${command}`);
     if (s.status !== "RUNNING") {
-      push(s, "[panel] Server is not running — command was not delivered.");
+      push(s, "[panel] Server is not running, command was not delivered.");
       return;
     }
     const [cmd, ...args] = command.split(/\s+/);

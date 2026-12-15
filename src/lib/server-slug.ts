@@ -31,7 +31,7 @@ export function validateSlug(slug: string): string | null {
   if (!/^[a-z0-9_]+$/.test(slug)) return "Use only letters, numbers and spaces in the server name.";
   if (slug.startsWith("_") || slug.endsWith("_")) return "The server name can't start or end with a separator.";
   if (!/[a-z0-9]/.test(slug)) return "The server name needs at least one letter or number.";
-  if (RESERVED_SLUGS.has(slug) || slug.startsWith("_")) return "That server name is reserved — pick another.";
+  if (RESERVED_SLUGS.has(slug) || slug.startsWith("_")) return "That server name is reserved, pick another.";
   return null;
 }
 

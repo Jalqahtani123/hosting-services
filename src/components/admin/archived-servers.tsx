@@ -44,7 +44,7 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
                   <div className="text-xs text-zinc-500">{s.ramGb} GB · {s.software} {s.version}</div>
                 </td>
                 <td className="text-sm text-zinc-300">{s.ownerLabel}</td>
-                <td className="text-sm text-zinc-300 tabular-nums">{s.archivedAt ? shortDate(s.archivedAt) : "—"}</td>
+                <td className="text-sm text-zinc-300 tabular-nums">{s.archivedAt ? shortDate(s.archivedAt) : "-"}</td>
                 <td className="font-mono text-xs text-zinc-400">{s.hasFolder ? (s.slug ? `customer_${s.slug}` : "legacy folder") : "no folder"}</td>
                 <td>
                   <div className="flex flex-wrap justify-end gap-1.5">
@@ -75,7 +75,7 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
           <div className="space-y-4" data-testid="restore-dialog">
             <p className="text-sm text-zinc-300">The folder moves back to its permanent name, a fresh port is allocated, the container is recreated and DNS is re-synced.</p>
             <Toggle checked={start} onChange={setStart} label="Start the server after restoring" />
-            <Field label="Billing state" hint={restoring.expiresAt && new Date(restoring.expiresAt).getTime() <= Date.now() ? "The paid term already expired — keeping the previous state puts it in grace period." : undefined}>
+            <Field label="Billing state" hint={restoring.expiresAt && new Date(restoring.expiresAt).getTime() <= Date.now() ? "The paid term already expired, keeping the previous state puts it in grace period." : undefined}>
               <select className="input" value={billing} onChange={(e) => setBilling(e.target.value as "KEEP" | "ACTIVE")} data-testid="restore-billing">
                 <option value="KEEP">Keep previous billing state ({restoring.billingState.toLowerCase().replace("_", " ")})</option>
                 <option value="ACTIVE">Mark as active / paid</option>

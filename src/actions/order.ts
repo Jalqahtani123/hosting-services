@@ -40,7 +40,7 @@ export async function checkServerName(name: string): Promise<SlugCheck> {
 
 class SlugTakenError extends Error {
   constructor() {
-    super("That server name was just taken — please pick another.");
+    super("That server name was just taken, please pick another.");
   }
 }
 
@@ -89,13 +89,13 @@ async function nodeProvisioningProblem(node: Node): Promise<string | null> {
 }
 
 
-const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet — please try again later";
+const PROVISIONING_OFFLINE = "Server provisioning isn't connected yet, please try again later";
 
 function capacityProblem(cap: Awaited<ReturnType<typeof getCapacity>>, ramGb: number): string | null {
   if (cap.diskPaused) return "New orders are paused for a few minutes while we free up storage on the host. Join the waitlist and we'll email you.";
   if (cap.ramPaused) return "New orders are paused briefly while the host frees up memory. Join the waitlist and we'll email you.";
-  if (cap.spots.remaining < 1) return `0 hosting spots available — currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`;
-  if (cap.remainingSlots < 1) return "Out of stock — no server slots are available right now. Join the waitlist and we'll email you.";
+  if (cap.spots.remaining < 1) return `0 hosting spots available, currently full (${cap.spots.used}/${cap.spots.max} occupied). Join the waitlist and we'll email you.`;
+  if (cap.remainingSlots < 1) return "Out of stock, no server slots are available right now. Join the waitlist and we'll email you.";
   if (ramGb > cap.remainingRamGb) return `Only ${cap.remainingRamGb} GB RAM is available right now.`;
   return null;
 }
@@ -171,7 +171,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const monthly = quote.subtotal; // renewals are billed at the undiscounted price
     const preset = o.presetId ? await prisma.serverPreset.findUnique({ where: { id: o.presetId } }) : null;
     if (o.presetId && (!preset || !preset.active)) return fail("That preset is no longer available");
-    if (preset && preset.software !== software) return fail("That preset needs different software — pick the matching software card");
+    if (preset && preset.software !== software) return fail("That preset needs different software, pick the matching software card");
 
     // Pre-flight (outside the transaction): choose the node, make sure we can really provision there, and
     // collect ports that are bound live outside the database so the allocator never hands them out.
@@ -197,7 +197,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
           if (problem) throw new Error(problem);
           // Same node as the pre-flight check, so provisioning readiness was verified for it.
           const nodeCap = pickNode(cap.nodes.filter((n) => n.id === preNode.id), spec.ramGb);
-          if (!nodeCap) throw new Error("Capacity changed while ordering — please try again.");
+          if (!nodeCap) throw new Error("Capacity changed while ordering, please try again.");
           const node = preNode;
           const { port, bedrockPort } = await allocatePorts(tx, node.id, undefined, liveUsed);
           if (await tx.server.findFirst({ where: { slug }, select: { id: true } })) throw new SlugTakenError();
@@ -241,7 +241,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
               where: { id: walletTx.id },
               data: {
                 details: [
-                  ...quote.lines.map((l) => ({ label: `${l.label} — ${o.name} (30 days)`, amount: l.amount })),
+                  ...quote.lines.map((l) => ({ label: `${l.label}, ${o.name} (30 days)`, amount: l.amount })),
                   ...(quote.discount ? [{ label: `Promo ${promo?.code ?? ""}`, amount: -quote.discount }] : []),
                 ],
               },
@@ -264,12 +264,12 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
         server = await run();
         break;
       } catch (err) {
-        if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
+        if (err instanceof InsufficientFundsError) return fail("Insufficient balance, add funds from the Wallet page.");
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034" && attempt < 2) continue;
         if (err instanceof SlugTakenError) return fail(err.message);
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-          if (JSON.stringify(err.meta?.target ?? "").includes("slug")) return fail("That server name was just taken — please pick another.");
-          return fail("That subdomain or port was just taken — please try again.");
+          if (JSON.stringify(err.meta?.target ?? "").includes("slug")) return fail("That server name was just taken, please pick another.");
+          return fail("That subdomain or port was just taken, please try again.");
         }
         throw err;
       }
@@ -289,6 +289,6 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       { name: "Software", value: `${card.bedrockEnabled ? "Paper + Geyser" : SOFTWARE_INFO[software].label} ${o.version}`, inline: true },
       { name: "Address", value: subdomain ? `${subdomain}.${settings.domainSuffix}` : `${server.numericIp}:${server.port}` },
     ]);
-    return ok({ serverId: server.id }, "Server ordered — installing now!");
+    return ok({ serverId: server.id }, "Server ordered, installing now!");
   });
 }

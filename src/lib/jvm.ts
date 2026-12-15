@@ -27,8 +27,8 @@ export const ZGC_FLAGS = ["-XX:+UseZGC", "-XX:+ZGenerational", "-XX:+AlwaysPreTo
 
 export const JVM_PRESETS: { value: JvmPreset; label: string; description: string }[] = [
   { value: "AIKAR", label: "Aikar's flags (G1GC)", description: "The community standard for Paper/Spigot servers." },
-  { value: "ZGC", label: "Generational ZGC", description: "Ultra-low pause GC — best on Java 21+ with 8 GB+ RAM." },
-  { value: "NONE", label: "JVM defaults", description: "No tuning flags — only your custom arguments." },
+  { value: "ZGC", label: "Generational ZGC", description: "Ultra-low pause GC, best on Java 21+ with 8 GB+ RAM." },
+  { value: "NONE", label: "JVM defaults", description: "No tuning flags, only your custom arguments." },
 ];
 
 export function jvmFlags(preset: JvmPreset, custom?: string | null): string[] {

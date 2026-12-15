@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { prisma } from "./prisma";
+import { clientIp } from "./client-ip";
 
 /** One row per signed-in browser; its id travels in the JWT as `sid` so it can be revoked. */
 export async function createUserSession(userId: string): Promise<string | undefined> {
@@ -10,7 +11,7 @@ export async function createUserSession(userId: string): Promise<string | undefi
     try {
       const h = await headers();
       ua = h.get("user-agent")?.slice(0, 300) ?? null;
-      ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim().slice(0, 64) || null;
+      ip = clientIp(h);
     } catch {
       /* no request context */
     }

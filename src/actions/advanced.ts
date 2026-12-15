@@ -79,7 +79,7 @@ export async function runSparkProfiler(serverId: string): Promise<ActionResult> 
     if (server.status !== "RUNNING") return fail("Start the server first");
     await sendCommand(serverId, "spark profiler start --timeout 30");
     await logActivity(serverId, user.id, "profiler.spark", "Started a 30-second spark profile");
-    return ok(undefined, "Profiling for 30 seconds — the report link appears in the console");
+    return ok(undefined, "Profiling for 30 seconds, the report link appears in the console");
   });
 }
 
@@ -138,7 +138,7 @@ export async function saveScheduleBuilder(serverId: string, input: ScheduleInput
             data: {
               serverId,
               parentId: id,
-              name: `${d.name} — ${m} min warning`,
+              name: `${d.name}, ${m} min warning`,
               cron: shiftCronEarlier(d.spec as ScheduleSpec, m),
               action: "COMMAND",
               payload: `say ⚠ Server ${verb} in ${m} minute${m > 1 ? "s" : ""}!`,
@@ -172,7 +172,7 @@ async function upgradeContext(serverId: string, ramGb: number) {
   const node = server.nodeId ? cap.nodes.find((n) => n.id === server.nodeId) : null;
   const freeRam = Math.min(cap.global.remainingRamGb, node ? node.remainingRamGb : Infinity);
   let reason: string | null = null;
-  if (server.isExternal || server.monthlyPrice <= 0) reason = "This server isn't billed through the wallet — ask support to change it.";
+  if (server.isExternal || server.monthlyPrice <= 0) reason = "This server isn't billed through the wallet, ask support to change it.";
   else if (server.billingState !== "ACTIVE") reason = "Renew the server first.";
   else if (!Number.isFinite(ramGb) || ramGb < cfg.minRamGb || ramGb > cfg.maxRamGb) reason = `Choose between ${cfg.minRamGb} and ${cfg.maxRamGb} GB RAM.`;
   else if (extraRam > 0 && server.countsTowardPool && extraRam > freeRam) reason = `Only ${freeRam} GB more RAM is free on this host right now.`;
@@ -202,11 +202,11 @@ export async function upgradeServer(serverId: string, requestedRamGb: number): P
         async (tx) => {
           if (ramGb > server.ramGb && server.countsTowardPool) {
             const cap = await getCapacity(tx);
-            if (ramGb - server.ramGb > cap.global.remainingRamGb) throw new Error("Not enough free RAM on the host any more — try a smaller change.");
+            if (ramGb - server.ramGb > cap.global.remainingRamGb) throw new Error("Not enough free RAM on the host any more, try a smaller change.");
           }
           if (quote.charge > 0) {
             const t = await adjustWallet(tx, { userId: server.ownerId, amount: -quote.charge, type: "UPGRADE", note: `Plan change: ${server.name}`, serverId, actorId: user.id });
-            await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated upgrade — ${label}`, amount: quote.charge }] } });
+            await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated upgrade, ${label}`, amount: quote.charge }] } });
           } else if (quote.refund > 0) {
             // Never credit back more than was actually paid for this server in the current cycle (promo-discounted
             // orders, earlier refunds, or a since-raised per-GB price must not turn a downgrade into free wallet money).
@@ -219,7 +219,7 @@ export async function upgradeServer(serverId: string, requestedRamGb: number): P
             quote.refund = refund;
             if (refund > 0) {
               const t = await adjustWallet(tx, { userId: server.ownerId, amount: refund, type: "REFUND", note: `Plan change credit: ${server.name}`, serverId, actorId: user.id });
-              await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated downgrade credit — ${label}`, amount: refund }] } });
+              await tx.walletTransaction.update({ where: { id: t.id }, data: { details: [{ label: `Prorated downgrade credit, ${label}`, amount: refund }] } });
             }
           }
           await tx.server.update({ where: { id: serverId }, data: { ramGb, cpuCores, vcpuCount: cpuCores, maxPlayers, monthlyPrice: quote.newMonthly, startupDirty: true } });
@@ -227,13 +227,13 @@ export async function upgradeServer(serverId: string, requestedRamGb: number): P
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
     } catch (err) {
-      if (err instanceof InsufficientFundsError) return fail(`Your wallet needs ${formatMoney(quote.charge, settings.currency)} for this change — top up first.`);
+      if (err instanceof InsufficientFundsError) return fail(`Your wallet needs ${formatMoney(quote.charge, settings.currency)} for this change, top up first.`);
       throw err;
     }
     await audit(user.id, "server.update", { type: "server", id: serverId }, { upgrade: label, charge: quote.charge, refund: quote.refund, newMonthly: quote.newMonthly });
     await logActivity(serverId, user.id, "billing.plan_change", label);
     revalidatePath(page(serverId));
-    return ok(undefined, quote.charge ? `Upgraded — ${formatMoney(quote.charge, settings.currency)} charged. Restart to apply.` : quote.refund ? `Changed — ${formatMoney(quote.refund, settings.currency)} credited back. Restart to apply.` : "Plan changed — restart to apply.");
+    return ok(undefined, quote.charge ? `Upgraded, ${formatMoney(quote.charge, settings.currency)} charged. Restart to apply.` : quote.refund ? `Changed, ${formatMoney(quote.refund, settings.currency)} credited back. Restart to apply.` : "Plan changed, restart to apply.");
   });
 }
 

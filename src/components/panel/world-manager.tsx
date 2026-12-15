@@ -60,17 +60,17 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
       <div className="grid gap-4 md:grid-cols-3">
         <PanelCard>
           <div className="text-xs uppercase tracking-wide text-slate-400">Active world</div>
-          <div className="mt-1 text-2xl font-bold text-white">{info?.levelName ?? "—"}</div>
+          <div className="mt-1 text-2xl font-bold text-white">{info?.levelName ?? "-"}</div>
           <div className="mt-1 font-mono text-xs text-slate-500">seed: {info?.seed || "random"}</div>
         </PanelCard>
         <PanelCard>
           <div className="text-xs uppercase tracking-wide text-slate-400">World size</div>
-          <div className="mt-1 text-2xl font-bold text-white">{info ? `${info.totalMb.toLocaleString()} MB` : "—"}</div>
+          <div className="mt-1 text-2xl font-bold text-white">{info ? `${info.totalMb.toLocaleString()} MB` : "-"}</div>
           <div className="mt-1 text-xs text-slate-500">{info?.dims.length ?? 0} dimension folder(s)</div>
         </PanelCard>
         <PanelCard>
           <div className="text-xs uppercase tracking-wide text-slate-400">Last saved</div>
-          <div className="mt-1 text-lg font-bold text-white">{info?.dims[0] ? dateTime(info.dims[0].modifiedAt) : "—"}</div>
+          <div className="mt-1 text-lg font-bold text-white">{info?.dims[0] ? dateTime(info.dims[0].modifiedAt) : "-"}</div>
           <div className="mt-1 text-xs text-slate-500">Qatar time</div>
         </PanelCard>
       </div>

@@ -63,7 +63,7 @@ export function ServerAccessPicker({ value, onChange, disabled }: { value: Staff
                     <span className="block truncate font-medium text-zinc-100">{s.name}</span>
                     <span className="block truncate text-xs text-zinc-500">{s.owner}</span>
                   </span>
-                  <span className="font-mono text-xs text-zinc-400 tabular-nums">{s.port ?? "—"}</span>
+                  <span className="font-mono text-xs text-zinc-400 tabular-nums">{s.port ?? "-"}</span>
                 </label>
               </li>
             ))}

@@ -54,7 +54,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
     const col = String(e.over.id).replace("col:", "") as BoardColumn;
     if (!(BOARD_COLUMNS as readonly string[]).includes(col)) return;
     if (!isDroppable(col)) {
-      toast("error", "HOLD is a filter column — tickets can't be dropped there.");
+      toast("error", "HOLD is a filter column, tickets can't be dropped there.");
       return;
     }
     const t = view.find((x) => x.id === id);
@@ -73,7 +73,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
     <div className="space-y-3" data-testid="ticket-board">
       <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-300">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-        <span>Drag a card to <b>Open</b> (status open, normal priority), <b>Urgent</b> (priority urgent) or <b>Resolved</b>. <b>Hold</b> is a category filter column: it shows world-backup holds and can&apos;t receive drops. {canReply ? "" : "You have read-only access — moving tickets needs the reply permission."}</span>
+        <span>Drag a card to <b>Open</b> (status open, normal priority), <b>Urgent</b> (priority urgent) or <b>Resolved</b>. <b>Hold</b> is a category filter column: it shows world-backup holds and can&apos;t receive drops. {canReply ? "" : "You have read-only access, moving tickets needs the reply permission."}</span>
       </p>
       <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={(e: DragStartEvent) => setDragId(Number(String(e.active.id).replace("ticket:", "")))} onDragEnd={onEnd} onDragCancel={() => setDragId(null)}>
         <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-4">

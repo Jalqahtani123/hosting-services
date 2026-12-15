@@ -62,7 +62,7 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
         )}
       </div>
       {off ? (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" data-testid="dns-off">DNS automation is off — set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID to enable it.</p>
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" data-testid="dns-off">DNS automation is off, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID to enable it.</p>
       ) : report ? (
         report.rows.length ? (
           <div className="overflow-x-auto">
@@ -72,7 +72,7 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
                 {report.rows.map((r, i) => (
                   <tr key={`${r.kind}-${r.recordId ?? r.serverId}-${i}`} data-testid="dns-drift-row">
                     <td><span className={cn("badge", r.kind === "orphan" ? "bg-zinc-500/15 text-zinc-300" : "bg-red-500/15 text-red-300")}>{DRIFT_LABEL[r.kind]}</span></td>
-                    <td className="text-zinc-200">{r.serverName ?? "—"}</td>
+                    <td className="text-zinc-200">{r.serverName ?? "-"}</td>
                     <td className="font-mono text-xs text-zinc-300">{r.host}</td>
                     <td className="text-xs text-zinc-400">{r.detail}</td>
                   </tr>
@@ -103,7 +103,7 @@ function HealthPills({ pills }: { pills: (Pill & { key: string })[] }) {
         <span key={p.key} data-testid={`health-${p.key}`} data-status={p.status} title={p.tooltip} className={cn("badge cursor-help", PILL_STYLE[p.status])}>
           <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-emerald-400" : p.status === "amber" ? "bg-amber-400" : "bg-red-400")} />
           {p.label}
-          <span className="sr-only"> — {p.tooltip}</span>
+          <span className="sr-only">, {p.tooltip}</span>
         </span>
       ))}
     </div>
@@ -195,7 +195,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
             <div className="flex flex-wrap gap-2">
               <button className="btn-ghost btn-sm" onClick={() => setEdit(n)}><Pencil className="h-3.5 w-3.5" /> Edit</button>
               <button className="btn-ghost btn-sm" onClick={() => run(() => saveNode({ ...n, status: n.status === "ONLINE" ? "MAINTENANCE" : "ONLINE" }))}>{n.status === "ONLINE" ? "Set maintenance" : "Set online"}</button>
-              <button className="btn-ghost btn-sm" onClick={() => setCast({ id: n.id!, name: n.name, text: "Node rebooting in 5 minutes for maintenance — please find a safe spot and log off. Back shortly!", maintenance: n.status === "ONLINE" })}><Megaphone className="h-3.5 w-3.5" /> Broadcast</button>
+              <button className="btn-ghost btn-sm" onClick={() => setCast({ id: n.id!, name: n.name, text: "Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", maintenance: n.status === "ONLINE" })}><Megaphone className="h-3.5 w-3.5" /> Broadcast</button>
               <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => { if (await confirm({ title: `Delete node ${n.name}?`, body: "The node record is removed. Servers must be moved off it first.", confirmLabel: "Delete node", typed: n.name })) void run(() => deleteNode(n.id!)); }} aria-label={`Delete node ${n.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </div>
@@ -213,7 +213,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
           >
             <p className="text-sm text-zinc-400">Sent as <code>/say [Maintenance] …</code> to every running server on this node.</p>
             <div className="flex flex-wrap gap-1.5">
-              {["Node rebooting in 5 minutes for maintenance — please find a safe spot and log off. Back shortly!", "Node rebooting in 1 minute — log off now to avoid losing progress.", "Maintenance finished — thanks for your patience!"].map((t) => (
+              {["Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", "Node rebooting in 1 minute, log off now to avoid losing progress.", "Maintenance finished, thanks for your patience!"].map((t) => (
                 <button type="button" key={t} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-zinc-300 hover:border-brand" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
               ))}
             </div>

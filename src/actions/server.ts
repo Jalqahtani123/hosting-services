@@ -73,7 +73,7 @@ export async function saveServerProperties(serverId: string, updates: Record<str
     // max-players can never exceed what the server was sold with (clamped here, not just in the slider)
     await store.write("/server.properties", updateProperties(text, capMaxPlayers(clean, server.maxPlayers)));
     await logActivity(serverId, user.id, "properties.save", Object.keys(updates).join(", "));
-    return ok(undefined, "server.properties saved — restart to apply");
+    return ok(undefined, "server.properties saved, restart to apply");
   });
 }
 
@@ -105,7 +105,7 @@ export async function saveStartup(serverId: string, input: z.input<typeof startu
     });
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "startup.save", undefined);
-    return ok(undefined, "Startup saved — applied on next start/restart");
+    return ok(undefined, "Startup saved, applied on next start/restart");
   });
 }
 
@@ -295,7 +295,7 @@ export async function saveSubUser(serverId: string, input: z.input<typeof subUse
     });
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "subuser.save", d.email);
-    return ok(undefined, linked ? "Access granted" : "Invite saved — access activates when they register with this email");
+    return ok(undefined, linked ? "Access granted" : "Invite saved, access activates when they register with this email");
   });
 }
 
@@ -320,13 +320,13 @@ export async function renewServer(serverId: string): Promise<ActionResult> {
     try {
       await renewFromWallet(server, user.id);
     } catch (err) {
-      if (err instanceof InsufficientFundsError) return fail("Insufficient balance — add funds from the Wallet page.");
+      if (err instanceof InsufficientFundsError) return fail("Insufficient balance, add funds from the Wallet page.");
       throw err;
     }
     await audit(user.id, "server.renew", { type: "server", id: serverId }, { amount: server.monthlyPrice });
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "billing.renew", undefined);
-    return ok(undefined, server.billingState === "GRACE_PERIOD" ? "Renewed — your server is active again. Press Start!" : `Renewed for ${BILLING_PERIOD_DAYS} days`);
+    return ok(undefined, server.billingState === "GRACE_PERIOD" ? "Renewed, your server is active again. Press Start!" : `Renewed for ${BILLING_PERIOD_DAYS} days`);
   });
 }
 

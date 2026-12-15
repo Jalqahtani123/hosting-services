@@ -42,7 +42,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
       <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Back to users</Link>
       <div role="note" className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" data-testid="readonly-banner">
         <ShieldAlert className="h-5 w-5 shrink-0" />
-        <span><b>Read-only view</b> — nothing here can be changed.</span>
+        <span><b>Read-only view</b>, nothing here can be changed.</span>
       </div>
       <div>
         <h1 className="text-2xl font-black text-white">{u.name ?? email}</h1>
@@ -62,7 +62,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
                 <tr key={x.id}>
                   <td><div className="font-medium text-white">{x.name}</div><div className="text-xs text-zinc-500">{SOFTWARE_INFO[x.software as keyof typeof SOFTWARE_INFO]?.label} {x.version} · {x.ramGb} GB</div></td>
                   <td><StatusBadge status={x.status} /></td>
-                  <td className="font-mono text-xs">{maskIp(x.numericIp, perms) ?? "—"}:{x.port ?? "—"}</td>
+                  <td className="font-mono text-xs">{maskIp(x.numericIp, perms) ?? "-"}:{x.port ?? "-"}</td>
                   <td className="text-sm text-zinc-300">{x.plan?.name ?? `${x.ramGb} GB custom`}</td>
                   <td className="text-xs text-zinc-400">{shortDate(x.expiresAt)}</td>
                 </tr>

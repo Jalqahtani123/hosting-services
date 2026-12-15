@@ -21,7 +21,7 @@ function form(data: Record<string, string | number>) {
 export async function createCheckoutSession(user: { id: string; email: string }, amount: number): Promise<string> {
   const currency = GATEWAY_CURRENCY;
   const origin = await requestOrigin();
-  if (!origin) throw new Error("Can't work out this site's address for the Stripe return link — set AUTH_URL");
+  if (!origin) throw new Error("Can't work out this site's address for the Stripe return link, set AUTH_URL");
   const res = await fetch(`${process.env.STRIPE_API_BASE || "https://api.stripe.com"}/v1/checkout/sessions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },

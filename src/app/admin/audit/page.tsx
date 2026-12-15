@@ -87,21 +87,21 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </div>
         </div>
       )}
-      <div className="card overflow-x-auto">
-        <table className="data-table">
+      <div className="card table-scroll">
+        <table className="data-table min-w-[48rem]">
           <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="whitespace-nowrap text-xs text-zinc-400">{dateTime(r.createdAt)}</td>
-                <td className="text-sm">{r.actor ? r.actor.name ?? r.actor.email : <span className="text-zinc-500">system</span>}</td>
-                <td><span className="font-mono text-xs text-brand">{r.action}</span></td>
-                <td className="font-mono text-xs text-zinc-400">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 12)}` : ""}</td>
+                <td className="whitespace-nowrap text-sm">{r.actor ? r.actor.name ?? r.actor.email : <span className="text-zinc-500">system</span>}</td>
+                <td className="whitespace-nowrap"><span className="font-mono text-xs text-brand">{r.action}</span></td>
+                <td className="whitespace-nowrap font-mono text-xs text-zinc-400">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 12)}` : ""}</td>
                 <td>
                   {/* The deleted account has no row anymore, so the entry is rendered from its stored details. */}
                   {r.action === "ADMIN_DELETED_USER" && r.details && typeof r.details === "object" && !Array.isArray(r.details) && (
                     <div className="mb-1 text-xs text-red-300" data-testid="audit-deleted-user">
-                      Deleted account <b>{String((r.details as Record<string, unknown>).email ?? "unknown")}</b> — {String((r.details as Record<string, unknown>).reason ?? "")}
+                      Deleted account <b>{String((r.details as Record<string, unknown>).email ?? "unknown")}</b>, {String((r.details as Record<string, unknown>).reason ?? "")}
                     </div>
                   )}
                   <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-zinc-300">{r.details ? JSON.stringify(r.details) : ""}</pre>

@@ -172,8 +172,9 @@ export function buildContainerSpec(server: ServerWithNode) {
       Memory: memBytes,
       MemorySwap: memBytes,
       NanoCpus: dockerNanoCpus(server),
-      // The panel's crash watchdog owns restarts (max 3 in 10 min) and brings servers back after a host reboot.
-      RestartPolicy: { Name: "no" },
+      // Customer servers are standalone containers, not part of the panel's compose project. unless-stopped keeps them up
+      // when mc-host-web restarts, updates or crashes, and brings them back after a host reboot. Only an explicit stop keeps one down.
+      RestartPolicy: { Name: "unless-stopped" },
     },
   };
 }
@@ -217,7 +218,7 @@ function mapState(st: Inspect["State"]): ServerStatus {
 }
 
 function idOf(server: ServerWithNode): string {
-  if (!server.containerId) throw new ProvisionerError("Server has no container yet — reinstall it from the admin panel.");
+  if (!server.containerId) throw new ProvisionerError("Server has no container yet, reinstall it from the admin panel.");
   return server.containerId;
 }
 
@@ -344,7 +345,7 @@ export const dockerAdapter: ProvisionerAdapter = {
       return;
     }
     const out = await exec(id, ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id), cmd]);
-    if (/connection refused|dial tcp/i.test(out)) throw new ProvisionerError("RCON not ready yet — wait for the server to finish starting.");
+    if (/connection refused|dial tcp/i.test(out)) throw new ProvisionerError("RCON not ready yet, wait for the server to finish starting.");
   },
 
   async applyStartup(server) {
@@ -382,4 +383,25 @@ export async function dockerPublishedPorts(): Promise<{ id: string; name: string
     tcp: [...new Set((c.Ports ?? []).filter((p) => p.PublicPort && p.Type === "tcp").map((p) => p.PublicPort!))],
     udp: [...new Set((c.Ports ?? []).filter((p) => p.PublicPort && p.Type === "udp").map((p) => p.PublicPort!))],
   }));
+}
+
+/**
+ * Older servers were created with restart policy "no". Switch every panel-managed container to unless-stopped
+ * (a live update: nothing restarts). Safe to run on every start.
+ */
+export async function ensureRestartPolicies(): Promise<number> {
+  const list = await dockerJson<{ Id: string; Labels?: Record<string, string> }[]>(
+    "GET",
+    `/containers/json?all=true&filters=${encodeURIComponent(JSON.stringify({ label: ["mc-hosting.server-id"] }))}`,
+    undefined,
+    5000,
+  );
+  let changed = 0;
+  for (const c of list) {
+    const info = await dockerJson<{ HostConfig?: { RestartPolicy?: { Name?: string } } }>("GET", `/containers/${c.Id}/json`, undefined, 5000);
+    if (info.HostConfig?.RestartPolicy?.Name === "unless-stopped") continue;
+    const res = await dockerRequest("POST", `/containers/${c.Id}/update`, { RestartPolicy: { Name: "unless-stopped" } }, 10_000);
+    if (res.status < 300) changed++;
+  }
+  return changed;
 }

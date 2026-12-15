@@ -43,7 +43,7 @@ function LiveStatus({ status, players, max }: { status: string; players: number 
       <span className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-emerald-300" : "text-zinc-400")}>
         <span className={cn("h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-zinc-600")} aria-hidden /> {online ? "Online" : "Offline"}
       </span>
-      <span className="text-zinc-400 tabular-nums" data-testid="live-players">{online ? `${players ?? 0}${max ? `/${max}` : ""} players` : "—"}</span>
+      <span className="text-zinc-400 tabular-nums" data-testid="live-players">{online ? `${players ?? 0}${max ? `/${max}` : ""} players` : "-"}</span>
     </div>
   );
 }
@@ -55,7 +55,7 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
         <span className="truncate text-sm font-semibold text-white">{s.name}</span>
         <StatusBadge status={s.status} />
       </div>
-      <div className="mt-1 truncate font-mono text-[11px] text-zinc-400">{s.subdomain ? `${s.subdomain}.${domainSuffix}` : `${s.numericIp ?? "—"}:${s.port ?? ""}`}</div>
+      <div className="mt-1 truncate font-mono text-[11px] text-zinc-400">{s.subdomain ? `${s.subdomain}.${domainSuffix}` : `${s.numericIp ?? "-"}:${s.port ?? ""}`}</div>
       <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-zinc-400">
         <span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" />{s.ramGb} GB</span>
         <span>{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version}</span>
@@ -155,7 +155,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
           <p className="text-sm text-zinc-400">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {perms.broadcast && <button className="btn-ghost" data-testid="broadcast-node" onClick={() => setCast({ id: nodes[0]?.id ?? "", text: "Node rebooting in 5 minutes for maintenance — please find a safe spot and log off. Back shortly!", maintenance: false })}><Megaphone className="h-4 w-4" /> Broadcast to node</button>}
+          {perms.broadcast && <button className="btn-ghost" data-testid="broadcast-node" onClick={() => setCast({ id: nodes[0]?.id ?? "", text: "Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", maintenance: false })}><Megaphone className="h-4 w-4" /> Broadcast to node</button>}
           {isAdmin && <button className="btn-primary" onClick={() => setImportOpen(true)}><Plus className="h-4 w-4" /> Add existing server</button>}
         </div>
       </div>
@@ -184,7 +184,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       {servers.length === 0 && view !== "archived" && (
         <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="servers-empty">
           <ServerIcon className="h-8 w-8 text-zinc-600" />
-          <p className="text-lg font-bold text-white">No customer servers deployed yet — ready for your first player order</p>
+          <p className="text-lg font-bold text-white">No customer servers deployed yet, ready for your first player order</p>
           <p className="max-w-md text-sm text-zinc-400">Orders from the storefront appear here the moment they are paid. Staff can also import an existing server.</p>
         </div>
       )}
@@ -211,8 +211,8 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       )}
 
       {view === "table" && servers.length > 0 && (
-        <div className="card overflow-x-auto">
-          <table className="data-table">
+        <div className="card table-scroll">
+          <table className="data-table min-w-[48rem]">
             <thead><tr><th className="w-8"><input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(visibleIds))} aria-label="Select all servers" data-testid="bulk-select-all" /></th><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
             <tbody>
               {filtered.map((s) => (
@@ -244,9 +244,9 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                     {s.vcpu.state === "not-enforced" && <div><span className="badge bg-amber-500/15 text-amber-300 !px-1.5" data-testid="vcpu-not-enforced">vCPU not enforced</span></div>}
                     {!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
                   <td className="text-xs">
-                    {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "—"}
+                    {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "-"}
                     {s.billingState === "GRACE_PERIOD" && s.graceEndsAt ? (
-                      <div className="mt-1 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-red-300" title="Unpaid — server is paused and will be deleted when the countdown ends">
+                      <div className="mt-1 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-red-300" title="Unpaid, server is paused and will be deleted when the countdown ends">
                         <AlertOctagon className="h-3 w-3" /> <Countdown to={s.graceEndsAt} className="font-mono font-bold" /> left
                       </div>
                     ) : (
@@ -267,7 +267,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                       )}
                       {isAdmin && <button
                         className={cn("btn-ghost btn-sm", s.staffOnly && "text-violet-300")}
-                        title={s.staffOnly ? "Staff only — click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
+                        title={s.staffOnly ? "Staff only, click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
@@ -520,12 +520,12 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           <datalist id="mc-versions">{JAVA_VERSIONS.map((v) => <option key={v} value={v} />)}</datalist>
           <Field label="Owner">
             <select className="input" value={f.ownerId} onChange={(e) => set("ownerId", e.target.value)}>
-              {users.map((u) => <option key={u.id} value={u.id}>{u.name ? `${u.name} — ${u.email}` : u.email}</option>)}
+              {users.map((u) => <option key={u.id} value={u.id}>{u.name ? `${u.name}, ${u.email}` : u.email}</option>)}
             </select>
           </Field>
           <Field label="Node">
             <select className="input" value={f.nodeId} onChange={(e) => set("nodeId", e.target.value)}>
-              <option value="">— external —</option>
+              <option value="">- external -</option>
               {nodes.map((n) => <option key={n.id} value={n.id}>{n.flag} {n.name}</option>)}
             </select>
           </Field>
@@ -566,7 +566,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           {results && (
             <ul className="max-h-48 space-y-1 overflow-y-auto text-xs scrollbar-thin">
               {results.map((r) => (
-                <li key={r.row} className={cn(r.ok ? "text-emerald-400" : "text-red-400")}>Row {r.row} · {r.name || "—"}: {r.ok ? "imported" : r.error}</li>
+                <li key={r.row} className={cn(r.ok ? "text-emerald-400" : "text-red-400")}>Row {r.row} · {r.name || "-"}: {r.ok ? "imported" : r.error}</li>
               ))}
             </ul>
           )}

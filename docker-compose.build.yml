@@ -6,3 +6,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+  mc-host-fallback:
+    image: ${FALLBACK_IMAGE:-mc-hosting-fallback:local}
+    build:
+      context: ./fallback

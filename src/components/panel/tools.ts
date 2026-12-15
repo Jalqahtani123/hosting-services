@@ -57,8 +57,8 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     billing: { perm: perms.billing || perms.settings, files: false, allowSuspended: true },
   };
   const n = need[id];
-  if (!n.perm) return "You don't have permission for this — ask the server owner.";
+  if (!n.perm) return "You don't have permission for this, ask the server owner.";
   if (n.files && !hasFiles) return "Not available for externally managed servers.";
-  if (suspended && !n.allowSuspended) return grace ? "Locked while payment is overdue — renew to unlock." : "Unavailable while the server is suspended.";
+  if (suspended && !n.allowSuspended) return grace ? "Locked while payment is overdue, renew to unlock." : "Unavailable while the server is suspended.";
   return null;
 }

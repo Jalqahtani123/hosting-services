@@ -154,7 +154,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
   useFocusTrap(open, box, onClose);
   if (!mounted) return null;
   return createPortal(
-    <div className={cn("fixed inset-0 z-50 transition", open ? "pointer-events-auto" : "pointer-events-none")}>
+    <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")}>
       <div className={cn("absolute inset-0 bg-black/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside
         ref={box}
@@ -162,8 +162,8 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
         aria-modal={open}
         aria-hidden={!open}
         className={cn(
-          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-zinc-950 shadow-2xl transition-transform duration-300",
-          open ? "translate-x-0" : "translate-x-full",
+          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-zinc-950 shadow-2xl transition-[transform,visibility] duration-300 motion-reduce:transition-none",
+          open ? "visible translate-x-0" : "invisible translate-x-full",
         )}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -181,7 +181,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex gap-1 overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/60 p-1 scrollbar-thin">
+    <div className="flex max-w-full min-w-0 gap-1 overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/60 p-1 scrollbar-thin">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -209,7 +209,7 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
           await navigator.clipboard.writeText(value);
           toast("success", `Copied ${label && label.length < 24 ? label.toLowerCase() : value.length > 40 ? "to clipboard" : value}`);
         } catch {
-          toast("error", "Couldn't copy — select the text and copy it manually");
+          toast("error", "Couldn't copy, select the text and copy it manually");
         }
         setDone(true);
         setTimeout(() => setDone(false), 1500);

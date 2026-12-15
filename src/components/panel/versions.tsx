@@ -21,7 +21,7 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
   return (
     <div>
       <ToolHeader icon={<Layers className="h-5 w-5" />} title="Versions">
-        Pick the server software and Minecraft version. Paper is the best choice for most servers; Fabric/Forge are for mods. Your files are kept — but take a
+        Pick the server software and Minecraft version. Paper is the best choice for most servers; Fabric/Forge are for mods. Your files are kept, but take a
         backup first, because worlds can&apos;t be moved back to an older version.
       </ToolHeader>
       <PanelCard className="space-y-5">

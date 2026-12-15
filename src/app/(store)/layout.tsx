@@ -19,7 +19,8 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
           <nav className="hidden items-center gap-5 text-sm text-zinc-300 lg:flex">
             <Link href="/#network" className="hover:text-white">{t(lang, "nav.network")}</Link>
-            <Link href="/#configurator" className="hover:text-white">{t(lang, "nav.custom")}</Link>
+            <Link href="/plans" className="hover:text-white">{t(lang, "nav.plans")}</Link>
+            <Link href="/configure" className="hover:text-white">{t(lang, "nav.custom")}</Link>
             <Link href="/order" className="hover:text-white">{t(lang, "nav.order")}</Link>
             <Link href="/servers" className="hover:text-white">{t(lang, "nav.servers")}</Link>
             <Link href="/status" className="hover:text-white">{t(lang, "nav.status")}</Link>
@@ -46,7 +47,8 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         </div>
         <nav className="flex items-center gap-4 overflow-x-auto border-t border-white/5 px-4 py-2 text-sm text-zinc-300 scrollbar-thin lg:hidden" aria-label="Storefront">
           <Link href="/#network" className="shrink-0 hover:text-white">{t(lang, "nav.network")}</Link>
-          <Link href="/#configurator" className="shrink-0 hover:text-white">{t(lang, "nav.custom")}</Link>
+          <Link href="/plans" className="shrink-0 hover:text-white">{t(lang, "nav.plans")}</Link>
+          <Link href="/configure" className="shrink-0 hover:text-white">{t(lang, "nav.custom")}</Link>
           <Link href="/order" className="shrink-0 hover:text-white">{t(lang, "nav.order")}</Link>
           <Link href="/servers" className="shrink-0 hover:text-white">{t(lang, "nav.servers")}</Link>
           <Link href="/status" className="shrink-0 hover:text-white">{t(lang, "nav.status")}</Link>

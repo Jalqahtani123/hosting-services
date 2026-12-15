@@ -22,13 +22,13 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
   return (
     <div className="space-y-5">
       <ToolHeader icon={<Coffee className="h-5 w-5" />} title="Java Runtime">
-        Minecraft runs on Java. Each Minecraft version needs a matching Java version — if you&apos;re not sure, keep <b>Automatic</b> and we&apos;ll pick the right
+        Minecraft runs on Java. Each Minecraft version needs a matching Java version, if you&apos;re not sure, keep <b>Automatic</b> and we&apos;ll pick the right
         one for {server.version}.
       </ToolHeader>
       <PanelCard className="space-y-3">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
           Choose a Java version
-          <HelpTip label="Which Java version should I pick?">Newer Minecraft versions need newer Java (1.21 needs Java 21, 1.18–1.20 need Java 17, older ones run on Java 8 or 11). A wrong choice can stop the server from starting — if in doubt leave it on Automatic.</HelpTip>
+          <HelpTip label="Which Java version should I pick?">Newer Minecraft versions need newer Java (1.21 needs Java 21, 1.18–1.20 need Java 17, older ones run on Java 8 or 11). A wrong choice can stop the server from starting, if in doubt leave it on Automatic.</HelpTip>
         </div>
         <button
           disabled={!canEdit || pending}
@@ -37,7 +37,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         >
           <span className="mt-0.5 font-mono text-sm font-bold text-indigo-300">AUTO</span>
           <span>
-            <span className="block font-semibold text-white">Automatic (recommended) — Java {auto}</span>
+            <span className="block font-semibold text-white">Automatic (recommended). Java {auto}</span>
             <span className="text-xs text-slate-400">Always uses the right Java for your Minecraft version.</span>
           </span>
         </button>

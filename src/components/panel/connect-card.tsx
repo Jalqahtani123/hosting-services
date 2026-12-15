@@ -30,7 +30,7 @@ export function TestConnection({ serverId }: { serverId: string }) {
       if (res.ok && res.data) setResult(res.data);
       else if (!res.ok) toast("error", res.error);
     } catch {
-      toast("error", "Couldn't run the test — try again in a moment");
+      toast("error", "Couldn't run the test, try again in a moment");
     } finally {
       setPending(false);
     }
@@ -75,7 +75,7 @@ export function ConnectAddresses({ server, domainSuffix, withTest = false }: { s
       <dl className="space-y-2 text-sm">
         <div className="min-w-0">
           <dt className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Domain</dt>
-          <dd className="min-w-0">{a.domain ? <CopyButton value={a.domain} /> : <span className="text-xs text-slate-500">No custom domain — choose one in Billing &amp; Domain</span>}</dd>
+          <dd className="min-w-0">{a.domain ? <CopyButton value={a.domain} /> : <span className="text-xs text-slate-500">No custom domain, choose one in Billing &amp; Domain</span>}</dd>
         </div>
         <div className="min-w-0">
           <dt className="mb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">IP : port</dt>

@@ -1,3 +1,5 @@
+import { MISSING_CREDIT_FAQ } from "./payment-proof";
+
 /** Homepage section model used by the storefront and the visual page builder. */
 
 export const SECTION_TYPES = [
@@ -60,43 +62,49 @@ export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   DiscordCommunityCta: ["title", "subtitle", "buttonText"],
 };
 
+/** Payment answer shown in the default FAQ (top-ups are automatic; missing credit goes through a support ticket). */
+export const DEFAULT_PAY_ANSWER = MISSING_CREDIT_FAQ;
+
 export function defaultSectionProps(type: SectionType): SectionProps {
   switch (type) {
     case "HeroBanner":
       return {
         title: "Lag-free Minecraft hosting, built for PvP.",
-        subtitle: "NVMe storage, instant setup, 1-click modpacks and a full control panel. Pay from your wallet — no cards needed.",
-        ctaText: "Build your server",
-        ctaHref: "#configurator",
-        secondaryText: "See live network",
-        secondaryHref: "#network",
+        subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.",
+        ctaText: "View plans",
+        ctaHref: "/plans",
+        secondaryText: "Custom server",
+        secondaryHref: "/configure",
       };
     case "NetworkShowcase":
-      return { title: "Active DriftPVP Network", subtitle: "Join our live game modes — jump in with one IP." };
+      return { title: "Active DriftPVP Network" };
     case "CustomRamBuilder":
-      return { title: "Build your own server", subtitle: "Pick your RAM — vCPU and NVMe scale automatically." };
+      return { title: "Build your own server", subtitle: "Pick your RAM. vCPU and storage follow." };
     case "AnnouncementBar":
-      return { text: "Instant setup on every order — pay straight from your wallet.", tone: "success", link: "" };
+      return { text: "Servers are set up the moment you order. Pay from your wallet.", tone: "success", link: "" };
     case "LiveCapacityBanner":
-      return { title: "Live capacity", subtitle: "Slots are limited per host to guarantee performance." };
+      return { title: "Live capacity" };
     case "GamePresetsShowcase":
-      return { title: "1-click presets", subtitle: "Launch a ready-to-play server in seconds." };
+      return { title: "One-click presets" };
     case "FaqAccordion":
       return {
         title: "Frequently asked questions",
         items: [
-          { q: "How do I pay?", a: "Add funds to your account wallet online (Apple Pay, Google Pay, NAPS, Visa or Mastercard), then order servers instantly from your balance." },
-          { q: "Can I upload my own plugins and worlds?", a: "Yes — drag and drop .jar plugins, mods and .zip worlds straight into the web file manager." },
-          { q: "Do you support cracked servers?", a: "You can toggle online-mode from the visual server.properties editor at any time." },
+          { q: "How do I pay?", a: DEFAULT_PAY_ANSWER },
+          { q: "Can I upload my own plugins and worlds?", a: "Yes. Drag .jar plugins, mods and .zip worlds into the web file manager." },
+          { q: "Do you support cracked servers?", a: "You can switch online-mode on or off in the server.properties editor at any time." },
         ],
       };
     case "DiscordCommunityCta":
-      return { title: "Join our Discord community", subtitle: "Get support, top up your wallet and meet other server owners.", buttonText: "Join Discord" };
+      return { title: "Join our Discord", subtitle: "Support, updates and other server owners.", buttonText: "Join Discord" };
   }
 }
 
-/** Sections on a fresh homepage, in order. */
-export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "CustomRamBuilder", "GamePresetsShowcase", "FaqAccordion", "DiscordCommunityCta"];
+/** The home page is short: hero, the network, the FAQ. Plans and the custom builder have their own pages. */
+export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "FaqAccordion"];
+
+/** Types that no longer render on the home page (they live on /plans and /configure). Kept so old saved layouts still load. */
+export const HOME_HIDDEN_TYPES: readonly string[] = ["CustomRamBuilder", "GamePresetsShowcase"];
 
 export function defaultHomepageSections(): HomepageSection[] {
   return DEFAULT_SECTION_ORDER.map((type, i) => ({
@@ -122,25 +130,43 @@ export function dedupeSingletonSections<T extends { type: string; visible?: bool
   return out.length === list.length ? list : out;
 }
 
+const LEGACY_HREFS: Record<string, string> = { "#plans": "/plans", "#configurator": "/configure", "#network": "/#network" };
+const LEGACY_HERO_TEXT: Record<string, string> = { "Build your server": "View plans", "See live network": "Custom server" };
+
+/** Brings saved sections up to date: dead anchors become real routes and the old top-up-ticket FAQ answer is replaced. */
+function modernise(s: HomepageSection): HomepageSection {
+  const props = { ...defaultSectionProps(s.type), ...(s.props ?? {}) };
+  if (s.type === "HeroBanner") {
+    for (const k of ["ctaHref", "secondaryHref"] as const) {
+      const v = props[k];
+      if (v && LEGACY_HREFS[v]) props[k] = v === "#network" ? "/plans" : LEGACY_HREFS[v];
+    }
+    // old defaults pointed "See live network" at #network; the second button is now the custom builder
+    if (s.props?.secondaryHref === "#network") props.secondaryHref = "/configure";
+    if (props.ctaText && LEGACY_HERO_TEXT[props.ctaText]) props.ctaText = LEGACY_HERO_TEXT[props.ctaText];
+    if (props.secondaryText && LEGACY_HERO_TEXT[props.secondaryText]) props.secondaryText = LEGACY_HERO_TEXT[props.secondaryText];
+  }
+  if (s.type === "FaqAccordion" && Array.isArray(props.items)) {
+    const stale = (a: string) => /ticket|bank transfer|top-?\s?up/i.test(a) || a.startsWith("Add funds to your account wallet online");
+    props.items = props.items.map((it) => (/how do i pay/i.test(it.q) && stale(it.a) ? { ...it, a: DEFAULT_PAY_ANSWER } : it));
+  }
+  return { id: String(s.id), type: s.type, visible: s.visible !== false, props };
+}
+
 /**
- * Normalises stored homepage sections: drops unknown / removed types (PlanCardsGrid, CustomSliderConfigurator, …) and makes sure
- * NetworkShowcase and CustomRamBuilder exist (inserted right after the HeroBanner, or first if there is none).
+ * Normalises stored homepage sections: drops unknown / removed types (PlanCardsGrid, CustomSliderConfigurator, …),
+ * fixes legacy dead anchors and keeps at most one NetworkShowcase (a missing one is added right after the hero).
  */
 export function parseSections(value: unknown): HomepageSection[] {
   if (!Array.isArray(value) || value.length === 0) return defaultHomepageSections();
   let list: HomepageSection[] = value
     .filter((s): s is HomepageSection => !!s && typeof s === "object" && (SECTION_TYPES as readonly string[]).includes((s as HomepageSection).type))
-    .map((s) => ({ id: String(s.id), type: s.type, visible: s.visible !== false, props: { ...defaultSectionProps(s.type), ...(s.props ?? {}) } }));
+    .map(modernise);
   if (list.length === 0) return defaultHomepageSections();
   list = dedupeSingletonSections(list);
-  const missing = (["NetworkShowcase", "CustomRamBuilder"] as const).filter((t) => !list.some((s) => s.type === t));
-  if (missing.length) {
+  if (!list.some((s) => s.type === "NetworkShowcase")) {
     const at = list.findIndex((s) => s.type === "HeroBanner") + 1;
-    list.splice(
-      at,
-      0,
-      ...missing.map((type) => ({ id: `sec_auto_${type}`, type, visible: true, props: defaultSectionProps(type) })),
-    );
+    list.splice(at, 0, { id: "sec_auto_NetworkShowcase", type: "NetworkShowcase", visible: true, props: defaultSectionProps("NetworkShowcase") });
   }
   return list;
 }

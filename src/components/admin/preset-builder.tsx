@@ -313,7 +313,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               </>
             ) : (
               <>
-                <Field label="Modrinth slug" hint="Preferred — resolved automatically for each version"><input className="input font-mono" value={newItem.modrinth ?? ""} onChange={(e) => setNewItem({ ...newItem, modrinth: e.target.value })} placeholder="e.g. simple-voice-chat" /></Field>
+                <Field label="Modrinth slug" hint="Preferred, resolved automatically for each version"><input className="input font-mono" value={newItem.modrinth ?? ""} onChange={(e) => setNewItem({ ...newItem, modrinth: e.target.value })} placeholder="e.g. simple-voice-chat" /></Field>
                 <Field label="…or direct .jar URL (https)"><input className="input font-mono" value={newItem.url ?? ""} onChange={(e) => setNewItem({ ...newItem, url: e.target.value })} /></Field>
               </>
             )}

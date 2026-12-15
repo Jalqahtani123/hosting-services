@@ -13,6 +13,7 @@ import { archiveWorldForTicket } from "@/actions/lifecycle";
 import { Countdown } from "@/components/panel/grace-banner";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
+import { PAYMENT_PROOFS } from "@/lib/payment-proof";
 
 export type DeskTicket = {
   id: number;
@@ -126,7 +127,7 @@ export function TicketDesk({
       <div className="card flex min-h-0 flex-col">
         {!selected ? (
           <div className="flex flex-1 items-center justify-center p-6">
-            <EmptyState title="Select a ticket">{mode === "user" ? "Or open a new one — top-up requests are handled here too." : "Pick a ticket from the list to reply."}</EmptyState>
+            <EmptyState title="Select a ticket">{mode === "user" ? "Or open a new one." : "Pick a ticket from the list to reply."}</EmptyState>
           </div>
         ) : (
           <>
@@ -159,9 +160,9 @@ export function TicketDesk({
                 <Archive className="h-5 w-5 text-red-300" />
                 <div className="min-w-0 flex-1 text-zinc-300">
                   {selected.serverStatus === "TERMINATED" ? (
-                    "The server has already been deleted — the automatic archive (if any) is mentioned in the thread below."
+                    "The server has already been deleted, the automatic archive (if any) is mentioned in the thread below."
                   ) : selected.graceEndsAt ? (
-                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="font-mono font-bold text-red-200" />. Archive the world now so you can send it later — the archive is also made automatically at deletion while this ticket is open.</>
+                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="font-mono font-bold text-red-200" />. Archive the world now so you can send it later, the archive is also made automatically at deletion while this ticket is open.</>
                   ) : (
                     "Archive the customer's world folder now so you can send it to them later."
                   )}
@@ -249,13 +250,23 @@ export function TicketDesk({
             <label className="block">
               <span className="label">Server</span>
               <select className="input" value={draft.serverId} onChange={(e) => setDraft({ ...draft, serverId: e.target.value })}>
-                <option value="">— none —</option>
+                <option value="">None</option>
                 {servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
           </div>
           <label className="block"><span className="label">Message</span><textarea className="input min-h-32" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} required minLength={3} /></label>
-          <p className="text-xs text-zinc-500">Need to add funds? Use <span className="text-brand">Add Funds</span> on the Wallet page to pay online — your wallet is credited automatically.</p>
+          {draft.category === "BILLING" ? (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100" data-testid="payment-proof-checklist">
+              <p className="font-semibold">Money taken but no wallet credit? Put all 5 of these in your message:</p>
+              <ol className="mt-2 list-decimal space-y-1 ps-5 text-amber-50/90">
+                {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}
+              </ol>
+              <p className="mt-2 text-xs text-amber-100/70">For the screenshot, paste a link to the image (Discord, Imgur or similar). We can&apos;t credit you without all five.</p>
+            </div>
+          ) : (
+            <p className="text-xs text-zinc-500">Need to add funds? Use Add Funds on the Wallet page. Your wallet updates by itself after you pay.</p>
+          )}
           <button className="btn-primary w-full" disabled={pending}>Open ticket</button>
         </form>
       </Modal>

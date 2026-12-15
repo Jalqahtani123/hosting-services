@@ -104,7 +104,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
       if (!user.id) return;
       await prisma.auditLog.create({ data: { actorId: user.id, action: "user.register", targetType: "user", targetId: user.id, details: { via: "oauth" } } });
       await attachReferral(user.id);
-      void notifyDiscord("signup", "🆕 New signup", `${user.name ?? "A new user"} joined via OAuth`, [{ name: "Email", value: user.email ?? "—" }]);
+      void notifyDiscord("signup", "🆕 New signup", `${user.name ?? "A new user"} joined via OAuth`, [{ name: "Email", value: user.email ?? "-" }]);
     },
     async signIn({ user, account }) {
       if (user.id) await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }).catch(() => undefined);

@@ -19,5 +19,5 @@ export function isGhostOrExternal(s: RecordLike): boolean {
 export function canDeleteServerRecord(s: RecordLike): { ok: true } | { ok: false; reason: string } {
   if (s.status === "TERMINATED" || s.status === "ARCHIVED" || s.billingState === "DELETED") return { ok: true };
   if (isGhostOrExternal(s)) return { ok: true };
-  return { ok: false, reason: "This is a live customer server — use Terminate (it refunds nothing and releases the spot) before deleting its record." };
+  return { ok: false, reason: "This is a live customer server, use Terminate (it refunds nothing and releases the spot) before deleting its record." };
 }

@@ -79,7 +79,7 @@ export function adoptReportedPort(current: number | null, reported: number | nul
 /** Error text when a customer-owned (non-staff) server would sit on an owner/network port; null when fine. */
 export function ownerPortConflict(port: number | null | undefined, ownerIsStaff: boolean, pool: PortPool = portPoolConfig()): string | null {
   if (ownerIsStaff || port === null || port === undefined) return null;
-  return isOwnerReservedPort(port, pool) ? `Port ${port} is reserved for the network's own servers — customer servers use ${pool.start}–${pool.end}.` : null;
+  return isOwnerReservedPort(port, pool) ? `Port ${port} is reserved for the network's own servers, customer servers use ${pool.start}–${pool.end}.` : null;
 }
 
 /** Serializable view of the customer pool for client forms: the global pool plus each node's clamped customer range (null = none). */
@@ -98,5 +98,5 @@ export function outsidePoolWarning(port: unknown, view: PortPoolView, nodeId?: s
   const range = nodeId && nodeId in view.nodes ? view.nodes[nodeId] : { from: view.start, to: view.end };
   if (range && port >= range.from && port <= range.to) return null;
   const r = range ?? { from: view.start, to: view.end };
-  return `Outside customer pool ${r.from}–${r.to} — players may not reach it`;
+  return `Outside customer pool ${r.from}–${r.to}, players may not reach it`;
 }

@@ -20,11 +20,11 @@ export async function checkServerSlug(name: string, opts: { ownerId?: string | n
   });
   if (row) {
     if (row.status === "ARCHIVED") {
-      return { available: false, slug, reason: row.ownerId === opts.ownerId ? "You have an archived server with this name — ask support to restore it, or pick another name." : "That name is already taken." };
+      return { available: false, slug, reason: row.ownerId === opts.ownerId ? "You have an archived server with this name, ask support to restore it, or pick another name." : "That name is already taken." };
     }
     return { available: false, slug, reason: "That name is already taken." };
   }
   const archived = archivedNamesForSlug(await listArchivedDirs(serversRoot()), slug);
-  if (archived.length) return { available: false, slug, reason: "That name is reserved for a previous server — pick another." };
+  if (archived.length) return { available: false, slug, reason: "That name is reserved for a previous server, pick another." };
   return { available: true, slug };
 }

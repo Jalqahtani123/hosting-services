@@ -57,7 +57,7 @@ export async function editInventory(serverId: string, uuid: string, rawOp: InvOp
     const text = describe(op);
     await logActivity(serverId, user.id, "player.inventory", `${player.name}: ${text}`);
     await audit(user.id, "PLAYER_INVENTORY_EDITED", { type: "server", id: serverId }, { uuid: data.uuid, player: player.name, op: op.kind, detail: text, wasOnline: player.online });
-    return ok(data, player.online ? `Inventory updated — ${player.name} was kicked so the change sticks` : "Inventory updated");
+    return ok(data, player.online ? `Inventory updated, ${player.name} was kicked so the change sticks` : "Inventory updated");
   });
 }
 

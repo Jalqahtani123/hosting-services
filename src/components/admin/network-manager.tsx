@@ -184,10 +184,10 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
         />
         <div className="mt-3">
           {f.pingSource === "CRAFTY" && (
-            <Field label="Crafty server" hint={ownerNote ?? "Owner servers only — customer servers (port in the customer pool) are never listed."}>
+            <Field label="Crafty server" hint={ownerNote ?? "Owner servers only, customer servers (port in the customer pool) are never listed."}>
               <select className="input" value={f.craftyServerId} onChange={(e) => set("craftyServerId", e.target.value)} data-testid="mode-crafty">
                 <option value="">Select a server…</option>
-                {craftyMissing && <option value={f.craftyServerId}>(currently linked — not found)</option>}
+                {craftyMissing && <option value={f.craftyServerId}>(currently linked, not found)</option>}
                 {crafty.map((c) => <option key={c.id} value={c.id}>{c.name} (:{c.port})</option>)}
               </select>
             </Field>
@@ -273,13 +273,13 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-2xl font-black text-white">Network showcase</h1>
-          <p className="max-w-2xl text-sm text-zinc-400">The live game modes shown on the homepage and /servers. Drag to reorder — the order saves as soon as you drop. Online counts refresh about every 30 seconds.</p>
+          <p className="max-w-2xl text-sm text-zinc-400">The live game modes shown on the homepage and /servers. Drag to reorder, the order saves as soon as you drop. Online counts refresh about every 30 seconds.</p>
         </div>
         <button className="btn-primary shrink-0" onClick={() => setAdding(true)} data-testid="add-network-mode"><Plus className="h-4 w-4" /> Add server / game mode</button>
       </div>
 
       {modes.length === 0 ? (
-        <div className="card card-pad text-center text-zinc-400">No modes yet — add your first game mode.</div>
+        <div className="card card-pad text-center text-zinc-400">No modes yet, add your first game mode.</div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -322,7 +322,7 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
         {adding && <ModeForm initial={undefined} editing={false} crafty={crafty} onSaved={() => setAdding(false)} onCancel={() => setAdding(false)} />}
       </Modal>
 
-      <Drawer open={!!editing} onClose={() => setEditing(null)} title={`Edit mode${editing ? ` — ${editing.nameEn}` : ""}`}>
+      <Drawer open={!!editing} onClose={() => setEditing(null)} title={`Edit mode${editing ? `, ${editing.nameEn}` : ""}`}>
         {editing && <ModeForm key={editing.id} initial={editing} editing crafty={crafty} onSaved={() => setEditing(null)} onCancel={() => setEditing(null)} />}
       </Drawer>
 

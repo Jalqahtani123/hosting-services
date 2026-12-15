@@ -61,7 +61,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
       <div id="monthly-report-sheet" className="card card-pad space-y-6 print:border-0 print:bg-white print:p-0 print:text-black">
         <header>
-          <h2 className="text-xl font-black text-white print:text-black">{s.brandName} — monthly report</h2>
+          <h2 className="text-xl font-black text-white print:text-black">{s.brandName}, monthly report</h2>
           <p className="text-sm text-zinc-400 print:text-zinc-700">{label} · amounts in {s.currency}</p>
         </header>
 

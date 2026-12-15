@@ -69,13 +69,13 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
         ))}
         <button className="btn-ghost">Search</button>
       </form>
-      <div className="card overflow-x-auto">
-        <table className="data-table">
-          <thead><tr><th>User</th><th>Sign-in</th><th>Role</th><th>Servers</th><th className="text-right">Wallet</th><th>Status</th><th>Joined</th></tr></thead>
+      <div className="card table-scroll">
+        <table className="data-table min-w-[44rem]">
+          <thead><tr><th className="sticky-col">User</th><th>Sign-in</th><th>Role</th><th>Servers</th><th className="text-right">Wallet</th><th>Status</th><th>Joined</th></tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className="cursor-pointer hover:bg-white/5" onClick={() => setOpenId(u.id)}>
-                <td><div className="font-medium text-white">{u.name ?? "—"}</div><div className="text-xs text-zinc-500">{u.email}</div></td>
+                <td className="sticky-col max-w-[11rem] sm:max-w-[16rem]"><div className="truncate font-medium text-white">{u.name ?? "-"}</div><div className="truncate text-xs text-zinc-500">{u.email}</div></td>
                 <td><div className="flex flex-wrap gap-1">{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div></td>
                 <td>
                   <div className="flex flex-wrap items-center gap-1">
@@ -262,7 +262,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
           <Field label="Role">
             {u.role === "ADMIN" ? (
               <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-200" data-testid="owner-lock">
-                <Crown className="h-4 w-4" /> <b>Owner</b> <span className="text-xs text-red-300/80">· locked — the Owner account cannot be changed or duplicated</span>
+                <Crown className="h-4 w-4" /> <b>Owner</b> <span className="text-xs text-red-300/80">· locked, the Owner account cannot be changed or duplicated</span>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">

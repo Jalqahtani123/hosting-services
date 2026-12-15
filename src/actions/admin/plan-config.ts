@@ -35,7 +35,7 @@ export async function savePlanConfig(input: PlanConfig): Promise<ActionResult> {
     if (problem) return fail(problem);
     // A package can't need more RAM than the slider maximum (the same cap the package form enforces).
     const tooBig = await prisma.plan.findFirst({ where: { ramGb: { gt: v.maxRamGb } }, select: { name: true, ramGb: true } });
-    if (tooBig) return fail(`Package “${tooBig.name}” needs ${tooBig.ramGb} GB — raise Max RAM or edit that package first`);
+    if (tooBig) return fail(`Package “${tooBig.name}” needs ${tooBig.ramGb} GB, raise Max RAM or edit that package first`);
     const data = {
       packageMode: v.packageMode,
       maxPlayersPerGb: v.maxPlayersPerGb,

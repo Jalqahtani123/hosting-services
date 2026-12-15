@@ -46,11 +46,11 @@ export async function switchServerPort(serverId: string, port: number): Promise<
     const pool = portPoolConfig();
     const next = Number(port);
     if (!isCustomerPort(next, pool)) return fail(`Pick a port between ${pool.start} and ${pool.end}`);
-    if (server.isExternal) return fail("This server lives outside the hosting pool — ask support to change its port");
+    if (server.isExternal) return fail("This server lives outside the hosting pool, ask support to change its port");
     if (next === server.port) return fail("The server already uses that port");
     const bedrock = bedrockPortFor(next, pool.start, pool.bedrockStart);
     const live = await liveUsedPorts();
-    if (live.tcp.includes(next) || live.udp.includes(bedrock)) return fail("That port is in use right now — choose another one");
+    if (live.tcp.includes(next) || live.udp.includes(bedrock)) return fail("That port is in use right now, choose another one");
 
     const previous = { port: server.port, bedrockPort: server.bedrockPort };
     // Claim the port atomically so two customers can never pick the same one.
@@ -60,7 +60,7 @@ export async function switchServerPort(serverId: string, port: number): Promise<
           where: { id: { not: serverId }, status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" }, OR: [{ port: next }, { bedrockPort: bedrock }] },
           select: { id: true },
         });
-        if (clash) throw new Error("That port was just taken — choose another one");
+        if (clash) throw new Error("That port was just taken, choose another one");
         await tx.server.update({ where: { id: serverId }, data: { port: next, bedrockPort: bedrock, startupDirty: true } });
       },
       { isolationLevel: "Serializable" },
@@ -77,9 +77,9 @@ export async function switchServerPort(serverId: string, port: number): Promise<
 
     const dns = await syncServerDns(serverId);
     await audit(user.id, "server.port_change", { type: "server", id: serverId }, { from: previous.port, to: next, bedrockPort: bedrock, dns: dns.status });
-    await logActivity(serverId, user.id, "server.port", `${previous.port ?? "—"} → ${next}`);
+    await logActivity(serverId, user.id, "server.port", `${previous.port ?? "-"} → ${next}`);
     revalidatePath(path(serverId));
-    const message = server.subdomain ? dnsToast(dns.status, "Port", dns.error) : "Port changed — restart the server to apply it";
+    const message = server.subdomain ? dnsToast(dns.status, "Port", dns.error) : "Port changed, restart the server to apply it";
     return ok({ port: next, bedrockPort: bedrock, dns: dns.status }, message);
   });
 }

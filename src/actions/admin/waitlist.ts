@@ -15,7 +15,7 @@ export async function notifyNextWaitlistPlayer(): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
     const cap = await getCapacity();
-    if (cap.outOfStock) return fail("No hosting spot is free yet — free a spot or raise the limit first");
+    if (cap.outOfStock) return fail("No hosting spot is free yet, free a spot or raise the limit first");
     const next = await prisma.waitlistEntry.findFirst({ where: { notifiedAt: null }, orderBy: { createdAt: "asc" } });
     if (!next) return ok(undefined, "Nobody new is waiting");
     const s = await getSettings();
@@ -26,7 +26,7 @@ export async function notifyNextWaitlistPlayer(): Promise<ActionResult> {
     await sendMail(
       next.email,
       `${s.brandName}: a hosting spot just opened`,
-      `Hi ${next.name ?? ""},\n\nGood news — a hosting spot is available right now. Spots are first come, first served:\n${base}/order\n\nYou're receiving this because you joined the waitlist.`,
+      `Hi ${next.name ?? ""},\n\nGood news, a hosting spot is available right now. Spots are first come, first served:\n${base}/order\n\nYou're receiving this because you joined the waitlist.`,
     ).catch(() => undefined);
     await audit(admin.id, "waitlist.update", { type: "waitlist", id: next.id }, { notifiedNext: true });
     revalidatePath("/admin");

@@ -52,12 +52,12 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
   return (
     <div className="space-y-5">
       <ToolHeader icon={<Palette className="h-5 w-5" />} title="MOTD Studio">
-        The MOTD is the 2-line message players see under your server name in their multiplayer list. Click a color, then type — the preview shows exactly how it
+        The MOTD is the 2-line message players see under your server name in their multiplayer list. Click a color, then type, the preview shows exactly how it
         will look.
       </ToolHeader>
       <PanelCard className="space-y-4">
         <div>
-          <span className="label">Live preview — multiplayer server list</span>
+          <span className="label">Live preview, multiplayer server list</span>
           <div className="flex items-center gap-3 rounded-lg border-2 border-[#2b2b2b] bg-[#1d1d1d] p-2 shadow-inner">
             {icon.ok ? (
               // eslint-disable-next-line @next/next/no-img-element

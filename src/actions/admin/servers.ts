@@ -155,7 +155,7 @@ export async function adminDeleteServerRecordAction(serverId: string, confirmNam
     refresh();
     revalidatePath("/admin/crafty");
     if (!report.deleted) return fail(`The record could not be deleted: ${report.errors.join("; ")}`);
-    return ok({ remoteFailures: report.errors }, report.errors.length ? `Record deleted, but remote cleanup failed: ${report.errors.join("; ").slice(0, 200)}` : "Server record deleted — DNS and ports released");
+    return ok({ remoteFailures: report.errors }, report.errors.length ? `Record deleted, but remote cleanup failed: ${report.errors.join("; ").slice(0, 200)}` : "Server record deleted. DNS and ports released");
   });
 }
 
@@ -310,7 +310,7 @@ export async function bulkImportServers(text: string, format: "json" | "csv"): P
     try {
       rows = format === "json" ? (JSON.parse(text) as Record<string, unknown>[]) : parseCsv(text);
     } catch {
-      return fail("Could not parse the input — check the format");
+      return fail("Could not parse the input, check the format");
     }
     if (!Array.isArray(rows) || rows.length === 0) return fail("No rows found");
     if (rows.length > 500) return fail("Import at most 500 servers at a time");
@@ -339,7 +339,7 @@ export async function setStaffOnly(serverId: string, staffOnly: boolean): Promis
     if (staffOnly) await notifyWaitlist();
     refresh();
     revalidatePath("/admin/crafty");
-    return ok(undefined, staffOnly ? "Marked staff-only — it no longer uses a customer spot" : "Now counts as a customer hosting spot");
+    return ok(undefined, staffOnly ? "Marked staff-only, it no longer uses a customer spot" : "Now counts as a customer hosting spot");
   });
 }
 
@@ -352,8 +352,8 @@ export async function resyncDns(serverId: string): Promise<ActionResult> {
     await audit(staff.id, "server.update", { type: "server", id: serverId }, { dnsResync: res.status });
     refresh();
     revalidatePath(`/dashboard/servers/${serverId}`);
-    if (res.status === "DISABLED") return fail("Cloudflare isn't configured — set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID");
+    if (res.status === "DISABLED") return fail("Cloudflare isn't configured, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID");
     if (res.status === "ERROR") return fail(`DNS sync failed: ${res.error}`);
-    return ok(undefined, res.status === "REMOVED" ? "No subdomain — DNS records removed" : "DNS records are live");
+    return ok(undefined, res.status === "REMOVED" ? "No subdomain. DNS records removed" : "DNS records are live");
   });
 }

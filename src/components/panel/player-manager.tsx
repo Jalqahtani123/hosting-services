@@ -122,8 +122,8 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
                 )}
                 {tab === "saved" ? null : tab === "online" ? (
                   <div className="flex gap-1">
-                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title="Kick — removes them, they can rejoin"><DoorOpen className="h-3.5 w-3.5" /> Kick</button>}
-                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title="Ban — blocks them from joining"><Ban className="h-3.5 w-3.5" /> Ban</button>}
+                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title="Kick, removes them, they can rejoin"><DoorOpen className="h-3.5 w-3.5" /> Kick</button>}
+                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title="Ban, blocks them from joining"><Ban className="h-3.5 w-3.5" /> Ban</button>}
                     {canOp && <button className="btn-ghost btn-sm" onClick={() => act("op", p.name)} title="Make operator (admin)"><Crown className="h-3.5 w-3.5" /> OP</button>}
                   </div>
                 ) : (tab === "ops" ? canOp : canManage) && (

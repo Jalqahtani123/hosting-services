@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Gift } from "lucide-react";
 import { CopyButton, Slider } from "@/components/ui/primitives";
 import { referralEarnings } from "@/lib/referral-calc";
 import { formatMoney } from "@/lib/money";
 
-export function ReferralCard({ code, invited, rewarded, earned, reward, friendBonus, currency }: { code: string; invited: number; rewarded: number; earned: number; reward: number; friendBonus: number; currency: string }) {
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+export function ReferralCard({ code, invited, rewarded, earned, reward, friendBonus, currency, origin }: { origin: string; code: string; invited: number; rewarded: number; earned: number; reward: number; friendBonus: number; currency: string }) {
   const [friends, setFriends] = useState(5);
   const link = `${origin}/?ref=${code}`;
   return (
@@ -19,7 +17,7 @@ export function ReferralCard({ code, invited, rewarded, earned, reward, friendBo
         {friendBonus > 0 && <> and they get <b className="text-white">{formatMoney(friendBonus, currency)}</b></>} in wallet credit.
       </p>
       <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-zinc-950/60 px-3 py-2">
-        <code className="min-w-0 flex-1 truncate font-mono text-sm text-white" data-testid="referral-link">{origin ? link : `/?ref=${code}`}</code>
+        <code className="min-w-0 flex-1 truncate font-mono text-sm text-white" data-testid="referral-link">{link}</code>
         <CopyButton value={link} />
       </div>
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3" data-testid="referral-calculator">

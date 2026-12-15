@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const s = await getSettings();
   return {
-    name: `${s.brandName} — Minecraft Hosting`,
+    name: `${s.brandName}. Minecraft Hosting`,
     short_name: s.brandName.slice(0, 12),
     description: "Manage your Minecraft servers, wallet and support tickets.",
     start_url: "/dashboard",

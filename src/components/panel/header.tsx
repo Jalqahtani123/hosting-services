@@ -31,7 +31,7 @@ const STATUS_STYLE: Record<string, string> = {
 const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "Starting…", STOPPING: "Stopping…", STOPPED: "Offline", INSTALLING: "Installing…", CRASHED: "Crashed", SUSPENDED: "Suspended" };
 
 function fmtUptime(s: number) {
-  if (s <= 0) return "—";
+  if (s <= 0) return "-";
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -130,13 +130,13 @@ export function PanelHeader({
         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
           <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Uptime</div>
           <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-white">
-            <Clock className="h-3.5 w-3.5 text-slate-500" /> {running ? fmtUptime(uptime) : "—"}
+            <Clock className="h-3.5 w-3.5 text-slate-500" /> {running ? fmtUptime(uptime) : "-"}
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-players">
           <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Players</div>
           <div className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums text-white">
-            <Users className="h-3.5 w-3.5 text-slate-500" /> {running && latest ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "—"}
+            <Users className="h-3.5 w-3.5 text-slate-500" /> {running && latest ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "-"}
           </div>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
@@ -156,7 +156,7 @@ export function PanelHeader({
           <button className="btn btn-sm bg-emerald-500 text-zinc-950 hover:bg-emerald-400" disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
             <Play className="h-3.5 w-3.5" /> Start
           </button>
-          <button className="btn btn-sm bg-indigo-500 text-white hover:bg-indigo-400" disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart — applies new settings">
+          <button className="btn btn-sm bg-indigo-500 text-white hover:bg-indigo-400" disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
             <RotateCw className="h-3.5 w-3.5" /> Restart
           </button>
           <button className="btn-ghost btn-sm" disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
@@ -165,7 +165,7 @@ export function PanelHeader({
           <button
             className="btn btn-sm bg-red-500/90 text-white hover:bg-red-500"
             disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
-            onClick={async () => (await confirm({ title: "Kill the server instantly?", body: "Use this only if Stop doesn't work — unsaved progress may be lost.", confirmLabel: "Kill server" })) && go("kill")}
+            onClick={async () => (await confirm({ title: "Kill the server instantly?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Kill server" })) && go("kill")}
             title="Force off without saving (last resort)"
           >
             <Skull className="h-3.5 w-3.5" /> Kill
@@ -174,7 +174,7 @@ export function PanelHeader({
         <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title="The Java version this server runs on. Automatic is right for most servers.">
           <Coffee className="h-4 w-4 text-indigo-300" />
           <span>
-            <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime <HelpTip label="What is the Java runtime?">Java is the engine that runs Minecraft. “Automatic” picks the right one for your Minecraft version (for example Java 21 for 1.21). Only change it if a plugin or mod tells you it needs a specific version — then restart the server.</HelpTip></span>
+            <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime <HelpTip label="What is the Java runtime?">Java is the engine that runs Minecraft. “Automatic” picks the right one for your Minecraft version (for example Java 21 for 1.21). Only change it if a plugin or mod tells you it needs a specific version, then restart the server.</HelpTip></span>
             <select
               className="bg-transparent text-sm font-semibold text-white outline-none disabled:opacity-60"
               value={server.javaVersion ?? "auto"}

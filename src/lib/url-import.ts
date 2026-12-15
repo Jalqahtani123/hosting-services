@@ -13,7 +13,7 @@ const safeLookup: LookupFunction = (hostname, options, callback) => {
     if (err) return (callback as (e: Error | null, a: string, f: number) => void)(err, "", 4);
     const list = (Array.isArray(addresses) ? addresses : [addresses]) as dns.LookupAddress[];
     const bad = list.find((a) => isPrivateIp(a.address));
-    if (bad || !list.length) return (callback as (e: Error | null, a: string, f: number) => void)(new Error("That address points to a private network — only public download links are allowed"), "", 4);
+    if (bad || !list.length) return (callback as (e: Error | null, a: string, f: number) => void)(new Error("That address points to a private network, only public download links are allowed"), "", 4);
     if ((options as dns.LookupOptions).all) return (callback as unknown as (e: null, a: dns.LookupAddress[]) => void)(null, list);
     (callback as (e: null, a: string, f: number) => void)(null, list[0].address, list[0].family);
   });

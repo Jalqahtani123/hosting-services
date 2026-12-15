@@ -52,7 +52,7 @@ export function normalizeCraftyServer(server: Record<string, unknown>, stats: Re
     id: String(server.server_id ?? server.server_uuid ?? server.id ?? ""),
     name: String(server.server_name ?? server.name ?? "Unnamed server"),
     type: String(server.type ?? server.server_type ?? "minecraft-java"),
-    version: String(s.version ?? server.version ?? "—"),
+    version: String(s.version ?? server.version ?? "-"),
     running: bool(s.running),
     crashed: bool(s.crashed),
     cpuPercent: Number(s.cpu ?? 0) || 0,
