@@ -83,8 +83,11 @@ test("admin grants Servers view; staff then sees servers with masked IPs and no 
   await page.goto(BASE + "/admin/users");
   await openRoleTab(page, STAFF.email);
   await page.getByTestId("perm-canViewAllServers").check();
+  // New staff default to server access NONE; the permission alone shows the page but no servers, so grant All.
+  await page.getByTestId("server-access-ALL").check();
   await page.getByTestId("save-permissions").click();
   await expect.poll(async () => ((await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } })).staffPermissions as Record<string, unknown>).canViewAllServers).toBe(true);
+  await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } })).serverAccessMode).toBe("ALL");
   await page.keyboard.press("Escape"); // close the modal drawer so the sidebar sign-out button is clickable
   await logout(page);
   await login(page, STAFF.email, STAFF.password);
