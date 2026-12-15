@@ -55,7 +55,8 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           select: { id: true },
         });
         if (!existing && db.role === "ADMIN") {
-          const session = await auth();
+          // If the session can't be read, treat the request as signed out (fails closed: only blocks the admin link).
+          const session = await auth().catch(() => null);
           // A session still waiting for its 2FA code is not proof of identity.
           const sessionUserId = session?.user && !session.user.mfaPending ? (session.user.id ?? null) : null;
           if (shouldBlockOAuthLink({ provider: account.provider, hasExistingAccount: false, targetRole: db.role, sessionUserId, targetUserId: db.id })) {
