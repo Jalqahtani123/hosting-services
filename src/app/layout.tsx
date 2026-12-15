@@ -15,8 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${s.brandName}. Minecraft Server Hosting`, template: `%s · ${s.brandName}` },
     description: `Lag-free Minecraft server hosting by ${s.brandName}. Instant setup, wallet billing, full control panel.`,
     icons: {
-      icon: s.faviconUrl ? [{ url: s.faviconUrl }] : [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
-      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+      icon: s.faviconUrl ? [{ url: s.faviconUrl }] : [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
     },
     manifest: "/manifest.webmanifest",
     appleWebApp: { capable: true, title: s.brandName, statusBarStyle: "black-translucent" },

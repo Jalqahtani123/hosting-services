@@ -56,7 +56,7 @@ export function AppShell({
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/5 bg-zinc-950/80 px-4 py-3 backdrop-blur lg:px-8">
-          <div className="lg:hidden">
+          <div className="min-w-0 lg:hidden">
             <Brand name={brand} logoUrl={logoUrl} />
           </div>
           <div className="hidden min-w-0 items-center gap-4 text-sm text-zinc-500 lg:flex">

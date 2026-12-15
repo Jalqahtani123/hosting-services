@@ -1,18 +1,31 @@
 import Link from "next/link";
-import { Pickaxe } from "lucide-react";
+import { BrandMark } from "./brand-mark";
+
+/** "DriftPVP Hosting" becomes Drift (white) + PVP (cyan) over a small HOSTING line; any other name is shown as typed. */
+function Wordmark({ name }: { name: string }) {
+  const m = name.trim().match(/^drift\s*pvp\b\s*(.*)$/i);
+  if (!m) return <span className="truncate">{name}</span>;
+  return (
+    <span className="flex min-w-0 flex-col leading-none">
+      <span className="text-base font-black tracking-tight sm:text-[17px]">
+        <span className="text-white">Drift</span>
+        <span className="text-sky-400">PVP</span>
+      </span>
+      {m[1] && <span className="mt-1 truncate text-[10px] font-bold uppercase tracking-[0.28em] text-emerald-400">{m[1]}</span>}
+    </span>
+  );
+}
 
 export function Brand({ name, logoUrl, href = "/" }: { name: string; logoUrl: string | null; href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5 font-extrabold tracking-tight text-white">
+    <Link href={href} className="flex min-w-0 items-center gap-2 font-extrabold tracking-tight text-white" aria-label={name}>
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
+        <img src={logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
       ) : (
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand to-accent">
-          <Pickaxe className="h-4.5 w-4.5 text-zinc-950" />
-        </span>
+        <BrandMark className="h-8 sm:h-9" />
       )}
-      <span>{name}</span>
+      <Wordmark name={name} />
     </Link>
   );
 }

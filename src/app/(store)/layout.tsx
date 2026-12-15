@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { getLocale, t } from "@/lib/i18n";
 import { promoBarState } from "@/lib/promo-bar";
 import { Brand } from "@/components/brand";
+import { BrandMark } from "@/components/brand-mark";
 import { LangSwitch } from "@/components/storefront/lang-switch";
 import { PromoBar } from "@/components/storefront/promo-bar";
 
@@ -56,6 +57,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-white/5 px-4 py-8 text-center text-sm text-zinc-500">
+        {!s.logoUrl && <BrandMark className="mx-auto mb-3 h-12 opacity-90" />}
         © {new Date().getFullYear()} {s.brandName} · {t(lang, "footer.text", { currency: s.currency })} ·{" "}
         <Link href="/status" className="hover:text-zinc-300">{t(lang, "nav.status")}</Link>
       </footer>
