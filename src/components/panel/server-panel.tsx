@@ -167,7 +167,7 @@ function Panel(props: Props) {
                 <AlertTriangle className="h-4 w-4" /> This server is suspended{server.suspendedReason ? `: ${server.suspendedReason}` : ""}. Contact support for help.
               </p>
             )}
-            {server.startupDirty && status !== "SUSPENDED" && (
+            {server.startupDirty && status !== "SUSPENDED" && status !== "STOPPED" && (
               <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
             )}
             {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}

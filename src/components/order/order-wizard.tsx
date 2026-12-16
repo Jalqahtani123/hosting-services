@@ -459,7 +459,7 @@ export function OrderWizard({
                   <span className={cn("font-mono font-semibold tabular-nums", insufficient ? "text-red-400" : "text-brand")} dir="ltr">{formatMoney(wallet, currency)}</span>
                 </div>
                 {insufficient ? (
-                  <button type="button" className="btn-danger w-full py-3" onClick={() => setTopUpOpen(true)} data-testid="deploy-button" data-state="add-funds">
+                  <button type="button" className="btn-primary w-full py-3" onClick={() => setTopUpOpen(true)} data-testid="deploy-button" data-state="add-funds">
                     <Wallet className="h-4 w-4" /> {tr("cfg.addFunds", { price: formatMoney(missing, currency) })}
                   </button>
                 ) : (

@@ -19,6 +19,11 @@ const WORDS: [string, string][] = [
   ["TPS", "The game's speed. 20 is perfect, below 15 players feel lag."],
   ["vCPU", "A slice of the processor. More vCPU helps busy servers."],
   ["Backup", "A saved copy of your server you can go back to."],
+  ["Force stop", "Switches the server off at once without saving. Use it only if Stop does not work."],
+  ["Port", "The number after your address. Each server has its own, so players reach yours and not someone else's."],
+  ["Owner / Active", "Owner means the server is yours. Active means it is paid and running normally."],
+  ["NVMe disk", "Fast storage for your worlds, plugins and backups."],
+  ["Resource pack", "A download that changes how the game looks and sounds for your players."],
 ];
 
 /** A short welcome for new customers: four steps plus a plain-English glossary. Dismissible, remembered per browser. */

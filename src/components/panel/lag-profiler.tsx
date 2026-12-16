@@ -59,12 +59,12 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
             <div className="relative flex h-28 w-28 items-center justify-center" data-testid="lag-score">
               <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke={report.score >= 85 ? "#34d399" : report.score >= 60 ? "#fbbf24" : "#f87171"} strokeWidth="3" strokeDasharray={`${report.score} 100`} strokeLinecap="round" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke={report.score >= 85 ? "#34d399" : report.score >= 60 ? "#fbbf24" : "#f87171"} strokeWidth="3" strokeDasharray={`${running ? report.score : 0} 100`} strokeLinecap="round" />
               </svg>
-              <span className="text-3xl font-black tabular-nums text-white">{report.score}</span>
+              <span className="text-3xl font-black tabular-nums text-white">{running ? report.score : "–"}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xl font-bold text-white">{report.verdict}</div>
+              <div className="text-xl font-bold text-white">{running ? report.verdict : "Server offline"}</div>
               <div className="text-sm text-slate-400">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
             </div>
             {ctx?.hasSpark ? (

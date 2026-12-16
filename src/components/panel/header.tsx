@@ -134,10 +134,10 @@ export function PanelHeader({
           <button
             className="btn btn-sm bg-red-500/90 max-sm:min-h-11 max-sm:justify-center text-white hover:bg-red-500"
             disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
-            onClick={async () => (await confirm({ title: "Kill the server instantly?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Kill server" })) && go("kill")}
+            onClick={async () => (await confirm({ title: "Force stop the server?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Force stop" })) && go("kill")}
             title="Force off without saving (last resort)"
           >
-            <Skull className="h-3.5 w-3.5" /> Kill
+            <Skull className="h-3.5 w-3.5" /> Force stop
           </button>
         </div>
       </div>

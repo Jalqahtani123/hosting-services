@@ -10,7 +10,7 @@ import { ChevronDown, FolderPlus, Pencil, Plus, Rocket, Trash2, Wallet, Ticket, 
 import { useDndSensors, SortableItem, DragHandle, Droppable, findContainer, moveBetween, type Columns } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
-import { EmptyState, ProgressBar } from "@/components/ui/primitives";
+import { EmptyState } from "@/components/ui/primitives";
 import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { StatusBadge } from "@/components/ui/status";
 import { TopUpModal, type TopUpConfig } from "@/components/wallet/topup-modal";
@@ -339,8 +339,8 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
           <div className="grid grid-cols-3 gap-3 text-center">
             {[
               { label: "Servers", value: all.length },
-              { label: "Running", value: running },
-              { label: "RAM", value: `${ram} GB` },
+              { label: "Running", value: `${running}/${all.length}` },
+              { label: "RAM (all plans)", value: `${ram} GB` },
               { label: "vCPU", value: all.reduce((s, x) => s + x.cpuCores, 0) },
               { label: "Storage", value: `${all.reduce((s, x) => s + x.storageGb, 0)} GB` },
               { label: "Shared", value: p.shared.length },
@@ -350,13 +350,6 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
                 <div className="text-xs text-zinc-400">{m.label}</div>
               </div>
             ))}
-          </div>
-          <div className="mt-3">
-            <div className="mb-1 flex justify-between text-xs text-zinc-400">
-              <span>Running</span>
-              <span>{running}/{all.length}</span>
-            </div>
-            <ProgressBar value={running} max={all.length || 1} />
           </div>
           {nextExpiry && <p className="mt-3 text-xs text-zinc-400">Next renewal: <span className="text-zinc-200">{nextExpiry.name}</span> on {dateTime(nextExpiry.expiresAt)}</p>}
         </WidgetFrame>
