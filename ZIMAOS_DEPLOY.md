@@ -373,3 +373,87 @@ Logs: `docker logs -f mc-host-web` · Health check: `curl http://localhost:3084/
 - Customer servers are standalone containers with restart policy `unless-stopped`. Restarting, updating or crashing `mc-host-web` does not stop them.
 - After the website was offline for more than `DOWNTIME_OUTAGE_MINUTES` (default 5), no server is suspended, deleted or stopped by a schedule for `DOWNTIME_GRACE_HOURS` (default 6) after it comes back.
 - If you stop a server here, the website may start it again when it is back, because it still sees the server as wanted running. Press Stop in the panel to make it stick.
+
+## Custom builder limits & tiers
+
+Customers can build their own server (the RAM slider on `/configure` and `/order`), or pick a tier when packages are on. The
+prices and caps below come from the database formula (Admin, Plan Formula at `/admin/plans`). Checkout re-checks every value
+on the server and never trusts a price from the browser.
+
+### Tiers
+
+| Tier | RAM | vCPU | NVMe disk | Player slots | Backup slots | Databases | Price / month |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Beginner (`demo-beginner`) | 2 GB | 2 | 10 GB | 20 | 1 | 0 | 10 QAR |
+| Starter (`demo-starter`) | 2 GB | 1 | 10 GB | 10 | 1 | 0 | 25 QAR |
+| Pro (`demo-pro`) | 4 GB | 2 | 25 GB | 40 | 3 | 1 | 60 QAR |
+| Elite (`demo-elite`) | 8 GB | 4 | 60 GB | 100 | 5 | 2 | 120 QAR |
+
+The Beginner tier is added by Demo Mode when the plan table is empty. On an install that already has plans, add it in the
+Package Studio with the same values. Its 10 GB disk is smaller than the formula's 20 GB for 2 GB of RAM, because it is a fixed
+package.
+
+### Formula fields and shipped defaults
+
+Every extra has a whole-QAR price per unit per month (0 = included) and a public cap (0 = not offered). The shipped defaults
+offer nothing extra, so a custom build costs only its RAM.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| Price per GB | 5 QAR | RAM is the billed base |
+| Min / max RAM, RAM step | 2 / 16 GB, 1 GB | Slider range and step, anchored at the minimum |
+| vCPU tiers | 2, 3, 4, 6 | Cores follow RAM, plus any extra vCPU |
+| NVMe per GB of RAM | 10 GB | Disk follows RAM, plus any extra NVMe |
+| Max players per GB | 10 | Player slots follow RAM, plus any extra slots |
+| Backups included | 3 | Backup slots follow the formula, plus any extra slots |
+| Databases included | 1 | Every custom build gets this many |
+| Extra vCPU price / max | 0 / 0 | Per extra core, up to the cap |
+| Extra NVMe price / max | 0 / 0 | Per extra GB, up to the cap |
+| Extra port price / max | 0 / 0 | Keep the max at 0 (see the note below) |
+| Extra backup price / max | 0 / 0 | Per extra slot, up to the cap |
+| Extra database price / max | 0 / 0 | Per extra database, up to the cap |
+| Extra player price / max | 0 / 0 | Per extra slot, up to the cap |
+| Admin max RAM | 0 | Admin RAM ceiling (0 = same as Max RAM) |
+| Admin cap multiplier | 1 | Multiplies every public extra cap for admins |
+| Admin quotes may exceed free node RAM | off | See the admin override note below |
+
+### Example custom build
+
+This is the fixed example in the test suite (`tests/builder-limits-extended.test.ts`). It uses the example price list below,
+which is not the shipped default.
+
+Example request: 6 GB RAM, 2 extra vCPU, 40 extra GB NVMe, 2 extra backup slots, 1 extra database, 20 extra player slots.
+
+| Resource | Exact spec | Cap for this plan | Line cost |
+| --- | --- | --- | --- |
+| RAM | 6 GB | up to 16 GB | 6 × 5 QAR = 30.00 QAR |
+| vCPU | 5 cores (3 from RAM + 2 extra) | extra up to 4 cores | 2 × 5 QAR = 10.00 QAR |
+| NVMe disk | 100 GB (60 from RAM + 40 extra) | extra up to 100 GB | 40 × 1 QAR = 40.00 QAR |
+| Player slots | 80 (60 from RAM + 20 extra) | extra up to 40 | 20 × 1 QAR = 20.00 QAR |
+| Backup slots | 5 (3 included + 2 extra) | extra up to 4 | 2 × 2 QAR = 4.00 QAR |
+| Databases | 2 (1 included + 1 extra) | extra up to 2 | 1 × 10 QAR = 10.00 QAR |
+| Dedicated port | 1 (included) | no extra ports | included |
+| **Total** | | | **114.00 QAR / month** |
+
+The example price list is: vCPU 5 QAR, NVMe 1 QAR per GB, backup slot 2 QAR, database 10 QAR, player slot 1 QAR, with the
+caps shown above. On the shipped defaults the same request costs 30.00 QAR (RAM only), because no extra is offered.
+
+### How an admin changes the limits
+
+1. Open **Admin → Plans** (Package & Pricing Studio) and scroll to **Custom RAM slider formula & limits**.
+2. Change the RAM, tier and per-GB fields, or the **Extra resources & caps** card: prices are whole QAR per unit (0 = included),
+   and the **Max** fields are the public caps (0 = not offered).
+3. Use **Admin limits** to set the admin RAM ceiling and the cap multiplier, and to decide whether admin quotes may exceed the
+   node's free RAM. The preview on the right shows the storefront card as customers will see it.
+4. Press **Save**. Validation refuses a port cap above 0, an admin RAM ceiling below the public maximum, a multiplier outside
+   1 to 10, and negative or fractional prices. The change is audited as `plan_config.update`.
+
+### Rules that apply on the server
+
+- Every quantity must be a whole, non-negative number. Negative, decimal, NaN, Infinity and text values are rejected with a
+  clear message. Values above a cap or below a minimum are clamped to the nearest allowed value, and the server never charges for the clamped-away amount.
+- The RAM a customer can pick never exceeds the node pool's free RAM, except for admins with the override flag. The flag lets
+  admin quotes go above the pool figure, but checkout still needs a node with room, so it cannot overbook a host.
+- Admins get the admin caps (the public caps × the multiplier, and the admin RAM ceiling). Customers never do.
+- Extra ports are not sold yet. Each server still gets one dedicated port, so the checkout refuses any extra port request.
+  Keep **Max extra ports** at 0 until the provisioner can map more than one port per server.

@@ -88,16 +88,24 @@ export async function register(_: ActionResult | null, form: FormData): Promise<
   redirect("/dashboard"); // relative: stays on the host the visitor used
 }
 
+const MAIL_RETRY = "We couldn't send the email right now. Please try again in a few minutes, or open a support ticket and staff can send you a link.";
+
 export async function requestPasswordReset(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!z.string().email().safeParse(email).success) return fail("Enter a valid email address.");
-  const user = await prisma.user.findUnique({ where: { email } });
-  // Always respond the same way so the form can't be used to enumerate accounts.
-  if (user && user.status === "ACTIVE") {
-    const link = await createResetLink(user.id);
-    const mail = await sendMail(email, "Reset your password", `Hi ${user.name ?? ""},\n\nReset your password using this link (valid for 1 hour):\n${link}\n\nIf you didn't request this, ignore this email.`);
-    await audit(user.id, "user.password_reset_link", { type: "user", id: user.id }, { via: "self-service", emailed: mail.delivered });
-    if (mail.error) return fail("We couldn't send the email right now. Please try again in a few minutes, or open a support ticket and staff can send you a link.");
+  try {
+    const user = await prisma.user.findUnique({ where: { email } });
+    // Always respond the same way so the form can't be used to enumerate accounts.
+    if (user && user.status === "ACTIVE") {
+      const link = await createResetLink(user.id);
+      const mail = await sendMail(email, "Reset your password", `Hi ${user.name ?? ""},\n\nReset your password using this link (valid for 1 hour):\n${link}\n\nIf you didn't request this, ignore this email.`);
+      await audit(user.id, "user.password_reset_link", { type: "user", id: user.id }, { via: "self-service", emailed: mail.delivered });
+      // Known trade-off: an SMTP failure is reported only for accounts that exist and are active, so the outage message can hint at an account.
+      if (mail.error) return fail(MAIL_RETRY);
+    }
+  } catch (err) {
+    console.error("[auth] password reset request failed", err);
+    return fail(MAIL_RETRY);
   }
   return ok(undefined, "If an account exists for that email, a reset link is on its way. No email? Open a ticket on Discord and staff can send you a link.");
 }
@@ -107,13 +115,23 @@ export async function resetPassword(_: ActionResult | null, form: FormData): Pro
   const parsed = passwordSchema.safeParse(form.get("password"));
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   if (form.get("password") !== form.get("confirm")) return fail("Passwords do not match.");
-  const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
-  if (!record || record.usedAt || record.expiresAt < new Date()) return fail("This reset link is invalid or has expired.");
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash: await bcrypt.hash(parsed.data, 12) } }),
-    prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
-  ]);
-  await audit(record.userId, "user.password_reset", { type: "user", id: record.userId }, { via: "reset-link" });
+  try {
+    const record = await prisma.passwordResetToken.findUnique({ where: { tokenHash: hashToken(token) } });
+    if (!record || record.usedAt || record.expiresAt < new Date()) return fail("This reset link is invalid or has expired.");
+    const passwordHash = await bcrypt.hash(parsed.data, 12);
+    // Claim the single-use token atomically: two submissions of the same link can't both reset the password.
+    const claimed = await prisma.$transaction(async (tx) => {
+      const claim = await tx.passwordResetToken.updateMany({ where: { id: record.id, usedAt: null }, data: { usedAt: new Date() } });
+      if (claim.count !== 1) return false;
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      return true;
+    });
+    if (!claimed) return fail("This reset link is invalid or has expired.");
+    await audit(record.userId, "user.password_reset", { type: "user", id: record.userId }, { via: "reset-link" });
+  } catch (err) {
+    console.error("[auth] password reset failed", err);
+    return fail("We couldn't reset your password right now. Please try again in a few minutes.");
+  }
   return ok(undefined, "Password updated, you can now sign in.");
 }
 

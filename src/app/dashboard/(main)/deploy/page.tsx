@@ -26,7 +26,7 @@ export default async function DeployPage({ searchParams }: { searchParams: Promi
             ? "Pick a package and pay straight from your wallet. Capacity updates live."
             : `Pick a package, or build your own at ${data.planConfig.pricePerGbQar} ${data.settings.currency} per GB. Pay straight from your wallet, capacity updates live.`}
       </p>
-      <OrderWizard data={data} wallet={user.walletBalance} sharedIp={node?.publicIp ?? "0.0.0.0"} initial={initial} loginHref="/login" />
+      <OrderWizard isAdmin={user.role === "ADMIN"} data={data} wallet={user.walletBalance} sharedIp={node?.publicIp ?? "0.0.0.0"} initial={initial} loginHref="/login" />
     </div>
   );
 }

@@ -22,8 +22,9 @@ export async function GET() {
       currency: "QAR",
       pricePerGbQar: cfg.pricePerGbQar,
       ram: { min: cfg.minRamGb, max: limits.ramMax, step: cfg.ramStepGb, unitPriceQar: cfg.pricePerGbQar },
-      vcpu: { min: limits.rows[1].min, max: builderBreakdown(cfg, limits.ramMax, cap.remainingRamGb).rows[1].qty, unitPriceQar: 0, included: true },
-      diskGb: { min: limits.rows[2].min, max: builderBreakdown(cfg, limits.ramMax, cap.remainingRamGb).rows[2].qty, unitPriceQar: 0, included: true },
+      // The base vCPU and NVMe follow RAM and are included; the max is the builder's own maximum (base + the extra cap), and extra units cost unitPriceQar.
+      vcpu: { min: limits.rows[1].min, max: limits.rows[1].max, unitPriceQar: cfg.extraVcpuPriceQar, included: true },
+      diskGb: { min: limits.rows[2].min, max: limits.rows[2].max, unitPriceQar: cfg.extraDiskPriceQar, included: true },
       backupSlots: { included: cfg.backupSlotsIncluded, unitPriceQar: 0 },
       dedicatedPort: { included: cfg.dedicatedPortIncluded, unitPriceQar: 0 },
     },

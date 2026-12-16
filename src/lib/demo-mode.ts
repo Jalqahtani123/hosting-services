@@ -6,6 +6,8 @@
 import type { PrismaClient } from "@prisma/client";
 
 export const DEMO_PLANS = [
+  // Beginner: the lowest tier. 10 QAR equals the custom formula's price for 2 GB (5 QAR per GB), so the two stay consistent.
+  { slug: "demo-beginner", name: "Beginner", tagline: "First server, small and cheap", price: 1000, ramGb: 2, cpuCores: 2, maxPlayers: 20, storageGb: 10, databases: 0, backupSlots: 1, features: ["2 GB RAM", "2 vCPU", "10 GB NVMe", "Up to 20 players", "1 backup slot", "No database"], highlight: false },
   { slug: "demo-starter", name: "Starter", tagline: "Friends & small survival worlds", price: 2500, ramGb: 2, cpuCores: 1, maxPlayers: 10, storageGb: 10, databases: 0, backupSlots: 1, features: ["2 GB RAM", "1 vCPU", "10 GB NVMe", "Up to 10 players", "Daily backups"], highlight: false },
   { slug: "demo-pro", name: "Pro", tagline: "Most popular for PvP and SMP", price: 6000, ramGb: 4, cpuCores: 2, maxPlayers: 40, storageGb: 25, databases: 1, backupSlots: 3, features: ["4 GB RAM", "2 vCPU", "25 GB NVMe", "Up to 40 players", "Daily backups", "Free subdomain"], highlight: true, badge: "Popular" },
   { slug: "demo-elite", name: "Elite", tagline: "Networks and heavy modpacks", price: 12000, ramGb: 8, cpuCores: 4, maxPlayers: 100, storageGb: 60, databases: 2, backupSlots: 5, features: ["8 GB RAM", "4 vCPU", "60 GB NVMe", "Up to 100 players", "Daily backups", "Priority support"], highlight: false },

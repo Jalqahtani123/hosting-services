@@ -8,6 +8,7 @@ import type { StoreData } from "@/lib/store-types";
 import { computeQuote, type PromoLike } from "@/lib/pricing";
 import { formatMoney, toMajor } from "@/lib/money";
 import { clampRam, monthlyPriceMinor, vcpuFor, nvmeFor, type SoftwareKey } from "@/lib/plan-config";
+import { NO_EXTRAS, builderBreakdown, type BuilderExtras } from "@/lib/builder-limits";
 import { packageSoldOut, packagesEnabled, sliderEnabled, type StorePackage } from "@/lib/packages";
 import { orderAvailability } from "@/lib/order-availability";
 import { SOFTWARE_CARDS, softwareKeyFor, versionsForKey } from "@/lib/plan-software";
@@ -44,6 +45,7 @@ export function OrderWizard({
   initial,
   loginHref,
   view = "all",
+  isAdmin = false,
 }: {
   data: StoreData;
   wallet: number | null;
@@ -52,6 +54,8 @@ export function OrderWizard({
   loginHref: string;
   /** "plans" shows preset packages only, "custom" the RAM slider only, "all" both (the /order page) */
   view?: "all" | "plans" | "custom";
+  /** ADMIN viewers get the admin caps in the builder (server re-checks the role on every order) */
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -74,6 +78,7 @@ export function OrderWizard({
   const orderablePackages = showPackages ? data.packages.filter((p) => !packageSoldOut(p, available)) : [];
   const [pkgId, setPkgId] = useState<string | null>(() => (showPackages && !(showSlider && initial.ramGb) && orderablePackages[0] ? orderablePackages[0].id : null));
   const pkg: StorePackage | null = showPackages ? data.packages.find((p) => p.id === pkgId) ?? null : null;
+  const [extras, setExtras] = useState<BuilderExtras>(NO_EXTRAS);
   const [ram, setRam] = useState(() => clampRam(initial.ramGb ?? initialPreset?.recommendedRamGb ?? 4, cfg, available));
   const [softwareKey, setSoftwareKey] = useState<SoftwareKey>(firstKey);
   const [version, setVersion] = useState(() => {
@@ -171,12 +176,15 @@ export function OrderWizard({
   const specRam = pkg ? pkg.ramGb : ram;
   const quote = useMemo(() => {
     const base = pkg ? { label: tr("cfg.pkgPackage", { name: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name }), amount: pkg.priceMinor } : { label: tr("cfg.line.ram", { gb: ram }), amount: monthlyPriceMinor(ram, cfg) };
+    // Custom builds: priced extras (vCPU, disk, backups, databases, player slots) from the same formula the server uses
+    const builderExtra = pkg ? [] : builderBreakdown(cfg, ram, available, { isAdmin, extras }).rows.filter((r) => r.id !== "ram" && r.subtotal > 0).map((r) => ({ label: `${r.label} × ${r.extraQty}`, amount: r.subtotal }));
     const lines = [
+      ...builderExtra,
       ...(addressMode === "subdomain" && subFee > 0 ? [{ label: tr("cfg.line.sub"), amount: subFee }] : []),
     ];
     return computeQuote(base, lines, promo);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ram, pkg, cfg, addressMode, subFee, promo, lang]);
+  }, [ram, pkg, cfg, addressMode, subFee, promo, lang, extras, isAdmin, available]);
 
   const extraLines: SummaryLine[] = [...quote.lines.slice(1), ...(quote.discount > 0 ? [{ label: `${tr("cfg.promo")} ${promo?.code ?? ""}`, amount: quote.discount, tone: "discount" as const }] : [])];
   const minOrderRamGb = Math.min(showSlider || !showPackages ? cfg.minRamGb : Infinity, ...(showPackages ? data.packages : []).map((p) => p.ramGb));
@@ -225,6 +233,7 @@ export function OrderWizard({
     const res = await placeOrder({
       name,
       ramGb: ram,
+      extras: pkg ? undefined : extras,
       packageId: pkg?.id ?? null,
       software: softwareKey,
       version,
@@ -477,6 +486,9 @@ export function OrderWizard({
           lang={lang}
           lines={extraLines}
           available={available}
+          extras={extras}
+          onExtrasChange={setExtras}
+          isAdmin={isAdmin}
           total={quote.total}
           override={pkg ? { vcpu: pkg.vcpu, nvmeGb: pkg.storageGb, maxPlayers: pkg.maxPlayers, monthlyMinor: pkg.priceMinor, label: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name } : undefined}
         >

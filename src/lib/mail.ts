@@ -23,7 +23,9 @@ export type SmtpSettings = {
 export function smtpSettings(env: Env = process.env): SmtpSettings | null {
   const host = cleanEnv(env.SMTP_HOST);
   if (!host) return null;
-  const port = Number(cleanEnv(env.SMTP_PORT)) || 587;
+  // A port must be a whole TCP port (1-65535); anything else (blank, "abc", 1.5, -1, 70000) falls back to the submission port.
+  const portNum = Number(cleanEnv(env.SMTP_PORT));
+  const port = Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535 ? portNum : 587;
   const user = cleanEnv(env.SMTP_USER);
   const pass = cleanEnv(env.SMTP_PASS) || cleanEnv(env.SMTP_PASSWORD);
   const secureEnv = cleanEnv(env.SMTP_SECURE).toLowerCase();
@@ -40,7 +42,16 @@ export async function sendMail(to: string, subject: string, text: string): Promi
     return { delivered: false };
   }
   try {
-    const transport = nodemailer.createTransport({ host: smtp.host, port: smtp.port, secure: smtp.secure, ...(smtp.auth ? { auth: smtp.auth } : {}) });
+    // Bounded timeouts: a blackholed SMTP host must fail the request in seconds, not hold a server action for nodemailer's default minutes.
+    const transport = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      connectionTimeout: 15_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+      ...(smtp.auth ? { auth: smtp.auth } : {}),
+    });
     await transport.sendMail({ from: smtp.from, to, subject, text });
     return { delivered: true };
   } catch (err) {

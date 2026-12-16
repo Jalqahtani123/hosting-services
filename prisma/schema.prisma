@@ -901,6 +901,27 @@ model CustomPlanConfig {
   allowedSoftwareJson     Json     @default("[\"PAPER\",\"PURPUR\",\"VANILLA\",\"FABRIC\",\"FORGE\",\"BEDROCK_GEYSER\"]")
   /// Quick-start chips on the configurator: [{ label, labelAr, ramGb }]
   workloadChipsJson       Json     @default("[{\"label\":\"4 GB Friends SMP\",\"labelAr\":\"4 جيجابايت سيرفر أصدقاء\",\"ramGb\":4},{\"label\":\"8 GB Paper PvP\",\"labelAr\":\"8 جيجابايت PvP\",\"ramGb\":8},{\"label\":\"12 GB Modded\",\"labelAr\":\"12 جيجابايت مودات\",\"ramGb\":12}]")
+  /// Extra-resource formula: whole QAR per unit per month (0 = included). The *Max fields are the public caps a customer may add on top of the formula (0 = not offered).
+  extraVcpuPriceQar         Int      @default(0)
+  extraVcpuMax              Int      @default(0)
+  extraDiskPriceQar         Int      @default(0)
+  extraDiskMaxGb            Int      @default(0)
+  extraPortPriceQar         Int      @default(0)
+  extraPortsMax             Int      @default(0)
+  extraBackupPriceQar       Int      @default(0)
+  extraBackupsMax           Int      @default(0)
+  /// Databases included with a custom build (the order always grants this many)
+  databasesIncluded         Int      @default(1)
+  databasePriceQar          Int      @default(0)
+  databasesMax              Int      @default(0)
+  extraPlayersPriceQar      Int      @default(0)
+  extraPlayersMax           Int      @default(0)
+  /// Admin-only RAM ceiling (0 = same as maxRamGb)
+  adminMaxRamGb             Int      @default(0)
+  /// Admin-only multiplier applied to every public extra cap (1 = same as public)
+  adminCapMultiplier        Int      @default(1)
+  /// Admin-only: admins may quote RAM above the node pool's free RAM. Real orders still need a node with room.
+  adminOverrideNodeCapacity Boolean  @default(false)
   updatedAt               DateTime @updatedAt
 }
 

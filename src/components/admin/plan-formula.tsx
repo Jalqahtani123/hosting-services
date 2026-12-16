@@ -38,7 +38,12 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
   const set = <K extends keyof PlanConfig>(k: K, v: PlanConfig[K]) => setCfg((c) => ({ ...c, [k]: v }));
 
   const dirty = useMemo(() => JSON.stringify(cfg) !== JSON.stringify(saved), [cfg, saved]);
-  const allNumbers = [cfg.maxPlayersPerGb, cfg.pricePerGbQar, cfg.minRamGb, cfg.maxRamGb, cfg.ramStepGb, cfg.nvmeGbPerRamGb, cfg.backupSlotsIncluded, cfg.customSubdomainPriceQar, ...cfg.vcpuTiers.flatMap((t) => [t.maxRam, t.vcpu]), ...cfg.workloadChips.map((c) => c.ramGb)].every((n) => Number.isFinite(n) && n >= 0);
+  const allNumbers = [
+    cfg.maxPlayersPerGb, cfg.pricePerGbQar, cfg.minRamGb, cfg.maxRamGb, cfg.ramStepGb, cfg.nvmeGbPerRamGb, cfg.backupSlotsIncluded, cfg.customSubdomainPriceQar,
+    cfg.extraVcpuPriceQar, cfg.extraVcpuMax, cfg.extraDiskPriceQar, cfg.extraDiskMaxGb, cfg.extraPortPriceQar, cfg.extraPortsMax, cfg.extraBackupPriceQar, cfg.extraBackupsMax,
+    cfg.databasesIncluded, cfg.databasePriceQar, cfg.databasesMax, cfg.extraPlayersPriceQar, cfg.extraPlayersMax, cfg.adminMaxRamGb, cfg.adminCapMultiplier,
+    ...cfg.vcpuTiers.flatMap((t) => [t.maxRam, t.vcpu]), ...cfg.workloadChips.map((c) => c.ramGb),
+  ].every((n) => Number.isFinite(n) && n >= 0);
   const problem = !allNumbers ? "Fill in every number" : validatePlanConfig(cfg);
   const draftForPreview: PlanConfig = useMemo(() => (allNumbers && !problem ? { ...cfg, vcpuTiers: normalizeTiers(cfg.vcpuTiers) } : saved), [cfg, saved, allNumbers, problem]);
   const ram = clampRam(previewRam, draftForPreview);
@@ -97,6 +102,40 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
             <Num label="Backups included" value={cfg.backupSlotsIncluded} onChange={(v) => set("backupSlotsIncluded", v)} testid="backups-included" />
             <Num label={`Custom subdomain fee (${currency})`} hint="0 = free" value={cfg.customSubdomainPriceQar} onChange={(v) => set("customSubdomainPriceQar", v)} testid="subdomain-fee" />
             <div className="flex items-end pb-2"><Toggle checked={cfg.dedicatedPortIncluded} onChange={(v) => set("dedicatedPortIncluded", v)} label="Dedicated port included" /></div>
+          </div>
+
+          <div className="card card-pad space-y-4" data-testid="extras-formula">
+            <div>
+              <h3 className="font-bold text-white">Extra resources &amp; caps</h3>
+              <p className="mt-1 text-xs text-zinc-500">Price 0 means included. Max 0 means customers can&apos;t add that resource. Prices are whole {currency} per unit per month.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+              <Num label={`Extra vCPU price (${currency} / core)`} value={cfg.extraVcpuPriceQar} onChange={(v) => set("extraVcpuPriceQar", v)} testid="extra-vcpu-price" />
+              <Num label="Max extra vCPU cores" value={cfg.extraVcpuMax} onChange={(v) => set("extraVcpuMax", v)} testid="extra-vcpu-max" />
+              <Num label={`Extra NVMe price (${currency} / GB)`} value={cfg.extraDiskPriceQar} onChange={(v) => set("extraDiskPriceQar", v)} testid="extra-disk-price" />
+              <Num label="Max extra NVMe" suffix="GB" value={cfg.extraDiskMaxGb} onChange={(v) => set("extraDiskMaxGb", v)} testid="extra-disk-max" />
+              <Num label={`Extra port price (${currency} / port)`} value={cfg.extraPortPriceQar} onChange={(v) => set("extraPortPriceQar", v)} testid="extra-port-price" />
+              <Num label="Max extra ports" hint="Keep 0 until multi-port provisioning ships" value={cfg.extraPortsMax} onChange={(v) => set("extraPortsMax", v)} testid="extra-port-max" />
+              <Num label={`Extra backup slot price (${currency})`} value={cfg.extraBackupPriceQar} onChange={(v) => set("extraBackupPriceQar", v)} testid="extra-backup-price" />
+              <Num label="Max extra backup slots" value={cfg.extraBackupsMax} onChange={(v) => set("extraBackupsMax", v)} testid="extra-backup-max" />
+              <Num label="Databases included" hint="Every custom build gets this many" value={cfg.databasesIncluded} onChange={(v) => set("databasesIncluded", v)} testid="databases-included" />
+              <Num label={`Extra database price (${currency})`} value={cfg.databasePriceQar} onChange={(v) => set("databasePriceQar", v)} testid="database-price" />
+              <Num label="Max extra databases" value={cfg.databasesMax} onChange={(v) => set("databasesMax", v)} testid="database-max" />
+              <Num label={`Extra player slot price (${currency} / slot)`} value={cfg.extraPlayersPriceQar} onChange={(v) => set("extraPlayersPriceQar", v)} testid="extra-players-price" />
+              <Num label="Max extra player slots" value={cfg.extraPlayersMax} onChange={(v) => set("extraPlayersMax", v)} testid="extra-players-max" />
+            </div>
+          </div>
+
+          <div className="card card-pad space-y-4" data-testid="admin-limits">
+            <div>
+              <h3 className="font-bold text-white">Admin limits</h3>
+              <p className="mt-1 text-xs text-zinc-500">Admins may go above the public caps up to these values. Customers are never affected.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+              <Num label="Admin max RAM" suffix="GB" hint="0 = same as Max RAM" value={cfg.adminMaxRamGb} onChange={(v) => set("adminMaxRamGb", v)} testid="admin-max-ram" />
+              <Num label="Admin cap multiplier" hint="Applied to every public extra cap (1 = same)" min={1} value={cfg.adminCapMultiplier} onChange={(v) => set("adminCapMultiplier", v)} testid="admin-cap-multiplier" />
+              <div className="flex items-end pb-2"><Toggle checked={cfg.adminOverrideNodeCapacity} onChange={(v) => set("adminOverrideNodeCapacity", v)} label="Admin quotes may exceed free node RAM (orders still need a node with room)" /></div>
+            </div>
           </div>
 
           <div className="card card-pad">

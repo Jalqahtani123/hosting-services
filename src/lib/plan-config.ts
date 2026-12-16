@@ -32,6 +32,27 @@ export type PlanConfig = {
   vcpuTiers: VcpuTier[];
   allowedSoftware: SoftwareKey[];
   workloadChips: WorkloadChip[];
+  /** Extra resources: whole QAR per extra unit per month (0 = included) and the public cap a customer may add (0 = not offered). */
+  extraVcpuPriceQar: number;
+  extraVcpuMax: number;
+  extraDiskPriceQar: number;
+  extraDiskMaxGb: number;
+  extraPortPriceQar: number;
+  extraPortsMax: number;
+  extraBackupPriceQar: number;
+  extraBackupsMax: number;
+  /** Databases every custom build gets; extra databases are priced at databasePriceQar up to databasesMax */
+  databasesIncluded: number;
+  databasePriceQar: number;
+  databasesMax: number;
+  extraPlayersPriceQar: number;
+  extraPlayersMax: number;
+  /** Admin-only RAM ceiling (0 = same as maxRamGb) */
+  adminMaxRamGb: number;
+  /** Admin-only multiplier applied to every public extra cap (1 = same as public) */
+  adminCapMultiplier: number;
+  /** Admin-only: quote RAM above the node pool's free RAM. Real orders still need a node with room. */
+  adminOverrideNodeCapacity: boolean;
 };
 
 export const DEFAULT_VCPU_TIERS: VcpuTier[] = [
@@ -61,6 +82,22 @@ export const DEFAULT_PLAN_CONFIG: PlanConfig = {
   vcpuTiers: DEFAULT_VCPU_TIERS,
   allowedSoftware: [...SOFTWARE_KEYS],
   workloadChips: DEFAULT_WORKLOAD_CHIPS,
+  extraVcpuPriceQar: 0,
+  extraVcpuMax: 0,
+  extraDiskPriceQar: 0,
+  extraDiskMaxGb: 0,
+  extraPortPriceQar: 0,
+  extraPortsMax: 0,
+  extraBackupPriceQar: 0,
+  extraBackupsMax: 0,
+  databasesIncluded: 1,
+  databasePriceQar: 0,
+  databasesMax: 0,
+  extraPlayersPriceQar: 0,
+  extraPlayersMax: 0,
+  adminMaxRamGb: 0,
+  adminCapMultiplier: 1,
+  adminOverrideNodeCapacity: false,
 };
 
 const tierSchema = z.object({ maxRam: z.number().int().min(1).max(100000), vcpu: z.number().int().min(1).max(128) });
@@ -105,6 +142,22 @@ export type PlanConfigRow = {
   vcpuTiersJson: unknown;
   allowedSoftwareJson: unknown;
   workloadChipsJson: unknown;
+  extraVcpuPriceQar: number;
+  extraVcpuMax: number;
+  extraDiskPriceQar: number;
+  extraDiskMaxGb: number;
+  extraPortPriceQar: number;
+  extraPortsMax: number;
+  extraBackupPriceQar: number;
+  extraBackupsMax: number;
+  databasesIncluded: number;
+  databasePriceQar: number;
+  databasesMax: number;
+  extraPlayersPriceQar: number;
+  extraPlayersMax: number;
+  adminMaxRamGb: number;
+  adminCapMultiplier: number;
+  adminOverrideNodeCapacity: boolean;
 };
 
 const int = (v: unknown, fallback: number, min: number, max: number) => {
@@ -131,6 +184,22 @@ export function parsePlanConfig(row: Partial<PlanConfigRow> | null | undefined):
     vcpuTiers: parseTiers(row.vcpuTiersJson),
     allowedSoftware: parseSoftware(row.allowedSoftwareJson),
     workloadChips: parseChips(row.workloadChipsJson),
+    extraVcpuPriceQar: int(row.extraVcpuPriceQar, d.extraVcpuPriceQar, 0, 100000),
+    extraVcpuMax: int(row.extraVcpuMax, d.extraVcpuMax, 0, 1000),
+    extraDiskPriceQar: int(row.extraDiskPriceQar, d.extraDiskPriceQar, 0, 100000),
+    extraDiskMaxGb: int(row.extraDiskMaxGb, d.extraDiskMaxGb, 0, 100000),
+    extraPortPriceQar: int(row.extraPortPriceQar, d.extraPortPriceQar, 0, 100000),
+    extraPortsMax: int(row.extraPortsMax, d.extraPortsMax, 0, 100),
+    extraBackupPriceQar: int(row.extraBackupPriceQar, d.extraBackupPriceQar, 0, 100000),
+    extraBackupsMax: int(row.extraBackupsMax, d.extraBackupsMax, 0, 100),
+    databasesIncluded: int(row.databasesIncluded, d.databasesIncluded, 0, 100),
+    databasePriceQar: int(row.databasePriceQar, d.databasePriceQar, 0, 100000),
+    databasesMax: int(row.databasesMax, d.databasesMax, 0, 100),
+    extraPlayersPriceQar: int(row.extraPlayersPriceQar, d.extraPlayersPriceQar, 0, 100000),
+    extraPlayersMax: int(row.extraPlayersMax, d.extraPlayersMax, 0, 100000),
+    adminMaxRamGb: int(row.adminMaxRamGb, d.adminMaxRamGb, 0, 1024),
+    adminCapMultiplier: int(row.adminCapMultiplier, d.adminCapMultiplier, 1, 10),
+    adminOverrideNodeCapacity: row.adminOverrideNodeCapacity ?? d.adminOverrideNodeCapacity,
   };
 }
 
@@ -191,6 +260,17 @@ export function validatePlanConfig(cfg: PlanConfig): string | null {
   if (!cfg.vcpuTiers.length) return "Add at least one vCPU tier";
   if (new Set(cfg.vcpuTiers.map((t) => t.maxRam)).size !== cfg.vcpuTiers.length) return "vCPU tiers must have distinct max RAM values";
   if (!cfg.allowedSoftware.length) return "Allow at least one software type";
+  const extras: [string, number][] = [
+    ["Extra vCPU", cfg.extraVcpuPriceQar], ["Extra disk", cfg.extraDiskPriceQar], ["Extra port", cfg.extraPortPriceQar],
+    ["Extra backup", cfg.extraBackupPriceQar], ["Database", cfg.databasePriceQar], ["Extra player", cfg.extraPlayersPriceQar],
+  ];
+  for (const [label, n] of extras) if (!Number.isInteger(n) || n < 0) return `${label} price must be a whole number of QAR, 0 or more`;
+  for (const n of [cfg.extraVcpuMax, cfg.extraDiskMaxGb, cfg.extraPortsMax, cfg.extraBackupsMax, cfg.databasesMax, cfg.extraPlayersMax, cfg.databasesIncluded]) {
+    if (!Number.isInteger(n) || n < 0) return "Extra caps must be whole numbers, 0 or more";
+  }
+  if (cfg.extraPortsMax > 0) return "Extra ports can't be sold yet: each server gets one dedicated port. Set Max extra ports to 0";
+  if (cfg.adminMaxRamGb !== 0 && cfg.adminMaxRamGb < cfg.maxRamGb) return "Admin max RAM must be 0 (same as the public maximum) or above it";
+  if (!Number.isInteger(cfg.adminCapMultiplier) || cfg.adminCapMultiplier < 1 || cfg.adminCapMultiplier > 10) return "Admin cap multiplier must be a whole number from 1 to 10";
   return null;
 }
 

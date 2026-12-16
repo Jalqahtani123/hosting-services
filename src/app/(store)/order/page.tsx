@@ -22,7 +22,7 @@ export default async function OrderPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h1 className="mb-6 text-3xl font-black text-white">{t(lang, "order.title")}</h1>
-      <OrderWizard data={data} wallet={user ? user.walletBalance : null} sharedIp={node?.publicIp ?? "0.0.0.0"} initial={initial} loginHref={`/login?callbackUrl=${encodeURIComponent(`/order${qs ? `?${qs}` : ""}`)}`} />
+      <OrderWizard isAdmin={user?.role === "ADMIN"} data={data} wallet={user ? user.walletBalance : null} sharedIp={node?.publicIp ?? "0.0.0.0"} initial={initial} loginHref={`/login?callbackUrl=${encodeURIComponent(`/order${qs ? `?${qs}` : ""}`)}`} />
     </div>
   );
 }

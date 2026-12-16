@@ -28,6 +28,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
       {custom ? (
         <OrderWizard
           view="custom"
+          isAdmin={user?.role === "ADMIN"}
           data={data}
           wallet={user ? user.walletBalance : null}
           sharedIp={node?.publicIp ?? "0.0.0.0"}

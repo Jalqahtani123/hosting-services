@@ -18,7 +18,8 @@ import { checkServerSlug, type SlugCheck } from "@/lib/server-slug-check";
 import { slugFromName } from "@/lib/server-slug";
 import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { SOFTWARE_KEYS } from "@/lib/plan-config";
-import { resolveOrderSpec } from "@/lib/packages";
+import { resolveOrderSpec, sliderEnabled } from "@/lib/packages";
+import { quoteBuilder } from "@/lib/builder-limits";
 import { SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
 import { syncDnsBounded } from "@/lib/dns";
 import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
@@ -41,9 +42,12 @@ async function usedPorts(db: Pick<typeof prisma, "server"> = prisma) {
   return { tcp: [...rows.map((r) => r.port!), ...live.tcp], udp: [...rows.filter((r) => r.bedrockPort).map((r) => r.bedrockPort!), ...live.udp] };
 }
 
-/** Live check for the wizard's port field: Available / In use / Out of range (Java 25600+, Bedrock 19130+). */
+/** Live check for the wizard's port field: Available / In use / Out of range (Java 25600-25699 TCP, Bedrock 19160-19259 UDP). */
 export async function checkPort(edition: PortEdition, port: number): Promise<PortCheck> {
   await requireUser();
+  if (edition !== "JAVA" && edition !== "BEDROCK") {
+    return { state: "out_of_range", message: "Choose Java (TCP) or Bedrock (UDP) first", javaPort: null, bedrockPort: null };
+  }
   return checkPortChoice({ edition, port: Number(port) }, portPoolConfig(), await usedPorts());
 }
 
@@ -82,7 +86,10 @@ export async function validatePromo(code: string): Promise<ActionResult<{ type: 
 
 const orderSchema = z.object({
   name: z.string().trim().min(3, "Server name must be at least 3 characters").max(40),
-  ramGb: z.number().finite().optional().default(0),
+  /** RAM for a custom build; validated and clamped by quoteBuilder (never trusted as a price or spec) */
+  ramGb: z.unknown().optional(),
+  /** Custom build extras (extra vCPU, disk, ports, backups, databases, player slots): validated and capped by quoteBuilder */
+  extras: z.unknown().optional(),
   /** Package purchase: only the id is trusted — price, RAM, vCPU, players and storage are loaded from the database */
   packageId: z.string().optional().nullable(),
   software: z.enum(SOFTWARE_KEYS),
@@ -156,18 +163,37 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const software: Software = card.software;
     const edition: Edition = SOFTWARE_INFO[software].edition;
 
-    // Resources & price are ALWAYS recomputed here from the database (package row or slider formula) — the client only
-    // names a package id or requests an amount of RAM.
+    // Resources & price are ALWAYS recomputed here from the database (package row or the slider formula). The client only
+    // names a package id, or the RAM and extra quantities it wants; those are validated and capped below.
+    // Free node capacity comes first: the builder clamps RAM to what the pool can still sell.
+    const pre = await getCapacity();
     const packages = cfg.packageMode === "SLIDER_ONLY" ? [] : await getPackages();
-    const resolved = resolveOrderSpec({ packageId: o.packageId, ramGb: o.ramGb }, packages, cfg);
-    if (!resolved.ok) return fail(resolved.error);
-    const base = resolved.spec;
-    const spec = { ramGb: base.ramGb, cpuCores: base.cpuCores, storageGb: base.storageGb, databases: 1, backupSlots: base.backupSlots };
-    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${base.maxPlayers} players · ${spec.storageGb} GB NVMe`, amount: base.monthlyMinor };
+    const hasExtras = typeof o.extras === "object" && o.extras !== null && Object.values(o.extras).some((v) => v !== 0 && v !== null && v !== undefined && v !== "");
+    let base: { packageId: string | null; ramGb: number; cpuCores: number; storageGb: number; maxPlayers: number; backupSlots: number; databases: number; monthlyMinor: number };
+    let baseAmount: number;
+    const builderLines: { label: string; amount: number }[] = [];
+    if (o.packageId) {
+      if (hasExtras) return fail("Extras are only available on custom builds");
+      const resolved = resolveOrderSpec({ packageId: o.packageId, ramGb: 0 }, packages, cfg);
+      if (!resolved.ok) return fail(resolved.error);
+      base = { ...resolved.spec, databases: 1 };
+      baseAmount = base.monthlyMinor;
+    } else {
+      if (!sliderEnabled(cfg.packageMode)) return fail("Choose one of the available packages");
+      const bq = quoteBuilder(cfg, { ramGb: o.ramGb, extras: o.extras }, { isAdmin: user.role === "ADMIN", availableRamGb: pre.remainingRamGb });
+      if (!bq.ok) return fail(bq.error);
+      if (bq.extras.ports > 0) return fail("Extra ports aren't available yet. Every server includes one dedicated port.");
+      const s = bq.spec;
+      base = { packageId: null, ramGb: s.ramGb, cpuCores: s.cpuCores, storageGb: s.storageGb, maxPlayers: s.maxPlayers, backupSlots: s.backupSlots, databases: s.databases, monthlyMinor: bq.monthlyMinor };
+      baseAmount = bq.lines[0].amount;
+      for (const l of bq.lines.slice(1)) if (l.amount > 0) builderLines.push({ label: l.label, amount: l.amount });
+    }
+    const spec = { ramGb: base.ramGb, cpuCores: base.cpuCores, storageGb: base.storageGb, databases: base.databases, backupSlots: base.backupSlots };
+    const baseLine = { label: `${spec.ramGb} GB RAM · ${spec.cpuCores} vCPU · ${base.maxPlayers} players · ${spec.storageGb} GB NVMe`, amount: baseAmount };
 
     // The custom subdomain fee comes only from CustomPlanConfig (default 0 = free)
     let subdomain: string | null = null;
-    const extraLines: { label: string; amount: number }[] = [];
+    const extraLines: { label: string; amount: number }[] = [...builderLines];
     if (o.addressMode === "subdomain") {
       subdomain = (o.subdomain ?? "").trim().toLowerCase();
       const avail = await subdomainAvailable(subdomain);
@@ -192,7 +218,6 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
 
     // Pre-flight (outside the transaction): choose the node, make sure we can really provision there, and
     // collect ports that are bound live outside the database so the allocator never hands them out.
-    const pre = await getCapacity();
     const preProblem = capacityProblem(pre, spec.ramGb);
     if (preProblem) return fail(preProblem);
     const allNodes = await prisma.node.findMany();
@@ -217,7 +242,8 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
           if (!nodeCap) throw new Error("Capacity changed while ordering, please try again.");
           const node = preNode;
           let preferredJava: number | undefined;
-          if (o.port) {
+          // Any port the client sent is validated, including 0 or a negative number (only an absent port means "next free").
+          if (o.port !== undefined && o.port !== null) {
             const c = checkPortChoice({ edition: edition === "BEDROCK" ? "BEDROCK" : "JAVA", port: o.port }, portPoolConfig(), await usedPorts(tx));
             if (c.state !== "available") throw new Error(`Port ${o.port}: ${c.message}`);
             preferredJava = c.javaPort ?? undefined;
