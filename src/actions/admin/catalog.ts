@@ -1,5 +1,6 @@
 "use server";
 
+import { normalizeProperties } from "@/lib/preset-properties";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -61,7 +62,7 @@ export async function savePreset(input: PresetInput): Promise<ActionResult<{ id:
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const { id, ...data } = parsed.data;
     if (SOFTWARE_INFO[data.software as Software].edition !== data.edition) return fail("Software does not match edition");
-    const row = { ...data, description: data.description || null };
+    const row = { ...data, properties: normalizeProperties(data.properties), description: data.description || null };
     let preset;
     if (id) preset = await prisma.serverPreset.update({ where: { id }, data: row });
     else {

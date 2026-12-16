@@ -13,7 +13,6 @@ import { EmptyState } from "@/components/ui/primitives";
 import Link from "next/link";
 import { linkBase } from "@/lib/request-origin";
 import { reconcilePendingSkipCash } from "@/lib/payments";
-import { PAYMENT_PROOFS } from "@/lib/payment-proof";
 import { referralStats } from "@/lib/referrals";
 import { ReferralCard } from "@/components/wallet/referral-card";
 
@@ -78,15 +77,9 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           <p className="mt-4 text-xs text-zinc-500">Top-ups are automatic. Once the payment is confirmed your balance updates and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>
         </div>
       </div>
-      <div className="card card-pad border-amber-500/20" data-testid="missing-credit-help">
-        <h2 className="font-bold text-white">Paid but your balance did not change?</h2>
-        <p className="mt-1 text-sm text-zinc-300">
-          If your bank or card was charged and your DriftPVP wallet is still the same, <Link href="/dashboard/support" className="text-brand hover:underline">open a Support Ticket</Link> and send all five of these. You can attach the screenshot right in the ticket. We check the payment and credit you.
-        </p>
-        <ol className="mt-3 list-decimal space-y-1 ps-5 text-sm text-zinc-300">
-          {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}
-        </ol>
-      </div>
+      <p className="text-sm text-zinc-400" data-testid="missing-credit-help">
+        Paid but your balance did not change? <Link href="/dashboard/support" className="font-semibold text-brand hover:underline">Open a support ticket</Link> and we will credit you.
+      </p>
       <ReferralCard {...referral} origin={await linkBase()} />
       <div className="card overflow-hidden">
         <div className="border-b border-white/10 px-5 py-3 font-bold text-white">Transaction ledger</div>

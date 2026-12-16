@@ -5,6 +5,8 @@ import { dedupeSingletonSections } from "./sections";
 export type Lang = "en" | "ar";
 
 export const DICT: Record<string, { en: string; ar: string }> = {
+  "nav.home": { en: "Home", ar: "الرئيسية" },
+  "nav.plansBuilder": { en: "Plans & Builder", ar: "الباقات والمنشئ" },
   "nav.network": { en: "Network", ar: "الشبكة" },
   "nav.plans": { en: "Plans", ar: "الباقات" },
   "nav.custom": { en: "Custom server", ar: "سيرفر مخصص" },
@@ -160,6 +162,7 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   },
   AnnouncementBar: { text: "يتم تجهيز السيرفر فور الطلب. ادفع من محفظتك." },
   NetworkShowcase: { title: "شبكة DriftPVP النشطة" },
+  PlatformFeatures: { title: "كل ما تحتاجه لإدارة سيرفرك", subtitle: "كل الأدوات مدمجة في اللوحة لتبقى إدارة سيرفر ماينكرافت بسيطة." },
   CustomRamBuilder: { title: "صمّم سيرفرك الخاص", subtitle: "اختر الرام والباقي يتحدد معه." },
   LiveCapacityBanner: { title: "السعة المباشرة" },
   GamePresetsShowcase: { title: "إعدادات جاهزة بنقرة" },

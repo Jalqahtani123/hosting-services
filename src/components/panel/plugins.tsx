@@ -7,16 +7,16 @@ import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/primitives";
-import { installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } from "@/actions/tools";
+import { getAddonCards, installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } from "@/actions/tools";
 import { checkAddonUpdates, updateAddon } from "@/actions/files-extra";
 import type { AddonUpdate } from "@/lib/updates-core";
 import { deleteFiles } from "@/actions/server";
-import { essentialsFor } from "@/lib/addon-catalog";
+import { essentialsFor, findInstalledFile, loaderLabel, packsFor, type AddonPack, type AddonProject } from "@/lib/addon-catalog";
 import { formatBytes } from "@/lib/utils";
-import type { SearchHit } from "@/lib/modrinth";
+import { AddonCard } from "./addon-cards";
 import { PanelCard, ToolHeader } from "./tool-header";
 
-export function PluginsTool({ serverId, software }: { serverId: string; software: string }) {
+export function PluginsTool({ serverId, software, version }: { serverId: string; software: string; version: string }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const toast = useToast();
@@ -25,9 +25,12 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
   const [data, setData] = useState<{ folder: string; files: AddonFile[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [hits, setHits] = useState<AddonProject[] | null>(null);
+  const [popular, setPopular] = useState<AddonProject[] | null>(null);
+  const [pack, setPack] = useState<{ id: string; step: number; total: number; label: string } | null>(null);
+  const [packNotes, setPackNotes] = useState<string[]>([]);
   const [searching, setSearching] = useState(false);
-  const [view, setView] = useState<"essentials" | "search">("essentials");
+  const [view, setView] = useState<"presets" | "essentials" | "search">("presets");
   const [installing, setInstalling] = useState<string | null>(null);
   const [updates, setUpdates] = useState<{ addons: AddonUpdate[]; paper: { current: number; latest: number; version: string } | null } | null>(null);
   const [checking, setChecking] = useState(false);
@@ -39,12 +42,49 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
     void load();
   }, [load]);
 
-  async function install(slug: string) {
+  async function install(slug: string, versionId?: string) {
     setInstalling(slug);
-    const r = await run(() => installAddon(serverId, slug), { refresh: false });
+    const r = await run(() => installAddon(serverId, slug, versionId), { refresh: false });
     setInstalling(null);
     if (r.ok) void load();
   }
+
+  async function uninstall(p: AddonProject) {
+    const file = findInstalledFile(p, data?.files ?? []);
+    if (!file) return;
+    if (!(await confirm({ title: `Uninstall ${p.title}?`, body: `This deletes ${file.name}. Its config folder is kept.`, confirmLabel: "Uninstall" }))) return;
+    setInstalling(p.slug);
+    const r = await run(() => deleteFiles(serverId, [file.path]), { refresh: false, success: `${p.title} uninstalled, restart to apply` });
+    setInstalling(null);
+    if (r.ok) void load();
+  }
+
+  /** Installs a pack one project at a time, skipping what is already installed, with a live "2 of 4" status. */
+  async function installPack(pk: AddonPack) {
+    setPackNotes([]);
+    const notes: string[] = [];
+    let done = 0;
+    for (let i = 0; i < pk.slugs.length; i++) {
+      const slug = pk.slugs[i];
+      setPack({ id: pk.id, step: i + 1, total: pk.slugs.length, label: slug });
+      if (findInstalledFile({ slug, title: slug }, data?.files ?? [])) {
+        notes.push(`${slug}: already installed`);
+        continue;
+      }
+      const r = await installAddon(serverId, slug);
+      if (r.ok) done += 1;
+      else notes.push(`${slug}: ${r.error}`);
+    }
+    setPack(null);
+    setPackNotes(notes);
+    toast(notes.some((n) => !n.endsWith("already installed")) ? "error" : "success", `${pk.name}: ${done} of ${pk.slugs.length} installed, restart the server to load ${done === 1 ? "it" : "them"}`);
+    void load();
+  }
+
+  useEffect(() => {
+    if (view !== "essentials" || popular) return;
+    void getAddonCards(serverId, essentialsFor(modded, software).map((p) => p.slug)).then((r) => setPopular(r.ok ? (r.data ?? []) : []));
+  }, [view, popular, serverId, modded, software]);
 
   async function uploadJars(files: File[]) {
     if (!data || !files.length) return;
@@ -58,8 +98,21 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
     } else toast("error", ((await res.json()) as { error?: string }).error ?? "Upload failed");
   }
 
-  const picks = essentialsFor(modded, software);
-  const installed = new Set((data?.files ?? []).map((f) => f.name.toLowerCase()));
+
+  const renderCard = (p: AddonProject) => (
+    <AddonCard
+      key={p.slug}
+      serverId={serverId}
+      project={p}
+      loader={loaderLabel(software)}
+      mcVersion={version}
+      kind={modded ? "mod" : "plugin"}
+      installed={!!findInstalledFile(p, data?.files ?? [])}
+      busy={installing === p.slug}
+      onInstall={(v) => void install(p.slug, v)}
+      onUninstall={() => void uninstall(p)}
+    />
+  );
 
   if (software === "VANILLA" || software === "BEDROCK")
     return (
@@ -157,11 +210,11 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
           </ul>
         )}
       </PanelCard>
-      <PanelCard className="space-y-3">
+      <PanelCard className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-white">Find &amp; install</h3>
           <div className="inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs" role="tablist" aria-label="Catalog view">
-            {(["essentials", "search"] as const).map((t) => (
+            {(["presets", "essentials", "search"] as const).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -170,64 +223,68 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
                 onClick={() => setView(t)}
                 className={`min-h-8 rounded-md px-3 py-1 font-medium transition ${view === t ? "bg-white/15 text-white" : "text-slate-300 hover:text-white"}`}
               >
-                {t === "essentials" ? "Popular / Essentials" : "Search Modrinth"}
+                {t === "presets" ? "One-Click Presets" : t === "essentials" ? "Popular" : "Search Modrinth"}
               </button>
             ))}
           </div>
         </div>
-        {view === "essentials" && (
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="addon-essentials">
-            {picks.map((p) => {
-              const done = [...installed].some((n) => n.includes(p.slug.replace(/-/g, "")) || n.includes(p.slug));
-              return (
-                <div key={p.slug} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium text-white">{p.name}</div>
-                    <div className="truncate text-xs text-slate-400">{p.description}</div>
+        {view === "presets" && (
+          <div className="space-y-3" data-testid="addon-presets">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {packsFor(software).map((pk) => {
+                const have = pk.slugs.filter((s) => findInstalledFile({ slug: s, title: s }, data?.files ?? [])).length;
+                const running = pack?.id === pk.id;
+                return (
+                  <div key={pk.id} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="addon-pack">
+                    <div className="font-semibold text-white">{pk.name}</div>
+                    <p className="text-sm text-slate-300">{pk.description}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {pk.slugs.map((s) => <span key={s} className="badge bg-white/10 text-slate-200">{s}</span>)}
+                    </div>
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                      <span className="text-xs text-slate-400" aria-live="polite">
+                        {running ? `Installing ${pack.step} of ${pack.total}: ${pack.label}…` : have === pk.slugs.length ? "All installed" : `${have} of ${pk.slugs.length} installed`}
+                      </span>
+                      <button className="btn-primary btn-sm" disabled={!!pack || !!installing || have === pk.slugs.length} onClick={() => void installPack(pk)} data-testid="addon-pack-install">
+                        {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Install Pack
+                      </button>
+                    </div>
                   </div>
-                  <button className="btn-ghost btn-sm" disabled={!!installing || done} onClick={() => install(p.slug)}>
-                    {installing === p.slug ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? "Installed" : <><Download className="h-3.5 w-3.5" /> Install</>}
-                  </button>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+            {packsFor(software).length === 0 && <p className="text-sm text-slate-500">No packs for this server type yet. Use Popular or Search.</p>}
+            {packNotes.length > 0 && <ul className="rounded-xl bg-amber-500/10 px-4 py-2 text-xs text-amber-200">{packNotes.map((n) => <li key={n}>{n}</li>)}</ul>}
+          </div>
+        )}
+        {view === "essentials" && (
+          <div className="grid gap-3 md:grid-cols-2" data-testid="addon-essentials">
+            {popular === null && [0, 1, 2, 3].map((i) => <div key={i} className="h-44 animate-pulse rounded-2xl bg-white/5" />)}
+            {popular?.length === 0 && <p className="text-sm text-slate-500 md:col-span-2">Couldn&apos;t load the catalog right now. Try Search or upload a .jar.</p>}
+            {popular?.map((p) => renderCard(p))}
           </div>
         )}
         {view === "search" && (
           <>
-        <form
-          className="flex gap-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setSearching(true);
-            const r = await searchAddons(serverId, query);
-            setSearching(false);
-            if (r.ok) setHits(r.data ?? []);
-            else toast("error", r.error);
-          }}
-        >
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-            <input className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${word}s, e.g. "homes" or "voice chat"`} aria-label="Search Modrinth" />
-          </div>
-          <button className="btn-primary" disabled={searching || pending}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}</button>
-        </form>
-        {hits && hits.length === 0 && <p className="text-sm text-slate-500">No compatible results for this server version.</p>}
-        <div className="grid gap-2 md:grid-cols-2">
-          {hits?.map((h) => (
-            <div key={h.slug} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {h.icon ? <img src={h.icon} alt="" className="h-10 w-10 rounded-lg" /> : <Puzzle className="h-10 w-10 text-slate-600" />}
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-medium text-white">{h.title}</div>
-                <div className="line-clamp-2 text-xs text-slate-400">{h.description}</div>
+            <form
+              className="flex gap-2"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSearching(true);
+                const r = await searchAddons(serverId, query);
+                setSearching(false);
+                if (r.ok) setHits(r.data ?? []);
+                else toast("error", r.error);
+              }}
+            >
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                <input className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${word}s, e.g. "homes" or "voice chat"`} aria-label="Search Modrinth" />
               </div>
-              <button className="btn-ghost btn-sm" disabled={!!installing} onClick={() => install(h.slug)}>
-                {installing === h.slug ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Install"}
-              </button>
-            </div>
-          ))}
-        </div>
+              <button className="btn-primary" disabled={searching || pending}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}</button>
+            </form>
+            {hits && hits.length === 0 && <p className="text-sm text-slate-500">No compatible results for this server version.</p>}
+            <div className="grid gap-3 md:grid-cols-2" data-testid="addon-results">{hits?.map((h) => renderCard(h))}</div>
           </>
         )}
       </PanelCard>

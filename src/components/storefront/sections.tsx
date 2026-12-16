@@ -160,7 +160,7 @@ function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
       <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
         <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
         <div className="text-center">
-          <Cta preview={ctx.preview} href="/order" className="btn-primary px-8 py-3">{tr(ctx, "cfg.continue")}</Cta>
+          <Cta preview={ctx.preview} href="/plans" className="btn-primary px-8 py-3">{tr(ctx, "cfg.continue")}</Cta>
         </div>
       </section>
     );
@@ -178,7 +178,7 @@ function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           {blocked ? (
             <span className="btn-ghost w-full cursor-not-allowed opacity-70">{tr(ctx, "cfg.noCapacity")}</span>
           ) : (
-            <Cta preview={ctx.preview} href={`/order?ram=${ram}`} className="btn-primary w-full py-3">
+            <Cta preview={ctx.preview} href={`/configure?ram=${ram}`} className="btn-primary w-full py-3">
               {tr(ctx, "cfg.continue")}
             </Cta>
           )}
@@ -197,7 +197,7 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           <Cta
             key={p.id}
             preview={ctx.preview}
-            href={`/order?preset=${p.id}`}
+            href={`/configure?preset=${p.id}`}
             className="card group flex items-start gap-4 p-5 transition hover:border-brand/50 hover:bg-zinc-900"
           >
             <span className="text-4xl">{p.icon}</span>
@@ -267,6 +267,8 @@ function renderSection(s: HomepageSection, props: Ctx) {
       return <NetworkShowcase key={s.id} s={s} ctx={props} />;
     case "CustomRamBuilder":
       return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
+    case "PlatformFeatures":
+      return <PlatformFeatures key={s.id} title={s.props.title} subtitle={s.props.subtitle} />;
     case "AnnouncementBar":
       return <AnnouncementBar key={s.id} s={s} />;
     case "LiveCapacityBanner":
@@ -282,9 +284,5 @@ function renderSection(s: HomepageSection, props: Ctx) {
 
 export function StorefrontSections(props: Ctx) {
   const visible = localizeSections(props.settings.homepageSections, props.settings.homepageSectionsAr, props.lang ?? "en").filter((s) => s.visible && !HOME_HIDDEN_TYPES.includes(s.type));
-  // The feature grid sits right before the FAQ (or at the end when there is none).
-  const faqAt = visible.findIndex((s) => s.type === "FaqAccordion");
-  const nodes = visible.map((s) => renderSection(s, props));
-  nodes.splice(faqAt === -1 ? nodes.length : faqAt, 0, <PlatformFeatures key="platform-features" />);
-  return <>{nodes}</>;
+  return <>{visible.map((s) => renderSection(s, props))}</>;
 }

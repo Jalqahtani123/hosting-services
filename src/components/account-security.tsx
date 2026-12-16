@@ -1,5 +1,6 @@
 "use client";
 
+import { ipLabel } from "@/lib/ip-label";
 import { useState } from "react";
 import { KeyRound, Laptop, Loader2, LogOut, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
@@ -136,7 +137,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <div className="min-w-0">
                   <div className="font-medium text-white">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-brand/15 text-brand">This device</span>}</div>
-                  <div className="text-xs text-zinc-500">{s.ip ?? "unknown IP"} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
+                  <div className="text-xs text-zinc-500">{ipLabel(s.ip)} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
                 </div>
                 {!s.current && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
               </li>

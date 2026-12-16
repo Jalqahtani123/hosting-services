@@ -65,3 +65,88 @@ export function essentialsFor(modded: boolean, software?: string): EssentialAddo
   // Fabric API only exists for Fabric; Forge / NeoForge servers skip it and the Fabric-only tweaks.
   return ESSENTIAL_MODS.filter((m) => software === "FABRIC" || !["fabric-api", "lithium", "ferrite-core"].includes(m.slug));
 }
+
+/* ───────────── Rich project cards ───────────── */
+
+/** A Modrinth project as shown on a card. */
+export type AddonProject = CatalogHit & { author: string | null; updated: string | null; categories: string[] };
+
+type RawProject = {
+  slug: string;
+  title?: string;
+  description?: string;
+  downloads?: number;
+  icon_url?: string | null;
+  author?: string | null;
+  date_modified?: string | null;
+  updated?: string | null;
+  categories?: string[];
+};
+
+/** Maps a Modrinth search hit / project object to a card (pure, unit-tested). */
+export function mapProject(r: RawProject): AddonProject {
+  return {
+    slug: r.slug,
+    title: r.title ?? r.slug,
+    description: r.description ?? "",
+    downloads: Number(r.downloads) || 0,
+    icon: r.icon_url ?? null,
+    author: r.author ?? null,
+    updated: r.date_modified ?? r.updated ?? null,
+    categories: r.categories ?? [],
+  };
+}
+
+/** 950 → "950", 185_100 → "185.1K", 12_400_000 → "12.4M". */
+export function formatDownloads(n: number): string {
+  const v = Math.max(0, Math.floor(Number(n) || 0));
+  const fmt = (x: number, unit: string) => `${(Math.floor(x * 10) / 10).toFixed(1).replace(/\.0$/, "")}${unit}`;
+  if (v >= 1_000_000_000) return fmt(v / 1_000_000_000, "B");
+  if (v >= 1_000_000) return fmt(v / 1_000_000, "M");
+  if (v >= 1_000) return fmt(v / 1_000, "K");
+  return String(v);
+}
+
+/** ISO date → "Mar 25, 2026" (UTC, so server and browser agree). Unparseable input → "". */
+export function formatUpdated(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/** The installed jar (if any) that belongs to a project: its file name contains the project's slug or title. */
+export function findInstalledFile<F extends { name: string }>(project: Pick<CatalogHit, "slug" | "title">, files: F[]): F | undefined {
+  const keys = [squash(project.slug), squash(project.title)].filter((k) => k.length >= 3);
+  return files.find((f) => {
+    const n = squash(f.name.replace(/\.disabled$/i, ""));
+    return keys.some((k) => n.includes(k));
+  });
+}
+
+/** Loader label for the compatibility pill. */
+export function loaderLabel(software: string): string {
+  const map: Record<string, string> = { PAPER: "Paper", PURPUR: "Purpur", FABRIC: "Fabric", FORGE: "Forge", NEOFORGE: "NeoForge", VELOCITY: "Velocity" };
+  return map[software] ?? software;
+}
+
+/* ───────────── One-click packs ───────────── */
+
+export type AddonPack = { id: string; name: string; description: string; slugs: string[]; software: readonly string[] };
+
+const PLUGIN_SERVERS = ["PAPER", "PURPUR"] as const;
+
+export const ADDON_PACKS: readonly AddonPack[] = [
+  { id: "essentials", name: "Server Essentials Pack", description: "Ranks, core commands, version support and a profiler.", slugs: ["luckperms", "essentialsx", "viaversion", "spark"], software: PLUGIN_SERVERS },
+  { id: "bedrock", name: "Bedrock Crossplay Pack", description: "Let phone and console players join your Java server.", slugs: ["geyser", "floodgate"], software: [...PLUGIN_SERVERS, "FABRIC", "VELOCITY"] },
+  { id: "world", name: "World & Live Map Pack", description: "A 3D web map and world pre-generation.", slugs: ["bluemap", "chunky"], software: [...PLUGIN_SERVERS, "FABRIC"] },
+  { id: "fabric-performance", name: "Server Performance Pack", description: "Faster ticks, lower memory use and a profiler.", slugs: ["fabric-api", "lithium", "ferrite-core", "spark"], software: ["FABRIC"] },
+  { id: "fabric-utility", name: "Voice & Utility Pack", description: "Proximity voice chat, permissions and pre-generation.", slugs: ["simple-voice-chat", "luckperms", "chunky"], software: ["FABRIC"] },
+  { id: "forge-utility", name: "Performance & Voice Pack", description: "Profiler, lower memory use and proximity voice chat.", slugs: ["spark", "ferrite-core", "simple-voice-chat"], software: ["FORGE", "NEOFORGE"] },
+];
+
+export function packsFor(software: string): AddonPack[] {
+  return ADDON_PACKS.filter((p) => p.software.includes(software));
+}

@@ -204,10 +204,9 @@ export function DashboardBoard(props: Props) {
     <EmptyState
       testId="empty-servers"
       icon={<Rocket className="h-8 w-8" />}
-      title="Deploy your first server"
-      action={<Link href="/dashboard/deploy" className="btn-primary" data-testid="deploy-first"><Rocket className="h-4 w-4" /> Deploy your first server</Link>}
+      title="No servers yet"
     >
-      Pick your RAM, pay from your wallet, and your server boots in Doha with a ready-to-share address.
+      Use <b>Deploy Server</b> above: pick your RAM, pay from your wallet, and your server boots with a ready-to-share address.
     </EmptyState>
   );
 
@@ -218,8 +217,8 @@ export function DashboardBoard(props: Props) {
           <h1 className="text-2xl font-black text-white">Overview</h1>
           <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
         </div>
-        <Link href="/dashboard/deploy" className="btn-primary">
-          <Rocket className="h-4 w-4" /> Add / Deploy New Server
+        <Link href="/dashboard/deploy" className="btn-primary" data-testid="deploy-server">
+          <Rocket className="h-4 w-4" /> Deploy Server
         </Link>
       </div>
 

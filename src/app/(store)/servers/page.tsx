@@ -6,17 +6,12 @@ import { getLocale, t } from "@/lib/i18n";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { CopyButton } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
-import { getNetworkModes } from "@/lib/store-data";
-import { defaultSectionProps } from "@/lib/sections";
-import { DEFAULT_SECTION_AR } from "@/lib/i18n-dict";
-import { NetworkShowcaseSection } from "@/components/storefront/network-showcase";
 
 export const metadata: Metadata = { title: "Server directory" };
 export const dynamic = "force-dynamic";
 
 export default async function ServersDirectoryPage() {
-  const [lang, settings, network] = await Promise.all([getLocale(), getSettings(), getNetworkModes()]);
-  const netCopy = lang === "ar" ? (DEFAULT_SECTION_AR.NetworkShowcase as { title: string; subtitle: string }) : defaultSectionProps("NetworkShowcase");
+  const [lang, settings] = await Promise.all([getLocale(), getSettings()]);
   const servers = await prisma.server.findMany({
     where: { listed: true, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "SUSPENDED", "ARCHIVED"] }, staffOnly: false },
     orderBy: [{ lastPlayers: "desc" }, { createdAt: "asc" }],
@@ -31,7 +26,6 @@ export default async function ServersDirectoryPage() {
   });
   return (
     <>
-    <NetworkShowcaseSection heading modes={network} lang={lang} title={netCopy.title} subtitle={netCopy.subtitle} />
     <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
       <h2 className="text-2xl font-black text-white sm:text-3xl">{t(lang, "dir.title")}</h2>
       <p className="mt-2 text-zinc-400">{t(lang, "dir.subtitle")}</p>

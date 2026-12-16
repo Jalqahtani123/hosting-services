@@ -200,7 +200,7 @@ function Panel(props: Props) {
                 {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
                 {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
                 {tool === "icon" && <ServerIconTool serverId={server.id} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
-                {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} />}
+                {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} version={server.version} />}
                 {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
                 {tool === "backups" && (
                   <>

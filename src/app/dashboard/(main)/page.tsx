@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { DASHBOARD_WIDGETS, orderedIds } from "@/lib/widgets";
 import { topUpConfig } from "@/lib/topup";
+import { dedupeNotices } from "@/lib/alert-rules";
 import { DashboardBoard } from "@/components/dashboard/dashboard-board";
 import type { DashServer } from "@/components/dashboard/types";
 import type { Server } from "@prisma/client";
@@ -45,7 +46,7 @@ export default async function DashboardPage() {
   ]);
   return (
     <DashboardBoard
-      notices={notices.map((n) => ({ id: n.id, title: n.title, body: n.body, level: n.level, link: n.link, createdAt: n.createdAt.toISOString() }))}
+      notices={dedupeNotices(notices).map((n) => ({ id: n.id, title: n.title, body: n.body, level: n.level, link: n.link, createdAt: n.createdAt.toISOString() }))}
       servers={servers.map((s) => toDash(s, user.id))}
       shared={shared.map((s) => toDash(s, user.id))}
       groups={groups.map((g) => ({ id: g.id, name: g.name, color: g.color, collapsed: g.collapsed }))}

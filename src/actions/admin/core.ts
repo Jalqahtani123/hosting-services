@@ -1,5 +1,6 @@
 "use server";
 
+import { nodeRamAfterPoolSave } from "@/lib/ram-pool";
 import { sellableLimit } from "@/lib/capacity-math";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -144,6 +145,10 @@ export async function updateBillingRules(input: z.input<typeof billingSchema>): 
       gracePeriodDays: d.gracePeriodDays,
     };
     await prisma.siteSettings.update({ where: { id: "default" }, data });
+    // One host, one RAM number: with a single node the Operations → Nodes limit follows the pool.
+    const nodes = await prisma.node.findMany({ select: { id: true } });
+    const nodeRam = nodeRamAfterPoolSave(nodes.length, d.maxRamGb);
+    if (nodeRam !== null) await prisma.node.update({ where: { id: nodes[0].id }, data: { maxRamGb: nodeRam } });
     await audit(admin.id, "billing.update", { type: "settings", id: "default" }, {
       from: { maxCustomerSpots: before.maxCustomerSpots, maxRamGb: before.maxRamGb, maxOrderAmount: before.maxOrderAmount, maxWalletCap: before.maxWalletCap, gracePeriodDays: before.gracePeriodDays },
       to: data,

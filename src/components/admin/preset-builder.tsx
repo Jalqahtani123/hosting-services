@@ -1,5 +1,6 @@
 "use client";
 
+import { upsertProperty } from "@/lib/preset-properties";
 import { useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, rectIntersection, type CollisionDetection, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
@@ -213,7 +214,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                 <div className="flex gap-2">
                   <input className="input !py-1 font-mono text-xs" placeholder="difficulty" value={newProp.key} onChange={(e) => setNewProp({ ...newProp, key: e.target.value })} aria-label="New key" />
                   <input className="input !py-1 font-mono text-xs" placeholder="hard" value={newProp.value} onChange={(e) => setNewProp({ ...newProp, value: e.target.value })} aria-label="New value" />
-                  <button className="btn-ghost btn-sm" onClick={() => { if (newProp.key.trim()) { setDraft({ ...draft, properties: { ...draft.properties, [newProp.key.trim()]: newProp.value } }); setNewProp({ key: "", value: "" }); } }}><Plus className="h-3.5 w-3.5" /></button>
+                  <button className="btn-ghost btn-sm" onClick={() => { if (newProp.key.trim()) { setDraft({ ...draft, properties: upsertProperty(draft.properties, newProp.key, newProp.value) }); setNewProp({ key: "", value: "" }); } }}><Plus className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             </div>

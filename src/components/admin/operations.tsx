@@ -2,7 +2,6 @@
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import type { Pill } from "@/lib/integration-health";
-import { SandboxBadge } from "@/components/sandbox-badge";
 import { DemoModeCard, type DemoState } from "./demo-mode-card";
 import { PurgeDemoCard } from "./purge-demo";
 import Link from "next/link";
@@ -12,7 +11,6 @@ import { useAction } from "@/components/ui/use-action";
 import { Field, Modal, ProgressBar, Tabs, Toggle } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { broadcastNode, deleteNode, saveNode } from "@/actions/admin/ops";
-import { PortMap } from "./port-map";
 import { DRIFT_LABEL } from "@/lib/dns-drift";
 import type { DnsDriftReport } from "@/lib/dns";
 import { repairAllDns, runDnsDriftScan } from "@/actions/admin/ops";
@@ -120,7 +118,7 @@ export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-black text-white">Operations {demo.active && <SandboxBadge className="text-xs font-semibold" />}</h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-black text-white">Operations</h1>
           <p className="text-sm text-zinc-400">Host nodes, integration health, exports and Discord notifications.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -151,7 +149,6 @@ export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode
       <Tabs tabs={[{ id: "nodes", label: "Nodes" }, { id: "webhooks", label: "Discord webhooks" }]} value={tab} onChange={setTab} />
       {tab === "nodes" && (
         <>
-          <PortMap compact />
           <DnsDriftCard cloudflare={env.integrations["Cloudflare DNS"] === true} />
           <Nodes nodes={nodes} mode={env.mode} />
         </>

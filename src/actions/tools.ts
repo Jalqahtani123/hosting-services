@@ -10,7 +10,7 @@ import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/pro
 import { toPropertiesMotd, stripMotd } from "@/lib/motd";
 import { resetWorld, worldInfo } from "@/lib/world";
 import { readPlayerLists, lookupUuid, editListOffline, type PlayerLists } from "@/lib/players";
-import { addonFolder, installModrinth, searchModrinth, type SearchHit } from "@/lib/modrinth";
+import { addonFolder, installModrinth, listAddonVersions, projectsBySlug, searchModrinth, type AddonVersion, type SearchHit } from "@/lib/modrinth";
 import { powerServer, sendCommand } from "@/lib/servers";
 import { logActivity } from "@/lib/activity";
 import { JAVA_VERSIONS } from "@/lib/java";
@@ -167,13 +167,36 @@ export async function searchAddons(serverId: string, query: string): Promise<Act
   });
 }
 
-export async function installAddon(serverId: string, slug: string): Promise<ActionResult> {
+const SLUG_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
+
+/** Cards (icon, description, downloads, updated) for a curated list of slugs: the Popular tab and the packs. */
+export async function getAddonCards(serverId: string, slugs: string[]): Promise<ActionResult<SearchHit[]>> {
+  return safe(async () => {
+    const user = await requireUser();
+    await assertServerPerm(serverId, user, "files");
+    const clean = [...new Set(slugs)].filter((s) => SLUG_RE.test(s)).slice(0, 24);
+    return ok(await projectsBySlug(clean));
+  });
+}
+
+/** Versions of one project that fit this server (the dropdown on a card). */
+export async function listAddonVersionsAction(serverId: string, slug: string): Promise<ActionResult<AddonVersion[]>> {
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
-    if (!/^[a-z0-9][a-z0-9_.-]{0,63}$/i.test(slug)) return fail("Invalid project");
-    const file = await installModrinth(server, slug);
-    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file });
+    if (!SLUG_RE.test(slug)) return fail("Invalid project");
+    return ok(await listAddonVersions(slug, server.software, server.version));
+  });
+}
+
+export async function installAddon(serverId: string, slug: string, versionId?: string): Promise<ActionResult> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "files");
+    if (!SLUG_RE.test(slug)) return fail("Invalid project");
+    if (versionId !== undefined && !/^[A-Za-z0-9]{6,16}$/.test(versionId)) return fail("Invalid version");
+    const file = await installModrinth(server, slug, versionId);
+    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file, versionId });
     return ok(undefined, `Installed ${file}, restart the server to load it`);
   });
 }

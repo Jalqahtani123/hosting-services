@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./prisma";
 import { notifyUser } from "./notify";
+import { evaluateAlert } from "./alert-rules";
 import type { Telemetry } from "./provisioner/types";
 
 const g = globalThis as unknown as { __alertStreak?: Map<string, number>; __dirSample?: number };
@@ -25,9 +26,7 @@ export async function runAfterTelemetry(telemetry: Map<string, Telemetry>, now =
       streak.delete(serverId);
       continue;
     }
-    const ramPct = t.memoryLimitMb ? (t.memoryMb / t.memoryLimitMb) * 100 : 0;
-    const lowTps = t.tps !== null && t.tps < settings.alertTpsBelow;
-    const highRam = ramPct >= settings.alertRamPercent;
+    const { ramPct, lowTps, highRam } = evaluateAlert({ memoryMb: t.memoryMb, memoryLimitMb: t.memoryLimitMb, tps: t.tps, players: t.players, alertRamPercent: settings.alertRamPercent, alertTpsBelow: settings.alertTpsBelow });
     if (!lowTps && !highRam) {
       streak.delete(serverId);
       continue;
@@ -37,6 +36,9 @@ export async function runAfterTelemetry(telemetry: Map<string, Telemetry>, now =
     if (n < 2) continue;
     const server = await prisma.server.findUnique({ where: { id: serverId } });
     if (!server || (server.lastAlertAt && now.getTime() - server.lastAlertAt.getTime() < 3600_000)) continue;
+    // One open warning per server: while the owner hasn't read the last one, don't stack another.
+    const open = await prisma.notification.count({ where: { serverId, userId: server.ownerId, level: "warning", readAt: null, link: { contains: "tool=profiler" } } });
+    if (open > 0) continue;
     await prisma.server.update({ where: { id: serverId }, data: { lastAlertAt: now } });
     const what = [highRam && `RAM is ${ramPct.toFixed(0)}% full`, lowTps && `TPS dropped to ${t.tps!.toFixed(1)}`].filter(Boolean).join(" and ");
     await notifyUser(server.ownerId, {

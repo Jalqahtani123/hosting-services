@@ -205,7 +205,8 @@ export function builderBreakdown(cfg: PlanConfig, ram: number, availableRamGb: n
     const k = p.extraKey!;
     const n = p.extraQty ?? 0;
     const unitPrice = price[k] * 100;
-    const capReason = extraReason(k, n) ?? (p.scaledByRam ? ramCapReason : null);
+    // The node/plan RAM ceiling is explained once, under the RAM slider; resources that follow RAM never repeat it.
+    const capReason = extraReason(k, n);
     return { id: p.id, label: p.label, unit: p.unit, qty: p.qty, min: p.min, max: p.max, extraQty: n, extraMax: caps[k], unitPrice, subtotal: n * unitPrice, included: unitPrice === 0, atCap: capReason !== null, capReason };
   };
 

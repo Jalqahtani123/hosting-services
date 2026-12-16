@@ -5,6 +5,7 @@ import { MISSING_CREDIT_FAQ } from "./payment-proof";
 export const SECTION_TYPES = [
   "HeroBanner",
   "NetworkShowcase",
+  "PlatformFeatures",
   "CustomRamBuilder",
   "AnnouncementBar",
   "LiveCapacityBanner",
@@ -42,6 +43,7 @@ export type HomepageSection = {
 export const SECTION_LABELS: Record<SectionType, string> = {
   HeroBanner: "Hero Banner",
   NetworkShowcase: "Active Network Showcase",
+  PlatformFeatures: "Platform Features Grid",
   CustomRamBuilder: "Build-your-own Server (RAM builder)",
   AnnouncementBar: "Announcement Bar",
   LiveCapacityBanner: "Live Capacity Banner",
@@ -54,6 +56,7 @@ export const SECTION_LABELS: Record<SectionType, string> = {
 export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   HeroBanner: ["title", "subtitle", "ctaText", "ctaHref", "secondaryText", "secondaryHref", "backgroundImage"],
   NetworkShowcase: ["title", "subtitle"],
+  PlatformFeatures: ["title", "subtitle"],
   CustomRamBuilder: ["title", "subtitle"],
   AnnouncementBar: ["text", "tone", "link"],
   LiveCapacityBanner: ["title", "subtitle"],
@@ -78,6 +81,8 @@ export function defaultSectionProps(type: SectionType): SectionProps {
       };
     case "NetworkShowcase":
       return { title: "Active DriftPVP Network" };
+    case "PlatformFeatures":
+      return { title: "Everything you need to manage your server", subtitle: "Every tool is built into the panel, so running a Minecraft server stays simple." };
     case "CustomRamBuilder":
       return { title: "Build your own server", subtitle: "Pick your RAM. vCPU and storage follow." };
     case "AnnouncementBar":
@@ -101,7 +106,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
 }
 
 /** The home page is short: hero, the network, the FAQ. Plans and the custom builder have their own pages. */
-export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "FaqAccordion"];
+export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "PlatformFeatures", "FaqAccordion"];
 
 /** Types that no longer render on the home page (they live on /plans and /configure). Kept so old saved layouts still load. */
 export const HOME_HIDDEN_TYPES: readonly string[] = ["CustomRamBuilder", "GamePresetsShowcase"];
@@ -116,7 +121,7 @@ export function defaultHomepageSections(): HomepageSection[] {
 }
 
 /** Section types that may appear at most once on the homepage. */
-export const SINGLETON_SECTION_TYPES: readonly string[] = ["NetworkShowcase", "CustomRamBuilder"];
+export const SINGLETON_SECTION_TYPES: readonly string[] = ["NetworkShowcase", "PlatformFeatures", "CustomRamBuilder"];
 
 /** Keeps only the first occurrence of every singleton section type (visible copies win over hidden ones). */
 export function dedupeSingletonSections<T extends { type: string; visible?: boolean }>(list: T[]): T[] {
@@ -167,6 +172,11 @@ export function parseSections(value: unknown): HomepageSection[] {
   if (!list.some((s) => s.type === "NetworkShowcase")) {
     const at = list.findIndex((s) => s.type === "HeroBanner") + 1;
     list.splice(at, 0, { id: "sec_auto_NetworkShowcase", type: "NetworkShowcase", visible: true, props: defaultSectionProps("NetworkShowcase") });
+  }
+  if (!list.some((s) => s.type === "PlatformFeatures")) {
+    // Layouts saved before the grid became a section get it right before the FAQ (or at the end).
+    const faq = list.findIndex((s) => s.type === "FaqAccordion");
+    list.splice(faq === -1 ? list.length : faq, 0, { id: "sec_auto_PlatformFeatures", type: "PlatformFeatures", visible: true, props: defaultSectionProps("PlatformFeatures") });
   }
   return list;
 }

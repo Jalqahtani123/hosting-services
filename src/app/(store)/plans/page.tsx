@@ -6,7 +6,6 @@ import { getLocale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 import { OrderWizard } from "@/components/order/order-wizard";
 import { PlanComparison } from "@/components/storefront/plan-comparison";
-import { PlatformFeatures } from "@/components/storefront/platform-features";
 import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
 import { packagesEnabled } from "@/lib/packages";
 
@@ -45,7 +44,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           <Link href="/configure" className="btn-primary mt-4 inline-flex">Build a custom server</Link>
         </div>
       )}
-      <PlatformFeatures title="Included with every server" subtitle="Every plan comes with the full control panel." />
+      {hasPlans && (
+        <p className="mt-8 text-center text-sm text-zinc-400" data-testid="plans-custom-link">
+          Need something different? <Link href="/configure" className="font-semibold text-brand hover:underline">Build a custom server</Link>
+        </p>
+      )}
     </div>
   );
 }

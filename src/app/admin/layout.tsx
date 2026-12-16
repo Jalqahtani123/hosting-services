@@ -3,6 +3,8 @@ import { requireStaff } from "@/lib/session";
 import { getSettings } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 import { getEffectivePermissions, type PermissionKey } from "@/lib/rbac";
+import { showCraftyTab } from "@/lib/admin-nav";
+import { craftyConfigured } from "@/lib/crafty";
 import { AppShell } from "@/components/app-shell";
 import type { NavItem } from "@/components/nav-links";
 
@@ -14,12 +16,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const admin = user.role === "ADMIN";
   const perms = getEffectivePermissions(user);
   const openTickets = admin || perms.canViewTickets ? await prisma.ticket.count({ where: { status: "OPEN" } }) : 0;
+  const showCrafty = showCraftyTab(process.env.PROVISIONER_MODE, craftyConfigured());
   const entries: Entry[] = [
     { href: "/admin", label: "Command center", icon: "Gauge", exact: true },
     { href: "/admin/servers", label: "Servers & nodes", icon: "Server", anyOf: ["canViewAllServers"] },
     { href: "/admin/users", label: "Users & wallets", icon: "Users", anyOf: ["canViewCustomerEmail", "canViewWalletBalances"] },
     { href: "/admin/tickets", label: "Support desk", icon: "Ticket", count: openTickets, anyOf: ["canViewTickets", "canViewTopUpReceipts", "canManageGraceHolds"] },
-    { href: "/admin/crafty", label: "Crafty monitor", icon: "Radar", anyOf: ["canViewCraftyMonitor"] },
+    ...(showCrafty ? [{ href: "/admin/crafty", label: "Crafty monitor", icon: "Radar", anyOf: ["canViewCraftyMonitor"] } as Entry] : []),
     { href: "/admin/network", label: "Network showcase", icon: "Network", anyOf: ["canManageNetworkShowcase"] },
     { href: "/admin/ports", label: "Port & server map", icon: "Cable", anyOf: ["canViewPortScanner"] },
     { href: "/admin/plans", label: "Plans & pricing", icon: "Layers", adminOnly: true },

@@ -1,5 +1,6 @@
 "use server";
 
+import { poolFromNodes } from "@/lib/ram-pool";
 import { sellableLimit } from "@/lib/capacity-math";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -42,6 +43,9 @@ export async function saveNode(input: z.input<typeof nodeSchema>): Promise<Actio
     const { id, ...data } = parsed.data;
     const row = { ...data, maxSlots: sellableLimit(data.maxSlots), internalHost: data.internalHost || null, externalRef: data.externalRef || null };
     const node = id ? await prisma.node.update({ where: { id }, data: row }) : await prisma.node.create({ data: { ...row, sortOrder: await prisma.node.count() } });
+    // The Command center "Max RAM pool" is the same host total: keep it equal to the sum of the nodes.
+    const all = await prisma.node.findMany({ select: { maxRamGb: true } });
+    await prisma.siteSettings.update({ where: { id: "default" }, data: { maxRamGb: poolFromNodes(all) } });
     await audit(admin.id, "node.update", { type: "node", id: node.id }, row);
     revalidatePath("/admin/operations");
     return ok(undefined, "Node saved");

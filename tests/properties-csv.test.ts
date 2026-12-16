@@ -37,7 +37,7 @@ describe("csv importer", () => {
 
 describe("storefront sections", () => {
   it("defaults to the network + RAM-builder homepage, without legacy plan/slider sections", () => {
-    expect(defaultHomepageSections().map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "FaqAccordion"]);
+    expect(defaultHomepageSections().map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures", "FaqAccordion"]);
     expect(SECTION_TYPES).not.toContain("PlanCardsGrid");
     expect(SECTION_TYPES).not.toContain("CustomSliderConfigurator");
   });
@@ -49,20 +49,20 @@ describe("storefront sections", () => {
       { id: "c", type: "CustomSliderConfigurator", visible: true, props: {} },
       { id: "f", type: "FaqAccordion", visible: true, props: {} },
     ]);
-    expect(out.map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "FaqAccordion"]);
+    expect(out.map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures", "FaqAccordion"]);
     // already present sections are not duplicated, hidden state is kept
     const keep = parseSections([
       { id: "r", type: "CustomRamBuilder", visible: false, props: {} },
       { id: "h", type: "HeroBanner", visible: true, props: {} },
     ]);
-    expect(keep.map((s) => s.type)).toEqual(["CustomRamBuilder", "HeroBanner", "NetworkShowcase"]);
+    expect(keep.map((s) => s.type)).toEqual(["CustomRamBuilder", "HeroBanner", "NetworkShowcase", "PlatformFeatures"]);
     expect(keep[0].visible).toBe(false);
     expect(parseSections([{ id: "p", type: "PlanCardsGrid" }]).map((s) => s.type)).toContain("HeroBanner");
   });
 
   it("drops unknown section types and fills missing props", () => {
     const out = parseSections([{ id: "x", type: "HeroBanner", visible: false, props: { title: "Hi" } }, { id: "y", type: "Nope" }]);
-    expect(out.map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase"]);
+    expect(out.map((s) => s.type)).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures"]);
     expect(out[0].visible).toBe(false);
     expect(out[0].props.title).toBe("Hi");
     expect(out[0].props.ctaText).toBeTruthy();
