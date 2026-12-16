@@ -64,3 +64,18 @@ describe("plan summary", () => {
     expect(lines.find((l) => l.key === "backups")!.value).toMatch(/1/);
   });
 });
+
+import { dedupePackages } from "@/lib/packages";
+import { ownerPortConflict } from "@/lib/ports";
+
+describe("second-round fixes", () => {
+  it("keeps plans that differ in specs, drops exact duplicates", () => {
+    const a = { name: "Starter", ramGb: 2, priceMinor: 500, vcpu: 1, maxPlayers: 20, storageGb: 10 };
+    expect(dedupePackages([a, { ...a }, { ...a, vcpu: 2 }])).toHaveLength(2);
+  });
+  it("never allows the panel port, even for staff-owned servers", () => {
+    expect(ownerPortConflict(3084, true)).toMatch(/panel/);
+    expect(ownerPortConflict(3084, false)).toMatch(/panel/);
+    expect(ownerPortConflict(25570, true)).toBeNull();
+  });
+});

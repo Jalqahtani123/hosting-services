@@ -153,11 +153,11 @@ export function upgradedSpec(
 }
 
 /** A package can't be bought while the pool has less free RAM than it needs. */
-/** The same plan listed twice (same name, RAM and price) shows once; the first by sort order wins. */
-export function dedupePackages<T extends Pick<StorePackage, "name" | "ramGb" | "priceMinor">>(list: T[]): T[] {
+/** The same plan listed twice (same name, RAM, price and specs) shows once; the first by sort order wins. Plans that differ in vCPU, players or disk stay separate. */
+export function dedupePackages<T extends Pick<StorePackage, "name" | "ramGb" | "priceMinor"> & Partial<Pick<StorePackage, "vcpu" | "maxPlayers" | "storageGb">>>(list: T[]): T[] {
   const seen = new Set<string>();
   return list.filter((p) => {
-    const key = `${p.name.trim().toLowerCase()}|${p.ramGb}|${p.priceMinor}`;
+    const key = `${p.name.trim().toLowerCase()}|${p.ramGb}|${p.priceMinor}|${p.vcpu ?? ""}|${p.maxPlayers ?? ""}|${p.storageGb ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

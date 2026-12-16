@@ -6,6 +6,8 @@
  *   (Velocity, Lobby, Practice, BoxPvP, Lifesteal …) and is never handed to a customer.
  */
 
+import { PANEL_PORT } from "./port-table";
+
 export const DEFAULT_PORT_RANGE_START = 25600;
 export const DEFAULT_PORT_RANGE_END = 25699;
 export const DEFAULT_BEDROCK_RANGE_START = 19160;
@@ -78,7 +80,10 @@ export function adoptReportedPort(current: number | null, reported: number | nul
 
 /** Error text when a customer-owned (non-staff) server would sit on an owner/network port; null when fine. */
 export function ownerPortConflict(port: number | null | undefined, ownerIsStaff: boolean, pool: PortPool = portPoolConfig()): string | null {
-  if (ownerIsStaff || port === null || port === undefined) return null;
+  if (port === null || port === undefined) return null;
+  // The panel's own port is never a game port, whoever owns the server.
+  if (port === PANEL_PORT) return `Port ${port} is used by the panel itself.`;
+  if (ownerIsStaff) return null;
   return isOwnerReservedPort(port, pool) ? `Port ${port} is reserved for the network's own servers, customer servers use ${pool.start}–${pool.end}.` : null;
 }
 

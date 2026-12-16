@@ -312,6 +312,8 @@ export async function deleteUserPermanentlyAction(userId: string, reason: string
     const target = await prisma.user.findUnique({ where: { id: userId }, include: { accounts: { select: { provider: true, providerAccountId: true } } } });
     if (!target) return fail("User not found");
     assertCanDeleteUser(admin, target, await rootAdminId());
+    // A balance is the customer's money (see the refund policy): refund or zero it from the wallet screen first.
+    if (target.walletBalance > 0) return fail("This account still has wallet balance. Refund or adjust it to zero before deleting the account.");
 
     // 1. snapshot
     const snapshot = {
