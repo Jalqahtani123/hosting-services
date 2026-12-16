@@ -79,3 +79,39 @@ describe("second-round fixes", () => {
     expect(ownerPortConflict(25570, true)).toBeNull();
   });
 });
+
+import { stripHeapFlags, jvmFlags } from "@/lib/jvm";
+import { cleanBackupName, BACKUP_NAME_MAX } from "@/lib/backups";
+
+describe("third-round fixes", () => {
+  it("drops customer heap flags but keeps everything else", () => {
+    expect(stripHeapFlags("-Xmx64G -Xms1G -Dfoo=bar -XX:MaxHeapSize=99g -XX:+UseStringDeduplication -xmx1g")).toBe("-Dfoo=bar -XX:+UseStringDeduplication");
+    expect(stripHeapFlags(null)).toBe("");
+    expect(jvmFlags("NONE", "-Xmx32G -Dx=1")).toEqual(["-Dx=1"]);
+  });
+  it("caps backup names at 64 characters", () => {
+    expect(BACKUP_NAME_MAX).toBe(64);
+    expect(cleanBackupName("x".repeat(200))).toHaveLength(64);
+    expect(cleanBackupName("  nightly\nbackup  ")).toBe("nightly backup");
+    expect(cleanBackupName(undefined)).toBe("");
+  });
+});
+
+import { existsSync, readFileSync } from "node:fs";
+const src = (f: string) => readFileSync(f, "utf8");
+
+describe("order flow consolidation", () => {
+  it("/dashboard/deploy is a config-level redirect to /configure and has no page of its own", () => {
+    expect(src("next.config.ts")).toMatch(/source: "\/dashboard\/deploy", destination: "\/configure"/);
+    expect(existsSync("src/app/dashboard/(main)/deploy/page.tsx")).toBe(false);
+  });
+  it("nav, command palette and dashboard CTA point at /configure", () => {
+    for (const f of ["src/app/dashboard/(main)/layout.tsx", "src/lib/command-search.ts", "src/components/dashboard/dashboard-board.tsx"]) expect(src(f)).not.toContain('"/dashboard/deploy"');
+  });
+  it("the builder summary hides rows the limits card already lists, and there is one preset picker", () => {
+    expect(src("src/components/order/ram-picker.tsx")).toContain("{!limits && (");
+    const wizard = src("src/components/order/order-wizard.tsx");
+    expect(wizard).not.toContain("<WorkloadChips");
+    expect((wizard.match(/tr\("cfg\.preset"\)/g) ?? []).length).toBe(1);
+  });
+});

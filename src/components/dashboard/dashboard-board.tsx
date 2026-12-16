@@ -218,7 +218,7 @@ export function DashboardBoard(props: Props) {
           <h1 className="text-2xl font-black text-white">Overview</h1>
           <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
         </div>
-        <Link href="/dashboard/deploy" className="btn-primary" data-testid="deploy-server">
+        <Link href="/configure" className="btn-primary" data-testid="deploy-server">
           <Rocket className="h-4 w-4" /> Deploy Server
         </Link>
       </div>

@@ -114,7 +114,7 @@ export const serverDir = (slug: string) => path.join(SERVERS_DIR, `customer_${sl
 
 /** Buys a server through the real checkout UI (custom RAM slider, default 4 GB) as an already signed-in player. Returns its id. */
 export async function buyServer(page: Page, base: string, name: string, subdomain: string): Promise<string> {
-  await page.goto(`${base}/dashboard/deploy`);
+  await page.goto(`${base}/configure`);
   if (await page.getByTestId("package-cards").count()) await page.getByTestId("custom-ram-section").dispatchEvent("pointerdown");
   await page.getByTestId("server-name").fill(name);
   await expect(page.getByTestId("server-name-status")).toHaveAttribute("data-state", "ok");

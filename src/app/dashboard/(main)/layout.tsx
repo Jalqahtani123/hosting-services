@@ -13,7 +13,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const unread = await prisma.notification.count({ where: { userId: user.id, readAt: null } });
   const nav: NavItem[] = [
     { href: "/dashboard", label: "Overview", icon: "LayoutDashboard", exact: true },
-    { href: "/dashboard/deploy", label: "Deploy server", icon: "Rocket" },
+    { href: "/configure", label: "Deploy server", icon: "Rocket" },
     { href: "/dashboard/wallet", label: "Wallet", icon: "Wallet" },
     { href: "/dashboard/support", label: "Support", icon: "LifeBuoy" },
     { href: "/dashboard/account", label: "Account", icon: "UserCog" },

@@ -16,7 +16,7 @@ import { translate } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
 import { CapacityBadge } from "@/components/storefront/capacity-badge";
 import { WaitlistForm } from "@/components/storefront/waitlist-form";
-import { RamSlider, WorkloadChips, OrderSummaryCard, type SummaryLine } from "@/components/order/ram-picker";
+import { RamSlider, visibleWorkloadChips, OrderSummaryCard, type SummaryLine } from "@/components/order/ram-picker";
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
@@ -100,6 +100,7 @@ export function OrderWizard({
 
   const subFee = cfg.customSubdomainPriceQar * 100;
   const versions = versionsForKey(softwareKey);
+  const sizeChips = showSlider ? visibleWorkloadChips(cfg, available) : [];
   const matchingPresets = data.presets.filter((p) => p.software === SOFTWARE_CARDS[softwareKey].software && !SOFTWARE_CARDS[softwareKey].bedrockEnabled);
 
   // keep RAM inside the live pool cap
@@ -314,9 +315,6 @@ export function OrderWizard({
                 </>
               )}
               <RamSlider cfg={cfg} available={available} value={ram} onChange={(v) => { setPkgId(null); setRam(v); }} lang={lang} />
-              <div className="mt-4">
-                <WorkloadChips cfg={cfg} available={available} value={ram} onChange={(v) => { setPkgId(null); setRam(v); }} lang={lang} />
-              </div>
               {available < cfg.maxRamGb && <p className="mt-3 text-xs text-zinc-500">{tr("cfg.poolLeft", { gb: available })}</p>}
             </div>
           )}
@@ -347,7 +345,7 @@ export function OrderWizard({
               ))}
             </select>
           </label>
-          {matchingPresets.length > 0 && (
+          {(matchingPresets.length > 0 || sizeChips.length > 0) && (
             <>
               <span className="label mt-4">{tr("cfg.preset")}</span>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -367,6 +365,18 @@ export function OrderWizard({
                   >
                     <div className="font-semibold text-white">{p.icon} {p.name}</div>
                     <div className="text-xs text-zinc-400">{p.recommendedRamGb} GB+</div>
+                  </button>
+                ))}
+                {sizeChips.map((c) => (
+                  <button
+                    key={`chip-${c.label}-${c.ramGb}`}
+                    type="button"
+                    onClick={() => { setPkgId(null); setRam(c.ramGb); }}
+                    data-testid="size-shortcut"
+                    className={cn("rounded-xl border p-3 text-start text-sm", !pkg && ram === c.ramGb ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
+                  >
+                    <div className="font-semibold text-white">{lang === "ar" && c.labelAr ? c.labelAr : c.label}</div>
+                    <div className="text-xs text-zinc-400">{tr("cfg.sizeShortcut", { gb: c.ramGb })}</div>
                   </button>
                 ))}
               </div>

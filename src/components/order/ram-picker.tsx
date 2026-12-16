@@ -116,8 +116,13 @@ export function RamSlider({
   );
 }
 
+/** The admin's workload size shortcuts that fit the plan limits and the free pool right now. */
+export function visibleWorkloadChips(cfg: PlanConfig, available: number) {
+  return cfg.workloadChips.filter((c) => c.ramGb >= cfg.minRamGb && clampRam(c.ramGb, cfg, available) === c.ramGb);
+}
+
 export function WorkloadChips({ cfg, available, value, onChange, lang = "en" }: { cfg: PlanConfig; available: number; value: number; onChange: (gb: number) => void; lang?: Lang }) {
-  const chips = cfg.workloadChips.filter((c) => c.ramGb >= cfg.minRamGb && clampRam(c.ramGb, cfg, available) === c.ramGb);
+  const chips = visibleWorkloadChips(cfg, available);
   if (!chips.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="workload-chips">
@@ -185,6 +190,8 @@ export function OrderSummaryCard({
   return (
     <div className="card card-pad space-y-4 border-brand/30 bg-gradient-to-br from-brand/10 to-accent/10" data-testid="order-summary">
       <h3 className="text-lg font-bold text-white">{tr("cfg.summary")}</h3>
+      {/* In builder mode the limits card below already lists every one of these rows with quantities and prices. */}
+      {!limits && (
       <ul className="space-y-2 text-sm">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3">
@@ -193,7 +200,8 @@ export function OrderSummaryCard({
           </li>
         ))}
       </ul>
-      <div className="border-t border-white/10 pt-3">
+      )}
+      <div className={cn(!limits && "border-t border-white/10 pt-3")}>
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-sm text-zinc-300">{tr("cfg.perMonth").replace("/", "").trim()}</span>
           <span className="text-3xl font-black tabular-nums text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>

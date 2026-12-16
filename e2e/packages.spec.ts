@@ -30,11 +30,14 @@ test("admin creates a package, makes it visible and switches to packages + slide
   await expect(page.getByTestId("sticky-save-bar")).toBeHidden();
 });
 
-test("customer order page shows the package first, then the Custom RAM slider", async ({ page }) => {
+test("plans page shows the package, /configure the Custom RAM slider, /dashboard/deploy forwards to /configure", async ({ page }) => {
   await login(page, ...CREDS.admin);
   await page.goto(BASE + "/dashboard/deploy");
-  await expect(page.getByTestId("package-cards")).toContainText("E2E Starter");
+  await expect(page).toHaveURL(/\/configure/);
   await expect(page.getByTestId("custom-ram-section")).toBeVisible();
+  await page.goto(BASE + "/plans");
+  await expect(page.getByTestId("package-cards")).toContainText("E2E Starter");
+  await page.getByTestId("package-cards").getByText("E2E Starter").click();
   await expect(page.getByTestId("summary-vcpu")).toContainText("3");
   await expect(page.getByTestId("summary-players")).toContainText("40");
   await expect(page.getByTestId("summary-price")).toContainText("24.50");

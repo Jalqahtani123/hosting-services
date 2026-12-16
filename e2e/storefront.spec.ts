@@ -21,8 +21,8 @@ test("build-your-own configurator: 5 QAR/GB with auto vCPU and NVMe", async ({ p
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("ram-value").first()).toHaveText("6");
   const summary = page.getByTestId("order-summary").first();
-  await expect(summary.getByTestId("summary-vcpu")).toContainText("3");
-  await expect(summary.getByTestId("summary-nvme")).toContainText("60");
+  await expect(summary.getByTestId("limit-qty-vcpu")).toContainText("3");
+  await expect(summary.getByTestId("limit-qty-disk")).toContainText("60");
   await expect(summary.getByTestId("summary-math")).toContainText(/6 GB × 5/);
   await expect(summary.getByTestId("summary-price")).toContainText("30");
   await page.getByTestId("ram-plus").first().click();

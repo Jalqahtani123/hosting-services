@@ -19,6 +19,7 @@ import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
+import { stripHeapFlags } from "@/lib/jvm";
 import { guardServerProperties, isServerPropertiesPath } from "@/lib/port-lock";
 import type { PowerAction } from "@/lib/provisioner";
 
@@ -102,11 +103,12 @@ export async function saveStartup(serverId: string, input: z.input<typeof startu
     if (!versionsFor(software).includes(version) && !server.isExternal) return fail("Unsupported version");
     await prisma.server.update({
       where: { id: serverId },
-      data: { jvmPreset: data.jvmPreset as JvmPreset, customJvmArgs: data.customJvmArgs?.trim() || null, software, version, startupDirty: true },
+      data: { jvmPreset: data.jvmPreset as JvmPreset, customJvmArgs: stripHeapFlags(data.customJvmArgs) || null, software, version, startupDirty: true },
     });
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "startup.save", undefined);
-    return ok(undefined, "Startup saved, applied on next start/restart");
+    const dropped = stripHeapFlags(data.customJvmArgs) !== (data.customJvmArgs ?? "").split(/\s+/).filter(Boolean).join(" ");
+    return ok(undefined, dropped ? "Startup saved. Memory flags (-Xmx / -Xms) were removed, your plan's RAM is used. Applied on next start/restart" : "Startup saved, applied on next start/restart");
   });
 }
 

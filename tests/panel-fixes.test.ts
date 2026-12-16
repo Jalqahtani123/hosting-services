@@ -135,29 +135,26 @@ describe("console noise filter", () => {
 });
 
 describe("capacity: sellable limit", () => {
-  it("1..9 are raised to the minimum of 10", () => {
+  it("10 is the default for new nodes and the host", () => {
     expect(MIN_SELLABLE_SLOTS).toBe(10);
-    for (let n = 1; n <= 9; n++) expect(sellableLimit(n)).toBe(10);
+    expect(sellableLimit(undefined)).toBe(10);
+    expect(sellableLimit(null)).toBe(10);
+    expect(sellableLimit(Number.NaN)).toBe(10);
   });
-  it("larger values pass through unchanged", () => {
+  it("explicit admin limits are respected, including 1 to 9", () => {
+    for (let n = 1; n <= 9; n++) expect(sellableLimit(n)).toBe(n);
     expect(sellableLimit(25)).toBe(25);
   });
   it("0 keeps sales paused", () => {
     expect(sellableLimit(0)).toBe(0);
   });
-  it("undefined and null default to 10", () => {
-    expect(sellableLimit(undefined)).toBe(10);
-    expect(sellableLimit(null)).toBe(10);
-  });
-  it("one configured spot with one used server still leaves 9 spots remaining", () => {
+  it("an explicit cap of 1 with one used server leaves no spots", () => {
     const max = sellableLimit(1);
-    const global = computeCapacity(max, 24, [{ ramGb: 5 }]);
     const spots = computeSpots(max, 1);
-    expect(spots.remaining).toBe(9);
+    expect(spots.remaining).toBe(0);
+    const global = computeCapacity(max, 24, [{ ramGb: 5 }]);
     const node: NodeCapacity = { id: "n1", name: "node-1", status: "ONLINE", maxSlots: 10, maxRamGb: 24, usedSlots: 1, usedRamGb: 5, remainingSlots: 9, remainingRamGb: 19 };
-    const eff = effectiveCapacity(global, [node], spots);
-    expect(eff.remainingSlots).toBe(9);
-    expect(eff.outOfStock).toBe(false);
+    expect(effectiveCapacity(global, [node], spots).outOfStock).toBe(true);
   });
 });
 

@@ -31,9 +31,16 @@ export const JVM_PRESETS: { value: JvmPreset; label: string; description: string
   { value: "NONE", label: "JVM defaults", description: "No tuning flags, only your custom arguments." },
 ];
 
+/** Heap size is the purchased RAM and is set by the panel; a customer's own -Xmx / -Xms (or the long-form equivalents) are dropped. */
+const HEAP_SIZE_FLAG = /^-(?:Xmx|Xms|XX:(?:MaxHeapSize|InitialHeapSize|MaxRAM)=)/i;
+
+export function stripHeapFlags(custom: string | null | undefined): string {
+  return (custom ?? "").split(/\s+/).filter((f) => f && !HEAP_SIZE_FLAG.test(f)).join(" ");
+}
+
 export function jvmFlags(preset: JvmPreset, custom?: string | null): string[] {
   const base = preset === "AIKAR" ? AIKAR_FLAGS : preset === "ZGC" ? ZGC_FLAGS : [];
-  const extra = (custom ?? "").split(/\s+/).filter(Boolean);
+  const extra = stripHeapFlags(custom).split(/\s+/).filter(Boolean);
   return [...base, ...extra];
 }
 

@@ -73,7 +73,7 @@ export type NavEntry = { href: string; label: string; keywords: string; anyOf?: 
 
 export const DASHBOARD_PAGES: NavEntry[] = [
   { href: "/dashboard", label: "Overview", keywords: "dashboard home my servers" },
-  { href: "/dashboard/deploy", label: "Deploy server", keywords: "new order buy create" },
+  { href: "/configure", label: "Deploy server", keywords: "new order buy create" },
   { href: "/dashboard/wallet", label: "Wallet", keywords: "balance top up credit referral transactions" },
   { href: "/dashboard/support", label: "Support", keywords: "tickets help contact" },
   { href: "/dashboard/account", label: "Account", keywords: "profile password security 2fa settings" },

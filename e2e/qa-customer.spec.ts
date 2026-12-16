@@ -146,16 +146,15 @@ let panelUrl = "";
 let serverId = "";
 let port = 0;
 
-test("deploy page shows QA Pack at the exact price plus the custom slider; buy it as 'brother'", async ({ page }) => {
+test("plans page shows QA Pack at the exact price; buy it as 'brother'", async ({ page }) => {
   await loginPlayer(page);
-  await page.goto(`${BASE}/dashboard/deploy`);
+  await page.goto(`${BASE}/plans`);
   const pack = page.locator('[data-testid^="package-card-"]', { hasText: "QA Pack" });
   await expect(pack).toBeVisible();
   await expect(pack).toContainText("39 QAR");
   await expect(pack).toContainText("3 GB RAM");
   await expect(pack).toContainText("2 vCPU");
   await expect(pack).toContainText("15");
-  await expect(page.getByTestId("ram-slider")).toBeVisible();
   await pack.click();
   await expect(pack).toHaveAttribute("aria-checked", "true");
 
@@ -255,7 +254,7 @@ test.describe("the provisioned server", () => {
     await page.fill("input[name=password]", "Player123!");
     await page.click('button:has-text("Sign in")');
     await page.waitForURL((u) => u.pathname.startsWith("/dashboard"));
-    await page.goto(`${BASE}/dashboard/deploy`);
+    await page.goto(`${BASE}/configure`);
     await page.getByTestId("server-name").fill("brother");
     await expect(page.getByTestId("server-name-status")).toHaveAttribute("data-state", "bad");
     await page.getByTestId("address-subdomain").click();

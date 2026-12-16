@@ -21,12 +21,18 @@ async function freeSlot(server: Server) {
   await deleteBackup(server, victim);
 }
 
+export const BACKUP_NAME_MAX = 64;
+/** Trimmed and capped so a name can't bloat the UI or the database. */
+export function cleanBackupName(name: string | undefined | null): string {
+  return (name ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, BACKUP_NAME_MAX).trim();
+}
+
 export async function createBackup(server: Server, name?: string): Promise<Backup> {
   if (server.backupSlots < 1) throw new Error("This server has no backup slots. Upgrade your plan to enable backups.");
   await freeSlot(server);
   const count = await prisma.backup.count({ where: { serverId: server.id } });
   const backup = await prisma.backup.create({
-    data: { serverId: server.id, name: name?.trim() || `Backup ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, status: "CREATING", slot: count + 1 },
+    data: { serverId: server.id, name: cleanBackupName(name) || `Backup ${new Date().toISOString().slice(0, 16).replace("T", " ")}`, status: "CREATING", slot: count + 1 },
   });
   try {
     if (hasLocalRoot(server)) {
