@@ -4,7 +4,8 @@ import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "r
 import { Archive, Cpu, HardDrive, MemoryStick, Minus, Plus, Sparkles, Users } from "lucide-react";
 import { maxPlayersForRam } from "@/lib/packages";
 import { EXTRA_FOR_ROW, builderBreakdown, type BuilderExtras, type ExtraKey, type LimitRow } from "@/lib/builder-limits";
-import { clampRam, monthlyPriceMinor, nvmeFor, priceMath, ramStops, vcpuFor, workloadFor, type PlanConfig } from "@/lib/plan-config";
+import { clampRam, monthlyPriceMinor, nvmeFor, priceMath, ramStops, vcpuFor, type PlanConfig } from "@/lib/plan-config";
+import { capacityGuidance } from "@/lib/capacity-guidance";
 import { formatMoney } from "@/lib/money";
 import { translate, type Lang } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
@@ -141,6 +142,17 @@ export function WorkloadChips({ cfg, available, value, onChange, lang = "en" }: 
   );
 }
 
+/** The single "what is this RAM good for" line: recommended players plus the kind of server it suits. */
+export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram: number; cfg: Pick<PlanConfig, "maxPlayersPerGb">; lang?: Lang; className?: string }) {
+  const g = capacityGuidance(ram, cfg);
+  return (
+    <div className={cn("flex min-w-0 items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-zinc-200", className)} data-testid="capacity-guidance" data-band={g.band} data-players={`${g.players[0]}-${g.players[1]}`}>
+      <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+      <span className="min-w-0 break-words">{lang === "ar" ? g.textAr : g.text}</span>
+    </div>
+  );
+}
+
 export type SummaryLine = { label: string; amount: number; tone?: "discount" };
 
 /** Live order summary: RAM, auto vCPU / NVMe, transparent price math and the workload badge. */
@@ -157,7 +169,10 @@ export function OrderSummaryCard({
   extras,
   onExtrasChange,
   isAdmin = false,
+  hideGuidance = false,
 }: {
+  /** The configurator shows the guidance line under its slider instead, so the summary hides its own (one line on screen) */
+  hideGuidance?: boolean;
   /** RAM (GB) the node can still sell: enables the itemized limits card and cap badges */
   available?: number;
   /** Extra vCPU / disk / backups / databases / player slots the customer picked (custom builds only) */
@@ -179,7 +194,6 @@ export function OrderSummaryCard({
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
   const limits = !override && available !== undefined ? builderBreakdown(cfg, ram, available, { isAdmin, extras }) : null;
   const monthly = override ? override.monthlyMinor : limits ? limits.monthlyMinor : monthlyPriceMinor(ram, cfg);
-  const w = workloadFor(ram);
   const rows = [
     { icon: MemoryStick, label: tr("cfg.ram"), value: `${ram} GB`, id: "ram" },
     { icon: Cpu, label: tr("cfg.vcpu"), value: `${override ? override.vcpu : vcpuFor(ram, cfg.vcpuTiers)} vCPU`, id: "vcpu" },
@@ -225,10 +239,7 @@ export function OrderSummaryCard({
           <span className="text-2xl font-black tabular-nums text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
         </div>
       )}
-      <div className="flex items-start gap-2 rounded-xl bg-white/5 p-3 text-xs text-zinc-200" data-testid="summary-workload" data-workload={w.key}>
-        <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-        <span>{lang === "ar" ? w.ar : w.en}</span>
-      </div>
+      {!hideGuidance && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} />}
       {children}
     </div>
   );

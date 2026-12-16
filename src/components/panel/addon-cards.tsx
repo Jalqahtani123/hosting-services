@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Download, Loader2, Package, Puzzle, Trash2 } from "lucide-react";
-import { formatDownloads, formatUpdated, type AddonProject } from "@/lib/addon-catalog";
+import { envBadge, formatDownloads, formatUpdated, type AddonProject } from "@/lib/addon-catalog";
 import type { AddonVersion } from "@/lib/modrinth";
 import { listAddonVersionsAction } from "@/actions/tools";
 
@@ -24,6 +24,7 @@ export function AddonCard({
   const [loading, setLoading] = useState(false);
   const [versionId, setVersionId] = useState("");
   const updated = formatUpdated(project.updated);
+  const env = envBadge(project.clientSide, project.serverSide);
 
   async function loadVersions() {
     if (versions || loading) return;
@@ -49,6 +50,9 @@ export function AddonCard({
           {project.author && <div className="truncate text-xs text-slate-400">by {project.author}</div>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <span className="badge border border-indigo-400/30 bg-indigo-500/10 text-indigo-200" title="Built for this server's software and Minecraft version">{loader} · {mcVersion}</span>
+            {env && (
+              <span className={`badge border ${env.tone === "server" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" : "border-sky-400/30 bg-sky-500/10 text-sky-200"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
+            )}
             {installed && <span className="badge bg-emerald-500/15 text-emerald-300" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
           </div>
         </div>

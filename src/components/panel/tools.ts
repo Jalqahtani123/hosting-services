@@ -2,7 +2,7 @@ import type { ServerPerms } from "@/lib/access";
 import type { CtrlServer } from "../server/types";
 
 export const TOOL_IDS = [
-  "console", "files", "versions", "presets", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler",
+  "console", "files", "versions", "presets", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler", "mctools",
   "schedules", "users", "activity", "billing",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
@@ -25,6 +25,7 @@ export const TOOLS: ToolDef[] = [
   { id: "backups", label: "Backups", icon: "Archive", group: "SERVER", keywords: "backup restore snapshot" },
   { id: "java", label: "Java Runtime", icon: "Coffee", group: "SERVER", keywords: "java runtime jvm flags aikar zgc" },
   { id: "profiler", label: "Lag Profiler", icon: "Gauge", group: "SERVER", keywords: "lag tps profiler performance ram slow spark" },
+  { id: "mctools", label: "Minecraft Tools", icon: "Calculator", group: "SERVER", keywords: "minecraft tools nether overworld coordinates calculator portal player lookup uuid skin smart restart countdown warn players" },
   { id: "schedules", label: "Schedules", icon: "CalendarClock", group: "MANAGEMENT", keywords: "schedule restart cron automatic tasks" },
   { id: "users", label: "Sub-users", icon: "UserPlus", group: "MANAGEMENT", keywords: "sub users co-owner staff invite permissions" },
   { id: "activity", label: "Activity", icon: "History", group: "MANAGEMENT", keywords: "activity log history audit who did" },
@@ -44,6 +45,8 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     versions: { perm: perms.properties, files: true },
     presets: { perm: perms.properties, files: true },
     profiler: { perm: perms.console && !external, files: false },
+    // calculator and lookup are read-only; each card inside checks its own permission (console view for lookup, power for restart)
+    mctools: { perm: (perms.consoleView || perms.power) && !external, files: false },
     activity: { perm: perms.owner || perms.staff || perms.subusers, files: false, allowSuspended: true },
     properties: { perm: perms.properties, files: true },
     motd: { perm: perms.properties, files: true },

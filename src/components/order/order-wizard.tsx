@@ -16,7 +16,9 @@ import { translate } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
 import { CapacityBadge } from "@/components/storefront/capacity-badge";
 import { WaitlistForm } from "@/components/storefront/waitlist-form";
-import { RamSlider, visibleWorkloadChips, OrderSummaryCard, type SummaryLine } from "@/components/order/ram-picker";
+import { RamSlider, visibleWorkloadChips, OrderSummaryCard, CapacityGuidanceLine, type SummaryLine } from "@/components/order/ram-picker";
+import { tierShortcutsExcluding } from "@/lib/tier-shortcuts";
+import { recommendedJava } from "@/lib/java";
 import { TopUpModal } from "@/components/wallet/topup-modal";
 import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
@@ -101,6 +103,8 @@ export function OrderWizard({
   const subFee = cfg.customSubdomainPriceQar * 100;
   const versions = versionsForKey(softwareKey);
   const sizeChips = showSlider ? visibleWorkloadChips(cfg, available) : [];
+  // tier shortcuts fill the same "Start from" picker; sizes an admin chip already offers are skipped so no size shows twice
+  const tierCards = showSlider ? tierShortcutsExcluding(cfg, available, sizeChips) : [];
   const matchingPresets = data.presets.filter((p) => p.software === SOFTWARE_CARDS[softwareKey].software && !SOFTWARE_CARDS[softwareKey].bedrockEnabled);
 
   // keep RAM inside the live pool cap
@@ -209,6 +213,20 @@ export function OrderWizard({
     (portInput && portStatus.state !== "available" ? (portStatus.state === "checking" ? "Checking the port…" : portStatus.message ?? "Choose an available port or leave the port empty") : null);
   const topUpAmount = Math.max(Math.ceil(toMajor(missing) * 100) / 100, toMajor(settings.minTopUp));
 
+  // The sticky mobile bar steps aside while the in-page checkout (or the site footer) is on screen, so two deploy buttons never sit side by side.
+  const [barHidden, setBarHidden] = useState(false);
+  useEffect(() => {
+    const targets = [document.querySelector('[data-testid="order-step-4"]'), document.querySelector("footer")].filter((el): el is Element => !!el);
+    if (!targets.length || typeof IntersectionObserver === "undefined") return;
+    const inView = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target));
+      setBarHidden(inView.size > 0);
+    });
+    targets.forEach((t) => io.observe(t));
+    return () => io.disconnect();
+  }, [waitlisted]);
+
   function pickSoftware(key: SoftwareKey) {
     setSoftwareKey(key);
     const list = versionsForKey(key);
@@ -252,6 +270,27 @@ export function OrderWizard({
     } else if (!res.ok) toast("error", res.error);
   }
 
+  /** The primary action for the current state; the in-page button and the sticky mobile bar share it so they never drift apart. */
+  function deployAction(testId: string, compact: boolean) {
+    const cls = compact ? "btn-primary min-h-11 shrink-0 px-5" : "btn-primary w-full py-3";
+    if (wallet === null) {
+      return <Link href={loginHref} className={cls} data-testid={testId}>{tr("cfg.signIn")}</Link>;
+    }
+    if (insufficient) {
+      return (
+        <button type="button" className={cls} onClick={() => setTopUpOpen(true)} data-testid={testId} data-state="add-funds">
+          <Wallet className="h-4 w-4 shrink-0" /> {compact ? tr("cfg.addFundsShort") : tr("cfg.addFunds", { price: formatMoney(missing, currency) })}
+        </button>
+      );
+    }
+    return (
+      <button type="button" className={cls} disabled={placing || !!formError || overCap} onClick={checkout} data-testid={testId} data-state="deploy">
+        {placing ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Rocket className="h-4 w-4 shrink-0" />}
+        {compact ? tr("cfg.deployShort") : tr("cfg.deploy", { price: formatMoney(quote.total, currency) })}
+      </button>
+    );
+  }
+
   if (waitlisted) {
     return (
       <div className="min-w-0 space-y-6" data-testid="order-waitlist">
@@ -264,7 +303,7 @@ export function OrderWizard({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div className="grid gap-6 pb-24 lg:grid-cols-[1fr_360px] lg:pb-0">
       <div className="min-w-0 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
@@ -306,6 +345,7 @@ export function OrderWizard({
               })}
             </div>
           )}
+          {pkg && <CapacityGuidanceLine ram={pkg.ramGb} cfg={cfg} lang={lang} className="mt-4" />}
           {showSlider && (
             <div className={cn(showPackages && "mt-6 rounded-xl border p-4 transition", showPackages && (pkg ? "border-white/10" : "border-brand bg-brand/5"))} data-testid="custom-ram-section" onPointerDown={() => showPackages && setPkgId(null)}>
               {showPackages && (
@@ -315,6 +355,7 @@ export function OrderWizard({
                 </>
               )}
               <RamSlider cfg={cfg} available={available} value={ram} onChange={(v) => { setPkgId(null); setRam(v); }} lang={lang} />
+              {!pkg && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} className="mt-4" />}
               {available < cfg.maxRamGb && <p className="mt-3 text-xs text-zinc-500">{tr("cfg.poolLeft", { gb: available })}</p>}
             </div>
           )}
@@ -344,11 +385,27 @@ export function OrderWizard({
                 <option key={v}>{v}</option>
               ))}
             </select>
+            {!nativeBedrock && <span className="mt-1.5 block text-xs text-zinc-500" data-testid="java-auto">{tr("cfg.javaAuto", { n: recommendedJava(version, SOFTWARE_CARDS[softwareKey].software) })}</span>}
           </label>
-          {(matchingPresets.length > 0 || sizeChips.length > 0) && (
+          {(matchingPresets.length > 0 || sizeChips.length > 0 || tierCards.length > 0) && (
             <>
               <span className="label mt-4">{tr("cfg.preset")}</span>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {tierCards.map((t) => (
+                  <button
+                    key={`tier-${t.key}`}
+                    type="button"
+                    onClick={() => { setPkgId(null); setRam(t.ramGb); }}
+                    data-testid="tier-shortcut"
+                    data-tier={t.key}
+                    aria-pressed={!pkg && ram === t.ramGb}
+                    className={cn("min-w-0 rounded-xl border p-3 text-start text-sm", !pkg && ram === t.ramGb ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}
+                  >
+                    <div className="font-semibold text-white">{lang === "ar" ? t.labelAr : t.label}</div>
+                    <div className="text-xs text-zinc-400">{lang === "ar" ? t.blurbAr : t.blurb}</div>
+                    <div className="mt-0.5 text-xs tabular-nums text-zinc-500">{tr("cfg.tierMeta", { gb: t.ramGb, n: t.players })}</div>
+                  </button>
+                ))}
                 <button type="button" onClick={() => setPresetId(null)} className={cn("rounded-xl border p-3 text-start text-sm", !presetId ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
                   <div className="font-semibold text-white">⬜ {tr("cfg.presetBlank")}</div>
                 </button>
@@ -461,23 +518,14 @@ export function OrderWizard({
             </div>
             <p className="text-xs text-zinc-500">{tr("cfg.renews", { price: formatMoney(quote.subtotal, currency) })}</p>
             {wallet === null ? (
-              <Link href={loginHref} className="btn-primary w-full py-3" data-testid="deploy-button">{tr("cfg.signIn")}</Link>
+              deployAction("deploy-button", false)
             ) : (
               <>
                 <div className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm" data-testid="wallet-balance">
                   <span className="inline-flex items-center gap-2 text-zinc-300"><Wallet className="h-4 w-4" /> {tr("cfg.wallet")}</span>
                   <span className={cn("font-mono font-semibold tabular-nums", insufficient ? "text-red-400" : "text-brand")} dir="ltr">{formatMoney(wallet, currency)}</span>
                 </div>
-                {insufficient ? (
-                  <button type="button" className="btn-primary w-full py-3" onClick={() => setTopUpOpen(true)} data-testid="deploy-button" data-state="add-funds">
-                    <Wallet className="h-4 w-4" /> {tr("cfg.addFunds", { price: formatMoney(missing, currency) })}
-                  </button>
-                ) : (
-                  <button type="button" className="btn-primary w-full py-3" disabled={placing || !!formError || overCap} onClick={checkout} data-testid="deploy-button" data-state="deploy">
-                    {placing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />}
-                    {tr("cfg.deploy", { price: formatMoney(quote.total, currency) })}
-                  </button>
-                )}
+                {deployAction("deploy-button", false)}
                 <PolicyNotice className="text-center text-xs text-zinc-500" />
                 {formError && <p className="text-center text-xs text-amber-400">{formError}</p>}
                 {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-amber-400">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
@@ -499,12 +547,29 @@ export function OrderWizard({
           extras={extras}
           onExtrasChange={setExtras}
           isAdmin={isAdmin}
+          hideGuidance
           total={quote.total}
           override={pkg ? { vcpu: pkg.vcpu, nvmeGb: pkg.storageGb, maxPlayers: pkg.maxPlayers, monthlyMinor: pkg.priceMinor, label: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name } : undefined}
         >
           <span className="sr-only" data-testid="summary-spec" data-vcpu={pkg ? pkg.vcpu : vcpuFor(ram, cfg.vcpuTiers)} data-nvme={pkg ? pkg.storageGb : nvmeFor(ram, cfg)} />
         </OrderSummaryCard>
       </aside>
+      {!barHidden && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-zinc-950/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+          data-testid="mobile-deploy-bar"
+        >
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-lg font-black leading-tight tabular-nums text-white" dir="ltr" data-testid="mobile-bar-price">
+                {formatMoney(quote.total, currency)} <span className="text-xs font-medium text-zinc-500">{quote.discount > 0 ? tr("cfg.dueToday") : tr("cfg.perMonth")}</span>
+              </div>
+              {formError && <div className="truncate text-[11px] text-amber-400">{formError}</div>}
+            </div>
+            {deployAction("deploy-button-mobile", true)}
+          </div>
+        </div>
+      )}
       <TopUpModal
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}

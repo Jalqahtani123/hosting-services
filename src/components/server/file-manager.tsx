@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { ChevronRight, Download, File, FilePlus, Folder, FolderPlus, Home, Loader2, Pencil, RefreshCw, Save, Trash2, Upload, UploadCloud } from "lucide-react";
+import { Camera, ChevronRight, Download, File, FilePlus, Folder, FolderPlus, Home, Loader2, Pencil, RefreshCw, Save, Star, Trash2, Upload, UploadCloud, X } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useToast } from "@/components/ui/toast";
 import { Modal, Toggle } from "@/components/ui/primitives";
 import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { CodeEditor } from "./code-editor";
-import { createFolder, deleteFiles, listFiles, readFile, renameFile, writeFile } from "@/actions/server";
+import { backupCreate, createFolder, deleteFiles, listFiles, readFile, renameFile, writeFile } from "@/actions/server";
+import { MAX_PINS, defaultPins, isPinned, parseStoredPins, pinsKey, togglePin } from "@/lib/pins";
+import { snapshotName } from "@/lib/snapshot-name";
 import type { FileEntry } from "@/lib/files";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
 
 const EDITABLE = /\.(ya?ml|json|properties|txt|toml|cfg|conf|log|sk|ini|mcmeta|md)$/i;
-const QUICK = ["/", "/plugins", "/mods", "/world", "/config", "/logs"];
 
 function join(dir: string, name: string) {
   return (dir === "/" ? "" : dir) + "/" + name;
@@ -39,6 +40,11 @@ export function FileManager({ serverId }: { serverId: string }) {
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState<FileEntry | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [snapshotting, setSnapshotting] = useState(false);
+  // Pinned folders: null until the customer pins or unpins something, then the defaults (only folders that exist) apply.
+  const [stored, setStored] = useState<string[] | null>(null);
+  const [rootDirs, setRootDirs] = useState<string[]>([]);
+  const pins = stored ?? defaultPins(rootDirs);
 
   const load = useCallback(
     async (d = dir) => {
@@ -47,6 +53,7 @@ export function FileManager({ serverId }: { serverId: string }) {
       setLoading(false);
       if (res.ok) {
         setEntries(res.data ?? []);
+        if (d === "/") setRootDirs((res.data ?? []).filter((e) => e.isDir).map((e) => e.name));
         setSelected(new Set());
       } else {
         toast("error", res.error);
@@ -59,6 +66,39 @@ export function FileManager({ serverId }: { serverId: string }) {
   useEffect(() => {
     void load(dir);
   }, [dir]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    try {
+      setStored(parseStoredPins(window.localStorage.getItem(pinsKey(serverId))));
+    } catch {
+      setStored(null); // storage blocked (private mode): pins just last for this visit
+    }
+  }, [serverId]);
+
+  function savePins(next: string[]) {
+    setStored(next);
+    try {
+      window.localStorage.setItem(pinsKey(serverId), JSON.stringify(next));
+    } catch {
+      /* storage blocked: the pins still work until the page is closed */
+    }
+  }
+
+  function togglePinHere() {
+    const r = togglePin(pins, dir);
+    if (r.reason === "invalid") return toast("error", "Open a folder first, the top level can't be pinned");
+    if (r.reason === "full") return toast("error", `You can pin up to ${MAX_PINS} folders, unpin one first`);
+    savePins(r.pins);
+  }
+
+  async function snapshot() {
+    setSnapshotting(true);
+    const name = snapshotName();
+    const res = await backupCreate(serverId, name);
+    setSnapshotting(false);
+    if (res.ok) toast("success", `Snapshot saved as “${name}”`);
+    else toast("error", res.error);
+  }
 
   function uploadFiles(files: File[]) {
     if (!files.length) return;
@@ -185,10 +225,22 @@ export function FileManager({ serverId }: { serverId: string }) {
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 border-b border-white/5 px-3 py-2 text-xs">
-          <span className="text-zinc-500">Jump to:</span>
-          {QUICK.map((q) => (
-            <button key={q} onClick={() => setDir(q)} className={cn("rounded-md px-2 py-0.5 font-mono", dir === q ? "bg-brand/20 text-brand" : "text-zinc-400 hover:bg-white/10")}>{q}</button>
+        <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-3 py-2 text-xs" data-testid="pinned-row">
+          <button
+            onClick={togglePinHere}
+            disabled={dir === "/"}
+            aria-pressed={isPinned(pins, dir)}
+            title={dir === "/" ? "Open a folder to pin it" : isPinned(pins, dir) ? "Unpin this folder" : "Pin this folder"}
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-amber-400/40 bg-amber-400/10 text-amber-200" : "border-white/10 text-zinc-300 hover:bg-white/10")}
+          >
+            <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? "Pinned" : "Pin folder"}
+          </button>
+          {pins.length === 0 && <span className="text-zinc-500">Pinned folders show up here</span>}
+          {pins.map((p) => (
+            <span key={p} className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-brand/20 text-brand" : "bg-white/5 text-zinc-300")}>
+              <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-l-md px-2.5 py-1 font-mono hover:bg-white/10" title={p}>{p}</button>
+              <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-r-md px-2 py-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
+            </span>
           ))}
           <span className="ml-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
         </div>
@@ -287,9 +339,14 @@ export function FileManager({ serverId }: { serverId: string }) {
                 }
               }}
             />
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-zinc-500">{editor.content !== editor.original ? "Unsaved changes · Ctrl+S to save" : "Saved"}</span>
-              <button className="btn-primary" disabled={saving} onClick={save}><Save className="h-4 w-4" /> Save</button>
+              <div className="flex gap-2">
+                <button className="btn-ghost" disabled={snapshotting} onClick={() => void snapshot()} title="Back up the whole server first, so you can undo this edit" data-testid="editor-snapshot">
+                  {snapshotting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} Snapshot
+                </button>
+                <button className="btn-primary" disabled={saving} onClick={save}><Save className="h-4 w-4" /> Save</button>
+              </div>
             </div>
           </div>
         )}

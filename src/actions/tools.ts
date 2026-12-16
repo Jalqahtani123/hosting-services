@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
-import { assertServerPerm, DESTRUCTIVE_STAFF_MESSAGE } from "@/lib/access";
+import { assertServerPerm, DESTRUCTIVE_STAFF_MESSAGE, powerPermission } from "@/lib/access";
 import { fileStore, type FileEntry } from "@/lib/files";
 import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { toPropertiesMotd, stripMotd } from "@/lib/motd";
@@ -17,6 +17,9 @@ import { powerServer, sendCommand } from "@/lib/servers";
 import { logActivity } from "@/lib/activity";
 import { JAVA_VERSIONS } from "@/lib/java";
 import { audit } from "@/lib/audit";
+import { offlineUuid } from "@/lib/uuid";
+import { formatUuid, isValidMcName } from "@/lib/player-lookup";
+import { SAVE_SETTLE_MS, clampWarning, restartSteps, type RestartStep } from "@/lib/restart-plan";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 const page = (id: string) => `/dashboard/servers/${id}`;
@@ -286,5 +289,107 @@ export async function removeResourcePack(serverId: string): Promise<ActionResult
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "resourcepack.remove" });
     revalidatePath(page(serverId));
     return ok(undefined, "Resource pack removed, restart the server to apply");
+  });
+}
+
+/* ───────────── Log diagnosis: accept the EULA ───────────── */
+
+/** Writes eula=true to /eula.txt (other lines of the file are kept). */
+export async function acceptEula(serverId: string): Promise<ActionResult> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "files");
+    if (server.edition === "BEDROCK") return fail("Bedrock servers don't use an EULA file");
+    const store = fileStore(server);
+    const text = await store.read("/eula.txt").catch(() => "");
+    await store.write("/eula.txt", updateProperties(text, { eula: "true" }));
+    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "eula.accept" });
+    await logActivity(serverId, user.id, "file.write", "/eula.txt");
+    return ok(undefined, "EULA accepted, start the server");
+  });
+}
+
+/* ───────────── Minecraft tools: player lookup ───────────── */
+
+export type PlayerProfile = { name: string; uuid: string; uuidDashed: string; offlineUuid: string };
+
+// Every customer shares the panel's IP with Mojang's rate limit, so answers are kept for a few minutes.
+const PROFILE_TTL_MS = 10 * 60_000;
+const PROFILE_CACHE_MAX = 200;
+const profileCache = new Map<string, { at: number; value: PlayerProfile }>();
+
+export async function lookupPlayer(serverId: string, name: string): Promise<ActionResult<PlayerProfile>> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "consoleView");
+    if (server.edition === "BEDROCK") return fail("Player lookup is for Java accounts");
+    const typed = String(name ?? "").trim();
+    if (!isValidMcName(typed)) return fail("Minecraft names are 2–16 letters, numbers or underscores");
+    const key = typed.toLowerCase();
+    const hit = profileCache.get(key);
+    if (hit && Date.now() - hit.at < PROFILE_TTL_MS) return ok(hit.value);
+    let res: Response;
+    try {
+      res = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(typed)}`, { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" } });
+    } catch {
+      return fail("Mojang did not answer in time, try again in a moment");
+    }
+    if (res.status === 204 || res.status === 404) return fail(`No Java account is called “${typed}”`);
+    if (res.status === 429) return fail("Mojang is limiting lookups right now, try again in a minute");
+    if (!res.ok) return fail("Mojang's lookup service is unavailable, try again shortly");
+    const json = (await res.json().catch(() => null)) as { id?: unknown; name?: unknown } | null;
+    const dashed = typeof json?.id === "string" ? formatUuid(json.id) : null;
+    if (!json || !dashed || typeof json.name !== "string" || !isValidMcName(json.name)) return fail("Mojang sent an unexpected answer, try again shortly");
+    const value: PlayerProfile = { name: json.name, uuid: dashed.replace(/-/g, ""), uuidDashed: dashed, offlineUuid: offlineUuid(json.name) };
+    if (profileCache.size >= PROFILE_CACHE_MAX) profileCache.clear();
+    profileCache.set(key, { at: Date.now(), value });
+    return ok(value);
+  });
+}
+
+/* ───────────── Minecraft tools: smart restart ───────────── */
+
+// One countdown per server. Lives in this process only, so a panel restart mid-countdown simply cancels it.
+const restarting = new Set<string>();
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function runSmartRestart(serverId: string, userId: string, steps: RestartStep[], total: number) {
+  const startedAt = Date.now();
+  try {
+    for (const step of steps) {
+      await sleep(startedAt + step.atSeconds * 1000 - Date.now());
+      await sendCommand(serverId, step.command);
+    }
+    await sleep(startedAt + total * 1000 + SAVE_SETTLE_MS - Date.now());
+    const row = await prisma.server.findUnique({ where: { id: serverId }, select: { status: true } });
+    if (!row || (row.status !== "RUNNING" && row.status !== "STARTING")) {
+      await logActivity(serverId, userId, "power.restart", "Smart restart cancelled, the server was stopped meanwhile");
+      return;
+    }
+    await powerServer(serverId, "restart");
+    await logActivity(serverId, userId, "power.restart", "Smart restart finished");
+  } catch (err) {
+    console.error("[smart-restart]", err);
+    await logActivity(serverId, userId, "power.restart", "Smart restart stopped early").catch(() => undefined);
+  } finally {
+    restarting.delete(serverId);
+  }
+}
+
+/** Warns players in game, saves the world, then restarts. Returns at once; the countdown runs in the background. */
+export async function smartRestart(serverId: string, secondsWarning = 30): Promise<ActionResult> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, powerPermission("restart"));
+    if (server.status !== "RUNNING") return fail("The server isn't running. Use Start instead.");
+    if (restarting.has(serverId)) return fail("A restart countdown is already running for this server");
+    const seconds = clampWarning(secondsWarning);
+    // Bedrock has no save-all, its world is written continuously.
+    const steps = restartSteps(seconds).filter((s) => server.edition !== "BEDROCK" || s.command !== "save-all");
+    restarting.add(serverId);
+    void runSmartRestart(serverId, user.id, steps, seconds);
+    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "restart.smart", seconds });
+    await logActivity(serverId, user.id, "power.restart", `Smart restart started, ${seconds}s warning`);
+    return ok(undefined, `Restarting in ${seconds} seconds, players are being warned in game`);
   });
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Search, Send, Terminal, Trash2, Zap } from "lucide-react";
+import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Pause, Play, Search, Send, Stethoscope, Terminal, Trash2, Zap } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { isSystemNoise } from "@/lib/console-filter";
@@ -9,6 +9,8 @@ import { groupLines, LINE_PREFIX as PREFIX } from "@/lib/console-groups";
 import { CONSOLE_FILTERS, QUICK_COMMANDS, completePlayer, filterCounts, matchesFilter, type ConsoleFilter } from "@/lib/console-filter";
 import { LEVEL_CLASS, useConsole } from "../server/hooks";
 import { VirtualList, type VirtualListHandle } from "@/components/ui/virtual-list";
+import { DiagnoseCard } from "./diagnose-card";
+import type { ToolId } from "./tools";
 
 const groupKey = (g: { key: string }) => g.key;
 
@@ -30,7 +32,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
-export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[] }) {
+export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], onTool, locks }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[]; onTool: (tool: ToolId) => void; locks?: Partial<Record<ToolId, string | null>> }) {
   const { lines, error, send } = useConsole(serverId, 1500, 10_000);
   const toast = useToast();
   const [mode, setMode] = useState<"terminal" | "lite">("lite");
@@ -42,6 +44,10 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
   const [cleared, setCleared] = useState(0);
   const [rawSystem, setRawSystem] = useState(false);
   const [follow, setFollow] = useState(true);
+  // Pause keeps the view where it is while new lines still arrive; stopLen remembers how many lines there were when following stopped.
+  const [paused, setPaused] = useState(false);
+  const [stopLen, setStopLen] = useState<number | null>(null);
+  const [diagOpen, setDiagOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [cmd, setCmd] = useState("");
@@ -60,13 +66,28 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
     );
   }, [groups, filter, query]);
 
+  const following = follow && !paused;
+  const diagLines = useMemo(() => (diagOpen ? lines.filter((l) => l.ts > cleared).map((l) => l.text) : []), [diagOpen, lines, cleared]);
+
   useEffect(() => {
-    if (!follow) return;
+    if (!following) return;
     list.current?.scrollToBottom();
     // second pass after rows are measured
     const id = requestAnimationFrame(() => list.current?.scrollToBottom());
     return () => cancelAnimationFrame(id);
-  }, [visible, follow]);
+  }, [visible, following]);
+
+  function resume() {
+    setPaused(false);
+    setFollow(true);
+    setStopLen(null);
+  }
+
+  function togglePause() {
+    if (paused) return resume();
+    setPaused(true);
+    setStopLen((n) => n ?? visible.length);
+  }
 
   async function submit(command: string) {
     const c = command.trim();
@@ -98,6 +119,15 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
           <Zap className="h-3 w-3 text-amber-300" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
         </span>
         <div className="flex w-full flex-wrap items-center justify-between gap-1 sm:ml-auto sm:w-auto sm:justify-end">
+          <button
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400/60 sm:min-h-8", diagOpen ? "bg-indigo-500/15 text-indigo-200" : "text-slate-300")}
+            onClick={() => setDiagOpen((v) => !v)}
+            aria-pressed={diagOpen}
+            data-testid="console-diagnose"
+            title="Read the recent output and explain what is wrong"
+          >
+            <Stethoscope className="h-4 w-4" /> Diagnose log
+          </button>
           <div className="mr-1 inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
               <button key={m} onClick={() => setMode(m)} className={cn("min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-white/15 text-white shadow-sm" : "text-slate-300 hover:text-white")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
@@ -106,14 +136,15 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
             ))}
           </div>
           <button className={cn(iconBtn, showFilters && "text-indigo-300")} onClick={() => setShowFilters((v) => !v)} title="Search & filters"><Filter className="h-4 w-4" /></button>
-          <button className={cn(iconBtn, follow && "text-indigo-300")} onClick={() => setFollow((f) => !f)} title="Auto-scroll"><ArrowDownToLine className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, paused && "text-amber-300")} onClick={togglePause} aria-pressed={paused} data-testid="console-pause" title={paused ? "Resume auto-scroll" : "Pause auto-scroll, new lines keep arriving"}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
           <button className={cn(iconBtn, rawSystem && "text-indigo-300")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={download} title="Download visible log"><Download className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)"><Trash2 className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
         </div>
       </div>
-      {oomSeen && (
+      {diagOpen && <DiagnoseCard serverId={serverId} lines={diagLines} locks={locks} onTool={onTool} onClose={() => setDiagOpen(false)} />}
+      {oomSeen && !diagOpen && (
         <div role="status" className="border-b border-orange-500/30 bg-orange-500/10 px-4 py-2 text-xs text-orange-200">
           ⚠️ Out of memory detected. Java ran out of RAM. The watchdog restarts the server automatically; see the Lag Profiler for ways to prevent it.
         </div>
@@ -137,47 +168,63 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
           </button>
         </div>
       )}
-      <VirtualList
-        ref={list}
-        testId="console-output"
-        items={visible}
-        getKey={groupKey}
-        estimate={20}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 40);
-        }}
-        className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0a0c1c]")}
-        onClick={() => input.current?.focus()}
-        empty={
-          error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet, start the server to see its console here."}</div>
-        }
-        render={(g) => {
-          const lite = mode === "lite";
-          const head = lite ? g.head.text.replace(PREFIX, "") : g.head.text;
-          const expanded = !lite || open.has(g.key);
-          return (
-            <div className={cn(lite && g.level === "error" && "border-l-2 border-red-500/60 pl-2", lite && g.level === "warn" && "border-l-2 border-amber-400/60 pl-2")}>
-              <div className={cn("whitespace-pre-wrap break-all", LEVEL_CLASS[g.head.level])}>
-                {showTime && <span className="mr-2 text-slate-600">{hhmmss(g.head.ts)}</span>}
-                <Highlight text={head} q={query} />
+      <div className={cn("relative", full && "flex min-h-0 flex-1 flex-col")}>
+        <VirtualList
+          ref={list}
+          testId="console-output"
+          items={visible}
+          getKey={groupKey}
+          estimate={20}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+            if (!paused) setFollow(atBottom);
+            setStopLen((n) => (atBottom && !paused ? null : (n ?? visible.length)));
+          }}
+          className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0a0c1c]")}
+          onClick={() => input.current?.focus()}
+          empty={
+            error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet, start the server to see its console here."}</div>
+          }
+          render={(g) => {
+            const lite = mode === "lite";
+            const head = lite ? g.head.text.replace(PREFIX, "") : g.head.text;
+            const expanded = !lite || open.has(g.key);
+            return (
+              <div className={cn(lite && g.level === "error" && "border-l-2 border-red-500/60 pl-2", lite && g.level === "warn" && "border-l-2 border-amber-400/60 pl-2")}>
+                <div className={cn("whitespace-pre-wrap break-all", LEVEL_CLASS[g.head.level])}>
+                  {showTime && <span className="mr-2 text-slate-600">{hhmmss(g.head.ts)}</span>}
+                  <Highlight text={head} q={query} />
+                </div>
+                {g.rest.length > 0 &&
+                  (expanded ? (
+                    g.rest.map((r, i) => (
+                      <div key={i} className={cn("whitespace-pre-wrap break-all pl-4", r.level === "error" ? "text-red-400/80" : "text-slate-500")}>
+                        <Highlight text={r.text} q={query} />
+                      </div>
+                    ))
+                  ) : (
+                    <button className="pl-4 text-slate-500 hover:text-slate-300" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
+                      ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden, click to show
+                    </button>
+                  ))}
               </div>
-              {g.rest.length > 0 &&
-                (expanded ? (
-                  g.rest.map((r, i) => (
-                    <div key={i} className={cn("whitespace-pre-wrap break-all pl-4", r.level === "error" ? "text-red-400/80" : "text-slate-500")}>
-                      <Highlight text={r.text} q={query} />
-                    </div>
-                  ))
-                ) : (
-                  <button className="pl-4 text-slate-500 hover:text-slate-300" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
-                    ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden, click to show
-                  </button>
-                ))}
-            </div>
-          );
-        }}
-      />
+            );
+          }}
+        />
+        {stopLen !== null && (
+          <button
+            className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-400/40 bg-[#1b1f4a]/95 px-4 text-xs font-medium text-white shadow-lg backdrop-blur hover:bg-indigo-500/30 sm:min-h-8 sm:px-3"
+            onClick={() => {
+              resume();
+              list.current?.scrollToBottom();
+            }}
+            data-testid="console-jump-latest"
+          >
+            <ArrowDownToLine className="h-3.5 w-3.5" /> Jump to latest{visible.length > stopLen ? ` · ${visible.length - stopLen} new` : ""}
+          </button>
+        )}
+      </div>
       {error && visible.length > 0 && <div className="border-t border-white/5 px-4 py-1 font-mono text-xs text-red-400">[panel] {error}</div>}
       {canSend && (
         <div className="space-y-2.5 border-t border-white/5 px-3 py-3 sm:px-4">

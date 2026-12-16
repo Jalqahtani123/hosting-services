@@ -259,7 +259,7 @@ export function DashboardBoard(props: Props) {
               </div>
             </SortableContext>
             {renderColumn(UNGROUPED, "Ungrouped", "#71717a", false)}
-            <DragOverlay>{activeServer && byId[activeServer] ? <ServerCard server={byId[activeServer]} domainSuffix={settings.domainSuffix} /> : null}</DragOverlay>
+            <DragOverlay>{activeServer && byId[activeServer] ? <ServerCard server={byId[activeServer]} domainSuffix={settings.domainSuffix} quick={false} /> : null}</DragOverlay>
           </DndContext>
         )}
 

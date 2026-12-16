@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Loader2, RotateCw } from "lucide-react";
+import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { smartRestart } from "@/actions/tools";
+import { restartSteps } from "@/lib/restart-plan";
+import { cn } from "@/lib/utils";
+import { PanelCard } from "./tool-header";
+
+const CHOICES = [15, 30, 60, 120] as const;
+
+/** Warns players in game, saves the world, then restarts. The countdown runs on the server, so closing this page does not cancel it. */
+export function SmartRestartCard({ serverId, running }: { serverId: string; running: boolean }) {
+  const { run, pending } = useAction();
+  const confirm = useConfirm();
+  const [seconds, setSeconds] = useState<number>(30);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    if (!endsAt) return;
+    const tick = () => {
+      setNow(Date.now());
+      if (Date.now() > endsAt) setEndsAt(null);
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [endsAt]);
+
+  const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0;
+  const marks = restartSteps(seconds).filter((s) => s.command !== "save-all").map((s) => seconds - s.atSeconds);
+
+  async function start() {
+    if (!(await confirm({ title: `Restart in ${seconds} seconds?`, body: "Players get a warning in chat, the world is saved, then the server restarts.", confirmLabel: "Warn and restart" }))) return;
+    const r = await run(() => smartRestart(serverId, seconds), { refresh: false });
+    if (r.ok) setEndsAt(Date.now() + (seconds + 6) * 1000);
+  }
+
+  return (
+    <PanelCard className="space-y-4">
+      <h3 className="font-semibold text-white">Smart restart</h3>
+      <p className="text-sm text-slate-400">Tell players first, save the world, then restart. Nobody loses progress to a surprise restart.</p>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Warning time">
+        {CHOICES.map((s) => (
+          <button key={s} role="radio" aria-checked={seconds === s} disabled={!!endsAt} onClick={() => setSeconds(s)} className={cn("min-h-11 rounded-lg border px-4 text-sm font-medium transition sm:min-h-9", seconds === s ? "border-indigo-400/60 bg-indigo-500/15 text-white" : "border-white/10 text-slate-300 hover:text-white", endsAt && "opacity-50")}>{s} sec</button>
+        ))}
+      </div>
+      <p className="text-xs text-slate-500">Players see a message with {marks.join(", ")} seconds left, then the world is saved.</p>
+      <button className="btn-primary w-full sm:w-auto" disabled={!running || pending || !!endsAt} onClick={() => void start()} data-testid="smart-restart">
+        {pending || endsAt ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
+        {endsAt ? `Restarting… ${left}s` : "Warn players and restart"}
+      </button>
+      {!running && <p className="text-xs text-amber-300">The server is not running. Start it from the header first.</p>}
+    </PanelCard>
+  );
+}

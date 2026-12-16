@@ -11,6 +11,8 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
 import { localizeSections, translate } from "@/lib/i18n-dict";
 import { NetworkShowcaseSection } from "./network-showcase";
+import { NetworkStatusPill } from "./network-status-pill";
+import { networkPill } from "@/lib/network-pill";
 import { OrderSummaryCard, RamSlider, WorkloadChips } from "@/components/order/ram-picker";
 import { clampRam } from "@/lib/plan-config";
 import { CapacityBadge } from "./capacity-badge";
@@ -51,6 +53,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
       <div className="relative mx-auto max-w-6xl px-6 py-24 text-center sm:py-32">
         <CapacityBadge capacity={ctx.capacity} className="mb-3" lang={ctx.lang} />
         <div className="mb-6 flex justify-center"><PingChip lang={ctx.lang ?? "en"} /></div>
+        <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
         <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight text-white sm:text-6xl">{p.title}</h1>
         <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-300">{p.subtitle}</p>
         {ctx.capacity.outOfStock ? (
@@ -138,8 +141,8 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   );
 }
 
-function NetworkShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
-  return <NetworkShowcaseSection modes={ctx.network} lang={ctx.lang} title={s.props.title} subtitle={s.props.subtitle} preview={ctx.preview} />;
+function NetworkShowcase({ s, ctx, heroHasIp }: { s: HomepageSection; ctx: Ctx; heroHasIp: boolean }) {
+  return <NetworkShowcaseSection modes={ctx.network} lang={ctx.lang} title={s.props.title} subtitle={s.props.subtitle} preview={ctx.preview} hideMainCopy={heroHasIp} />;
 }
 
 function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
@@ -259,12 +262,12 @@ function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   );
 }
 
-function renderSection(s: HomepageSection, props: Ctx) {
+function renderSection(s: HomepageSection, props: Ctx, heroHasIp: boolean) {
   switch (s.type) {
     case "HeroBanner":
       return <HeroBanner key={s.id} s={s} ctx={props} />;
     case "NetworkShowcase":
-      return <NetworkShowcase key={s.id} s={s} ctx={props} />;
+      return <NetworkShowcase key={s.id} s={s} ctx={props} heroHasIp={heroHasIp} />;
     case "CustomRamBuilder":
       return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
     case "PlatformFeatures":
@@ -284,5 +287,7 @@ function renderSection(s: HomepageSection, props: Ctx) {
 
 export function StorefrontSections(props: Ctx) {
   const visible = localizeSections(props.settings.homepageSections, props.settings.homepageSectionsAr, props.lang ?? "en").filter((s) => s.visible && !HOME_HIDDEN_TYPES.includes(s.type));
-  return <>{visible.map((s) => renderSection(s, props))}</>;
+  // the hero's network pill carries the join IP, so the showcase header below it doesn't repeat it
+  const heroHasIp = visible.some((s) => s.type === "HeroBanner") && !!networkPill(props.network)?.address;
+  return <>{visible.map((s) => renderSection(s, props, heroHasIp))}</>;
 }

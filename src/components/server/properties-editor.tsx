@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2, Palette, Save, Swords, Plane, Box, ShieldCheck, Skull, Gamepad2, Eye } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { ChevronDown, Loader2, Lock, Palette, Save, Swords, Plane, Box, ShieldCheck, Skull, Gamepad2, Eye } from "lucide-react";
 import { Slider, Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StickySaveBar } from "@/components/ui/sticky-save-bar";
 import { readServerProperties, saveServerProperties } from "@/actions/server";
 import { EDITABLE_PROPERTIES, PROPERTY_HELP } from "@/lib/properties";
+import { groupProperties, type PropertyCategory } from "@/lib/property-categories";
 import { cn } from "@/lib/utils";
-
-/** Keys shown as tactile cards at the top; the generic grid below skips them. */
-const CARD_KEYS = new Set(["pvp", "allow-flight", "enable-command-block", "online-mode", "difficulty", "gamemode", "view-distance"]);
+import type { CtrlServer } from "./types";
+import { RawPropertiesTab } from "./properties-raw";
 
 function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: { id: string; icon: React.ReactNode; title: string; text: string; on: boolean; warnWhenOff?: boolean; onChange: (v: boolean) => void; tip?: React.ReactNode }) {
   return (
@@ -40,135 +40,233 @@ function ChoiceCard({ id, icon, title, options, value, onChange }: { id: string;
     </div>
   );
 }
-import type { CtrlServer } from "./types";
 
-export function PropertiesEditor({ server, onOpenMotd }: { server: CtrlServer; onOpenMotd?: () => void }) {
+function Section({ id, label, changed, open, onToggle, children }: { id: string; label: string; changed: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <section className="min-w-0 rounded-2xl border border-white/10" data-testid={`prop-section-${id}`}>
+      <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left" aria-expanded={open} aria-controls={`prop-section-body-${id}`} onClick={onToggle}>
+        <span className="font-semibold text-white">{label}</span>
+        <span className="flex items-center gap-2">
+          {changed > 0 && <span className="badge bg-brand/20 text-brand">{changed} changed</span>}
+          <ChevronDown className={cn("h-4 w-4 text-zinc-400 transition-transform", open && "rotate-180")} />
+        </span>
+      </button>
+      {open && <div id={`prop-section-body-${id}`} className="space-y-5 border-t border-white/5 p-4">{children}</div>}
+    </section>
+  );
+}
+
+type View = "settings" | "raw";
+const VIEWS: { id: View; label: string }[] = [{ id: "settings", label: "Settings" }, { id: "raw", label: "Raw file" }];
+const GROUPS = groupProperties(EDITABLE_PROPERTIES.map((f) => f.key));
+
+export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { server: CtrlServer; onOpenMotd?: () => void; canRaw?: boolean }) {
   const { run, pending } = useAction();
   const [props, setProps] = useState<Record<string, string> | null>(null);
   const [original, setOriginal] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<View>("settings");
+  const [rawOpened, setRawOpened] = useState(false);
+  const [rawKey, setRawKey] = useState(0);
+  const [closed, setClosed] = useState<Set<PropertyCategory>>(new Set());
+
+  const reload = useCallback(async () => {
+    const r = await readServerProperties(server.id);
+    if (r.ok) {
+      setProps(r.data ?? {});
+      setOriginal(r.data ?? {});
+      setError(null);
+    } else setError(r.error);
+  }, [server.id]);
 
   useEffect(() => {
-    void readServerProperties(server.id).then((r) => {
-      if (r.ok) {
-        setProps(r.data ?? {});
-        setOriginal(r.data ?? {});
-      } else setError(r.error);
-    });
-  }, [server.id]);
+    void reload();
+  }, [reload]);
 
   const set = (k: string, v: string) => setProps((p) => ({ ...(p ?? {}), [k]: v }));
   const changed = props ? Object.keys(props).filter((k) => props[k] !== original[k]) : [];
   const save = async () => {
     if (!props) return;
     const res = await run(() => saveServerProperties(server.id, Object.fromEntries(changed.map((k) => [k, props[k]]))), { refresh: false });
-    if (res.ok) setOriginal(props);
+    if (res.ok) {
+      setOriginal(props);
+      setRawKey((n) => n + 1);
+    }
   };
   const flag = (k: string, dflt = false) => (props?.[k] === undefined || props[k] === "" ? dflt : props[k] === "true");
   const difficulties = (EDITABLE_PROPERTIES.find((f) => f.key === "difficulty") as { options: readonly string[] }).options;
   const gamemodes = (EDITABLE_PROPERTIES.find((f) => f.key === "gamemode") as { options: readonly string[] }).options;
   const viewDistance = Number(props?.["view-distance"]) || 10;
 
+  /** The tactile cards (switches, choices and the view-distance slider). */
+  const cards: Record<string, () => ReactNode> = {
+    pvp: () => <ToggleCard key="pvp" id="pvp" icon={<Swords className="h-5 w-5" />} title="PvP" text="Players can damage each other." on={flag("pvp", true)} onChange={(b) => set("pvp", String(b))} />,
+    "allow-flight": () => <ToggleCard key="allow-flight" id="allow-flight" icon={<Plane className="h-5 w-5" />} title="Allow flight" text="Stops players being kicked for flying, needed by fly plugins and mods." on={flag("allow-flight")} onChange={(b) => set("allow-flight", String(b))} />,
+    "enable-command-block": () => <ToggleCard key="enable-command-block" id="enable-command-block" icon={<Box className="h-5 w-5" />} title="Command blocks" text="Lets map makers use command blocks." on={flag("enable-command-block")} onChange={(b) => set("enable-command-block", String(b))} />,
+    "online-mode": () => (
+      <ToggleCard
+        key="online-mode"
+        id="online-mode"
+        icon={flag("online-mode", true) ? <ShieldCheck className="h-5 w-5" /> : <Skull className="h-5 w-5" />}
+        title="Online mode (cracked off)"
+        text={flag("online-mode", true) ? "Only real Minecraft accounts can join (safe)." : "Cracked accounts can join, anyone can use any name!"}
+        on={flag("online-mode", true)}
+        warnWhenOff
+        onChange={(b) => set("online-mode", String(b))}
+        tip={<HelpTip label="What is online mode?">Online mode checks every player against Minecraft&apos;s account servers. Leave it ON so nobody can pretend to be someone else. Turn it OFF only for cracked / offline servers, and then add an auth plugin and a whitelist, otherwise anyone can join as an admin&apos;s name.</HelpTip>}
+      />
+    ),
+    difficulty: () => <ChoiceCard key="difficulty" id="difficulty" icon={<Skull className="h-5 w-5" />} title="Difficulty" options={difficulties} value={props?.difficulty || "easy"} onChange={(v) => set("difficulty", v)} />,
+    gamemode: () => <ChoiceCard key="gamemode" id="gamemode" icon={<Gamepad2 className="h-5 w-5" />} title="Gamemode" options={gamemodes} value={props?.gamemode || "survival"} onChange={(v) => set("gamemode", v)} />,
+    "view-distance": () => (
+      <div key="view-distance" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:col-span-2 xl:col-span-3">
+        <div className="mb-2 flex items-center gap-2 font-semibold text-white">
+          <span className="rounded-xl bg-white/5 p-2 text-zinc-300"><Eye className="h-5 w-5" /></span> View distance
+          <HelpTip label="What is view distance?">How many chunks (16×16 blocks) around each player the server sends. Higher looks nicer but uses much more CPU and RAM, 8–10 is a good balance, drop to 6 if players feel lag.</HelpTip>
+        </div>
+        <Slider label="Chunks" min={2} max={32} value={viewDistance} onChange={(n) => set("view-distance", String(n))} />
+        <p className="mt-1 text-xs text-zinc-500">{PROPERTY_HELP["view-distance"]}</p>
+      </div>
+    ),
+  };
+
+  const field = (key: string): ReactNode => {
+    const f = EDITABLE_PROPERTIES.find((x) => x.key === key);
+    if (!f || !props) return null;
+    const v = props[f.key] ?? "";
+    if (f.type === "toggle")
+      return (
+        <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5">
+          <span>
+            <span className="block text-sm text-zinc-200">{f.label}</span>
+            <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
+          </span>
+          <Toggle checked={v === "true"} onChange={(b) => set(f.key, String(b))} />
+        </div>
+      );
+    if (f.type === "select")
+      return (
+        <label key={f.key} className="block">
+          <span className="label">{f.label}</span>
+          <select className="input" value={v} onChange={(e) => set(f.key, e.target.value)}>
+            {f.options.map((o) => <option key={o}>{o}</option>)}
+          </select>
+          <span className="mt-1 block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
+        </label>
+      );
+    if (f.type === "range")
+      return (
+        <div key={f.key}>
+          <Slider label={f.label} min={f.min} max={f.key === "max-players" && server.maxPlayers ? Math.min(f.max, server.maxPlayers) : f.max} value={Math.min(Number(v) || f.min, f.key === "max-players" && server.maxPlayers ? server.maxPlayers : Infinity)} onChange={(n) => set(f.key, String(n))} />
+          {f.key === "max-players" && (
+            <span className="mt-1 flex items-center gap-1 text-xs text-zinc-500" data-testid="max-players-cap">
+              <Lock className="h-3 w-3 shrink-0" />
+              {server.maxPlayers ? `Locked to your plan: it allows up to ${server.maxPlayers} players.` : "Locked to your plan's player limit."}
+            </span>
+          )}
+          <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
+        </div>
+      );
+    if (f.key === "motd")
+      return (
+        <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5 md:col-span-2" data-testid="motd-link">
+          <span>
+            <span className="block text-sm text-zinc-200">{f.label}</span>
+            <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
+          </span>
+          <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onOpenMotd}><Palette className="h-3.5 w-3.5" /> Open MOTD Studio</button>
+        </div>
+      );
+    return (
+      <label key={f.key} className="block">
+        <span className="label">{f.label}</span>
+        <input className="input font-mono" value={v} onChange={(e) => set(f.key, e.target.value)} />
+        <span className="mt-1 block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
+      </label>
+    );
+  };
+
   return (
     <div>
       <div className="card card-pad">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-white">server.properties</h3>
-          <button
-            className="btn-primary btn-sm"
-            disabled={!props || pending || changed.length === 0}
-            onClick={save}
-          >
-            <Save className="h-3.5 w-3.5" /> Save {changed.length ? `(${changed.length})` : ""}
-          </button>
+          {view === "settings" && (
+            <button className="btn-primary btn-sm" disabled={!props || pending || changed.length === 0} onClick={save}>
+              <Save className="h-3.5 w-3.5" /> Save {changed.length ? `(${changed.length})` : ""}
+            </button>
+          )}
         </div>
-        {error && <p className="text-sm text-red-400">{error}</p>}
-        {!props && !error && <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />}
-        {props && (
-          <div data-testid="property-cards" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <ToggleCard id="pvp" icon={<Swords className="h-5 w-5" />} title="PvP" text="Players can damage each other." on={flag("pvp", true)} onChange={(b) => set("pvp", String(b))} />
-            <ToggleCard id="allow-flight" icon={<Plane className="h-5 w-5" />} title="Allow flight" text="Stops players being kicked for flying, needed by fly plugins and mods." on={flag("allow-flight")} onChange={(b) => set("allow-flight", String(b))} />
-            <ToggleCard id="enable-command-block" icon={<Box className="h-5 w-5" />} title="Command blocks" text="Lets map makers use command blocks." on={flag("enable-command-block")} onChange={(b) => set("enable-command-block", String(b))} />
-            <ToggleCard
-              id="online-mode"
-              icon={flag("online-mode", true) ? <ShieldCheck className="h-5 w-5" /> : <Skull className="h-5 w-5" />}
-              title="Online mode (cracked off)"
-              text={flag("online-mode", true) ? "Only real Minecraft accounts can join (safe)." : "Cracked accounts can join, anyone can use any name!"}
-              on={flag("online-mode", true)}
-              warnWhenOff
-              onChange={(b) => set("online-mode", String(b))}
-              tip={<HelpTip label="What is online mode?">Online mode checks every player against Minecraft&apos;s account servers. Leave it ON so nobody can pretend to be someone else. Turn it OFF only for cracked / offline servers, and then add an auth plugin and a whitelist, otherwise anyone can join as an admin&apos;s name.</HelpTip>}
-            />
-            <ChoiceCard id="difficulty" icon={<Skull className="h-5 w-5" />} title="Difficulty" options={difficulties} value={props.difficulty || "easy"} onChange={(v) => set("difficulty", v)} />
-            <ChoiceCard id="gamemode" icon={<Gamepad2 className="h-5 w-5" />} title="Gamemode" options={gamemodes} value={props.gamemode || "survival"} onChange={(v) => set("gamemode", v)} />
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:col-span-2 xl:col-span-3">
-              <div className="mb-2 flex items-center gap-2 font-semibold text-white">
-                <span className="rounded-xl bg-white/5 p-2 text-zinc-300"><Eye className="h-5 w-5" /></span> View distance
-                <HelpTip label="What is view distance?">How many chunks (16×16 blocks) around each player the server sends. Higher looks nicer but uses much more CPU and RAM, 8–10 is a good balance, drop to 6 if players feel lag.</HelpTip>
+        {canRaw && (
+          <div className="mb-4 inline-flex max-w-full rounded-xl border border-white/10 bg-zinc-900/60 p-1" role="tablist" aria-label="Properties view">
+            {VIEWS.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={view === t.id}
+                data-testid={`properties-tab-${t.id}`}
+                onClick={() => {
+                  setView(t.id);
+                  if (t.id === "raw") setRawOpened(true);
+                }}
+                className={cn("min-h-11 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition sm:min-h-9", view === t.id ? "bg-brand text-zinc-950" : "text-zinc-300 hover:bg-white/5")}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {view === "settings" && (
+          <>
+            {error && <p className="text-sm text-red-400">{error}</p>}
+            {!props && !error && <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />}
+            {props && (
+              <div className="space-y-3">
+                {GROUPS.map((g) => {
+                  const cardKeys = g.keys.filter((k) => cards[k]);
+                  const fieldKeys = g.keys.filter((k) => !cards[k]);
+                  return (
+                    <Section
+                      key={g.id}
+                      id={g.id}
+                      label={g.label}
+                      changed={g.keys.filter((k) => changed.includes(k)).length}
+                      open={!closed.has(g.id)}
+                      onToggle={() => setClosed((c) => { const n = new Set(c); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n; })}
+                    >
+                      {cardKeys.length > 0 && <div data-testid={`property-cards-${g.id}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{cardKeys.map((k) => cards[k]())}</div>}
+                      {(fieldKeys.length > 0 || g.id === "network") && (
+                        <div className="grid gap-5 md:grid-cols-2">
+                          {fieldKeys.map(field)}
+                          {g.id === "network" && (
+                            <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5" data-testid="prop-locked-server-port">
+                              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+                              <span>
+                                <span className="block text-sm text-zinc-200">Server port</span>
+                                <span className="block text-xs text-zinc-500">Locked. Your port is assigned to you automatically and is always put back if it is edited.</span>
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Section>
+                  );
+                })}
               </div>
-              <Slider label="Chunks" min={2} max={32} value={viewDistance} onChange={(n) => set("view-distance", String(n))} />
-              <p className="mt-1 text-xs text-zinc-500">{PROPERTY_HELP["view-distance"]}</p>
-            </div>
+            )}
+            {props?.["online-mode"] === "false" && (
+              <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-300">Cracked mode is on: anyone can join with any username. Use an auth plugin and a whitelist.</p>
+            )}
+            <p className="mt-4 text-xs text-zinc-500">Changes are written to server.properties and take effect after a restart.</p>
+          </>
+        )}
+        {canRaw && rawOpened && (
+          <div hidden={view !== "raw"}>
+            <RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} />
           </div>
         )}
-        {props && (
-          <div className="grid gap-5 md:grid-cols-2">
-            {EDITABLE_PROPERTIES.filter((f) => !CARD_KEYS.has(f.key)).map((f) => {
-              const v = props[f.key] ?? "";
-              if (f.type === "toggle")
-                return (
-                  <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5">
-                    <span>
-                      <span className="block text-sm text-zinc-200">{f.label}</span>
-                      <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
-                    </span>
-                    <Toggle checked={v === "true"} onChange={(b) => set(f.key, String(b))} />
-                  </div>
-                );
-              if (f.type === "select")
-                return (
-                  <label key={f.key} className="block">
-                    <span className="label">{f.label}</span>
-                    <select className="input" value={v} onChange={(e) => set(f.key, e.target.value)}>
-                      {f.options.map((o) => <option key={o}>{o}</option>)}
-                    </select>
-                    <span className="mt-1 block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
-                  </label>
-                );
-              if (f.type === "range")
-                return (
-                  <div key={f.key}>
-                    <Slider label={f.label} min={f.min} max={f.key === "max-players" && server.maxPlayers ? Math.min(f.max, server.maxPlayers) : f.max} value={Math.min(Number(v) || f.min, f.key === "max-players" && server.maxPlayers ? server.maxPlayers : Infinity)} onChange={(n) => set(f.key, String(n))} />
-                    {f.key === "max-players" && server.maxPlayers && <span className="block text-xs text-zinc-500" data-testid="max-players-cap">Your plan allows up to {server.maxPlayers} players.</span>}
-                    <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
-                  </div>
-                );
-              if (f.key === "motd")
-                return (
-                  <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5 md:col-span-2" data-testid="motd-link">
-                    <span>
-                      <span className="block text-sm text-zinc-200">{f.label}</span>
-                      <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
-                    </span>
-                    <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onOpenMotd}><Palette className="h-3.5 w-3.5" /> Open MOTD Studio</button>
-                  </div>
-                );
-              return (
-                <label key={f.key} className="block">
-                  <span className="label">{f.label}</span>
-                  <input className="input font-mono" value={v} onChange={(e) => set(f.key, e.target.value)} />
-                  <span className="mt-1 block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
-                </label>
-              );
-            })}
-          </div>
-        )}
-        {props?.["online-mode"] === "false" && (
-          <p className="mt-4 rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-300">Cracked mode is on: anyone can join with any username. Use an auth plugin and a whitelist.</p>
-        )}
-        <p className="mt-4 text-xs text-zinc-500">Changes are written to server.properties and take effect after a restart.</p>
       </div>
-      <StickySaveBar dirty={changed.length > 0} saving={pending} onSave={save} onDiscard={() => setProps(original)} message={`${changed.length} unsaved ${changed.length === 1 ? "change" : "changes"} in server.properties`} />
+      <StickySaveBar dirty={view === "settings" && changed.length > 0} saving={pending} onSave={save} onDiscard={() => setProps(original)} message={`${changed.length} unsaved ${changed.length === 1 ? "change" : "changes"} in server.properties`} />
     </div>
   );
 }

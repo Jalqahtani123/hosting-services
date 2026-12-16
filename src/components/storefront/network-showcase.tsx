@@ -7,7 +7,7 @@ import { translate, type Lang } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
 import { NetworkIcon, safeAccent } from "./network-icons";
 
-function useCopy() {
+export function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -95,6 +95,7 @@ export function NetworkShowcaseSection({
   subtitle,
   preview,
   heading,
+  hideMainCopy,
 }: {
   modes: StoreNetworkMode[];
   lang?: Lang;
@@ -103,11 +104,13 @@ export function NetworkShowcaseSection({
   preview?: boolean;
   /** render the title as h1 (directory page) */
   heading?: boolean;
+  /** the hero already shows the network IP with a copy button, so the header skips its own copy of it */
+  hideMainCopy?: boolean;
 }) {
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
   const { copied, copy } = useCopy();
   const total = modes.reduce((n, m) => n + (m.online ? m.onlinePlayers : 0), 0);
-  const address = modes[0]?.connectAddress ?? "";
+  const address = hideMainCopy ? "" : modes[0]?.connectAddress ?? "";
   const Title = heading ? "h1" : "h2";
   const header: ReactNode = (
     <div className="mx-auto mb-8 max-w-2xl text-center">

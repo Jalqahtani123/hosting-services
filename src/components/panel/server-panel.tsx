@@ -36,6 +36,7 @@ import { TOOL_ICONS } from "./icons";
 import { CrashBanner } from "./crash-banner";
 import { FilesExtras } from "./files-extras";
 import { PresetStoreTool } from "./preset-store";
+import { MinecraftToolsTool } from "./mc-tools";
 import { ServerCrumbs } from "./server-crumbs";
 import { GlobalChrome } from "../global-chrome";
 
@@ -177,7 +178,7 @@ function Panel(props: Props) {
                 {tool === "console" && (
                   <>
                     {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
-                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} />
+                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} onTool={pick} locks={locks} />
                     <LiveResources history={history} />
                   </>
                 )}
@@ -196,7 +197,7 @@ function Panel(props: Props) {
                 {tool === "properties" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation, save, then restart to apply.</ToolHeader>
-                    <PropertiesEditor server={server} onOpenMotd={() => pick("motd")} />
+                    <PropertiesEditor server={server} onOpenMotd={() => pick("motd")} canRaw={perms.files} />
                   </>
                 )}
                 {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
@@ -211,6 +212,7 @@ function Panel(props: Props) {
                     <BackupsPanel server={server} backups={props.backups} canBackups={perms.backups} />
                   </>
                 )}
+                {tool === "mctools" && <MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} />}
                 {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.properties} />}
                 {tool === "schedules" && (
                   <>

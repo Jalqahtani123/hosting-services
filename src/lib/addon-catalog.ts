@@ -69,7 +69,14 @@ export function essentialsFor(modded: boolean, software?: string): EssentialAddo
 /* ───────────── Rich project cards ───────────── */
 
 /** A Modrinth project as shown on a card. */
-export type AddonProject = CatalogHit & { author: string | null; updated: string | null; categories: string[] };
+export type AddonProject = CatalogHit & {
+  author: string | null;
+  updated: string | null;
+  categories: string[];
+  /** Modrinth's client_side / server_side: required, optional, unsupported or unknown (missing when the API did not say). */
+  clientSide?: string | null;
+  serverSide?: string | null;
+};
 
 type RawProject = {
   slug: string;
@@ -81,6 +88,8 @@ type RawProject = {
   date_modified?: string | null;
   updated?: string | null;
   categories?: string[];
+  client_side?: string | null;
+  server_side?: string | null;
 };
 
 /** Maps a Modrinth search hit / project object to a card (pure, unit-tested). */
@@ -94,6 +103,31 @@ export function mapProject(r: RawProject): AddonProject {
     author: r.author ?? null,
     updated: r.date_modified ?? r.updated ?? null,
     categories: r.categories ?? [],
+    // left out (undefined) when Modrinth did not send them, so projects without the fields look exactly as before
+    clientSide: r.client_side ?? undefined,
+    serverSide: r.server_side ?? undefined,
+  };
+}
+
+export type EnvBadge = { label: "Server-only" | "Client & server"; hint: string; tone: "server" | "both" };
+
+const USED = new Set(["required", "optional"]);
+
+/**
+ * The environment pill on a card, from Modrinth's client_side / server_side.
+ * Works on the server and nobody needs it on their own game -> "Server-only"; works on both sides -> "Client & server".
+ * Anything unknown, or a project the server can't run, shows no pill.
+ */
+export function envBadge(clientSide: string | null | undefined, serverSide: string | null | undefined): EnvBadge | null {
+  const server = (serverSide ?? "").toLowerCase();
+  const client = (clientSide ?? "").toLowerCase();
+  if (!USED.has(server)) return null;
+  if (client === "unsupported") return { label: "Server-only", hint: "Install it on the server only, players don't need anything.", tone: "server" };
+  if (!USED.has(client)) return null;
+  return {
+    label: "Client & server",
+    hint: client === "required" ? "Players must install it on their own game too." : "Works on the server, players can optionally add it to their game too.",
+    tone: "both",
   };
 }
 

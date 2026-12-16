@@ -56,7 +56,7 @@ async function resolveModrinth(slug: string, software: Software, mcVersion: stri
 
 export type SearchHit = AddonProject;
 
-type RawHit = { slug: string; title: string; description: string; downloads: number; icon_url: string | null; server_side?: string; author?: string; date_modified?: string; categories?: string[] };
+type RawHit = { slug: string; title: string; description: string; downloads: number; icon_url: string | null; client_side?: string; server_side?: string; author?: string; date_modified?: string; categories?: string[] };
 
 export async function searchModrinth(query: string, software: Software, mcVersion: string): Promise<SearchHit[]> {
   const loaders = loadersFor(software);
