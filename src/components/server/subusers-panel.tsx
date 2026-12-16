@@ -35,7 +35,7 @@ export function SubUsersPanel({ serverId, subUsers }: { serverId: string; subUse
       >
         <h3 className="flex items-center gap-2 text-lg font-bold text-white"><UserPlus className="h-5 w-5 text-brand" /> Invite co-owner / staff</h3>
         <label className="block"><span className="label">Email</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="friend@example.com" /></label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PERMS.map((p) => (
             <label key={p.key} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm">
               <input type="checkbox" checked={perms[p.key]} onChange={(e) => setPerms({ ...perms, [p.key]: e.target.checked })} className="accent-[var(--brand)]" />

@@ -67,7 +67,9 @@ export async function prepareLocalFiles(server: ServerWithNode) {
   const existing = stored ?? DEFAULT_PROPERTIES;
   const updates: Record<string, string> = {
     ...lockedPortProperties(server),
-    motd: parseProperties(existing).motd === "A Minecraft Server" ? `${server.name} \\u2022 powered by our hosting` : parseProperties(existing).motd ?? server.name,
+    // No hosting branding: a new server starts with the stock MOTD (and no server-icon.png); the customer edits both.
+    motd: parseProperties(existing).motd ?? "A Minecraft Server",
+    "broadcast-rcon-to-ops": "false",
   };
   if (server.provisioner === "DOCKER") {
     Object.assign(updates, { "enable-rcon": "true", "rcon.port": "25575", "rcon.password": rconPassword(server.id), "enable-query": "true" });

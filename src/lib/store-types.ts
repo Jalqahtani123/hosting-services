@@ -18,6 +18,8 @@ export type StoreSettings = {
   maxOrderAmount: number | null;
   maxWalletCap: number | null;
   gateways: GatewayId[];
+  /** Demo / sandbox mode: show the "no real money" badge in the Add funds modal */
+  sandbox?: boolean;
   homepageSections: HomepageSection[];
   /** Arabic overrides per section id (page builder → عربي) */
   homepageSectionsAr: Record<string, Record<string, unknown>>;

@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
 import { slugFromName } from "@/lib/server-slug";
 import { PolicyNotice } from "@/components/policy-page";
-import { checkServerName, checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
+import { checkPort, checkServerName, checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
 
@@ -83,6 +83,8 @@ export function OrderWizard({
   const [presetId, setPresetId] = useState<string | null>(initialPreset && presetKey === firstKey() ? initialPreset.id : null);
   const [name, setName] = useState(initial.name ?? "");
   const [addressMode, setAddressMode] = useState<"shared" | "subdomain">("shared");
+  const [portInput, setPortInput] = useState("");
+  const [portStatus, setPortStatus] = useState<{ state: "idle" | "checking" | "available" | "in_use" | "out_of_range"; message?: string }>({ state: "idle" });
   const [subdomain, setSubdomain] = useState("");
   const [nameStatus, setNameStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; slug?: string; reason?: string }>({ state: "idle" });
   const [subStatus, setSubStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; reason?: string }>({ state: "idle" });
@@ -122,6 +124,26 @@ export function OrderWizard({
       clearTimeout(timer);
     };
   }, [name]);
+
+  // native Bedrock software publishes a UDP port; everything else a Java TCP port
+  const nativeBedrock = !SOFTWARE_CARDS[softwareKey].bedrockEnabled && SOFTWARE_CARDS[softwareKey].software === "BEDROCK";
+  // live port availability
+  useEffect(() => {
+    if (!portInput) {
+      setPortStatus({ state: "idle" });
+      return;
+    }
+    setPortStatus({ state: "checking" });
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const res = await checkPort(nativeBedrock ? "BEDROCK" : "JAVA", Number(portInput)).catch(() => null);
+      if (!stale) setPortStatus(res ? { state: res.state, message: res.message } : { state: "out_of_range", message: "Could not check the port, try again" });
+    }, 350);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [portInput, nativeBedrock]);
 
   // live subdomain availability
   useEffect(() => {
@@ -174,7 +196,8 @@ export function OrderWizard({
     capacityProblem ??
     (name.trim().length < 3 ? tr("cfg.fixName") : null) ??
     (nameStatus.state !== "ok" ? (nameStatus.state === "bad" && nameStatus.reason ? nameStatus.reason : tr("cfg.fixName")) : null) ??
-    (addressMode === "subdomain" && subStatus.state !== "ok" ? tr("cfg.fixSub") : null);
+    (addressMode === "subdomain" && subStatus.state !== "ok" ? tr("cfg.fixSub") : null) ??
+    (portInput && portStatus.state !== "available" ? (portStatus.state === "checking" ? "Checking the port…" : portStatus.message ?? "Choose an available port or leave the port empty") : null);
   const topUpAmount = Math.max(Math.ceil(toMajor(missing) * 100) / 100, toMajor(settings.minTopUp));
 
   function pickSoftware(key: SoftwareKey) {
@@ -208,6 +231,7 @@ export function OrderWizard({
       presetId,
       addressMode,
       subdomain: addressMode === "subdomain" ? subdomain : undefined,
+      port: portInput ? Number(portInput) : null,
       promoCode: promo?.code,
     });
     setPlacing(false);
@@ -366,6 +390,24 @@ export function OrderWizard({
             </button>
           </div>
           <p className="mt-2 text-xs text-zinc-500">{tr("cfg.numericNote")}</p>
+          <label className="mt-3 block" data-testid="port-choice">
+            <span className="label">Preferred port <span className="font-normal text-zinc-500">(optional, {nativeBedrock ? "UDP 19130+" : "TCP 25600+"})</span></span>
+            <input
+              className="input w-full sm:w-48 tabular-nums"
+              inputMode="numeric"
+              dir="ltr"
+              placeholder={nativeBedrock ? "e.g. 19170" : "e.g. 25610"}
+              value={portInput}
+              onChange={(e) => setPortInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              data-testid="port-input"
+            />
+            <div className="mt-1.5 min-h-5 text-xs" data-testid="port-status" data-state={portStatus.state}>
+              {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
+              {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {sharedIp}:{portInput} is available</span>}
+              {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message}</span>}
+              {portStatus.state === "idle" && <span className="text-zinc-500">Leave empty and we pick the next free port.</span>}
+            </div>
+          </label>
           {addressMode === "subdomain" && (
             <div className="mt-3">
               <div className="flex items-center overflow-hidden rounded-xl border border-white/10 bg-zinc-950/70 focus-within:border-brand" dir="ltr">
@@ -434,6 +476,7 @@ export function OrderWizard({
           currency={currency}
           lang={lang}
           lines={extraLines}
+          available={available}
           total={quote.total}
           override={pkg ? { vcpu: pkg.vcpu, nvmeGb: pkg.storageGb, maxPlayers: pkg.maxPlayers, monthlyMinor: pkg.priceMinor, label: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name } : undefined}
         >
@@ -448,6 +491,7 @@ export function OrderWizard({
           currency,
           minTopUp: settings.minTopUp,
           gateways: settings.gateways,
+          sandbox: settings.sandbox,
           maxWalletCap: settings.maxWalletCap,
           maxOrderAmount: settings.maxOrderAmount,
           balance: wallet ?? undefined,

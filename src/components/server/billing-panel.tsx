@@ -52,7 +52,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
             <p className="text-sm text-zinc-400">This server is not billed through the wallet.</p>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
                 <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Monthly price</div><div className="text-xl font-bold text-white">{formatMoney(server.monthlyPrice, currency)}</div></div>
                 <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Renews / expires</div><div className="font-semibold text-white">{dateTime(server.expiresAt)}</div><div className={daysLeft !== null && daysLeft < 4 ? "text-xs text-amber-400" : "text-xs text-zinc-500"}>{daysLeft !== null ? `${daysLeft} day(s) left` : ""}</div></div>
               </div>

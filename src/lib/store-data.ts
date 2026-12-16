@@ -1,4 +1,5 @@
 import "server-only";
+import { isDemoActive } from "./sandbox-mode";
 import { prisma } from "./prisma";
 import { getSettings, toPublicSettings } from "./settings";
 import { getCapacity } from "./capacity";
@@ -45,6 +46,7 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
     maxOrderAmount: p.maxOrderAmount,
     maxWalletCap: p.maxWalletCap,
     gateways: availableGateways(process.env),
+    sandbox: isDemoActive(process.env, s.demoDisabled),
     homepageSections: p.homepageSections,
     homepageSectionsAr: s.homepageSectionsAr && typeof s.homepageSectionsAr === "object" && !Array.isArray(s.homepageSectionsAr) ? (s.homepageSectionsAr as Record<string, Record<string, unknown>>) : {},
   };

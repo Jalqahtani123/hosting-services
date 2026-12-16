@@ -151,7 +151,7 @@ export async function adminResetPassword(userId: string, mode: "link" | "set", n
     const link = await createResetLink(userId);
     const mail = await sendMail(user.email, "Reset your password", `An administrator generated a password reset link for you (valid 1 hour):\n${link}`);
     await audit(admin.id, "user.password_reset_link", { type: "user", id: userId }, { emailed: mail.delivered });
-    return ok({ link }, mail.delivered ? "Reset link emailed (also shown below)" : "SMTP not configured, share this link with the user");
+    return ok({ link }, mail.delivered ? "Reset link emailed (also shown below)" : mail.error ? "Email delivery failed, share this link with the user" : "SMTP not configured, share this link with the user");
   });
 }
 

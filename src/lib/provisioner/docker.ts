@@ -2,6 +2,7 @@ import http from "node:http";
 import crypto from "node:crypto";
 import type { ServerStatus } from "@prisma/client";
 import { SOFTWARE_INFO, parseListOutput } from "../minecraft";
+import { isRconNoise } from "../console-filter";
 import { folderSizeMb } from "../disk";
 import { jvmFlags } from "../jvm";
 import { resolveServerPaths, serverContainerName, serverDataDir } from "../server-paths";
@@ -111,6 +112,20 @@ export function dockerNanoCpus(server: { vcpuCount?: number | null; cpuCores: nu
   return Math.max(1, server.vcpuCount ?? server.cpuCores) * 1_000_000_000;
 }
 
+/** Minimum gap between RCON polls of one server (keeps "Thread RCON Client started" off its console). */
+export const RCON_POLL_MS = 12_000;
+const rconCache = new Map<string, { at: number; data: Pick<Telemetry, "players" | "maxPlayers" | "playerNames" | "tps"> }>();
+
+/** TPS from `tps` ("TPS from last 1m, 5m, 15m: 20.0, …") or vanilla `tick query` ("Average time per tick: 3.2ms"). null = unknown. */
+export function parseTps(out: string): number | null {
+  const clean = out.replace(/§./g, "").replace(/\x1b\[[0-9;]*m/g, "");
+  const tps = clean.match(/TPS[^:]*:\s*\*?([\d.]+)/i);
+  if (tps && Number.isFinite(Number(tps[1]))) return Math.min(20, Number(tps[1]));
+  const mspt = clean.match(/Average time per tick:\s*([\d.]+)\s*ms/i);
+  if (mspt && Number(mspt[1]) > 0) return Math.round(Math.min(20, 1000 / Math.max(50, Number(mspt[1]))) * 10) / 10 || null;
+  return null;
+}
+
 export const LOG_CONFIG = { Type: "json-file", Config: { "max-size": "10m", "max-file": "3" } } as const;
 
 export function buildContainerSpec(server: ServerWithNode) {
@@ -157,9 +172,10 @@ export function buildContainerSpec(server: ServerWithNode) {
   // A native Bedrock server publishes ONLY its UDP port: the pool's 19160–19259 allocation (bedrockPort).
   const nativeBedrockHostPort = String(server.bedrockPort ?? server.port ?? 19132);
   const exposed: Record<string, object> = { [port]: {}, ...(bedrock ? { "19132/udp": {} } : {}) };
-  const bindings: Record<string, { HostPort: string }[]> = {
-    [port]: [{ HostPort: info.kind === "bedrock" ? nativeBedrockHostPort : String(server.port ?? 25565) }],
-    ...(bedrock ? { "19132/udp": [{ HostPort: String(server.bedrockPort ?? server.port ?? 25565) }] } : {}),
+  const bindings: Record<string, { HostIp: string; HostPort: string }[]> = {
+    // HostIp 0.0.0.0: reachable from the LAN and the internet, never bound to one interface.
+    [port]: [{ HostIp: "0.0.0.0", HostPort: info.kind === "bedrock" ? nativeBedrockHostPort : String(server.port ?? 25565) }],
+    ...(bedrock ? { "19132/udp": [{ HostIp: "0.0.0.0", HostPort: String(server.bedrockPort ?? server.port ?? 25565) }] } : {}),
   };
   return {
     Image: imageFor(server),
@@ -171,6 +187,10 @@ export function buildContainerSpec(server: ServerWithNode) {
     HostConfig: {
       Binds: [`${resolveServerPaths(server).hostDataDir}:/data`],
       PortBindings: bindings,
+      // Plain bridge networking with explicit public resolvers: online-mode servers must reach sessionserver.mojang.com
+      // immediately, even when the host's own resolver is a LAN router or a stub that containers cannot use.
+      NetworkMode: "bridge",
+      Dns: ["1.1.1.1", "8.8.8.8"],
       Memory: memBytes,
       MemorySwap: memBytes,
       NanoCpus: dockerNanoCpus(server),
@@ -242,6 +262,20 @@ export const dockerAdapter: ProvisionerAdapter = {
 
   async power(server, action) {
     let id = idOf(server);
+    // Containers created before the explicit DNS / bridge settings cannot reach the Mojang session servers on some hosts.
+    // The data folder is a bind mount, so recreating the container on start / restart keeps every file.
+    if (action === "start" || action === "restart") {
+      const info = await dockerRequest("GET", `/containers/${id}/json`, undefined, 5000).catch(() => null);
+      if (info && info.status === 200) {
+        const hc = (JSON.parse(info.body.toString()) as { HostConfig?: { Dns?: string[] | null } }).HostConfig;
+        if (!hc?.Dns?.length) {
+          if (action === "restart") await dockerRequest("POST", `/containers/${id}/stop?t=45`, undefined, 90_000);
+          id = await createContainer(server);
+          await prisma.server.update({ where: { id: server.id }, data: { containerId: id } });
+          action = "start";
+        }
+      }
+    }
     const map = { start: "start", stop: "stop?t=45", restart: "restart?t=45", kill: "kill" } as const;
     let res = await dockerRequest("POST", `/containers/${id}/${map[action]}`, undefined, 90_000);
     if (res.status === 404) {
@@ -298,8 +332,14 @@ export const dockerAdapter: ProvisionerAdapter = {
       base.netRxBytes = nets.reduce((a, n) => a + (n.rx_bytes ?? 0), 0);
       base.netTxBytes = nets.reduce((a, n) => a + (n.tx_bytes ?? 0), 0);
     }
-    // Player list + TPS over RCON (itzg images ship rcon-cli). Fails quietly while the server boots.
+    // Player list + TPS over RCON (itzg images ship rcon-cli). Every rcon-cli call opens a connection that the server
+    // logs, so results are cached per server and re-polled at most every RCON_POLL_MS. Fails quietly while the server boots.
     if (server.software !== "BEDROCK" && server.software !== "VELOCITY") {
+      const cached = rconCache.get(server.id);
+      if (cached && Date.now() - cached.at < RCON_POLL_MS) {
+        Object.assign(base, cached.data);
+        return base;
+      }
       try {
         const rcon = ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id)];
         const list = parseListOutput(await exec(id, [...rcon, "list"]));
@@ -307,9 +347,10 @@ export const dockerAdapter: ProvisionerAdapter = {
           base.players = list.online;
           base.maxPlayers = list.max;
           base.playerNames = list.names;
-          const tpsOut = await exec(id, [...rcon, "tps"]);
-          const tps = tpsOut.replace(/§./g, "").match(/:\s*\*?([\d.]+)/);
-          if (tps) base.tps = Math.min(20, Number(tps[1]));
+          // One TPS probe covers Paper/Spigot/Purpur (`tps`) and vanilla 1.21+ (`tick query`); a fresh container may need a moment.
+          base.tps = parseTps(await exec(id, [...rcon, "tps"]));
+          if (base.tps === null) base.tps = parseTps(await exec(id, [...rcon, "tick", "query"]));
+          rconCache.set(server.id, { at: Date.now(), data: { players: base.players, maxPlayers: base.maxPlayers, playerNames: base.playerNames, tps: base.tps } });
         }
       } catch {
         /* server still booting */
@@ -332,6 +373,7 @@ export const dockerAdapter: ProvisionerAdapter = {
       const text = raw.slice(sp + 1).replace(/\x1b\[[0-9;]*m/g, "");
       // Docker's `since` has whole-second granularity, so it re-sends lines already delivered: skip anything not newer than the cursor.
       if (Number.isNaN(ts) || ts <= since) continue;
+      if (isRconNoise(text)) continue;
       // keep ordering strictly increasing so the client can page with `since`
       const t = Math.max(ts, last + 1);
       last = t;

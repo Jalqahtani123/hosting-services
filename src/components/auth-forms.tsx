@@ -60,7 +60,7 @@ export function RegisterForm() {
         <span className="label">Discord username (optional)</span>
         <input className="input" name="discord" placeholder="for support tickets" />
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="label">Password</span>
           <input className="input" name="password" type="password" autoComplete="new-password" required minLength={8} />

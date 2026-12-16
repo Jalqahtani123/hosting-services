@@ -12,6 +12,8 @@ import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { allocatePorts, loadServer, powerServer, provisionServer, provisioningReady, subdomainAvailable } from "@/lib/servers";
 import { installModrinth } from "@/lib/modrinth";
 import { liveUsedPorts } from "@/lib/port-scan";
+import { checkPortChoice, type PortCheck, type PortEdition } from "@/lib/port-choice";
+import { portPoolConfig } from "@/lib/ports";
 import { checkServerSlug, type SlugCheck } from "@/lib/server-slug-check";
 import { slugFromName } from "@/lib/server-slug";
 import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
@@ -30,6 +32,19 @@ import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 export async function checkSubdomain(name: string): Promise<{ available: boolean; reason?: string }> {
   return subdomainAvailable(name.trim().toLowerCase());
+}
+
+/** Ports already taken: database rows plus anything bound live (Docker / Crafty). */
+async function usedPorts(db: Pick<typeof prisma, "server"> = prisma) {
+  const rows = await db.server.findMany({ where: { port: { not: null } }, select: { port: true, bedrockPort: true } });
+  const live = await liveUsedPorts().catch(() => ({ tcp: [] as number[], udp: [] as number[] }));
+  return { tcp: [...rows.map((r) => r.port!), ...live.tcp], udp: [...rows.filter((r) => r.bedrockPort).map((r) => r.bedrockPort!), ...live.udp] };
+}
+
+/** Live check for the wizard's port field: Available / In use / Out of range (Java 25600+, Bedrock 19130+). */
+export async function checkPort(edition: PortEdition, port: number): Promise<PortCheck> {
+  await requireUser();
+  return checkPortChoice({ edition, port: Number(port) }, portPoolConfig(), await usedPorts());
 }
 
 /** Live check for the wizard's server-name field: the name becomes the permanent folder / container key. */
@@ -75,6 +90,8 @@ const orderSchema = z.object({
   presetId: z.string().optional().nullable(),
   addressMode: z.enum(["shared", "subdomain"]),
   subdomain: z.string().optional(),
+  /** Optional preferred port (Java TCP, or Bedrock UDP for native Bedrock software); empty = next free port */
+  port: z.number().int().optional().nullable(),
   promoCode: z.string().optional(),
 });
 
@@ -199,7 +216,14 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
           const nodeCap = pickNode(cap.nodes.filter((n) => n.id === preNode.id), spec.ramGb);
           if (!nodeCap) throw new Error("Capacity changed while ordering, please try again.");
           const node = preNode;
-          const { port, bedrockPort } = await allocatePorts(tx, node.id, undefined, liveUsed);
+          let preferredJava: number | undefined;
+          if (o.port) {
+            const c = checkPortChoice({ edition: edition === "BEDROCK" ? "BEDROCK" : "JAVA", port: o.port }, portPoolConfig(), await usedPorts(tx));
+            if (c.state !== "available") throw new Error(`Port ${o.port}: ${c.message}`);
+            preferredJava = c.javaPort ?? undefined;
+          }
+          const { port, bedrockPort } = await allocatePorts(tx, node.id, preferredJava, liveUsed);
+          if (preferredJava !== undefined && port !== preferredJava) throw new Error(`Port ${o.port} is not available on this node, pick another.`);
           if (await tx.server.findFirst({ where: { slug }, select: { id: true } })) throw new SlugTakenError();
           const server = await tx.server.create({
             data: {

@@ -23,7 +23,9 @@ describe("docker container spec (itzg/minecraft-server)", () => {
     const spec = buildContainerSpec(server());
     expect(spec.Image).toBe("itzg/minecraft-server:latest");
     expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "TYPE=PAPER", "VERSION=1.21.11", "MEMORY=6G", "USE_AIKAR_FLAGS=true", "TZ=Asia/Qatar"]));
-    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostPort: "25570" }]);
+    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "25570" }]);
+    expect(spec.HostConfig.NetworkMode).toBe("bridge");
+    expect(spec.HostConfig.Dns).toEqual(["1.1.1.1", "8.8.8.8"]);
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/srv1:/data"]);
     expect(spec.HostConfig.NanoCpus).toBe(3_000_000_000);
     expect(spec.HostConfig.Memory).toBe(Math.round(6 * 1.25 * 1024 ** 3));
@@ -46,7 +48,7 @@ describe("docker container spec (itzg/minecraft-server)", () => {
   it("uses the bedrock image and UDP port for Bedrock", () => {
     const spec = buildContainerSpec(server({ edition: "BEDROCK", software: "BEDROCK", version: "LATEST", port: 19140 }));
     expect(spec.Image).toContain("minecraft-bedrock-server");
-    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostPort: "19140" }]);
+    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "19140" }]);
   });
 
   it("passes preset plugins as Modrinth projects", () => {
@@ -61,7 +63,7 @@ describe("java runtime & bedrock in the container spec", () => {
   it("picks the itzg Java tag and maps Bedrock UDP to the same host port", () => {
     const spec = buildContainerSpec(server({ javaVersion: 17, bedrockEnabled: true, port: 25580, bedrockPort: 19147 }));
     expect(spec.Image).toBe("itzg/minecraft-server:java17");
-    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostPort: "19147" }]);
+    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "19147" }]);
     expect(spec.ExposedPorts).toHaveProperty("19132/udp");
     expect(buildContainerSpec(server()).HostConfig.PortBindings).not.toHaveProperty("19132/udp");
   });
@@ -100,7 +102,7 @@ describe("Java container spec", () => {
   it("uses the itzg Java image, TCP 25565 inside, the allocated 25600-25699 port outside, RCON and exact limits", () => {
     const spec = buildContainerSpec(server({ slug: "abc", port: 25601, ramGb: 4, vcpuCount: 2 } as never));
     expect(spec.Image).toBe("itzg/minecraft-server:latest");
-    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostPort: "25601" }]);
+    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "25601" }]);
     expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "ENABLE_RCON=true", "MEMORY=4G"]));
     expect(spec.HostConfig.NanoCpus).toBe(2_000_000_000);
     expect(spec.HostConfig.Memory).toBe(Math.round(4 * 1.25 * 1024 ** 3));
@@ -113,7 +115,7 @@ describe("Bedrock container spec (native itzg/minecraft-bedrock-server)", () => 
   it("uses the bedrock image, publishes only UDP 19132 on the 19160-19259 allocation, mounts /data", () => {
     const spec = bedrock();
     expect(spec.Image).toBe("itzg/minecraft-bedrock-server:latest");
-    expect(spec.HostConfig.PortBindings).toEqual({ "19132/udp": [{ HostPort: "19170" }] });
+    expect(spec.HostConfig.PortBindings).toEqual({ "19132/udp": [{ HostIp: "0.0.0.0", HostPort: "19170" }] });
     expect(Object.keys(spec.ExposedPorts)).toEqual(["19132/udp"]);
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/customer_bed_fun:/data"]);
   });
@@ -136,7 +138,7 @@ describe("Bedrock container spec (native itzg/minecraft-bedrock-server)", () => 
 describe("Geyser crossplay on a Java server", () => {
   it("publishes the paired UDP port next to the Java TCP port", () => {
     const spec = buildContainerSpec(server({ port: 25601, bedrockPort: 19161, bedrockEnabled: true } as never));
-    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostPort: "25601" }]);
-    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostPort: "19161" }]);
+    expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "25601" }]);
+    expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "19161" }]);
   });
 });

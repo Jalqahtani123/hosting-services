@@ -11,6 +11,12 @@ export const CONSOLE_FILTERS: { id: ConsoleFilter; label: string }[] = [
   { id: "joins", label: "Joins" },
 ];
 
+/** The panel's own RCON polling (player list, TPS) makes the server log "Thread RCON Client … started / shutting down"; customers never need to see it. */
+const RCON_NOISE_RE = /Thread RCON Client\b.*\b(started|shutting down)\s*$/i;
+export function isRconNoise(text: string): boolean {
+  return RCON_NOISE_RE.test(text.trim());
+}
+
 const JOIN_RE = /(joined|left) the game/i;
 // vanilla/Paper chat: "<Name> message" (optionally prefixed by the log header) or "[Not Secure] <Name> …"
 const CHAT_RE = /(^|\]:?\s|\] )(\[Not Secure\] )?<[^<>\s]{1,32}> /;

@@ -271,7 +271,7 @@ export function TicketDesk({
           }}
         >
           <label className="block"><span className="label">Subject</span><input className="input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} required minLength={3} /></label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="label">Category</span>
               <select className="input" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>

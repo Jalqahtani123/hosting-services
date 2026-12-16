@@ -95,8 +95,9 @@ export async function requestPasswordReset(_: ActionResult | null, form: FormDat
   // Always respond the same way so the form can't be used to enumerate accounts.
   if (user && user.status === "ACTIVE") {
     const link = await createResetLink(user.id);
-    await sendMail(email, "Reset your password", `Hi ${user.name ?? ""},\n\nReset your password using this link (valid for 1 hour):\n${link}\n\nIf you didn't request this, ignore this email.`);
-    await audit(user.id, "user.password_reset_link", { type: "user", id: user.id }, { via: "self-service" });
+    const mail = await sendMail(email, "Reset your password", `Hi ${user.name ?? ""},\n\nReset your password using this link (valid for 1 hour):\n${link}\n\nIf you didn't request this, ignore this email.`);
+    await audit(user.id, "user.password_reset_link", { type: "user", id: user.id }, { via: "self-service", emailed: mail.delivered });
+    if (mail.error) return fail("We couldn't send the email right now. Please try again in a few minutes, or open a support ticket and staff can send you a link.");
   }
   return ok(undefined, "If an account exists for that email, a reset link is on its way. No email? Open a ticket on Discord and staff can send you a link.");
 }

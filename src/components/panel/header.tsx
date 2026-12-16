@@ -97,8 +97,8 @@ export function PanelHeader({
   const canJava = canSettings && (server.provisioner === "DOCKER" || server.provisioner === "MOCK");
 
   return (
-    <div data-testid="panel-header" className="flex flex-wrap items-center gap-4 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-4 py-4 backdrop-blur lg:px-6">
-      <div className="flex items-center gap-3">
+    <div data-testid="panel-header" className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-3 py-4 backdrop-blur sm:px-4 lg:px-6">
+      <div className="flex min-w-0 items-center gap-3">
         {icon.ok ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img ref={icon.ref} src={iconUrl} alt="" className="h-14 w-14 rounded-xl bg-black/40 [image-rendering:pixelated]" onError={icon.onError} />
@@ -106,7 +106,7 @@ export function PanelHeader({
           <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-2xl font-black text-white">{server.name.charAt(0).toUpperCase()}</span>
         )}
         <div>
-          <h1 className="text-xl font-black text-white">{server.name}</h1>
+          <h1 className="break-words text-xl font-black text-white">{server.name}</h1>
           <ServerBadges className="mt-0.5" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
             Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External")}
@@ -148,22 +148,22 @@ export function PanelHeader({
         </div>
       </div>
       <HeaderSparklines history={history} running={running} />
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <button className="btn-ghost btn-sm" onClick={() => setJoinOpen(true)} title="Step-by-step: how players connect">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+        <button className="btn-ghost btn-sm max-sm:min-h-11 max-sm:w-full max-sm:justify-center" onClick={() => setJoinOpen(true)} title="Step-by-step: how players connect">
           <HelpCircle className="h-3.5 w-3.5" /> How to join
         </button>
-        <div className="flex gap-1.5">
-          <button className="btn btn-sm bg-emerald-500 text-zinc-950 hover:bg-emerald-400" disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:gap-1.5">
+          <button className="btn btn-sm bg-emerald-500 max-sm:min-h-11 max-sm:justify-center text-zinc-950 hover:bg-emerald-400" disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
             <Play className="h-3.5 w-3.5" /> Start
           </button>
-          <button className="btn btn-sm bg-indigo-500 text-white hover:bg-indigo-400" disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
+          <button className="btn btn-sm bg-indigo-500 max-sm:min-h-11 max-sm:justify-center text-white hover:bg-indigo-400" disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
             <RotateCw className="h-3.5 w-3.5" /> Restart
           </button>
-          <button className="btn-ghost btn-sm" disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
+          <button className="btn-ghost btn-sm max-sm:min-h-11 max-sm:justify-center" disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
             <Square className="h-3.5 w-3.5" /> Stop
           </button>
           <button
-            className="btn btn-sm bg-red-500/90 text-white hover:bg-red-500"
+            className="btn btn-sm bg-red-500/90 max-sm:min-h-11 max-sm:justify-center text-white hover:bg-red-500"
             disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
             onClick={async () => (await confirm({ title: "Kill the server instantly?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Kill server" })) && go("kill")}
             title="Force off without saving (last resort)"
@@ -171,12 +171,12 @@ export function PanelHeader({
             <Skull className="h-3.5 w-3.5" /> Kill
           </button>
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" title="The Java version this server runs on. Automatic is right for most servers.">
+        <div className="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5 sm:w-auto" title="The Java version this server runs on. Automatic is right for most servers.">
           <Coffee className="h-4 w-4 text-indigo-300" />
           <span>
             <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime <HelpTip label="What is the Java runtime?">Java is the engine that runs Minecraft. “Automatic” picks the right one for your Minecraft version (for example Java 21 for 1.21). Only change it if a plugin or mod tells you it needs a specific version, then restart the server.</HelpTip></span>
             <select
-              className="bg-transparent text-sm font-semibold text-white outline-none disabled:opacity-60"
+              className="max-w-full bg-transparent py-1 text-sm font-semibold text-white outline-none disabled:opacity-60"
               value={server.javaVersion ?? "auto"}
               disabled={!canJava || pending}
               onChange={(e) => run(() => setJavaVersion(server.id, e.target.value === "auto" ? null : Number(e.target.value)))}

@@ -10,7 +10,8 @@ type PortServer = { software: Parameters<typeof defaultPort>[0]; provisioner: st
  */
 export function lockedPortProperties(server: PortServer): Record<string, string> {
   if (server.software === "BEDROCK") return { "server-port": "19132", "server-portv4": "19132", "server-portv6": "19133" };
-  return { "server-port": String(server.provisioner === "DOCKER" ? defaultPort(server.software) : server.port ?? 25565) };
+  // server-ip must stay blank so the server binds every interface (a stale value makes it unreachable from outside the container).
+  return { "server-ip": "", "server-port": String(server.provisioner === "DOCKER" ? defaultPort(server.software) : server.port ?? 25565) };
 }
 
 /** Rewrites only the locked keys; everything else (comments, order, the customer's other settings) is kept. */

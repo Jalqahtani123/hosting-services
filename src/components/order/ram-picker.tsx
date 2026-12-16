@@ -3,6 +3,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Archive, Cpu, HardDrive, MemoryStick, Minus, Plus, Sparkles, Users } from "lucide-react";
 import { maxPlayersForRam } from "@/lib/packages";
+import { builderBreakdown } from "@/lib/builder-limits";
 import { clampRam, monthlyPriceMinor, nvmeFor, priceMath, ramStops, vcpuFor, workloadFor, type PlanConfig } from "@/lib/plan-config";
 import { formatMoney } from "@/lib/money";
 import { translate, type Lang } from "@/lib/i18n-dict";
@@ -147,7 +148,10 @@ export function OrderSummaryCard({
   total,
   children,
   override,
+  available,
 }: {
+  /** RAM (GB) the node can still sell: enables the itemized limits card and cap badges */
+  available?: number;
   /** Package selection: price, vCPU, NVMe and players come from the package instead of the slider formula */
   override?: { vcpu: number; nvmeGb: number; maxPlayers: number; monthlyMinor: number; label: string };
   cfg: PlanConfig;
@@ -187,6 +191,7 @@ export function OrderSummaryCard({
         </div>
         <p className="mt-1 text-xs tabular-nums text-zinc-400" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
+      {!override && available !== undefined && <LimitsCard cfg={cfg} ram={ram} available={available} currency={currency} />}
       {lines.length > 0 && (
         <ul className="space-y-1.5 border-t border-white/10 pt-3 text-sm">
           {lines.map((l, i) => (
@@ -208,6 +213,34 @@ export function OrderSummaryCard({
         <span>{lang === "ar" ? w.ar : w.en}</span>
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Itemized builder limits: quantity, selectable range, maximum, unit rate and line subtotal for every resource. */
+function LimitsCard({ cfg, ram, available, currency }: { cfg: PlanConfig; ram: number; available: number; currency: string }) {
+  const b = builderBreakdown(cfg, ram, available);
+  return (
+    <div className="border-t border-white/10 pt-3" data-testid="limits-card">
+      <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-400">Limits &amp; unit prices</h4>
+      <ul className="space-y-2.5 text-sm">
+        {b.rows.map((r) => (
+          <li key={r.id} className="min-w-0" data-testid={`limit-${r.id}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="text-zinc-200">{r.label}</span>
+              <b className="tabular-nums text-white" dir="ltr">{r.qty} {r.unit}</b>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400">
+              <span className="tabular-nums" dir="ltr">{r.min === r.max ? `fixed ${r.max}` : `${r.min} to ${r.max}`} {r.unit}</span>
+              <span className="tabular-nums" dir="ltr">
+                {r.included ? "Free / Included" : `${formatMoney(r.unitPrice, currency)} / ${r.unit === "GB" ? "GB" : r.unit} = ${formatMoney(r.subtotal, currency)}`}
+              </span>
+            </div>
+            {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300" data-testid={`cap-${r.id}`}>Max reached: {r.capReason}</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-zinc-500">Only RAM is billed ({formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} per GB / month). vCPU, disk, players and backups grow with your RAM at no extra charge. Extra databases are not part of the custom builder.</p>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import net from "node:net";
 import dns from "node:dns";
+import fs from "node:fs";
 import { pingMinecraft } from "./network-ping";
 import type { JoinabilityRaw } from "./joinability";
 
@@ -58,16 +59,44 @@ export async function lookupGameDns(fqdn: string): Promise<{ aRecords: string[] 
   return { aRecords: a, srv: srv ? srv.map((r) => ({ port: r.port, name: r.name })) : srv };
 }
 
+/**
+ * Default gateway of this container (the Docker host). A server published on the host is reachable there even when the
+ * router has no NAT loopback, which is why probing only the public IP reports a healthy server as "can't join".
+ */
+export function hostGatewayIp(routeTable = ""): string | null {
+  try {
+    const text = routeTable || fs.readFileSync("/proc/net/route", "utf8");
+    for (const line of text.split("\n").slice(1)) {
+      const [, dest, gw] = line.trim().split(/\s+/);
+      if (dest === "00000000" && gw && gw !== "00000000") return gw.match(/../g)!.reverse().map((h) => parseInt(h, 16)).join(".");
+    }
+  } catch {
+    /* not on Linux */
+  }
+  return null;
+}
+
 /** Runs TCP + Server List Ping + DNS in parallel against the server's own stored address. */
 export async function runProbe(input: { edition: "JAVA" | "BEDROCK"; ip: string | null; port: number | null; fqdn: string | null }): Promise<JoinabilityRaw> {
   const { edition, ip, port, fqdn } = input;
   const canProbe = !!ip && port !== null && edition === "JAVA";
   // PROBE_TARGET_HOST (test harness only) redirects the TCP / ping dial, e.g. to 127.0.0.1 when the public IP is unreachable.
   const dial = process.env.PROBE_TARGET_HOST?.trim() || ip;
-  const [tcp, slp, dnsRes] = await Promise.all([
+  let [tcp, slp, dnsRes] = await Promise.all([
     canProbe && dial ? tcpProbe(dial, port, PROBE_TIMEOUT_MS) : Promise.resolve(null),
     canProbe && dial ? pingMinecraft(dial, port, PROBE_TIMEOUT_MS) : Promise.resolve(null),
     fqdn ? lookupGameDns(fqdn) : Promise.resolve({ aRecords: [] as string[], srv: [] as { port: number; name: string }[] }),
   ]);
+  // No NAT loopback from inside the host's network: retry through the Docker host before calling a running server offline.
+  if (canProbe && !process.env.PROBE_TARGET_HOST && !(tcp?.ok && slp)) {
+    const gw = hostGatewayIp();
+    if (gw) {
+      const [t2, s2] = await Promise.all([tcpProbe(gw, port, PROBE_TIMEOUT_MS), pingMinecraft(gw, port, PROBE_TIMEOUT_MS)]);
+      if (t2.ok) {
+        tcp = tcp?.ok ? tcp : t2;
+        slp = slp ?? s2;
+      }
+    }
+  }
   return { edition, ip, port, tcp, slp, dns: { fqdn, aRecords: fqdn ? dnsRes.aRecords : [], srv: fqdn ? dnsRes.srv : [] } };
 }
