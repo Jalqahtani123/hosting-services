@@ -601,3 +601,13 @@ describe("panel wiring", () => {
     expect(src).toContain("void runSmartRestart(");
   });
 });
+
+import { MAX_NETHER_INPUT, parseCoord as parseCoordR, netherToOverworld as n2o } from "@/lib/coords";
+describe("review fixes", () => {
+  it("nether input is bounded so the overworld answer stays inside the border", () => {
+    expect(parseCoordR(String(MAX_NETHER_INPUT + 1), MAX_NETHER_INPUT)).toBeNull();
+    expect(Math.abs(n2o(MAX_NETHER_INPUT, MAX_NETHER_INPUT).x)).toBeLessThanOrEqual(MAX_COORD);
+    expect(parseCoordR("1e3")).toBeNull();
+    expect(parseCoordR("+5")).toBeNull();
+  });
+});

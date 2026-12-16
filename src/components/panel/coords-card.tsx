@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRightLeft } from "lucide-react";
 import { CopyButton } from "@/components/ui/primitives";
-import { formatCoord, netherToOverworld, overworldToNether, parseCoord } from "@/lib/coords";
+import { MAX_NETHER_INPUT, formatCoord, netherToOverworld, overworldToNether, parseCoord } from "@/lib/coords";
 import { cn } from "@/lib/utils";
 import { PanelCard } from "./tool-header";
 
@@ -15,8 +15,9 @@ export function CoordsCard() {
   const [x, setX] = useState("");
   const [y, setY] = useState("");
   const [z, setZ] = useState("");
-  const nx = parseCoord(x);
-  const nz = parseCoord(z);
+  const limit = mode === "toOverworld" ? MAX_NETHER_INPUT : undefined; // keeps the Overworld answer inside the world border
+  const nx = parseCoord(x, limit);
+  const nz = parseCoord(z, limit);
   const ny = y.trim() === "" ? undefined : parseCoord(y);
   const bad = (x.trim() !== "" && nx === null) || (z.trim() !== "" && nz === null) || ny === null;
   const result = nx !== null && nz !== null && ny !== null ? (mode === "toNether" ? overworldToNether(nx, nz, ny) : netherToOverworld(nx, nz, ny)) : null;
@@ -40,7 +41,7 @@ export function CoordsCard() {
           </label>
         ))}
       </div>
-      {bad && <p className="text-xs text-amber-300">Enter plain numbers, for example -120 or 64.</p>}
+      {bad && <p className="text-xs text-amber-300">Enter plain numbers inside the world border, for example -120 or 64.</p>}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-3" aria-live="polite">
         <ArrowRightLeft className="h-4 w-4 shrink-0 text-indigo-300" />
         {result ? (

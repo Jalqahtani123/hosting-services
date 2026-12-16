@@ -8,12 +8,16 @@ import { readFile, writeFile } from "@/actions/server";
 const FILE = "/server.properties";
 
 /** The whole server.properties as text. Saving goes through the file action, which puts the locked port and the plan's player cap back. */
-export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved }: { serverId: string; blocked: boolean; refreshKey: number; onSaved: () => void }) {
+export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDirtyChange }: { serverId: string; blocked: boolean; refreshKey: number; onSaved: () => void; onDirtyChange?: (dirty: boolean) => void }) {
   const { run, pending } = useAction();
   const [text, setText] = useState<string | null>(null);
   const [original, setOriginal] = useState("");
   const [error, setError] = useState<string | null>(null);
   const dirty = text !== null && text !== original;
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(async () => {
     const r = await readFile(serverId, FILE);

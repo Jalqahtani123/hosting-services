@@ -317,6 +317,9 @@ export type PlayerProfile = { name: string; uuid: string; uuidDashed: string; of
 const PROFILE_TTL_MS = 10 * 60_000;
 const PROFILE_CACHE_MAX = 200;
 const profileCache = new Map<string, { at: number; value: PlayerProfile }>();
+// Unknown names and failed lookups are remembered for a minute so one user can't hammer Mojang with made-up names.
+const MISS_TTL_MS = 60_000;
+const missCache = new Map<string, { at: number; message: string }>();
 
 export async function lookupPlayer(serverId: string, name: string): Promise<ActionResult<PlayerProfile>> {
   return safe(async () => {
@@ -328,15 +331,22 @@ export async function lookupPlayer(serverId: string, name: string): Promise<Acti
     const key = typed.toLowerCase();
     const hit = profileCache.get(key);
     if (hit && Date.now() - hit.at < PROFILE_TTL_MS) return ok(hit.value);
+    const miss = missCache.get(key);
+    if (miss && Date.now() - miss.at < MISS_TTL_MS) return fail(miss.message);
+    const remember = (message: string): ActionResult<PlayerProfile> => {
+      if (missCache.size >= PROFILE_CACHE_MAX) missCache.clear();
+      missCache.set(key, { at: Date.now(), message });
+      return fail(message);
+    };
     let res: Response;
     try {
       res = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(typed)}`, { signal: AbortSignal.timeout(5000), headers: { Accept: "application/json" } });
     } catch {
-      return fail("Mojang did not answer in time, try again in a moment");
+      return remember("Mojang did not answer in time, try again in a moment");
     }
-    if (res.status === 204 || res.status === 404) return fail(`No Java account is called “${typed}”`);
-    if (res.status === 429) return fail("Mojang is limiting lookups right now, try again in a minute");
-    if (!res.ok) return fail("Mojang's lookup service is unavailable, try again shortly");
+    if (res.status === 204 || res.status === 404) return remember(`No Java account is called “${typed}”`);
+    if (res.status === 429) return remember("Mojang is limiting lookups right now, try again in a minute");
+    if (!res.ok) return remember("Mojang's lookup service is unavailable, try again shortly");
     const json = (await res.json().catch(() => null)) as { id?: unknown; name?: unknown } | null;
     const dashed = typeof json?.id === "string" ? formatUuid(json.id) : null;
     if (!json || !dashed || typeof json.name !== "string" || !isValidMcName(json.name)) return fail("Mojang sent an unexpected answer, try again shortly");
@@ -353,7 +363,7 @@ export async function lookupPlayer(serverId: string, name: string): Promise<Acti
 const restarting = new Set<string>();
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-async function runSmartRestart(serverId: string, userId: string, steps: RestartStep[], total: number) {
+async function runSmartRestart(serverId: string, userId: string, steps: RestartStep[], total: number, startedStamp: number | null) {
   const startedAt = Date.now();
   try {
     for (const step of steps) {
@@ -361,9 +371,14 @@ async function runSmartRestart(serverId: string, userId: string, steps: RestartS
       await sendCommand(serverId, step.command);
     }
     await sleep(startedAt + total * 1000 + SAVE_SETTLE_MS - Date.now());
-    const row = await prisma.server.findUnique({ where: { id: serverId }, select: { status: true } });
+    const row = await prisma.server.findUnique({ where: { id: serverId }, select: { status: true, lastStartedAt: true } });
     if (!row || (row.status !== "RUNNING" && row.status !== "STARTING")) {
       await logActivity(serverId, userId, "power.restart", "Smart restart cancelled, the server was stopped meanwhile");
+      return;
+    }
+    // someone restarted it by hand during the countdown: it already restarted, don't do it twice
+    if ((row.lastStartedAt?.getTime() ?? null) !== startedStamp) {
+      await logActivity(serverId, userId, "power.restart", "Smart restart skipped, the server was restarted meanwhile");
       return;
     }
     await powerServer(serverId, "restart");
@@ -387,7 +402,7 @@ export async function smartRestart(serverId: string, secondsWarning = 30): Promi
     // Bedrock has no save-all, its world is written continuously.
     const steps = restartSteps(seconds).filter((s) => server.edition !== "BEDROCK" || s.command !== "save-all");
     restarting.add(serverId);
-    void runSmartRestart(serverId, user.id, steps, seconds);
+    void runSmartRestart(serverId, user.id, steps, seconds, server.lastStartedAt?.getTime() ?? null);
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "restart.smart", seconds });
     await logActivity(serverId, user.id, "power.restart", `Smart restart started, ${seconds}s warning`);
     return ok(undefined, `Restarting in ${seconds} seconds, players are being warned in game`);

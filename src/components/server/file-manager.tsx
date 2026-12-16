@@ -24,7 +24,7 @@ function parent(p: string) {
   return i <= 0 ? "/" : p.slice(0, i);
 }
 
-export function FileManager({ serverId }: { serverId: string }) {
+export function FileManager({ serverId, canSnapshot = true, backupsFull = false }: { serverId: string; canSnapshot?: boolean; backupsFull?: boolean }) {
   const toast = useToast();
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -92,6 +92,8 @@ export function FileManager({ serverId }: { serverId: string }) {
   }
 
   async function snapshot() {
+    // With every slot used, a new backup replaces the oldest unlocked one: say so before doing it.
+    if (backupsFull && !(await confirm({ title: "Replace your oldest backup?", body: "All your backup slots are in use. Taking this snapshot deletes the oldest backup that is not locked. Lock the ones you want to keep in Backups.", confirmLabel: "Take snapshot" }))) return;
     setSnapshotting(true);
     const name = snapshotName();
     const res = await backupCreate(serverId, name);
@@ -342,7 +344,7 @@ export function FileManager({ serverId }: { serverId: string }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-zinc-500">{editor.content !== editor.original ? "Unsaved changes · Ctrl+S to save" : "Saved"}</span>
               <div className="flex gap-2">
-                <button className="btn-ghost" disabled={snapshotting} onClick={() => void snapshot()} title="Back up the whole server first, so you can undo this edit" data-testid="editor-snapshot">
+                <button className="btn-ghost" disabled={snapshotting || !canSnapshot} onClick={() => void snapshot()} title={canSnapshot ? "Back up the whole server first, so you can undo this edit" : "You need the backups permission to take a snapshot"} data-testid="editor-snapshot">
                   {snapshotting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} Snapshot
                 </button>
                 <button className="btn-primary" disabled={saving} onClick={save}><Save className="h-4 w-4" /> Save</button>

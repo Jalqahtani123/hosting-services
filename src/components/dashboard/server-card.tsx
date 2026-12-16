@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/ui/status";
 import { ServerBadges } from "@/components/ui/badges";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { serverPower } from "@/actions/server";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cardAddress, quickActions } from "@/lib/dash-card";
@@ -19,6 +20,7 @@ const QUICK_BTN = "btn-ghost min-h-11 flex-1 justify-center px-3 text-sm sm:min-
 export function ServerCard({ server, domainSuffix, handle, quick = true }: { server: DashServer; domainSuffix: string; handle?: React.ReactNode; /** false for the drag overlay copy */ quick?: boolean }) {
   const toast = useToast();
   const { run, pending } = useAction();
+  const confirm = useConfirm();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -94,7 +96,7 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
               <button type="button" className={QUICK_BTN} disabled={!can.start || pending} onClick={() => run(() => serverPower(server.id, "start"))} data-testid="quick-start">
                 <Play className="h-4 w-4" /> Start
               </button>
-              <button type="button" className={QUICK_BTN} disabled={!can.restart || pending} onClick={() => run(() => serverPower(server.id, "restart"))} data-testid="quick-restart">
+              <button type="button" className={QUICK_BTN} disabled={!can.restart || pending} onClick={async () => (await confirm({ title: `Restart ${server.name}?`, body: "Players online are disconnected. To warn them first, use Smart restart in the server's Minecraft Tools.", confirmLabel: "Restart" })) && run(() => serverPower(server.id, "restart"))} data-testid="quick-restart">
                 <RotateCw className={cn("h-4 w-4", pending && "animate-spin motion-reduce:animate-none")} /> Restart
               </button>
             </div>

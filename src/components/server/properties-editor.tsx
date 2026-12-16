@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, Loader2, Lock, Palette, Save, Swords, Plane, Box, ShieldCheck, Skull, Gamepad2, Eye } from "lucide-react";
 import { Slider, Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
+import { useToast } from "@/components/ui/toast";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StickySaveBar } from "@/components/ui/sticky-save-bar";
 import { readServerProperties, saveServerProperties } from "@/actions/server";
@@ -62,12 +63,14 @@ const GROUPS = groupProperties(EDITABLE_PROPERTIES.map((f) => f.key));
 
 export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { server: CtrlServer; onOpenMotd?: () => void; canRaw?: boolean }) {
   const { run, pending } = useAction();
+  const toast = useToast();
   const [props, setProps] = useState<Record<string, string> | null>(null);
   const [original, setOriginal] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("settings");
   const [rawOpened, setRawOpened] = useState(false);
   const [rawKey, setRawKey] = useState(0);
+  const [rawDirty, setRawDirty] = useState(false);
   const [closed, setClosed] = useState<Set<PropertyCategory>>(new Set());
 
   const reload = useCallback(async () => {
@@ -87,6 +90,8 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
   const changed = props ? Object.keys(props).filter((k) => props[k] !== original[k]) : [];
   const save = async () => {
     if (!props) return;
+    // Saving here while the Raw tab has unsaved text would later be overwritten by that stale text.
+    if (rawDirty) return toast("error", "You have unsaved edits in the Raw file tab. Save or discard them there first.");
     const res = await run(() => saveServerProperties(server.id, Object.fromEntries(changed.map((k) => [k, props[k]]))), { refresh: false });
     if (res.ok) {
       setOriginal(props);
@@ -191,6 +196,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
       <div className="card card-pad">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-white">server.properties</h3>
+          {view === "settings" && rawDirty && <span className="w-full rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">Unsaved edits in the Raw file tab. Save or discard them there before saving here.</span>}
           {view === "settings" && (
             <button className="btn-primary btn-sm" disabled={!props || pending || changed.length === 0} onClick={save}>
               <Save className="h-3.5 w-3.5" /> Save {changed.length ? `(${changed.length})` : ""}
@@ -262,7 +268,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
         )}
         {canRaw && rawOpened && (
           <div hidden={view !== "raw"}>
-            <RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} />
+            <RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} onDirtyChange={setRawDirty} />
           </div>
         )}
       </div>

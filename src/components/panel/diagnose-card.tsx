@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, Loader2, Stethoscope, X, XCircle } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { acceptEula } from "@/actions/tools";
+import { acceptEula, setJavaVersion } from "@/actions/tools";
 import { diagnoseLog, type DiagnosisFix, type DiagnosisSeverity } from "@/lib/log-diagnosis";
 import { cn } from "@/lib/utils";
 import type { ToolId } from "./tools";
@@ -26,12 +26,18 @@ export function DiagnoseCard({
 }) {
   const { run, pending } = useAction();
   const [accepted, setAccepted] = useState(false);
+  const [javaSet, setJavaSet] = useState(false);
   const findings = useMemo(() => diagnoseLog(lines), [lines]);
 
   async function apply(fix: DiagnosisFix) {
     if (fix.action === "acceptEula") {
       const r = await run(() => acceptEula(serverId), { refresh: false });
       if (r.ok) setAccepted(true);
+      return;
+    }
+    if (fix.action === "setJava" && fix.value) {
+      const r = await run(() => setJavaVersion(serverId, Number(fix.value)), { refresh: false });
+      if (r.ok) setJavaSet(true);
       return;
     }
     onTool(fix.tool);
@@ -55,7 +61,7 @@ export function DiagnoseCard({
         {findings.map((d) => {
           const s = SEVERITY[d.severity];
           const locked = d.fix ? (locks?.[d.fix.tool] ?? null) : null;
-          const done = d.fix?.action === "acceptEula" && accepted;
+          const done = (d.fix?.action === "acceptEula" && accepted) || (d.fix?.action === "setJava" && !!d.fix.value && javaSet);
           return (
             <article key={d.id} className={cn("flex min-w-0 flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-start sm:justify-between", s.box)} data-testid={`diagnosis-${d.id}`}>
               <div className="min-w-0">
@@ -72,8 +78,8 @@ export function DiagnoseCard({
                   title={locked ?? undefined}
                   onClick={() => void apply(d.fix!)}
                 >
-                  {pending && d.fix.action === "acceptEula" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : null}
-                  {done ? "Accepted, start the server" : d.fix.label}
+                  {pending && (d.fix.action === "acceptEula" || d.fix.action === "setJava") ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" /> : null}
+                  {done ? (d.fix.action === "setJava" ? "Java switched, restart the server" : "Accepted, start the server") : d.fix.label}
                 </button>
               )}
             </article>

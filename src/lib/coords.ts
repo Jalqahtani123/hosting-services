@@ -18,14 +18,17 @@ export function netherToOverworld(x: number, z: number, y?: number): Coord {
 }
 
 /** A typed coordinate: whole or decimal number inside the world border, otherwise null (blank, text, NaN, too big). */
-export function parseCoord(text: string): number | null {
+export function parseCoord(text: string, max: number = MAX_COORD): number | null {
   const t = text.trim();
   if (!/^-?\d+(?:\.\d+)?$/.test(t)) return null;
   const n = Number(t);
-  return Number.isFinite(n) && Math.abs(n) <= MAX_COORD ? n : null;
+  return Number.isFinite(n) && Math.abs(n) <= max ? n : null;
 }
 
 /** "x, y, z" as players read it in the F3 screen (y left out when unknown). */
 export function formatCoord(c: Coord): string {
   return [c.x, c.y, c.z].filter((v): v is number => v !== undefined).join(", ");
 }
+
+/** Largest coordinate that can be typed in each direction so the result stays inside the world border. */
+export const MAX_NETHER_INPUT = Math.floor(MAX_COORD / 8);
