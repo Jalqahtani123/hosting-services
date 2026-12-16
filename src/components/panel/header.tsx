@@ -2,14 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Coffee, HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
+import { HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { HelpTip } from "@/components/ui/help-tip";
 import { ServerBadges } from "@/components/ui/badges";
 import { serverPower } from "@/actions/server";
-import { setJavaVersion } from "@/actions/tools";
-import { JAVA_VERSIONS, recommendedJava } from "@/lib/java";
 import type { PowerAction, Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
@@ -92,8 +89,6 @@ export function PanelHeader({
   const locked = status === "SUSPENDED" || status === "INSTALLING";
   const conn = connectAddresses(server, domainSuffix);
   const go = (a: PowerAction) => run(() => serverPower(server.id, a));
-  const auto = recommendedJava(server.version, server.software);
-  const canJava = canSettings && (server.provisioner === "DOCKER" || server.provisioner === "MOCK");
 
   return (
     <div data-testid="panel-header" className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-3 py-4 backdrop-blur sm:px-4 lg:px-6">
@@ -144,24 +139,6 @@ export function PanelHeader({
           >
             <Skull className="h-3.5 w-3.5" /> Kill
           </button>
-        </div>
-        <div className="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5 sm:w-auto" title="The Java version this server runs on. Automatic is right for most servers.">
-          <Coffee className="h-4 w-4 text-indigo-300" />
-          <span>
-            <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">Java Runtime <HelpTip label="What is the Java runtime?">Java is the engine that runs Minecraft. “Automatic” picks the right one for your Minecraft version (for example Java 21 for 1.21). Only change it if a plugin or mod tells you it needs a specific version, then restart the server.</HelpTip></span>
-            <select
-              className="max-w-full bg-transparent py-1 text-sm font-semibold text-white outline-none disabled:opacity-60"
-              value={server.javaVersion ?? "auto"}
-              disabled={!canJava || pending}
-              onChange={(e) => run(() => setJavaVersion(server.id, e.target.value === "auto" ? null : Number(e.target.value)))}
-              aria-label="Java runtime"
-            >
-              <option value="auto" className="bg-[#121530]">Automatic (Java {auto})</option>
-              {JAVA_VERSIONS.map((v) => (
-                <option key={v} value={v} className="bg-[#121530]">Java {v}</option>
-              ))}
-            </select>
-          </span>
         </div>
       </div>
       <HowToJoin

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Search, Send, Trash2, Zap } from "lucide-react";
+import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Search, Send, Terminal, Trash2, Zap } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { isRconNoise } from "@/lib/console-filter";
+import { isSystemNoise } from "@/lib/console-filter";
 import { groupLines, LINE_PREFIX as PREFIX } from "@/lib/console-groups";
 import { CONSOLE_FILTERS, QUICK_COMMANDS, completePlayer, filterCounts, matchesFilter, type ConsoleFilter } from "@/lib/console-filter";
 import { LEVEL_CLASS, useConsole } from "../server/hooks";
@@ -40,6 +40,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
   const [showFilters, setShowFilters] = useState(true);
   const [query, setQuery] = useState("");
   const [cleared, setCleared] = useState(0);
+  const [rawSystem, setRawSystem] = useState(false);
   const [follow, setFollow] = useState(true);
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -49,7 +50,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
   const list = useRef<VirtualListHandle>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const groups = useMemo(() => groupLines(lines.filter((l) => l.ts > cleared && !isRconNoise(l.text))), [lines, cleared]);
+  const groups = useMemo(() => groupLines(lines.filter((l) => l.ts > cleared && (rawSystem || !isSystemNoise(l.text)))), [lines, cleared, rawSystem]);
   const oomSeen = useMemo(() => lines.some((l) => l.ts > cleared && /OutOfMemoryError/.test(l.text)), [lines, cleared]);
   const counts = useMemo(() => filterCounts(groups), [groups]);
   const visible = useMemo(() => {
@@ -106,6 +107,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [] }
           </div>
           <button className={cn(iconBtn, showFilters && "text-indigo-300")} onClick={() => setShowFilters((v) => !v)} title="Search & filters"><Filter className="h-4 w-4" /></button>
           <button className={cn(iconBtn, follow && "text-indigo-300")} onClick={() => setFollow((f) => !f)} title="Auto-scroll"><ArrowDownToLine className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, rawSystem && "text-indigo-300")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={download} title="Download visible log"><Download className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)"><Trash2 className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>

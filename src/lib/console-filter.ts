@@ -17,6 +17,24 @@ export function isRconNoise(text: string): boolean {
   return RCON_NOISE_RE.test(text.trim());
 }
 
+/**
+ * Internal startup chatter and Paper's update banner. Hidden from the default customer console view and shown again with
+ * the "Show raw system logs" toggle (the log file itself is never altered).
+ */
+const SYSTEM_NOISE_RES = [
+  /Starting GS4 status listener/i,
+  /Thread Query Listener started/i,
+  /Starting remote control listener/i,
+  /Thread RCON Listener started/i,
+  /RCON running on [^\s:]+:\d+/i,
+  /You are \d+ (release|version|build)s? behind/i,
+  /Download the new (Paper |server )?(version|build)s? at\b/i,
+];
+export function isSystemNoise(text: string): boolean {
+  const t = text.trim();
+  return isRconNoise(t) || SYSTEM_NOISE_RES.some((re) => re.test(t));
+}
+
 const JOIN_RE = /(joined|left) the game/i;
 // vanilla/Paper chat: "<Name> message" (optionally prefixed by the log header) or "[Not Secure] <Name> …"
 const CHAT_RE = /(^|\]:?\s|\] )(\[Not Secure\] )?<[^<>\s]{1,32}> /;

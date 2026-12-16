@@ -37,6 +37,8 @@ export type CtrlServer = {
   bedrockPort: number | null;
   dnsStatus: string | null;
   dnsError: string | null;
+  /** False when Cloudflare DNS automation isn't configured; the subdomain form is replaced by a "coming soon" notice. Undefined = on. */
+  dnsAutomation?: boolean;
   listed: boolean;
   listingBlurb: string | null;
   listingBannerUrl: string | null;

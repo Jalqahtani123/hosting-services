@@ -9,6 +9,18 @@ export type CapacitySnapshot = {
   remainingRamGb: number;
 };
 
+/**
+ * A node (or the whole host) always has room for at least this many servers; the real limit is free RAM. A stored 1–9
+ * is treated as this default so a single running server can never lock the storefront ("0 spots, 1/1 occupied").
+ * 0 still means "sales paused".
+ */
+export const MIN_SELLABLE_SLOTS = 10;
+export function sellableLimit(configured: number | null | undefined): number {
+  const n = Math.floor(Number(configured ?? MIN_SELLABLE_SLOTS));
+  if (!Number.isFinite(n) || n <= 0) return n === 0 ? 0 : MIN_SELLABLE_SLOTS;
+  return Math.max(MIN_SELLABLE_SLOTS, n);
+}
+
 export function computeCapacity(maxSlots: number, maxRamGb: number, servers: { ramGb: number }[]): CapacitySnapshot {
   const usedSlots = servers.length;
   const usedRamGb = servers.reduce((s, x) => s + x.ramGb, 0);

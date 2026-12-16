@@ -129,3 +129,13 @@ export function fromPropertiesMotd(value: string): [string, string] {
   const [a, b = ""] = decoded.split(/\\n|\n/);
   return [a, b];
 }
+
+/**
+ * Insert a formatting code into a MOTD line. `start`/`end` are the remembered selection; with no remembered cursor
+ * (the user never clicked into the line) the code goes at the beginning of the line, never blindly at the end.
+ */
+export function insertCode(value: string, code: string, start: number | null, end: number | null = start): { value: string; caret: number } {
+  const a = start === null ? 0 : Math.min(Math.max(0, start), value.length);
+  const b = end === null ? a : Math.min(Math.max(a, end), value.length);
+  return { value: value.slice(0, a) + code + value.slice(b), caret: a + code.length };
+}

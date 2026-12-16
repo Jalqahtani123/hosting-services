@@ -17,7 +17,6 @@ import { TOOLS, TOOL_IDS, toolLock, type ToolId } from "./tools";
 import { LeftRail } from "./left-rail";
 import { ToolTabs } from "./tool-tabs";
 import { PanelHeader } from "./header";
-import { RightSidebar } from "./right-sidebar";
 import { CommandPalette } from "./command-palette";
 import { GraceBanner } from "./grace-banner";
 import { ConsolePro } from "./console-pro";
@@ -170,14 +169,14 @@ function Panel(props: Props) {
               <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
             )}
             {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="min-w-0">
               <main className="min-w-0 space-y-5">
                 <div key={tool} data-dir={paneNav.dir || undefined} className="tab-pane min-w-0 space-y-5" data-testid="tab-pane">
                 {tool === "console" && (
                   <>
                     {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
                     <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} />
-                    <LiveResources history={history} cpuCores={server.cpuCores} ramGb={server.ramGb} storageGb={server.storageGb} />
+                    <LiveResources history={history} />
                   </>
                 )}
                 {tool === "files" && (
@@ -195,7 +194,7 @@ function Panel(props: Props) {
                 {tool === "properties" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation, save, then restart to apply.</ToolHeader>
-                    <PropertiesEditor server={server} />
+                    <PropertiesEditor server={server} onOpenMotd={() => pick("motd")} />
                   </>
                 )}
                 {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
@@ -232,9 +231,6 @@ function Panel(props: Props) {
                 )}
                 </div>
               </main>
-              <aside>
-                <RightSidebar server={server} latest={latest} locks={locks} onPick={pick} domainSuffix={props.domainSuffix} />
-              </aside>
             </div>
           </div>
         </div>

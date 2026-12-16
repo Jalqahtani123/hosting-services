@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { cleanHits, essentialsFor, ESSENTIAL_PLUGINS, isClientOnly } from "@/lib/addon-catalog";
 import { PLATFORM_FEATURES } from "@/lib/platform-features";
 import { dedupePackages } from "@/lib/packages";
@@ -46,9 +46,7 @@ describe("storefront and overview cleanup", () => {
     expect(header).toContain("<ServerSummary");
     expect(header).not.toContain("HeaderSparklines");
     expect((header.match(/header-ip-port/g) ?? []).length).toBe(0);
-    const sidebar = readFileSync("src/components/panel/right-sidebar.tsx", "utf8");
-    expect(sidebar).not.toContain("ConnectAddresses");
-    expect(sidebar).not.toContain("Server info");
+    expect(existsSync("src/components/panel/right-sidebar.tsx")).toBe(false);
     const summary = readFileSync("src/components/panel/header-summary.tsx", "utf8");
     for (const id of ["header-domain", "header-ip-port", "header-players", "summary-tps", "summary-cpu", "summary-ram", "summary-disk"]) expect((summary.match(new RegExp(`"${id}"`, "g")) ?? []).length).toBe(1);
   });

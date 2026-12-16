@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import type { ToastLink } from "@/lib/action";
 
@@ -21,7 +21,13 @@ const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info };
 /** Stacked toasts (max 4) with optional action link; errors stay longer. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const recent = useRef(new Map<string, number>());
   const push = useCallback<Push>((kind, text, link) => {
+    // An identical notification fired twice in a row (double tap, duplicate refresh) is shown once.
+    const key = `${kind}|${text}|${link?.href ?? ""}`;
+    const now = Date.now();
+    if (now - (recent.current.get(key) ?? 0) < 1500) return;
+    recent.current.set(key, now);
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-3), { id, kind, text, link }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "error" ? 7000 : link ? 6500 : 4500);

@@ -15,7 +15,7 @@ function toDash(s: Server, ownerId: string): DashServer {
     software: s.software,
     version: s.version,
     ramGb: s.ramGb,
-    cpuCores: s.cpuCores,
+    cpuCores: s.vcpuCount ?? s.cpuCores,
     storageGb: s.storageGb,
     numericIp: s.numericIp,
     port: s.port,

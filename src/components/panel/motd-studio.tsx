@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Palette, Save, Wand2 } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { readMotd, saveMotd } from "@/actions/tools";
-import { COLOR_CODES, FORMAT_CODES, fromPropertiesMotd, gradientText, parseMotd, stripMotd } from "@/lib/motd";
+import { COLOR_CODES, FORMAT_CODES, fromPropertiesMotd, gradientText, insertCode, parseMotd, stripMotd } from "@/lib/motd";
 import { cn } from "@/lib/utils";
 import { PanelCard, ToolHeader } from "./tool-header";
 import { useImageOk } from "./use-image-ok";
@@ -37,15 +37,22 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
     void readMotd(serverId).then((r) => r.ok && r.data && setLines(fromPropertiesMotd(r.data)));
   }, [serverId]);
 
+  /** Last known selection per line; null until the user has put a cursor in that line. */
+  const sel = useRef<[{ start: number; end: number } | null, { start: number; end: number } | null]>([null, null]);
+  const remember = (i: 0 | 1) => {
+    const el = refs[i].current;
+    if (el && el.selectionStart !== null) sel.current[i] = { start: el.selectionStart, end: el.selectionEnd ?? el.selectionStart };
+  };
+
   function insert(code: string) {
     const el = refs[active].current;
-    const value = lines[active];
-    const at = el?.selectionStart ?? value.length;
-    const next = value.slice(0, at) + code + value.slice(el?.selectionEnd ?? at);
-    setLines((l) => (active === 0 ? [next, l[1]] : [l[0], next]));
+    const at = sel.current[active];
+    const r = insertCode(lines[active], code, at?.start ?? null, at?.end ?? null);
+    setLines((l) => (active === 0 ? [r.value, l[1]] : [l[0], r.value]));
+    sel.current[active] = { start: r.caret, end: r.caret };
     requestAnimationFrame(() => {
       el?.focus();
-      el?.setSelectionRange(at + code.length, at + code.length);
+      el?.setSelectionRange(r.caret, r.caret);
     });
   }
 
@@ -91,6 +98,9 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
               className={cn("input font-mono", active === i && "border-indigo-400")}
               value={lines[i]}
               onFocus={() => setActive(i)}
+              onSelect={() => remember(i)}
+              onKeyUp={() => remember(i)}
+              onBlur={() => remember(i)}
               onChange={(e) => setLines((l) => (i === 0 ? [e.target.value, l[1]] : [l[0], e.target.value]))}
             />
           </label>
@@ -99,12 +109,12 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           <span className="label">Colors (inserted into line {active + 1})</span>
           <div className="flex flex-wrap gap-1.5">
             {COLOR_CODES.map((c) => (
-              <button key={c.code} title={`${c.name} (&${c.code})`} onClick={() => insert(`&${c.code}`)} className="h-7 w-7 rounded-md border border-white/20 transition hover:scale-110" style={{ background: c.hex }} />
+              <button key={c.code} title={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-7 w-7 rounded-md border border-white/20 transition hover:scale-110" style={{ background: c.hex }} />
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FORMAT_CODES.map((f) => (
-              <button key={f.code} onClick={() => insert(`&${f.code}`)} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs text-slate-200 hover:border-indigo-400">
+              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs text-slate-200 hover:border-indigo-400">
                 &amp;{f.code} {f.name}
               </button>
             ))}

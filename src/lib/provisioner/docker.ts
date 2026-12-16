@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import type { ServerStatus } from "@prisma/client";
 import { SOFTWARE_INFO, parseListOutput } from "../minecraft";
 import { isRconNoise } from "../console-filter";
+import { workingSetMb, type DockerMemoryStats } from "../mem-stats";
 import { folderSizeMb } from "../disk";
 import { jvmFlags } from "../jvm";
 import { resolveServerPaths, serverContainerName, serverDataDir } from "../server-paths";
@@ -318,15 +319,14 @@ export const dockerAdapter: ProvisionerAdapter = {
     type Stats = {
       cpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage: number; online_cpus: number };
       precpu_stats: { cpu_usage: { total_usage: number }; system_cpu_usage: number };
-      memory_stats: { usage?: number; limit?: number; stats?: { inactive_file?: number } };
+      memory_stats: DockerMemoryStats;
       networks?: Record<string, { rx_bytes: number; tx_bytes: number }>;
     };
     const stats = await dockerJson<Stats>("GET", `/containers/${id}/stats?stream=false`, undefined, 15_000);
     const cpuDelta = (stats.cpu_stats?.cpu_usage?.total_usage ?? 0) - (stats.precpu_stats?.cpu_usage?.total_usage ?? 0);
     const sysDelta = (stats.cpu_stats?.system_cpu_usage ?? 0) - (stats.precpu_stats?.system_cpu_usage ?? 0);
     base.cpuPercent = sysDelta > 0 ? Math.round((cpuDelta / sysDelta) * (stats.cpu_stats.online_cpus || 1) * 1000) / 10 : 0;
-    const usage = stats.memory_stats?.usage ?? 0;
-    base.memoryMb = Math.max(0, Math.round((usage - (stats.memory_stats?.stats?.inactive_file ?? 0)) / 1024 / 1024));
+    base.memoryMb = workingSetMb(stats.memory_stats, server.ramGb);
     const nets = Object.values(stats.networks ?? {});
     if (nets.length) {
       base.netRxBytes = nets.reduce((a, n) => a + (n.rx_bytes ?? 0), 0);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Save, Swords, Plane, Box, ShieldCheck, Skull, Gamepad2, Eye } from "lucide-react";
+import { Loader2, Palette, Save, Swords, Plane, Box, ShieldCheck, Skull, Gamepad2, Eye } from "lucide-react";
 import { Slider, Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -42,7 +42,7 @@ function ChoiceCard({ id, icon, title, options, value, onChange }: { id: string;
 }
 import type { CtrlServer } from "./types";
 
-export function PropertiesEditor({ server }: { server: CtrlServer }) {
+export function PropertiesEditor({ server, onOpenMotd }: { server: CtrlServer; onOpenMotd?: () => void }) {
   const { run, pending } = useAction();
   const [props, setProps] = useState<Record<string, string> | null>(null);
   const [original, setOriginal] = useState<Record<string, string>>({});
@@ -143,8 +143,18 @@ export function PropertiesEditor({ server }: { server: CtrlServer }) {
                     <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
                   </div>
                 );
+              if (f.key === "motd")
+                return (
+                  <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5 md:col-span-2" data-testid="motd-link">
+                    <span>
+                      <span className="block text-sm text-zinc-200">{f.label}</span>
+                      <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
+                    </span>
+                    <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onOpenMotd}><Palette className="h-3.5 w-3.5" /> Open MOTD Studio</button>
+                  </div>
+                );
               return (
-                <label key={f.key} className={cn("block", f.key === "motd" && "md:col-span-2")}>
+                <label key={f.key} className="block">
                   <span className="label">{f.label}</span>
                   <input className="input font-mono" value={v} onChange={(e) => set(f.key, e.target.value)} />
                   <span className="mt-1 block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>

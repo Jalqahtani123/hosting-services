@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/ui/primitives";
 import { HelpTip } from "@/components/ui/help-tip";
 import { useAction } from "@/components/ui/use-action";
 import { checkServerSubdomain, setServerSubdomain } from "@/actions/domain";
-import { connectAddresses } from "@/lib/connect-address";
+import { connectAddresses, subdomainsComingSoon } from "@/lib/connect-address";
 import { normalizeSubdomainInput, RENAME_LIMIT, SUBDOMAIN_MAX, SUBDOMAIN_MIN, validateSubdomain } from "@/lib/subdomain-rules";
 import type { CtrlServer } from "../server/types";
 import { DnsBadge } from "./dns-badge";
@@ -90,7 +90,9 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
           </div>
         )}
       </div>
-      {canEdit ? (
+      {server.dnsAutomation === false ? (
+        <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300" data-testid="domain-coming-soon">{subdomainsComingSoon(shown.numeric)}</p>
+      ) : canEdit ? (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (canSave) void save(); }}>
           <label className="label" htmlFor="domain-input">{current ? "Rename your domain" : "Choose a domain"}</label>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row">

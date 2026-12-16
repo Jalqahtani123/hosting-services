@@ -1,5 +1,6 @@
 "use server";
 
+import { sellableLimit } from "@/lib/capacity-math";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -135,7 +136,7 @@ export async function updateBillingRules(input: z.input<typeof billingSchema>): 
     // The legacy global slot counter must never be stricter than the hosting spots (staff-only servers sit outside the spots).
     const staffPool = await prisma.server.count({ where: { ...POOL_FILTER, staffOnly: true } });
     const data = {
-      maxCustomerSpots: d.maxCustomerSpots,
+      maxCustomerSpots: sellableLimit(d.maxCustomerSpots),
       maxRamGb: d.maxRamGb,
       maxSlots: Math.max(before.maxSlots, d.maxCustomerSpots + staffPool),
       maxOrderAmount: d.maxOrderAmount === null ? null : toMinor(d.maxOrderAmount),

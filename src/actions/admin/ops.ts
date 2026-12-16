@@ -1,5 +1,6 @@
 "use server";
 
+import { sellableLimit } from "@/lib/capacity-math";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -39,7 +40,7 @@ export async function saveNode(input: z.input<typeof nodeSchema>): Promise<Actio
     const parsed = nodeSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const { id, ...data } = parsed.data;
-    const row = { ...data, internalHost: data.internalHost || null, externalRef: data.externalRef || null };
+    const row = { ...data, maxSlots: sellableLimit(data.maxSlots), internalHost: data.internalHost || null, externalRef: data.externalRef || null };
     const node = id ? await prisma.node.update({ where: { id }, data: row }) : await prisma.node.create({ data: { ...row, sortOrder: await prisma.node.count() } });
     await audit(admin.id, "node.update", { type: "node", id: node.id }, row);
     revalidatePath("/admin/operations");

@@ -1,5 +1,6 @@
 "use server";
 
+import { sellableLimit } from "@/lib/capacity-math";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ProvisionerKind, Software } from "@prisma/client";
@@ -62,7 +63,7 @@ export async function migrateServer(serverId: string, nodeId: string): Promise<A
     if (!node) return fail("Node not found");
     if (server.countsTowardPool && server.status !== "TERMINATED" && server.status !== "ARCHIVED") {
       const onNode = await prisma.server.findMany({ where: { nodeId, countsTowardPool: true, status: { notIn: ["TERMINATED", "ARCHIVED"] } }, select: { ramGb: true } });
-      if (onNode.length + 1 > node.maxSlots) return fail(`${node.name} has no free slots`);
+      if (onNode.length + 1 > sellableLimit(node.maxSlots)) return fail(`${node.name} has no free slots`);
       if (onNode.reduce((s, x) => s + x.ramGb, 0) + server.ramGb > node.maxRamGb) return fail(`${node.name} does not have ${server.ramGb} GB RAM free`);
     }
     const wasRunning = server.status === "RUNNING" || server.status === "STARTING";

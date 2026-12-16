@@ -30,9 +30,13 @@ export function analyzeLag(i: LagInput): { score: number; verdict: string; findi
   if (i.tpsMin !== null && i.tpsAvg !== null && i.tpsAvg - i.tpsMin > 4) f.push({ severity: "warn", title: "TPS drops in spikes", detail: `It dips to ${i.tpsMin.toFixed(1)} at times, usually world generation when players explore new land, or a big farm.`, fix: "Pre-generate the world with Chunky so new chunks don't load during play.", tool: "plugins" });
 
   if (i.ramPct !== null) {
-    if (i.ramPct >= 90) f.push({ severity: "bad", title: `RAM is almost full (${i.ramPct.toFixed(0)}%)`, detail: "Java spends lots of time freeing memory, which causes lag spikes and can crash the server.", fix: "Upgrade RAM, or remove heavy plugins/mods.", tool: "billing" });
-    else if (i.ramPct >= 75) f.push({ severity: "warn", title: `RAM is getting full (${i.ramPct.toFixed(0)}%)`, detail: "Fine for now, but more players or a big build could push it over.", fix: "Consider upgrading RAM before your next event.", tool: "billing" });
-    else f.push({ severity: "good", title: `RAM is healthy (${i.ramPct.toFixed(0)}% used)`, detail: "Plenty of memory headroom." });
+    const ramPct = Math.min(100, Math.max(0, i.ramPct));
+    // Java reserves its whole heap up front, so an idle server with a healthy TPS reads high without being in trouble.
+    const idle = i.players === 0 && (i.tpsAvg === null || i.tpsAvg >= 19.5);
+    if (ramPct >= 75 && idle) f.push({ severity: "info", title: `Memory reserved by Java (${ramPct.toFixed(0)}%)`, detail: "Java sets its memory aside when the server starts, so this reads high even with nobody online. It is normal and not a problem." });
+    else if (ramPct >= 90) f.push({ severity: "bad", title: `RAM is almost full (${ramPct.toFixed(0)}%)`, detail: "Java spends lots of time freeing memory, which causes lag spikes and can crash the server.", fix: "Upgrade RAM, or remove heavy plugins/mods.", tool: "billing" });
+    else if (ramPct >= 75) f.push({ severity: "warn", title: `RAM is getting full (${ramPct.toFixed(0)}%)`, detail: "Fine for now, but more players or a big build could push it over.", fix: "Consider upgrading RAM before your next event.", tool: "billing" });
+    else f.push({ severity: "good", title: `RAM is healthy (${ramPct.toFixed(0)}% used)`, detail: "Plenty of memory headroom." });
   }
   if (i.cpuPct !== null && i.cpuPct > i.cpuCores * 90) f.push({ severity: "bad", title: "CPU is maxed out", detail: `The server is using ${i.cpuPct.toFixed(0)}% of its ${i.cpuCores} vCPU.`, fix: "Reduce redstone/mob farms or add CPU cores.", tool: "billing" });
 

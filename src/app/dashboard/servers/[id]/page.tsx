@@ -9,6 +9,7 @@ import { nextRun } from "@/lib/cron";
 import { scheduleOffset } from "@/lib/scheduler";
 import { openHoldTicket } from "@/lib/lifecycle";
 import { viewerProvisioner } from "@/lib/customer-safe";
+import { cloudflareConfigured } from "@/lib/dns";
 import { ServerPanel } from "@/components/panel/server-panel";
 
 export const metadata: Metadata = { title: "Server control" };
@@ -53,7 +54,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         software: server.software,
         version: server.version,
         ramGb: server.ramGb,
-        cpuCores: server.cpuCores,
+        cpuCores: server.vcpuCount ?? server.cpuCores,
         maxPlayers: server.maxPlayers,
         storageGb: server.storageGb,
         databases: server.databases,
@@ -81,6 +82,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         bedrockPort: server.bedrockPort,
         dnsStatus: server.dnsStatus,
         dnsError: server.dnsError,
+        dnsAutomation: cloudflareConfigured(),
         listed: server.listed,
         listingBlurb: server.listingBlurb,
         listingBannerUrl: server.listingBannerUrl,
