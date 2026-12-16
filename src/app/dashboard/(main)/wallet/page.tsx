@@ -46,27 +46,27 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
   const spent = txs.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-black text-white">Wallet</h1>
+      <h1 className="display text-2xl">Wallet</h1>
       {sp.paid && (
-        <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        <p role="status" className="card-2 px-4 py-3 text-sm text-zinc-200">
           Payment received, your wallet is credited within a few seconds. Refresh if the balance hasn&apos;t updated yet.
         </p>
       )}
-      {sp.cancelled && <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">Checkout was cancelled, nothing was charged.</p>}
-      <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <div className="card card-pad bg-gradient-to-br from-brand/15 to-accent/15">
-          <div className="text-sm text-zinc-300">Account balance</div>
-          <div className="mt-1 text-5xl font-black text-white">{formatMoney(user.walletBalance, s.currency)}</div>
-          <div className="mt-4 flex gap-6 text-sm">
-            <div><div className="text-zinc-400">Total added</div><div className="font-semibold text-emerald-400">{formatMoney(deposits, s.currency)}</div></div>
-            <div><div className="text-zinc-400">Total spent</div><div className="font-semibold text-red-400">{formatMoney(spent, s.currency)}</div></div>
-          </div>
-          <div className="mt-6">
+      {sp.cancelled && <p className="rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-amber-200">Checkout was cancelled, nothing was charged.</p>}
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <div className="card card-pad">
+          <div className="eyebrow">Account balance</div>
+          <div className="num mt-1 text-4xl font-semibold text-white sm:text-5xl">{formatMoney(user.walletBalance, s.currency)}</div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+            <div className="card-2 p-3"><dt className="eyebrow">Total added</dt><dd className="num mt-0.5 font-semibold text-zinc-100">{formatMoney(deposits, s.currency)}</dd></div>
+            <div className="card-2 p-3"><dt className="eyebrow">Total spent</dt><dd className="num mt-0.5 font-semibold text-zinc-100">{formatMoney(spent, s.currency)}</dd></div>
+          </dl>
+          <div className="mt-5">
             <WalletTopUpButton config={topUpConfig(user, s)} />
           </div>
         </div>
         <div className="card card-pad">
-          <h2 className="mb-2 font-bold text-white">Online payment</h2>
+          <h2 className="eyebrow mb-3">Payment methods</h2>
           {gateways.length === 0 ? (
             <GatewayNotice />
           ) : (
@@ -75,26 +75,26 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             </ul>
           )}
           <p className="mt-4 text-xs text-zinc-500">Top-ups are automatic. Once the payment is confirmed your balance updates and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>
+          <p className="mt-3 border-t border-line pt-3 text-sm text-zinc-400" data-testid="missing-credit-help">
+            Paid but your balance did not change? <Link href="/dashboard/support" className="font-semibold text-white underline-offset-2 hover:underline">Open a support ticket</Link> and we will credit you.
+          </p>
         </div>
       </div>
-      <p className="text-sm text-zinc-400" data-testid="missing-credit-help">
-        Paid but your balance did not change? <Link href="/dashboard/support" className="font-semibold text-brand hover:underline">Open a support ticket</Link> and we will credit you.
-      </p>
       <ReferralCard {...referral} origin={await linkBase()} />
       <div className="card overflow-hidden">
-        <div className="border-b border-white/10 px-5 py-3 font-bold text-white">Transaction ledger</div>
-        <div className="overflow-x-auto">
+        <div className="border-b border-line px-5 py-3 text-sm font-semibold text-white">Transaction ledger</div>
+        <div className="table-scroll">
           <table className="data-table">
             <thead><tr><th>Date</th><th>Type</th><th>Note</th><th className="text-right">Amount</th><th className="text-right">Balance</th><th /></tr></thead>
             <tbody>
               {txs.map((t) => (
                 <tr key={t.id}>
                   <td className="whitespace-nowrap text-xs text-zinc-400">{dateTime(t.createdAt)}</td>
-                  <td><span className="badge bg-white/10 text-zinc-200">{TYPE_LABEL[t.type] ?? t.type}</span></td>
+                  <td><span className="badge border border-line bg-surface2 text-zinc-300">{TYPE_LABEL[t.type] ?? t.type}</span></td>
                   <td className="text-zinc-300">{t.note ?? "-"}</td>
-                  <td className={cn("text-right font-mono", t.amount >= 0 ? "text-emerald-400" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</td>
-                  <td className="text-right font-mono text-zinc-300">{formatMoney(t.balanceAfter, s.currency)}</td>
-                  <td className="text-right"><Link href={`/dashboard/receipts/${t.id}`} className="text-xs text-brand hover:underline">Receipt</Link></td>
+                  <td className={cn("num text-right", t.amount >= 0 ? "text-zinc-100" : "text-zinc-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</td>
+                  <td className="num text-right text-zinc-400">{formatMoney(t.balanceAfter, s.currency)}</td>
+                  <td className="text-right"><Link href={`/dashboard/receipts/${t.id}`} className="text-xs text-zinc-300 underline-offset-2 hover:text-white hover:underline">Receipt</Link></td>
                 </tr>
               ))}
             </tbody>

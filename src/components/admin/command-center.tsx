@@ -11,6 +11,7 @@ import { ProgressBar } from "@/components/ui/primitives";
 import { saveAdminLayout } from "@/actions/admin/core";
 import { cn } from "@/lib/utils";
 import type { Gauge } from "@/lib/host-stats";
+import { PageHeader } from "./kit";
 import { BillingRulesCard, type BillingRules as BillingRulesBase, type WaitlistRow } from "./billing-rules";
 
 type BillingRules = Omit<BillingRulesBase, "maxRamGb" | "usedRamGb">;
@@ -42,11 +43,11 @@ function GaugeRow({ id, icon, title, g }: { id: string; icon: React.ReactNode; t
 function HostGaugesCard({ host }: { host: { ram: Gauge; cpu: Gauge; disk: Gauge | null } }) {
   return (
     <section className="card card-pad" data-testid="host-gauges">
-      <h2 className="mb-3 text-lg font-bold text-white">ZimaOS host <span className="text-xs font-normal text-zinc-500">· physical hardware, not the sellable pool</span></h2>
+      <h2 className="mb-4 text-sm font-semibold text-white">ZimaOS host <span className="text-xs font-normal text-zinc-500">· physical hardware, not the sellable pool</span></h2>
       <div className="grid gap-5 md:grid-cols-3">
-        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-brand" />} title="Host memory (ZimaOS)" g={host.ram} />
-        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-brand" />} title="CPU load" g={host.cpu} />
-        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-brand" />} title="Disk" g={host.disk} />
+        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-ice" />} title="Host memory (ZimaOS)" g={host.ram} />
+        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-ice" />} title="CPU load" g={host.cpu} />
+        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-ice" />} title="Disk" g={host.disk} />
       </div>
     </section>
   );
@@ -91,31 +92,32 @@ export function CommandCenter({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-white">Command center</h1>
-        <p className="text-sm text-zinc-400">Live capacity and KPIs. Drag the KPI cards to rearrange, your layout is saved per admin.</p>
-        {isAdmin && <Link href="/admin/reports/monthly" data-testid="monthly-report-link" className="btn-ghost btn-sm mt-2"><Printer className="h-3.5 w-3.5" /> Printable monthly report</Link>}
-      </div>
+      <PageHeader
+        title="Command center"
+        actions={isAdmin && <Link href="/admin/reports/monthly" data-testid="monthly-report-link" className="btn-ghost btn-sm min-h-10"><Printer className="h-3.5 w-3.5" /> Printable monthly report</Link>}
+      >
+        Live capacity and KPIs. Drag the KPI tiles to rearrange, your layout is saved per admin.
+      </PageHeader>
 
       <BillingRulesCard isAdmin={isAdmin} currency={currency} spots={spots} rules={{ ...billing, maxRamGb: capacity.maxRamGb, usedRamGb: capacity.usedRamGb }} nodes={nodes} waitlist={waitlist} />
 
       <DndContext sensors={sensors} onDragEnd={onEnd}>
         <SortableContext items={order} strategy={rectSortingStrategy}>
-          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" data-testid="kpi-grid">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" data-testid="kpi-grid">
             {order.map((id) => {
               const k = kpis[id];
               if (!k) return null;
               return (
                 <SortableItem key={id} id={id}>
                   {(h) => (
-                    <div data-testid={`kpi-${id}`} className={cn("card relative h-full min-w-0 p-3 sm:p-5", k.tone === "warn" && "border-amber-500/40", k.tone === "alert" && "border-red-500/50 bg-red-500/5")}>
-                      <div className="flex items-start justify-between">
-                        <span data-testid="kpi-label" className="min-w-0 text-[10px] font-medium uppercase leading-tight tracking-wide text-zinc-400 sm:text-xs">{k.label}</span>
+                    <div data-testid={`kpi-${id}`} className={cn("card relative h-full min-w-0 p-3 sm:p-4", k.tone === "warn" && "border-ember/40", k.tone === "alert" && "border-red-500/50")}>
+                      <div className="flex items-start justify-between gap-1">
+                        <span data-testid="kpi-label" className="eyebrow min-w-0 leading-tight">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("mt-1.5 break-words text-xl font-black tabular-nums sm:mt-2 sm:text-3xl", k.tone === "brand" ? "text-brand" : k.tone === "accent" ? "text-accent" : k.tone === "alert" ? "text-red-300" : "text-amber-300")}>{k.hidden ? <span className="badge border border-white/10 bg-white/5 text-sm font-medium text-zinc-400" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
-                      <div className="mt-1 text-xs text-zinc-400 sm:text-sm">{k.sub}</div>
-                      {k.href && <Link href={k.href} className="mt-3 inline-block text-xs text-zinc-300 hover:text-brand">Open →</Link>}
+                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-ice" : k.tone === "alert" ? "text-red-300" : k.tone === "warn" ? "text-ember" : "text-white")}>{k.hidden ? <span className="badge border border-line bg-surface2 text-sm font-medium text-zinc-400" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
+                      <div className="mt-1 text-xs text-zinc-500">{k.sub}</div>
+                      {k.href && <Link href={k.href} className="mt-2 inline-flex min-h-8 items-center text-xs text-zinc-400 hover:text-white">Open →</Link>}
                     </div>
                   )}
                 </SortableItem>
@@ -129,21 +131,21 @@ export function CommandCenter({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card card-pad">
-          <h3 className="mb-3 flex items-center gap-2 font-bold text-white"><UserPlus className="h-4 w-4 text-brand" /> Recent signups</h3>
-          <ul className="divide-y divide-white/5 text-sm">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><UserPlus className="h-4 w-4 text-zinc-500" /> Recent signups</h3>
+          <ul className="divide-y divide-line text-sm">
             {recentUsers.map((u) => (
-              <li key={u.id} className="flex justify-between py-2"><span className="text-zinc-200">{u.name ?? u.email}<span className="ml-2 text-xs text-zinc-500">{u.email}</span></span><span className="text-xs text-zinc-500"><TimeAgo date={u.createdAt} /></span></li>
+              <li key={u.id} className="flex justify-between gap-3 py-2"><span className="min-w-0 truncate text-zinc-200">{u.name ?? u.email}<span className="ms-2 text-xs text-zinc-500">{u.email}</span></span><span className="text-xs text-zinc-500"><TimeAgo date={u.createdAt} /></span></li>
             ))}
           </ul>
         </div>
         <div className="card card-pad">
-          <h3 className="mb-3 flex items-center gap-2 font-bold text-white"><ScrollText className="h-4 w-4 text-accent" /> Latest audit events</h3>
-          <ul className="divide-y divide-white/5 text-sm">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><ScrollText className="h-4 w-4 text-zinc-500" /> Latest audit events</h3>
+          <ul className="divide-y divide-line text-sm">
             {audit.map((a) => (
-              <li key={a.id} className="flex justify-between gap-3 py-2"><span><span className="font-mono text-xs text-brand">{a.action}</span><span className="ml-2 text-zinc-400">by {a.actor}</span></span><span className="shrink-0 text-xs text-zinc-500"><TimeAgo date={a.createdAt} /></span></li>
+              <li key={a.id} className="flex justify-between gap-3 py-2"><span><span className="font-mono text-xs text-zinc-200">{a.action}</span><span className="ml-2 text-zinc-400">by {a.actor}</span></span><span className="shrink-0 text-xs text-zinc-500"><TimeAgo date={a.createdAt} /></span></li>
             ))}
           </ul>
-          {isAdmin && <Link href="/admin/audit" className="mt-3 inline-block text-xs text-zinc-300 hover:text-brand">Full audit log →</Link>}
+          {isAdmin && <Link href="/admin/audit" className="mt-3 inline-block text-xs text-zinc-300 hover:text-zinc-200">Full audit log →</Link>}
         </div>
       </div>
     </div>

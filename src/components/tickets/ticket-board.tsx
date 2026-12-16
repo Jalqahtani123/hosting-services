@@ -71,8 +71,8 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
 
   return (
     <div className="space-y-3" data-testid="ticket-board">
-      <p className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-300">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+      <p className="flex items-start gap-2 rounded-xl border border-line bg-white/5 px-3 py-2 text-xs text-zinc-300">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-200" />
         <span>Drag a card to <b>Open</b> (status open, normal priority), <b>Urgent</b> (priority urgent) or <b>Resolved</b>. <b>Hold</b> is a category filter column: it shows world-backup holds and can&apos;t receive drops. {canReply ? "" : "You have read-only access, moving tickets needs the reply permission."}</span>
       </p>
       <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={(e: DragStartEvent) => setDragId(Number(String(e.active.id).replace("ticket:", "")))} onDragEnd={onEnd} onDragCancel={() => setDragId(null)}>
@@ -80,7 +80,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
           {BOARD_COLUMNS.map((col) => {
             const droppable = isDroppable(col);
             return (
-              <Droppable key={col} id={`col:${col}`} className={cn("flex min-h-64 min-w-60 flex-col rounded-2xl border bg-zinc-950/50 p-2 md:min-w-0", droppable ? "border-white/10" : "border-dashed border-white/10")} activeClassName={droppable ? "ring-2 ring-brand/60 bg-brand/5" : "ring-2 ring-red-500/50"}>
+              <Droppable key={col} id={`col:${col}`} className={cn("flex min-h-64 min-w-60 flex-col rounded-2xl border bg-canvas p-2 md:min-w-0", droppable ? "border-line" : "border-dashed border-line")} activeClassName={droppable ? "ring-2 ring-white/20 bg-white/[0.07]" : "ring-2 ring-red-500/50"}>
                 <div data-testid={`ticket-column-${col.toLowerCase()}`} className="flex flex-1 flex-col gap-2">
                   <div className="flex items-center justify-between px-1">
                     <h3 className="text-xs font-bold uppercase tracking-wide text-zinc-300">{META[col].label}</h3>
@@ -96,7 +96,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
             );
           })}
         </div>
-        <DragOverlay>{dragged ? <div className="rounded-xl border border-brand bg-zinc-900 px-3 py-2 text-sm font-semibold text-white shadow-xl">#{dragged.id} {dragged.subject}</div> : null}</DragOverlay>
+        <DragOverlay>{dragged ? <div className="rounded-xl border border-white/40 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white shadow-xl">#{dragged.id} {dragged.subject}</div> : null}</DragOverlay>
       </DndContext>
     </div>
   );
@@ -104,7 +104,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
 
 function CardBody({ t, currency, basePath }: { t: DeskTicket; currency: string; basePath: string }) {
   return (
-    <Link href={`${basePath}?ticket=${t.id}`} className="block min-w-0 rounded-xl border border-white/10 bg-zinc-900 p-2.5 hover:border-brand/50" data-testid={`ticket-card-${t.id}`}>
+    <Link href={`${basePath}?ticket=${t.id}`} className="block min-w-0 rounded-xl border border-line bg-zinc-900 p-2.5 hover:border-white/30" data-testid={`ticket-card-${t.id}`}>
       <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
         {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Urgent" />}
         <span className="truncate">#{t.id} {t.subject}</span>

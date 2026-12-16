@@ -18,12 +18,12 @@ export default async function AccountPage() {
   const providers = [...new Set(accounts.map((a) => a.provider))];
   return (
     <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-black text-white">Account</h1>
+      <h1 className="display text-2xl">Account</h1>
       <AccountForms
         user={{ name: user.name ?? "", email: user.email, discord: user.discordUsername ?? "", image: user.image ?? "", hasPassword: !!user.passwordHash }}
         providers={providers}
       />
-      <h2 className="pt-2 text-xl font-black text-white">Security</h2>
+      <h2 className="display pt-2 text-xl">Security</h2>
       <AccountSecurity
         totpEnabled={user.totpEnabled}
         backupLeft={Array.isArray(user.totpBackupCodes) ? user.totpBackupCodes.length : 0}

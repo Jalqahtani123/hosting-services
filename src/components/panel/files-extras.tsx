@@ -26,29 +26,29 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-indigo-400/10 bg-[#121530]/80">
+      <div className="rounded-2xl border border-line bg-surface">
         <button className="flex w-full items-center gap-3 p-4 text-left" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <ServerIcon className="h-5 w-5 text-indigo-300" />
+          <ServerIcon className="h-5 w-5 text-ice" />
           <span className="flex-1">
             <span className="block font-semibold text-white">SFTP connection details</span>
-            <span className="text-xs text-slate-400">Use FileZilla or WinSCP for big uploads and bulk edits.</span>
+            <span className="text-xs text-zinc-400">Use FileZilla or WinSCP for big uploads and bulk edits.</span>
           </span>
-          <ChevronDown className={cn("h-4 w-4 text-slate-400 transition", open && "rotate-180")} />
+          <ChevronDown className={cn("h-4 w-4 text-zinc-400 transition", open && "rotate-180")} />
         </button>
         {open && (
-          <div className="space-y-2 border-t border-white/5 p-4 text-sm" data-testid="sftp-card">
+          <div className="space-y-2 border-t border-line p-4 text-sm" data-testid="sftp-card">
             {!details ? (
               <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-6 animate-pulse rounded bg-white/5" />)}</div>
             ) : details.mode === "unavailable" ? (
-              <p className="text-slate-400">{details.reason}</p>
+              <p className="text-zinc-400">{details.reason}</p>
             ) : (
               <>
                 <dl className="grid grid-cols-[90px_1fr] items-center gap-y-2">
-                  <dt className="text-slate-400">Host</dt><dd><CopyButton value={details.host} /></dd>
-                  <dt className="text-slate-400">Port</dt><dd><CopyButton value={String(details.port)} /></dd>
-                  <dt className="text-slate-400">Username</dt><dd><CopyButton value={details.username} /></dd>
-                  <dt className="text-slate-400">Password</dt>
-                  <dd>{password ? <CopyButton value={password} /> : <span className="text-slate-500">{details.mode === "pterodactyl" ? details.reason : details.hasPassword ? "•••••••• (hidden)" : "not set yet"}</span>}</dd>
+                  <dt className="text-zinc-400">Host</dt><dd><CopyButton value={details.host} /></dd>
+                  <dt className="text-zinc-400">Port</dt><dd><CopyButton value={String(details.port)} /></dd>
+                  <dt className="text-zinc-400">Username</dt><dd><CopyButton value={details.username} /></dd>
+                  <dt className="text-zinc-400">Password</dt>
+                  <dd>{password ? <CopyButton value={password} /> : <span className="text-zinc-500">{details.mode === "pterodactyl" ? details.reason : details.hasPassword ? "•••••••• (hidden)" : "not set yet"}</span>}</dd>
                 </dl>
                 {details.mode === "builtin" && (
                   <button
@@ -73,7 +73,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
         )}
       </div>
       <form
-        className="space-y-2 rounded-2xl border border-indigo-400/10 bg-[#121530]/80 p-4"
+        className="space-y-2 rounded-2xl border border-line bg-surface p-4"
         onSubmit={async (e) => {
           e.preventDefault();
           setImporting(true);
@@ -85,8 +85,8 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
           }
         }}
       >
-        <div className="flex items-center gap-2 font-semibold text-white"><Link2 className="h-4 w-4 text-indigo-300" /> Import from direct URL</div>
-        <p className="text-xs text-slate-400">Paste a public https:// link to a .jar (plugin / mod) or .zip (world / modpack) and we&apos;ll download it straight to your server.</p>
+        <div className="flex items-center gap-2 font-semibold text-white"><Link2 className="h-4 w-4 text-ice" /> Import from direct URL</div>
+        <p className="text-xs text-zinc-400">Paste a public https:// link to a .jar (plugin / mod) or .zip (world / modpack) and we&apos;ll download it straight to your server.</p>
         <input className="input font-mono text-xs" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://cdn.modrinth.com/…/plugin.jar" aria-label="Download URL" required />
         <div className="flex flex-wrap items-center gap-3">
           <select className="input !w-auto !py-1.5 text-sm" value={dir} onChange={(e) => setDir(e.target.value)} aria-label="Save into folder">

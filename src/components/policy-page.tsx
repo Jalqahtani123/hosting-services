@@ -12,11 +12,11 @@ export const POLICY_LINKS = [
 export function PolicyPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6" data-testid="policy-page">
-      <h1 className="text-3xl font-black text-white">{title}</h1>
+      <h1 className="display text-2xl sm:text-3xl">{title}</h1>
       <p className="mt-1 text-sm text-zinc-500">Last updated {POLICY_UPDATED}</p>
       <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-zinc-300">{children}</div>
-      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-6 text-sm" aria-label="Policies">
-        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-brand hover:underline">{l.label}</Link>)}
+      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-6 text-sm" aria-label="Policies">
+        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-zinc-300 underline underline-offset-2 hover:text-white">{l.label}</Link>)}
       </nav>
     </article>
   );
@@ -25,7 +25,7 @@ export function PolicyPage({ title, children }: { title: string; children: React
 export function PolicySection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 text-lg font-bold text-white">{title}</h2>
+      <h2 className="mb-2 text-lg font-semibold text-white">{title}</h2>
       <div className="space-y-3 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:ps-5">{children}</div>
     </section>
   );

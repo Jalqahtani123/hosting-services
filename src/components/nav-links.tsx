@@ -13,7 +13,7 @@ export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; e
 export function NavLinks({ items, horizontal }: { items: NavItem[]; horizontal?: boolean }) {
   const pathname = usePathname();
   return (
-    <div className={cn(horizontal ? "flex gap-1" : "flex flex-col gap-1")}>
+    <div className={cn(horizontal ? "contents" : "flex flex-col gap-0.5")}>
       {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(item.href + "/");
@@ -21,14 +21,17 @@ export function NavLinks({ items, horizontal }: { items: NavItem[]; horizontal?:
           <Link
             key={item.href}
             href={item.href}
+            aria-current={active ? "page" : undefined}
+            data-active={active}
             className={cn(
-              "flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition",
-              active ? "bg-brand/15 text-brand" : "text-zinc-400 hover:bg-white/5 hover:text-white",
+              horizontal
+                ? "tab-pill"
+                : cn("flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition", active ? "bg-white/[0.08] text-white shadow-[inset_2px_0_0_var(--accent)]" : "text-zinc-400 hover:bg-white/5 hover:text-white"),
             )}
           >
-            <Icon className="h-4 w-4" />
-            <span className="flex-1">{item.label}</span>
-            {!!item.count && <span className="badge bg-accent text-white">{item.count}</span>}
+            <Icon className={cn("h-4 w-4 shrink-0", !horizontal && (active ? "text-ice" : "text-zinc-500"))} />
+            <span className={cn(!horizontal && "flex-1")}>{item.label}</span>
+            {!!item.count && <span className="badge num bg-ice/15 text-ice">{item.count}</span>}
           </Link>
         );
       })}

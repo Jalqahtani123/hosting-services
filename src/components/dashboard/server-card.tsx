@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Cpu, MemoryStick, HardDrive, AlertOctagon, Check, Copy, Play, RotateCw, Terminal } from "lucide-react";
+import { Cpu, MemoryStick, HardDrive, AlertOctagon, Check, Copy, Play, RotateCw, Terminal, ExternalLink } from "lucide-react";
 import { Countdown } from "@/components/panel/grace-banner";
-import { StatusBadge } from "@/components/ui/status";
 import { ServerBadges } from "@/components/ui/badges";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
@@ -15,7 +14,7 @@ import { cardAddress, quickActions } from "@/lib/dash-card";
 import { cn } from "@/lib/utils";
 import type { DashServer } from "./types";
 
-const QUICK_BTN = "btn-ghost min-h-11 flex-1 justify-center px-3 text-sm sm:min-h-9 sm:flex-none";
+const QUICK_BTN = "btn-ghost min-h-11 justify-center px-3 text-sm sm:min-h-9";
 
 export function ServerCard({ server, domainSuffix, handle, quick = true }: { server: DashServer; domainSuffix: string; handle?: React.ReactNode; /** false for the drag overlay copy */ quick?: boolean }) {
   const toast = useToast();
@@ -39,53 +38,82 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
     else toast("error", "Copy is not available in this browser");
   }
 
+  const software = SOFTWARE_INFO[server.software as keyof typeof SOFTWARE_INFO]?.label ?? server.software;
+  const live = server.status === "RUNNING";
+  const busy = server.status === "STARTING" || server.status === "STOPPING" || server.status === "INSTALLING";
+  const statusText = server.status.charAt(0) + server.status.slice(1).toLowerCase();
+  const limits = [
+    { icon: MemoryStick, label: "RAM", value: `${server.ramGb} GB` },
+    { icon: Cpu, label: "vCPU", value: String(server.cpuCores) },
+    { icon: HardDrive, label: "Disk", value: `${server.storageGb} GB` },
+  ];
+
   return (
-    <div className="card group p-4 transition hover:border-brand/40" data-testid="server-card">
+    <div className="card group p-4 transition hover:border-white/20" data-testid="server-card">
       <div className="flex items-start gap-2">
         {handle}
         <div className="min-w-0 flex-1">
-          <Link href={`/dashboard/servers/${server.id}`} className="block min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <span className="truncate font-semibold text-white group-hover:text-brand">{server.name}</span>
-              <StatusBadge status={server.status} className="shrink-0" />
+          <div className="flex items-start justify-between gap-3">
+            <Link href={`/dashboard/servers/${server.id}`} className="min-w-0">
+              <span className="block truncate text-base font-semibold text-white group-hover:underline">{server.name}</span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+                <span className="rounded-md border border-line bg-surface2 px-1.5 py-0.5 text-zinc-300">{software} <span className="num">{server.version}</span></span>
+                {server.isExternal && <span className="rounded-md border border-line px-1.5 py-0.5 text-zinc-400">External</span>}
+              </span>
+            </Link>
+            <span className="inline-flex shrink-0 items-center gap-2 pt-0.5 text-xs font-medium text-zinc-300" data-testid="server-status">
+              <span className={cn(live ? "dot-live" : "inline-block h-2 w-2 rounded-full", !live && (busy ? "bg-ember" : server.status === "CRASHED" ? "bg-red-500" : "bg-zinc-600"))} aria-hidden />
+              {statusText}
+            </span>
+          </div>
+
+          <ServerBadges className="mt-3" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, isOwner: server.isOwner }} />
+          {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-200">
+              <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Payment overdue, <Countdown to={server.graceEndsAt} className="num font-bold" /> left before permanent deletion
+              </span>
             </div>
-            <ServerBadges className="mt-2" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, isOwner: server.isOwner }} />
-            <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span className="inline-flex items-center gap-1"><MemoryStick className="h-3.5 w-3.5" />{server.ramGb} GB</span>
-              <span className="inline-flex items-center gap-1"><Cpu className="h-3.5 w-3.5" />{server.cpuCores} vCPU</span>
-              <span className="inline-flex items-center gap-1"><HardDrive className="h-3.5 w-3.5" />{server.storageGb} GB</span>
-              <span>{SOFTWARE_INFO[server.software as keyof typeof SOFTWARE_INFO]?.label ?? server.software} {server.version}</span>
-              {server.isExternal && <span className="badge bg-white/10 text-zinc-300">External</span>}
-            </div>
-            {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
-              <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-200">
-                <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
-                <span>
-                  Payment overdue, <Countdown to={server.graceEndsAt} className="font-mono font-bold" /> left before permanent deletion
-                </span>
-              </div>
-            )}
-          </Link>
+          )}
 
           {address.copyable ? (
             <button
               type="button"
               onClick={copy}
-              className="mt-3 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white/10 bg-zinc-950/60 px-3 py-1.5 text-start transition hover:border-white/30 sm:min-h-9"
+              className="mt-3 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5 text-start transition hover:border-white/20 sm:min-h-9"
               aria-label={`Copy address ${address.text}`}
               data-testid="copy-ip"
             >
-              <code className="min-w-0 truncate font-mono text-xs text-zinc-200" dir="ltr">{address.text}</code>
-              {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-zinc-400" />}
+              <code className="num min-w-0 truncate text-xs text-zinc-200" dir="ltr">{address.text}</code>
+              {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-zinc-500" />}
             </button>
           ) : (
-            <div className="mt-3 truncate font-mono text-xs text-zinc-400" dir="ltr" data-testid="ip-text">{address.text}</div>
+            <div className="num mt-3 truncate text-xs text-zinc-500" dir="ltr" data-testid="ip-text">{address.text}</div>
           )}
 
+          <div className="mt-3" data-testid="plan-limits">
+            <div className="eyebrow mb-1.5">Plan limit</div>
+            <div className="grid grid-cols-3 gap-3">
+              {limits.map((l) => (
+                <div key={l.label} className="min-w-0">
+                  <div className="flex items-baseline justify-between gap-1 text-xs">
+                    <span className="text-zinc-500">{l.label}</span>
+                    <span className="num truncate text-zinc-200">{l.value}</span>
+                  </div>
+                  <div className="mt-1 h-1 rounded-full bg-white/[0.06]"><div className="h-full w-full rounded-full bg-ice/70" /></div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {quick && (
-            <div className="mt-3 flex flex-wrap items-stretch gap-2" data-testid="quick-actions">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" data-testid="quick-actions">
+              <Link href={`/dashboard/servers/${server.id}`} className={cn(QUICK_BTN, "col-span-2 border-white/20 text-white")} data-testid="quick-open">
+                <ExternalLink className="h-4 w-4" /> Open panel
+              </Link>
               {can.console ? (
-                <Link href={`/dashboard/servers/${server.id}`} className={cn(QUICK_BTN, "text-brand")} data-testid="quick-console">
+                <Link href={`/dashboard/servers/${server.id}`} className={QUICK_BTN} data-testid="quick-console">
                   <Terminal className="h-4 w-4" /> Console
                 </Link>
               ) : (
@@ -93,12 +121,16 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
                   <Terminal className="h-4 w-4" /> Console
                 </span>
               )}
-              <button type="button" className={QUICK_BTN} disabled={!can.start || pending} onClick={() => run(() => serverPower(server.id, "start"))} data-testid="quick-start">
-                <Play className="h-4 w-4" /> Start
-              </button>
-              <button type="button" className={QUICK_BTN} disabled={!can.restart || pending} onClick={async () => (await confirm({ title: `Restart ${server.name}?`, body: "Players online are disconnected. To warn them first, use Smart restart in the server's Minecraft Tools.", confirmLabel: "Restart" })) && run(() => serverPower(server.id, "restart"))} data-testid="quick-restart">
-                <RotateCw className={cn("h-4 w-4", pending && "animate-spin motion-reduce:animate-none")} /> Restart
-              </button>
+              {!server.isExternal && (
+                <>
+                  <button type="button" className={QUICK_BTN} disabled={!can.start || pending} onClick={() => run(() => serverPower(server.id, "start"))} data-testid="quick-start">
+                    <Play className="h-4 w-4" /> Start
+                  </button>
+                  <button type="button" className={QUICK_BTN} disabled={!can.restart || pending} onClick={async () => (await confirm({ title: `Restart ${server.name}?`, body: "Players online are disconnected. To warn them first, use Smart restart in the server's Minecraft Tools.", confirmLabel: "Restart" })) && run(() => serverPower(server.id, "restart"))} data-testid="quick-restart">
+                    <RotateCw className={cn("h-4 w-4", pending && "animate-spin motion-reduce:animate-none")} /> Restart
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

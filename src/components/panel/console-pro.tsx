@@ -107,20 +107,20 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
     URL.revokeObjectURL(url);
   }
 
-  const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400/60 sm:h-8 sm:w-8";
+  const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice/60 sm:h-8 sm:w-8";
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-indigo-400/10 bg-[#0d1024]", full && "fixed inset-3 z-50 shadow-2xl")}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-white/5 px-3 py-2.5 sm:px-4">
+    <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-line bg-[#0c0e14]", full && "fixed inset-3 z-50 shadow-2xl")}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2.5 sm:px-4">
         <span className="font-mono text-xs font-bold tracking-wider text-white">&gt;_ LIVE CONSOLE</span>
-        <span className={cn("badge border", running ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-slate-500/30 bg-slate-500/10 text-slate-400")}>
+        <span className={cn("badge border", running ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-zinc-500/30 bg-zinc-500/10 text-zinc-400")}>
           <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse")} /> {running ? "Live" : "Offline"}
         </span>
-        <span className="badge border border-white/10 bg-white/5 tabular-nums text-slate-200" title="Ticks per second, 20 is perfect, below 15 players feel lag">
+        <span className="badge border border-line bg-white/5 tabular-nums text-zinc-200" title="Ticks per second, 20 is perfect, below 15 players feel lag">
           <Zap className="h-3 w-3 text-amber-300" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
         </span>
         <div className="flex w-full flex-wrap items-center justify-between gap-1 sm:ml-auto sm:w-auto sm:justify-end">
           <button
-            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400/60 sm:min-h-8", diagOpen ? "bg-indigo-500/15 text-indigo-200" : "text-slate-300")}
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-ice/60 sm:min-h-8", diagOpen ? "bg-white/[0.06] text-ice" : "text-zinc-300")}
             onClick={() => setDiagOpen((v) => !v)}
             aria-pressed={diagOpen}
             data-testid="console-diagnose"
@@ -128,16 +128,16 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           >
             <Stethoscope className="h-4 w-4" /> Diagnose log
           </button>
-          <div className="mr-1 inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs">
+          <div className="mr-1 inline-flex rounded-lg border border-line bg-black/20 p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-white/15 text-white shadow-sm" : "text-slate-300 hover:text-white")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
+              <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-white/15 text-white shadow-sm" : "text-zinc-300 hover:text-white")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
                 {m === "lite" ? "Lite" : "Terminal"}
               </button>
             ))}
           </div>
-          <button className={cn(iconBtn, showFilters && "text-indigo-300")} onClick={() => setShowFilters((v) => !v)} title="Search & filters"><Filter className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, showFilters && "text-ice")} onClick={() => setShowFilters((v) => !v)} title="Search & filters"><Filter className="h-4 w-4" /></button>
           <button className={cn(iconBtn, paused && "text-amber-300")} onClick={togglePause} aria-pressed={paused} data-testid="console-pause" title={paused ? "Resume auto-scroll" : "Pause auto-scroll, new lines keep arriving"}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
-          <button className={cn(iconBtn, rawSystem && "text-indigo-300")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, rawSystem && "text-ice")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={download} title="Download visible log"><Download className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)"><Trash2 className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
@@ -150,20 +150,20 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         </div>
       )}
       {showFilters && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
           <div className="relative w-full sm:min-w-48 sm:flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
             <input className="input !py-1.5 pl-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
           </div>
           {CONSOLE_FILTERS.map(({ id, label }) => (
-            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400 hover:text-white")}>
+            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-400 hover:text-white")}>
               {label}{" "}
               {id !== "all" && counts[id] > 0 && (
                 <span className={cn("ml-1 rounded px-1 tabular-nums", id === "errors" ? "bg-red-500/20 text-red-300" : id === "warnings" ? "bg-amber-500/20 text-amber-300" : "bg-sky-500/20 text-sky-300")}>{counts[id]}</span>
               )}
             </button>
           ))}
-          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400")} title="Show the time of each line (Qatar time)">
+          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-400")} title="Show the time of each line (Qatar time)">
             <Clock className="h-3 w-3" /> Time
           </button>
         </div>
@@ -181,10 +181,10 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             if (!paused) setFollow(atBottom);
             setStopLen((n) => (atBottom && !paused ? null : (n ?? visible.length)));
           }}
-          className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0a0c1c]")}
+          className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-black" : "bg-[#0c0e14]")}
           onClick={() => input.current?.focus()}
           empty={
-            error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-slate-600">{lines.length ? "No lines match your search or filter." : "No output yet, start the server to see its console here."}</div>
+            error ? <div className="text-red-400">[panel] {error}</div> : <div className="text-zinc-600">{lines.length ? "No lines match your search or filter." : "No output yet, start the server to see its console here."}</div>
           }
           render={(g) => {
             const lite = mode === "lite";
@@ -193,18 +193,18 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             return (
               <div className={cn(lite && g.level === "error" && "border-l-2 border-red-500/60 pl-2", lite && g.level === "warn" && "border-l-2 border-amber-400/60 pl-2")}>
                 <div className={cn("whitespace-pre-wrap break-all", LEVEL_CLASS[g.head.level])}>
-                  {showTime && <span className="mr-2 text-slate-600">{hhmmss(g.head.ts)}</span>}
+                  {showTime && <span className="mr-2 text-zinc-600">{hhmmss(g.head.ts)}</span>}
                   <Highlight text={head} q={query} />
                 </div>
                 {g.rest.length > 0 &&
                   (expanded ? (
                     g.rest.map((r, i) => (
-                      <div key={i} className={cn("whitespace-pre-wrap break-all pl-4", r.level === "error" ? "text-red-400/80" : "text-slate-500")}>
+                      <div key={i} className={cn("whitespace-pre-wrap break-all pl-4", r.level === "error" ? "text-red-400/80" : "text-zinc-500")}>
                         <Highlight text={r.text} q={query} />
                       </div>
                     ))
                   ) : (
-                    <button className="pl-4 text-slate-500 hover:text-slate-300" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
+                    <button className="pl-4 text-zinc-500 hover:text-zinc-300" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
                       ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden, click to show
                     </button>
                   ))}
@@ -214,7 +214,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         />
         {stopLen !== null && (
           <button
-            className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-400/40 bg-[#1b1f4a]/95 px-4 text-xs font-medium text-white shadow-lg backdrop-blur hover:bg-indigo-500/30 sm:min-h-8 sm:px-3"
+            className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-surface2 px-4 text-xs font-medium text-white shadow-lg backdrop-blur hover:bg-white/10 sm:min-h-8 sm:px-3"
             onClick={() => {
               resume();
               list.current?.scrollToBottom();
@@ -225,15 +225,15 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           </button>
         )}
       </div>
-      {error && visible.length > 0 && <div className="border-t border-white/5 px-4 py-1 font-mono text-xs text-red-400">[panel] {error}</div>}
+      {error && visible.length > 0 && <div className="border-t border-line px-4 py-1 font-mono text-xs text-red-400">[panel] {error}</div>}
       {canSend && (
-        <div className="space-y-2.5 border-t border-white/5 px-3 py-3 sm:px-4">
+        <div className="space-y-2.5 border-t border-line px-3 py-3 sm:px-4">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">⚡ Quick</span>
+            <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">⚡ Quick</span>
             {QUICK_COMMANDS.map((q) => (
               <button
                 key={q.label}
-                className="min-h-8 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-slate-200 transition hover:border-indigo-400/60 hover:text-white"
+                className="min-h-8 rounded-lg border border-line bg-white/5 px-2.5 py-1 font-mono text-xs text-zinc-200 transition hover:border-ice/50 hover:text-white"
                 onClick={() => {
                   if (q.arg) {
                     setCmd(q.cmd);
@@ -252,7 +252,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               void submit(cmd);
             }}
           >
-            <span className="flex items-center font-mono text-indigo-300">&gt;</span>
+            <span className="flex items-center font-mono text-ice">&gt;</span>
             <input
               ref={input}
               className="input min-w-0 flex-1 font-mono"

@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "Create account" };
 export default function RegisterPage() {
   return (
     <>
-      <h1 className="mb-1 text-2xl font-bold text-white">Create your account</h1>
+      <h1 className="mb-1 display text-xl sm:text-2xl">Create your account</h1>
       <p className="mb-6 text-sm text-zinc-400">Top up your wallet and deploy a server in minutes.</p>
       <OAuthButtons callbackUrl="/dashboard" />
       <RegisterForm />
       <p className="mt-6 text-center text-sm text-zinc-400">
-        Already have an account? <Link href="/login" className="font-semibold text-brand hover:underline">Sign in</Link>
+        Already have an account? <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Sign in</Link>
       </p>
     </>
   );

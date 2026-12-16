@@ -34,7 +34,7 @@ function SectionEditor({ section, onChange, arabic }: { section: HomepageSection
             <div key={key} className="space-y-2">
               <span className="label">{FIELD_LABELS[key]}</span>
               {(p.items ?? []).map((it, i) => (
-                <div key={i} className="space-y-1 rounded-lg border border-white/10 p-2">
+                <div key={i} className="space-y-1 rounded-lg border border-line p-2">
                   <div className="flex gap-1">
                     <input className="input !py-1 text-sm" value={it.q} placeholder="Question" onChange={(e) => onChange({ ...p, items: p.items!.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)) })} aria-label="Question" />
                     <button className="btn-ghost btn-sm" onClick={() => onChange({ ...p, items: p.items!.filter((_, j) => j !== i) })} aria-label="Remove"><X className="h-3.5 w-3.5" /></button>
@@ -118,10 +118,10 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
 
   return (
     <div className="-mx-4 -my-6 grid h-[calc(100vh-57px)] lg:-mx-8 lg:grid-cols-[440px_1fr]">
-      <div className="flex min-h-0 flex-col border-r border-white/10 bg-zinc-950">
-        <div className="flex items-center justify-between gap-2 border-b border-white/10 p-4">
+      <div className="flex min-h-0 flex-col border-r border-line bg-zinc-950">
+        <div className="flex items-center justify-between gap-2 border-b border-line p-4">
           <div>
-            <h1 className="text-lg font-black text-white">Storefront builder</h1>
+            <h1 className="display text-lg">Storefront builder</h1>
             <p className="text-xs text-zinc-500">{dirty ? "Unsaved changes, preview is live" : "All changes published"}</p>
           </div>
           <div className="flex gap-1">
@@ -135,7 +135,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-zinc-500">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
-                <div className="flex shrink-0 rounded-lg border border-white/10 p-0.5 text-xs" role="group" aria-label="Content language">
+                <div className="flex shrink-0 rounded-lg border border-line p-0.5 text-xs" role="group" aria-label="Content language">
                   {(["en", "ar"] as const).map((l) => (
                     <button key={l} className={cn("rounded-md px-2 py-1", editLang === l ? "bg-brand text-zinc-950" : "text-zinc-400")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
                   ))}
@@ -146,7 +146,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                   {sections.map((s) => (
                     <SortableItem key={s.id} id={s.id}>
                       {(h) => (
-                        <div className={cn("rounded-xl border bg-zinc-900", open === s.id ? "border-brand/50" : "border-white/10", !s.visible && "opacity-60")}>
+                        <div className={cn("rounded-xl border bg-zinc-900", open === s.id ? "border-white/30" : "border-line", !s.visible && "opacity-60")}>
                           <div className="flex items-center gap-1 px-2 py-2">
                             <DragHandle {...h} />
                             <button className="flex flex-1 items-center gap-2 text-left text-sm font-semibold text-white" onClick={() => setOpen(open === s.id ? null : s.id)}>
@@ -205,7 +205,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 {[["#22c55e", "#6366f1"], ["#8a1538", "#d4af37"], ["#f97316", "#0ea5e9"], ["#a855f7", "#ec4899"], ["#06b6d4", "#facc15"]].map(([p, a]) => (
-                  <button key={p} onClick={() => setDraft((d) => ({ ...d, primaryColor: p, accentColor: a }))} className="flex overflow-hidden rounded-lg border border-white/10" title={`${p} / ${a}`}>
+                  <button key={p} onClick={() => setDraft((d) => ({ ...d, primaryColor: p, accentColor: a }))} className="flex overflow-hidden rounded-lg border border-line" title={`${p} / ${a}`}>
                     <span className="h-7 w-7" style={{ background: p }} /><span className="h-7 w-7" style={{ background: a }} />
                   </button>
                 ))}
@@ -223,13 +223,13 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           {tab === "topup" && (
             <div className="space-y-4">
               <MoneyInput label="Minimum top-up" value={draft.minTopUp} onChange={(v) => set("minTopUp", v)} currency={draft.currency} />
-              <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-xs text-zinc-400">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
+              <p className="rounded-xl border border-line bg-white/5 p-4 text-xs text-zinc-400">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
             </div>
           )}
         </div>
       </div>
       <div className="flex min-h-0 flex-col bg-zinc-900/40">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2 text-xs text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs text-zinc-400">
           <span>Live preview</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
             <label className="flex items-center gap-2">Zoom <input type="range" min={0.4} max={1} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Preview zoom" /></label>
@@ -238,7 +238,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-4 scrollbar-thin">
           <div
-            className="mx-auto overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-2xl"
+            className="mx-auto overflow-hidden rounded-2xl border border-line bg-zinc-950 shadow-2xl"
             style={{ "--brand": draft.primaryColor, "--accent": draft.accentColor, zoom } as CSSProperties}
           >
             <div className="flex items-center justify-between border-b border-white/5 px-6 py-3">
@@ -247,7 +247,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={draft.logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />
                 ) : (
-                  <span className="h-8 w-8 rounded-lg bg-gradient-to-br from-brand to-accent" />
+                  <span className="h-8 w-8 rounded-lg" />
                 )}
                 {draft.brandName}
               </span>

@@ -159,18 +159,18 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
 
   return (
     <div className="relative" ref={box}>
-      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative rounded-xl border border-white/10 bg-white/5 p-2 text-zinc-300 hover:text-white" aria-label={`${count} unread notices`}>
+      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative rounded-xl border border-line bg-white/5 p-2 text-zinc-300 hover:text-white" aria-label={`${count} unread notices`}>
         <Bell className="h-4 w-4" />
         {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
       </button>
       {open && (
-        <div data-testid="notification-popover" className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+        <div data-testid="notification-popover" className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-zinc-900 shadow-2xl">
+          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <span className="text-sm font-semibold text-white">Notifications</span>
             {count > 0 && (
               <button
                 type="button"
-                className="text-xs text-brand hover:underline"
+                className="text-xs text-zinc-200 hover:underline"
                 onClick={() => {
                   setItems([]);
                   setCount(0);
@@ -188,13 +188,13 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
                 <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{browserBody(n, 160)}</p>
                 <div className="mt-1 flex items-center gap-3 text-[11px] text-zinc-500">
                   <TimeAgo date={n.createdAt} />
-                  {n.link && <Link href={n.link} onClick={() => setOpen(false)} className="text-brand hover:underline">Open →</Link>}
+                  {n.link && <Link href={n.link} onClick={() => setOpen(false)} className="text-zinc-200 hover:underline">Open →</Link>}
                 </div>
               </li>
             ))}
             {!items.length && <li className="px-4 py-6 text-center text-sm text-zinc-500">You&apos;re all caught up.</li>}
           </ul>
-          <div className="space-y-2.5 border-t border-white/10 bg-black/20 px-4 py-3" data-testid="notification-settings">
+          <div className="space-y-2.5 border-t border-line bg-black/20 px-4 py-3" data-testid="notification-settings">
             <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500"><Settings2 className="h-3 w-3" /> Alerts</div>
             <Toggle checked={prefs.sound} onChange={(v) => { save({ ...prefs, sound: v }); if (v) playChime(); }} label="Play a sound for new notifications" />
             <Toggle checked={prefs.browser && perm === "granted"} disabled={perm === "unsupported" || perm === "denied"} onChange={(v) => void toggleBrowser(v)} label="Browser notifications" />

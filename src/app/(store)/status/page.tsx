@@ -34,25 +34,25 @@ export default async function StatusPage() {
   const allOk = nodes.every((n) => n.status === "ONLINE");
   const spots = cap.spots;
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-6 py-12">
-      <div className={cn("rounded-2xl border p-6", allOk ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10")}>
+    <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-6">
+      <div className="card card-pad">
         <div className="flex items-center gap-3">
-          <span className={cn("h-3 w-3 animate-pulse rounded-full", allOk ? "bg-emerald-400" : "bg-amber-400")} />
-          <h1 className="text-2xl font-black text-white">{allOk ? t(lang, "status.allOk") : t(lang, "status.partial")}</h1>
+          <span className={allOk ? "dot-live" : "inline-block h-2 w-2 rounded-full bg-ember"} />
+          <h1 className="display text-xl sm:text-2xl">{allOk ? t(lang, "status.allOk") : t(lang, "status.partial")}</h1>
         </div>
-        <p className="mt-2 text-sm text-zinc-300">{t(lang, "status.running", { running, total })}</p>
+        <p className="num mt-2 text-sm text-zinc-400">{t(lang, "status.running", { running, total })}</p>
       </div>
 
       <div className="card card-pad flex flex-wrap items-center justify-between gap-3" data-testid="status-spots">
         <div>
-          <div className="text-xs uppercase tracking-wide text-zinc-400">{t(lang, "status.spots")}</div>
-          <div className={cn("text-xl font-bold", spots.remaining ? "text-brand" : "text-red-300")}>
+          <div className="eyebrow">{t(lang, "status.spots")}</div>
+          <div className={cn("num text-xl font-bold", spots.remaining ? "text-white" : "text-red-300")}>
             {spots.remaining
               ? t(lang, "status.spotsOpen", { open: spots.remaining, max: spots.max })
               : t(lang, "status.spotsFull", { used: spots.used, max: spots.max })}
           </div>
         </div>
-        <Link href={spots.remaining ? "/plans" : "/configure"} className="btn-primary">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
+        <Link href={spots.remaining ? "/plans" : "/configure"} className="btn-primary min-h-11">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
       </div>
 
       <div className="card card-pad space-y-6">

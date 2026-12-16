@@ -93,11 +93,11 @@ export function TopUpModal({
               <span className="label">Amount ({currency})</span>
               <div className="flex flex-wrap gap-2">
                 {PRESETS.map((p) => (
-                  <button key={p} type="button" onClick={() => setAmount(String(p))} className={cn("rounded-xl border px-4 py-2 text-sm font-bold tabular-nums transition", Number(amount) === p ? "border-brand bg-brand/15 text-brand" : "border-white/10 text-zinc-200 hover:border-white/30")}>
+                  <button key={p} type="button" onClick={() => setAmount(String(p))} className={cn("num min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition", Number(amount) === p ? "border-ice bg-ice/10 text-ice" : "border-line text-zinc-200 hover:border-white/30")}>
                     {p} {currency}
                   </button>
                 ))}
-                <input className="input w-36 tabular-nums" type="number" min={toMajor(min)} step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Custom amount" data-testid="topup-amount" />
+                <input className="input num min-h-11 w-36" type="number" min={toMajor(min)} step="0.5" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Custom amount" data-testid="topup-amount" />
               </div>
               <p className={cn("mt-1.5 text-xs", problem ? "text-amber-300" : "text-zinc-500")}>
                 {problem ?? `You'll add ${formatMoney(minor, currency)}${config.balance !== undefined ? ` · new balance ${formatMoney(config.balance + minor, currency)}` : ""}`}
@@ -109,12 +109,12 @@ export function TopUpModal({
                 const info = GATEWAY_INFO[g];
                 const Icon = g === "STRIPE" ? Smartphone : CreditCard;
                 return (
-                  <div key={g} className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 p-4" data-testid={`gateway-${g.toLowerCase()}`}>
+                  <div key={g} className="card-2 flex flex-col justify-between gap-3 p-4" data-testid={`gateway-${g.toLowerCase()}`}>
                     <div>
-                      <div className="flex items-center gap-2 font-semibold text-white"><Icon className="h-4 w-4 text-brand" />{info.label}</div>
+                      <div className="flex items-center gap-2 font-semibold text-white"><Icon className="h-4 w-4 text-ice" />{info.label}</div>
                       <p className="mt-1 text-xs text-zinc-400">{info.blurb}</p>
                     </div>
-                    <button className="btn-primary w-full" disabled={busy !== null || !!problem} onClick={() => pay(g)} data-testid={`pay-${g.toLowerCase()}`}>
+                    <button className="btn-primary min-h-11 w-full" disabled={busy !== null || !!problem} onClick={() => pay(g)} data-testid={`pay-${g.toLowerCase()}`}>
                       {busy === g ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Pay {formatMoney(minor, currency)}
                     </button>
                   </div>

@@ -174,7 +174,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div
-        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-brand")}
+        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-ice")}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("Files")) {
             e.preventDefault();
@@ -192,12 +192,12 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
         }}
       >
         {dragOver && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950/85 text-brand">
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-canvas text-ice">
             <UploadCloud className="h-12 w-12" />
             <div className="mt-2 font-semibold">Drop .jar plugins/mods or .zip worlds into {dir}</div>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 p-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
             <Droppable id="dir:/" className="rounded-lg">
               <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-zinc-300 hover:bg-white/10"><Home className="h-4 w-4" /> root</button>
@@ -227,19 +227,19 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/5 px-3 py-2 text-xs" data-testid="pinned-row">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs" data-testid="pinned-row">
           <button
             onClick={togglePinHere}
             disabled={dir === "/"}
             aria-pressed={isPinned(pins, dir)}
             title={dir === "/" ? "Open a folder to pin it" : isPinned(pins, dir) ? "Unpin this folder" : "Pin this folder"}
-            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-amber-400/40 bg-amber-400/10 text-amber-200" : "border-white/10 text-zinc-300 hover:bg-white/10")}
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-amber-400/40 bg-amber-400/10 text-amber-200" : "border-line text-zinc-300 hover:bg-white/10")}
           >
             <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? "Pinned" : "Pin folder"}
           </button>
           {pins.length === 0 && <span className="text-zinc-500">Pinned folders show up here</span>}
           {pins.map((p) => (
-            <span key={p} className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-brand/20 text-brand" : "bg-white/5 text-zinc-300")}>
+            <span key={p} className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-white/[0.08] text-ice" : "bg-white/5 text-zinc-300")}>
               <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-l-md px-2.5 py-1 font-mono hover:bg-white/10" title={p}>{p}</button>
               <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-r-md px-2 py-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
             </span>
@@ -247,9 +247,9 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
           <span className="ml-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
         </div>
         {uploads.map((u) => (
-          <div key={u.name} className="flex items-center gap-3 border-b border-white/5 px-4 py-2 text-xs">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" /> Uploading {u.name}
-            <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-brand" style={{ width: `${u.progress * 100}%` }} /></div>
+          <div key={u.name} className="flex items-center gap-3 border-b border-line px-4 py-2 text-xs">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-ice" /> Uploading {u.name}
+            <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-ice" style={{ width: `${u.progress * 100}%` }} /></div>
             {Math.round(u.progress * 100)}%
           </div>
         ))}
@@ -279,11 +279,11 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                 const row = (
                   <div className="flex items-center gap-2">
                     {e.isDir ? <Folder className="h-4 w-4 shrink-0 text-amber-400" /> : <File className="h-4 w-4 shrink-0 text-zinc-500" />}
-                    <button onClick={() => open(e)} className={cn("truncate text-left", e.isDir || EDITABLE.test(e.name) ? "text-zinc-100 hover:text-brand" : "text-zinc-300")}>{e.name}</button>
+                    <button onClick={() => open(e)} className={cn("truncate text-left", e.isDir || EDITABLE.test(e.name) ? "text-zinc-100 hover:text-white" : "text-zinc-300")}>{e.name}</button>
                   </div>
                 );
                 return (
-                  <tr key={e.path} className={cn(selected.has(e.path) && "bg-brand/5")}>
+                  <tr key={e.path} className={cn(selected.has(e.path) && "bg-white/[0.08]")}>
                     <td><input type="checkbox" checked={selected.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={`Select ${e.name}`} /></td>
                     <td>
                       {e.isDir ? (
@@ -313,7 +313,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             </tbody>
           </table>
         </div>
-        <p className="border-t border-white/5 px-4 py-2 text-xs text-zinc-500">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
+        <p className="border-t border-line px-4 py-2 text-xs text-zinc-500">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
       </div>
       <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-amber-400" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
       <Modal open={!!editor} onClose={async () => {

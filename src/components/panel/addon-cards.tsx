@@ -35,30 +35,30 @@ export function AddonCard({
   }
 
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="addon-card" data-slug={project.slug}>
+    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-black/20 p-4" data-testid="addon-card" data-slug={project.slug}>
       <div className="flex min-w-0 items-start gap-3">
         {project.icon ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={project.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-12 w-12 shrink-0 rounded-xl bg-white/5 object-cover" />
         ) : (
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300" data-testid="addon-icon-fallback">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-ice" data-testid="addon-icon-fallback">
             {kind === "mod" ? <Package className="h-6 w-6" /> : <Puzzle className="h-6 w-6" />}
           </span>
         )}
         <div className="min-w-0 flex-1">
           <h4 className="truncate font-semibold text-white">{project.title}</h4>
-          {project.author && <div className="truncate text-xs text-slate-400">by {project.author}</div>}
+          {project.author && <div className="truncate text-xs text-zinc-400">by {project.author}</div>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <span className="badge border border-indigo-400/30 bg-indigo-500/10 text-indigo-200" title="Built for this server's software and Minecraft version">{loader} · {mcVersion}</span>
+            <span className="badge border border-line bg-white/[0.06] text-ice" title="Built for this server's software and Minecraft version">{loader} · {mcVersion}</span>
             {env && (
-              <span className={`badge border ${env.tone === "server" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" : "border-sky-400/30 bg-sky-500/10 text-sky-200"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
+              <span className={`badge border ${env.tone === "server" ? "border-ice/25 bg-ice/10 text-ice" : "border-sky-400/30 bg-sky-500/10 text-sky-200"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
             )}
-            {installed && <span className="badge bg-emerald-500/15 text-emerald-300" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
+            {installed && <span className="badge bg-ice/10 text-ice" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
           </div>
         </div>
       </div>
-      <p className="line-clamp-2 min-h-[2.5rem] text-sm text-slate-300">{project.description}</p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-slate-400" data-testid="addon-stats">
+      <p className="line-clamp-2 min-h-[2.5rem] text-sm text-zinc-300">{project.description}</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-zinc-400" data-testid="addon-stats">
         <span className="inline-flex items-center gap-1" title={`${project.downloads.toLocaleString("en-US")} downloads`}><Download className="h-3.5 w-3.5" /> {formatDownloads(project.downloads)}</span>
         {updated && <span>Updated {updated}</span>}
       </div>

@@ -9,9 +9,9 @@ function Wordmark({ name }: { name: string }) {
     <span className="flex min-w-0 flex-col leading-none">
       <span className="text-base font-black tracking-tight sm:text-[17px]">
         <span className="text-white">Drift</span>
-        <span className="text-sky-400">PVP</span>
+        <span className="text-ice">PVP</span>
       </span>
-      {m[1] && <span className="mt-1 truncate text-[10px] font-bold uppercase tracking-[0.28em] text-emerald-400">{m[1]}</span>}
+      {m[1] && <span className="mt-1 truncate text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-500">{m[1]}</span>}
     </span>
   );
 }

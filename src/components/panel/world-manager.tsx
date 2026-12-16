@@ -59,19 +59,19 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
       {error && <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
       <div className="grid gap-4 md:grid-cols-3">
         <PanelCard>
-          <div className="text-xs uppercase tracking-wide text-slate-400">Active world</div>
+          <div className="text-xs uppercase tracking-wide text-zinc-400">Active world</div>
           <div className="mt-1 text-2xl font-bold text-white">{info?.levelName ?? "-"}</div>
-          <div className="mt-1 font-mono text-xs text-slate-500">seed: {info?.seed || "random"}</div>
+          <div className="mt-1 font-mono text-xs text-zinc-500">seed: {info?.seed || "random"}</div>
         </PanelCard>
         <PanelCard>
-          <div className="text-xs uppercase tracking-wide text-slate-400">World size</div>
+          <div className="text-xs uppercase tracking-wide text-zinc-400">World size</div>
           <div className="mt-1 text-2xl font-bold text-white">{info ? `${info.totalMb.toLocaleString()} MB` : "-"}</div>
-          <div className="mt-1 text-xs text-slate-500">{info?.dims.length ?? 0} dimension folder(s)</div>
+          <div className="mt-1 text-xs text-zinc-500">{info?.dims.length ?? 0} dimension folder(s)</div>
         </PanelCard>
         <PanelCard>
-          <div className="text-xs uppercase tracking-wide text-slate-400">Last saved</div>
+          <div className="text-xs uppercase tracking-wide text-zinc-400">Last saved</div>
           <div className="mt-1 text-lg font-bold text-white">{info?.dims[0] ? dateTime(info.dims[0].modifiedAt) : "-"}</div>
-          <div className="mt-1 text-xs text-slate-500">Qatar time</div>
+          <div className="mt-1 text-xs text-zinc-500">Qatar time</div>
         </PanelCard>
       </div>
       {info && info.dims.length > 0 && (
@@ -82,7 +82,7 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
             </thead>
             <tbody>
               {info.dims.map((d) => (
-                <tr key={d.name}><td className="font-mono text-white">{d.name}</td><td>{d.sizeMb} MB</td><td className="text-xs text-slate-400">{dateTime(d.modifiedAt)}</td></tr>
+                <tr key={d.name}><td className="font-mono text-white">{d.name}</td><td>{d.sizeMb} MB</td><td className="text-xs text-zinc-400">{dateTime(d.modifiedAt)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -91,14 +91,14 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
       <div className="grid gap-4 md:grid-cols-3">
         <PanelCard className="flex flex-col gap-3">
           <h3 className="font-semibold text-white">Download world</h3>
-          <p className="flex-1 text-sm text-slate-400">Get a .zip you can open in single-player or keep as a safe copy.</p>
+          <p className="flex-1 text-sm text-zinc-400">Get a .zip you can open in single-player or keep as a safe copy.</p>
           <a className={`btn-primary ${!info?.dims.length ? "pointer-events-none opacity-50" : ""}`} href={`/api/servers/${serverId}/world`}>
             <Download className="h-4 w-4" /> Download .zip
           </a>
         </PanelCard>
         <PanelCard className="flex flex-col gap-3">
           <h3 className="font-semibold text-white">Upload a world</h3>
-          <p className="flex-1 text-sm text-slate-400">Zip your world folder (the one with level.dat inside) and upload it here.</p>
+          <p className="flex-1 text-sm text-zinc-400">Zip your world folder (the one with level.dat inside) and upload it here.</p>
           <button className="btn-ghost" disabled={!canEdit || upload !== null} onClick={() => input.current?.click()}>
             {upload !== null ? <><Loader2 className="h-4 w-4 animate-spin" /> {Math.round(upload * 100)}%</> : <><Upload className="h-4 w-4" /> Upload .zip</>}
           </button>
@@ -106,18 +106,18 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
         </PanelCard>
         <PanelCard className="flex flex-col gap-3 border-red-500/20">
           <h3 className="font-semibold text-white">Reset world</h3>
-          <p className="flex-1 text-sm text-slate-400">Deletes the map and generates a fresh one. Players, plugins and settings stay.</p>
+          <p className="flex-1 text-sm text-zinc-400">Deletes the map and generates a fresh one. Players, plugins and settings stay.</p>
           <button className="btn-danger" disabled={!canEdit} onClick={() => setResetOpen(true)}>
             <RotateCcw className="h-4 w-4" /> Reset world…
           </button>
         </PanelCard>
       </div>
       <Modal open={resetOpen} onClose={() => setResetOpen(false)} title="Reset the world?">
-        <p className="text-sm text-slate-300">This permanently deletes <b>{info?.levelName ?? "the world"}</b>. Download it first if you might want it back.</p>
+        <p className="text-sm text-zinc-300">This permanently deletes <b>{info?.levelName ?? "the world"}</b>. Download it first if you might want it back.</p>
         <div className="mt-4 space-y-2 text-sm">
           {(["keep", "random", "custom"] as const).map((m) => (
             <label key={m} className="flex items-center gap-2">
-              <input type="radio" checked={seedMode === m} onChange={() => setSeedMode(m)} className="accent-indigo-400" />
+              <input type="radio" checked={seedMode === m} onChange={() => setSeedMode(m)} className="accent-ice" />
               {m === "keep" ? "Keep the same seed (same terrain)" : m === "random" ? "New random seed" : "Use a specific seed"}
             </label>
           ))}

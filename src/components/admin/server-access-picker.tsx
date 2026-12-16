@@ -38,7 +38,7 @@ export function ServerAccessPicker({ value, onChange, disabled }: { value: Staff
       <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Server access</legend>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Server access">
         {SERVER_ACCESS_MODES.map((m) => (
-          <label key={m} className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition", value.serverAccessMode === m ? "border-brand bg-brand/10 text-white" : "border-white/10 text-zinc-300 hover:bg-white/5", disabled && "cursor-not-allowed opacity-60")}>
+          <label key={m} className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition", value.serverAccessMode === m ? "border-white/40 bg-white/[0.07] text-white" : "border-line text-zinc-300 hover:bg-white/5", disabled && "cursor-not-allowed opacity-60")}>
             <input type="radio" name="server-access-mode" className="accent-[var(--brand)]" disabled={disabled} checked={value.serverAccessMode === m} onChange={() => setMode(m)} data-testid={`server-access-${m}`} />
             {SERVER_ACCESS_LABELS[m].label}
           </label>
@@ -46,7 +46,7 @@ export function ServerAccessPicker({ value, onChange, disabled }: { value: Staff
       </div>
       <p className="text-xs text-zinc-500">{SERVER_ACCESS_LABELS[value.serverAccessMode].help} Unassigned servers show as “not found” to this staff member.</p>
       {value.serverAccessMode === "SELECTED" && (
-        <div className="space-y-2 rounded-xl border border-white/10 p-3" data-testid="server-access-list">
+        <div className="space-y-2 rounded-xl border border-line p-3" data-testid="server-access-list">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
             <input className="input pl-9" placeholder="Search by server, owner or port…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search servers" data-testid="server-access-search" />
@@ -54,7 +54,7 @@ export function ServerAccessPicker({ value, onChange, disabled }: { value: Staff
           <div className="text-xs text-zinc-500 tabular-nums">{value.allowedServerIds.length} selected</div>
           {error && <p className="text-xs text-red-400">{error}</p>}
           {!options && !error && <p className="text-xs text-zinc-500">Loading servers…</p>}
-          <ul className="max-h-60 divide-y divide-white/5 overflow-y-auto">
+          <ul className="max-h-60 divide-y divide-line overflow-y-auto">
             {filtered.map((s) => (
               <li key={s.id}>
                 <label className="flex cursor-pointer items-center gap-3 py-2 text-sm">

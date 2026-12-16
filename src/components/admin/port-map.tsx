@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 const SOURCE_STYLE: Record<PortClaim["source"], string> = {
   database: "bg-sky-500/15 text-sky-300",
-  crafty: "bg-violet-500/15 text-violet-300",
+  crafty: "bg-sky-500/15 text-sky-300",
   docker: "bg-amber-500/15 text-amber-300",
 };
 const SOURCE_LABEL: Record<PortClaim["source"], string> = { database: "Website DB", crafty: "Crafty", docker: "Docker" };
@@ -178,7 +178,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
       <div className="card card-pad space-y-4" data-testid="range-bar">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-white">Customer port pool</h2>
+            <h2 className="text-base font-semibold text-white">Customer port pool</h2>
             <p className="text-sm text-zinc-200 tabular-nums" data-testid="range-summary">
               {model ? model.summary : "Scanning…"}
               {scan && <span className="text-xs text-zinc-500"> · scanned <TimeAgo date={scan.scannedAt} /></span>}
@@ -200,7 +200,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         {scan && (
           <div className="flex flex-wrap gap-2 text-xs">
             <span className="badge bg-sky-500/15 text-sky-300">Website DB: on</span>
-            <span className={cn("badge", scan.sources.crafty === "ok" ? "bg-violet-500/15 text-violet-300" : scan.sources.crafty === "error" ? "bg-red-500/15 text-red-300" : "bg-zinc-500/15 text-zinc-400")}>
+            <span className={cn("badge", scan.sources.crafty === "ok" ? "bg-sky-500/15 text-sky-300" : scan.sources.crafty === "error" ? "bg-red-500/15 text-red-300" : "bg-zinc-500/15 text-zinc-400")}>
               Crafty: {scan.sources.crafty === "ok" ? "scanned" : scan.sources.crafty === "error" ? "error" : "not connected"}
             </span>
             <span className={cn("badge", scan.sources.docker === "ok" ? "bg-amber-500/15 text-amber-300" : "bg-zinc-500/15 text-zinc-400")}>Docker: {scan.sources.docker === "ok" ? "scanned" : "not reachable"}</span>
@@ -239,7 +239,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         {/* Mobile: card list */}
         <ul className="space-y-2 md:hidden" data-testid="port-cards">
           {visible.map((e) => (
-            <li key={e.key} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-sm" data-testid="port-row">
+            <li key={e.key} className="rounded-xl border border-line bg-white/[0.03] p-3 text-sm" data-testid="port-row">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono font-semibold tabular-nums text-white">{e.port}{e.bedrockPort ? <span className="text-zinc-500"> / {e.bedrockPort}</span> : <span className="ms-1 text-xs uppercase text-zinc-500">{e.protocol}</span>}</span>
                 <StatusPill e={e} />
@@ -252,7 +252,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         </ul>
 
         {/* Desktop: table */}
-        <div className="hidden overflow-x-auto md:block">
+        <div className="hidden table-scroll md:block">
           <table className="data-table w-full text-sm">
             <thead>
               <tr>
@@ -291,7 +291,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         <div data-testid="owner-ports">
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-start text-sm text-zinc-300 hover:bg-white/5"
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-start text-sm text-zinc-300 hover:bg-white/5"
             aria-expanded={showOther}
             onClick={() => setShowOther((v) => !v)}
             data-testid="toggle-other-containers"

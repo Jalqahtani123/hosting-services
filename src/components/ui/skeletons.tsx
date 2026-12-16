@@ -25,7 +25,7 @@ export function PageSkeleton({ kpis = 4, rows = 6, title = true }: { kpis?: numb
 export function ServerPanelSkeleton() {
   return (
     <div className="flex min-h-screen" role="status" aria-label="Loading server">
-      <div className="hidden w-60 shrink-0 space-y-2 border-r border-white/5 p-3 lg:block">
+      <div className="hidden w-60 shrink-0 space-y-2 border-r border-line p-3 lg:block">
         {Array.from({ length: 14 }, (_, i) => <Bone key={i} className="h-9" />)}
       </div>
       <div className="flex-1 space-y-4 p-4 lg:p-6">

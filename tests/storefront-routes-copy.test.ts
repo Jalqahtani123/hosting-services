@@ -22,10 +22,10 @@ describe("clientIp", () => {
 describe("home page sections", () => {
   it("hero buttons are real routes", () => {
     const hero = defaultHomepageSections()[0].props;
-    expect(hero.ctaHref).toBe("/plans");
-    expect(hero.secondaryHref).toBe("/configure");
-    expect(hero.ctaText).toBe("View plans");
-    expect(hero.secondaryText).toBe("Custom server");
+    expect(hero.ctaHref).toBe("/configure");
+    expect(hero.secondaryHref).toBe("/plans");
+    expect(hero.ctaText).toBe("Build Custom Server");
+    expect(hero.secondaryText).toBe("View Plans");
   });
   it("saved layouts with dead anchors and the old pay answer are upgraded", () => {
     const out = parseSections([

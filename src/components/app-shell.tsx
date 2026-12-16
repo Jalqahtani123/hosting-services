@@ -6,6 +6,7 @@ import { Brand } from "./brand";
 import { NavLinks, type NavItem } from "./nav-links";
 import { GlobalChrome, PaletteButton } from "./global-chrome";
 import { Breadcrumbs } from "./breadcrumbs";
+import { FadeScroller } from "./ui/fade-scroller";
 
 export function AppShell({
   brand,
@@ -26,19 +27,19 @@ export function AppShell({
 }) {
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/5 bg-zinc-950 p-4 lg:flex">
-        <div className="mb-6 flex items-center justify-between px-2">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-canvas p-3 lg:flex">
+        <div className="mb-5 flex items-center justify-between px-2 pt-1">
           <Brand name={brand} logoUrl={logoUrl} />
         </div>
-        {badge && <span className="badge mb-4 ml-2 w-fit bg-accent/20 text-accent">{badge}</span>}
+        {badge && <span className="eyebrow mb-3 ml-2 w-fit rounded-md border border-line px-2 py-0.5">{badge}</span>}
         <NavLinks items={nav} />
-        <div className="mt-auto rounded-xl border border-white/10 bg-white/5 p-3">
+        <div className="card-2 mt-auto p-3">
           <div className="flex items-center gap-3">
             {user.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={user.image} alt="" className="h-9 w-9 rounded-full" />
             ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand to-accent font-bold text-zinc-950">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface font-bold text-zinc-200">
                 {(user.name ?? user.email).charAt(0).toUpperCase()}
               </span>
             )}
@@ -55,7 +56,7 @@ export function AppShell({
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/5 bg-zinc-950/80 px-4 py-3 backdrop-blur lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-line bg-canvas/85 px-3 backdrop-blur sm:px-4 lg:px-8">
           <div className="min-w-0 lg:hidden">
             <Brand name={brand} logoUrl={logoUrl} />
           </div>
@@ -63,15 +64,17 @@ export function AppShell({
             <Link href="/" className="shrink-0 hover:text-zinc-300">← Storefront</Link>
             <Breadcrumbs />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <PaletteButton />
             {topRight}
           </div>
         </header>
-        <nav className="flex gap-1 overflow-x-auto border-b border-white/5 px-4 py-2 lg:hidden">
-          <NavLinks items={nav} horizontal />
+        <nav aria-label="Sections" className="border-b border-line lg:hidden">
+          <FadeScroller className="snap-tabs scroll-px-3 px-3 py-1.5">
+            <NavLinks items={nav} horizontal />
+          </FadeScroller>
         </nav>
-        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className="flex-1 px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>
       </div>
       <GlobalChrome canAdmin={user.role === "ADMIN" || user.role === "STAFF"} />
     </div>

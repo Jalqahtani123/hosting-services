@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { hostDisk } from "@/lib/disk-guard";
 import { GrowthSettingsCard } from "@/components/admin/growth-settings";
+import { PageHeader } from "@/components/admin/kit";
 import { PromoManager } from "@/components/admin/promo-manager";
 
 export const metadata: Metadata = { title: "Promos & growth" };
@@ -14,10 +15,7 @@ export default async function AdminSettingsPage() {
   const [s, promos] = await Promise.all([getSettings(), prisma.promoCode.findMany({ orderBy: { createdAt: "desc" } })]);
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-black text-white">Promos &amp; growth</h1>
-        <p className="text-sm text-zinc-400">Referral rewards, the storefront promo bar, promo code campaigns, health alert thresholds and the host disk / RAM guards.</p>
-      </div>
+      <PageHeader title={<>Promos &amp; growth</>}>Referral rewards, the storefront promo bar, promo code campaigns, health alert thresholds and the host disk / RAM guards.</PageHeader>
       <PromoManager
         currency={s.currency}
         barEnabled={s.promoBarEnabled}
@@ -27,7 +25,7 @@ export default async function AdminSettingsPage() {
         }))}
       />
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-white">Growth &amp; alerts</h2>
+        <h2 className="text-base font-semibold text-white">Growth &amp; alerts</h2>
         <GrowthSettingsCard
           currency={s.currency}
           initial={{

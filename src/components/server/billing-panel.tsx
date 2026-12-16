@@ -47,7 +47,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {canBilling && (
         <div className="card card-pad space-y-4">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><CalendarCheck className="h-5 w-5 text-brand" /> Billing</h3>
+          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><CalendarCheck className="h-5 w-5 text-ice" /> Billing</h3>
           {server.isExternal || server.monthlyPrice === 0 ? (
             <p className="text-sm text-zinc-400">This server is not billed through the wallet.</p>
           ) : (
@@ -65,7 +65,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
                 }}
                 label="Auto-renew from wallet balance"
               />
-              <div className="flex items-center justify-between rounded-xl border border-white/10 p-3 text-sm">
+              <div className="flex items-center justify-between rounded-xl border border-line p-3 text-sm">
                 <span className="text-zinc-300">Wallet: <span className="font-mono text-white">{formatMoney(walletBalance, currency)}</span></span>
                 <button className="btn-primary btn-sm" disabled={pending || walletBalance < server.monthlyPrice} onClick={async () => (await confirm({ title: `Renew for 30 days?`, body: `${formatMoney(server.monthlyPrice, currency)} is charged from your wallet.`, confirmLabel: "Renew now", danger: false })) && run(() => renewServer(server.id))}>
                   <RefreshCcw className="h-3.5 w-3.5" /> Renew 30 days
@@ -87,7 +87,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           </div>
           {switchable && (
             <form
-              className="space-y-2 rounded-xl border border-white/10 p-3"
+              className="space-y-2 rounded-xl border border-line p-3"
               data-testid="port-switcher"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -124,8 +124,8 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {canSettings && (
         <div className="card card-pad space-y-3" data-testid="directory-optin">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Globe2 className="h-5 w-5 text-brand" /> Public server directory</h3>
-          <p className="text-sm text-zinc-400">Show this server on our public <a href="/servers" className="text-brand hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
+          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Globe2 className="h-5 w-5 text-ice" /> Public server directory</h3>
+          <p className="text-sm text-zinc-400">Show this server on our public <a href="/servers" className="text-ice hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
           <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
           <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description, e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
           <div>
@@ -134,7 +134,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           </div>
           {bannerCheck.url && !bannerBroken && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-white/10 object-cover" />
+            <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-line object-cover" />
           )}
           {bannerCheck.url && bannerBroken && <p className="text-xs text-amber-300">That image could not be loaded, check the link.</p>}
           <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>Save listing</button>
@@ -144,7 +144,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
         <div className="card card-pad space-y-4 border-red-500/30 lg:col-span-2" data-testid="danger-zone">
           <h3 className="flex items-center gap-2 text-lg font-bold text-red-300"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 rounded-xl border border-white/10 p-4">
+            <div className="space-y-2 rounded-xl border border-line p-4">
               <div className="flex items-center gap-1.5 font-semibold text-white">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
               <p className="text-sm text-zinc-400">Keeps all files; re-creates the runtime. The server is stopped first.</p>
               <button
@@ -179,7 +179,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {isStaff && (
         <div className="card card-pad space-y-3">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Copy className="h-5 w-5 text-brand" /> Staff: clone as template</h3>
+          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Copy className="h-5 w-5 text-ice" /> Staff: clone as template</h3>
           <p className="text-sm text-zinc-400">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
           <button
             className="btn-ghost btn-sm"

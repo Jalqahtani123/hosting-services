@@ -238,11 +238,11 @@ describe("server.properties presets: one value per key", () => {
 describe("homepage sections: platform features grid", () => {
   it("is a section type with its label", () => {
     expect(SECTION_TYPES).toContain("PlatformFeatures");
-    expect(SECTION_LABELS.PlatformFeatures).toBe("Platform Features Grid");
+    expect(SECTION_LABELS.PlatformFeatures).toBe("Interactive Feature Showcase");
   });
-  it("sits between NetworkShowcase and FaqAccordion in the default order", () => {
+  it("sits between NetworkShowcase and the plans strip in the default order", () => {
     const types = defaultHomepageSections().map((s) => s.type);
-    expect(types).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures", "FaqAccordion"]);
+    expect(types).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures", "PlansStrip", "FaqAccordion"]);
   });
   it("a legacy layout without it gets the grid inserted before the FAQ", () => {
     const legacy = [
@@ -251,7 +251,7 @@ describe("homepage sections: platform features grid", () => {
       { id: "f", type: "FaqAccordion", visible: true, props: { items: [] } },
     ];
     const types = parseSections(legacy).map((s) => s.type);
-    expect(types).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures", "FaqAccordion"]);
+    expect(types).toEqual(["HeroBanner", "NetworkShowcase", "PlatformFeatures", "PlansStrip", "FaqAccordion"]);
   });
   it("a legacy layout without FAQ appends the grid at the end", () => {
     const legacy = [
@@ -259,7 +259,7 @@ describe("homepage sections: platform features grid", () => {
       { id: "n", type: "NetworkShowcase", visible: true, props: {} },
     ];
     const types = parseSections(legacy).map((s) => s.type);
-    expect(types[types.length - 1]).toBe("PlatformFeatures");
+    expect(types.slice(-2)).toEqual(["PlatformFeatures", "PlansStrip"]);
   });
   it("a saved hidden grid stays hidden after parsing", () => {
     const saved = [

@@ -10,7 +10,7 @@ export function HeaderWallet({ label }: { label: string }) {
   if (path === "/dashboard") return null;
   return (
     <Link href="/dashboard/wallet" className="btn-ghost btn-sm" data-testid="header-wallet">
-      <Wallet className="h-3.5 w-3.5 text-brand" /> <span className="tabular-nums">{label}</span>
+      <Wallet className="h-3.5 w-3.5 text-zinc-200" /> <span className="tabular-nums">{label}</span>
     </Link>
   );
 }

@@ -33,10 +33,10 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
                 setSoftware(sw);
                 if (!versionsFor(sw).includes(version)) setVersion(versionsFor(sw)[0]);
               }}
-              className={cn("rounded-xl border p-3 text-left transition", software === sw ? "border-indigo-400 bg-indigo-500/15" : "border-white/10 hover:bg-white/5")}
+              className={cn("rounded-xl border p-3 text-left transition", software === sw ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
             >
               <div className="font-semibold text-white">{SOFTWARE_INFO[sw].label}</div>
-              <div className="text-xs text-slate-400">{SOFTWARE_INFO[sw].description}</div>
+              <div className="text-xs text-zinc-400">{SOFTWARE_INFO[sw].description}</div>
             </button>
           ))}
         </div>
@@ -59,7 +59,7 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
           >
             <Save className="h-4 w-4" /> Apply version
           </button>
-          <span className="text-sm text-slate-400">
+          <span className="text-sm text-zinc-400">
             Current: <span className="text-white">{SOFTWARE_INFO[server.software as Software]?.label} {server.version}</span>
           </span>
         </div>

@@ -25,7 +25,7 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
     return (
       <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="archived-empty">
         <Archive className="h-8 w-8 text-zinc-600" />
-        <p className="text-lg font-bold text-white">No archived servers</p>
+        <p className="text-base font-semibold text-white">No archived servers</p>
         <p className="max-w-md text-sm text-zinc-400">Servers you archive keep their data folder and name reserved here until you restore or purge them.</p>
       </div>
     );
@@ -33,7 +33,7 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
 
   return (
     <>
-      <div className="card overflow-x-auto" data-testid="archived-list">
+      <div className="card table-scroll" data-testid="archived-list">
         <table className="data-table">
           <thead><tr><th>Server</th><th>Owner</th><th>Archived</th><th>Folder</th><th className="text-right">Actions</th></tr></thead>
           <tbody>

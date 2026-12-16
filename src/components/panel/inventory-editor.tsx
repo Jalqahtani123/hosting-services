@@ -103,8 +103,8 @@ function Slot({
         onFocus={(e) => showTip(e.currentTarget)}
         onBlur={() => onTip(null)}
         className={cn(
-          "absolute inset-0 touch-none rounded-[4px] border-2 border-b-white/20 border-l-black/60 border-r-white/20 border-t-black/60 bg-[#8b8b8b]/25 bg-zinc-800 shadow-inner outline-none transition focus-visible:ring-2 focus-visible:ring-brand",
-          drop.isOver && "bg-brand/30 ring-2 ring-brand/70",
+          "absolute inset-0 touch-none rounded-[4px] border-2 border-b-white/20 border-l-black/60 border-r-white/20 border-t-black/60 bg-[#8b8b8b]/25 bg-zinc-800 shadow-inner outline-none transition focus-visible:ring-2 focus-visible:ring-ice",
+          drop.isOver && "bg-ice/30 ring-2 ring-ice/70",
           drag.isDragging && "opacity-40",
           !item && !disabled && "hover:bg-zinc-700",
         )}
@@ -167,17 +167,17 @@ function GiveItemModal({
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
           <input data-testid="item-search" className="input pl-9" placeholder="Search items or type a custom id (mod:item)" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search items" autoFocus />
         </div>
-        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-white/10 p-1 scrollbar-thin" aria-label="Items">
+        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-line p-1 scrollbar-thin" aria-label="Items">
           {customId && (
             <li>
-              <button type="button" data-testid="item-custom" onClick={() => { setPicked(customId); setCount((c) => Math.min(c, maxStackSize(customId))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5", picked === customId && "bg-brand/15")}>
-                <span className="font-mono text-xs text-zinc-300">Use custom id</span> <span className="font-mono text-brand">{customId}</span>
+              <button type="button" data-testid="item-custom" onClick={() => { setPicked(customId); setCount((c) => Math.min(c, maxStackSize(customId))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5", picked === customId && "bg-white/[0.08]")}>
+                <span className="font-mono text-xs text-zinc-300">Use custom id</span> <span className="font-mono text-ice">{customId}</span>
               </button>
             </li>
           )}
           {results.map((i) => (
             <li key={i.id}>
-              <button type="button" data-testid={`item-option-${i.id.replace("minecraft:", "")}`} onClick={() => { setPicked(i.id); setCount((c) => Math.min(c, maxStackSize(i.id))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5", picked === i.id && "bg-brand/15")}>
+              <button type="button" data-testid={`item-option-${i.id.replace("minecraft:", "")}`} onClick={() => { setPicked(i.id); setCount((c) => Math.min(c, maxStackSize(i.id))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5", picked === i.id && "bg-white/[0.08]")}>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[10px] font-extrabold text-white" style={{ background: `hsl(${hueOf(i.id)} 50% 38%)` }}>{initialsOf(i.id)}</span>
                 <span className="flex-1 truncate text-zinc-100">{i.name}</span>
                 <span className="hidden truncate font-mono text-[11px] text-zinc-500 sm:block">{i.id}</span>

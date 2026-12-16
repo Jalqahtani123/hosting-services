@@ -108,7 +108,7 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
               <li key={p.name} className="flex flex-wrap items-center gap-3 py-2">
                 <Avatar name={p.name} />
                 <span className="flex-1 font-medium text-white">{p.name}</span>
-                {p.reason && <span className="text-xs text-slate-500">{p.reason}</span>}
+                {p.reason && <span className="text-xs text-zinc-500">{p.reason}</span>}
                 {canInspect && (
                   <button
                     className="btn-ghost btn-sm"

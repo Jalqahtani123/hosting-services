@@ -35,51 +35,42 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
   const desc = (ar && mode.descriptionAr) || mode.descriptionEn;
   const online = mode.online;
   return (
-    <article
-      data-testid={`network-card-${mode.slug}`}
-      className="relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border bg-zinc-900/70 p-5 transition hover:-translate-y-0.5"
-      style={{ borderColor: `${accent}66`, boxShadow: `0 0 32px -14px ${accent}` }}
-    >
-      <div className="pointer-events-none absolute -top-16 end-[-3rem] h-40 w-40 rounded-full opacity-20 blur-3xl" style={{ background: accent }} />
-      <div className="relative flex items-start justify-between gap-3">
+    <article data-testid={`network-card-${mode.slug}`} className="card flex min-w-0 flex-col gap-3 p-4 transition hover:border-white/20">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style={{ background: `${accent}26`, color: accent }}>
-            <NetworkIcon name={mode.iconName} className="h-6 w-6" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{ background: `${accent}1f`, color: accent }}>
+            <NetworkIcon name={mode.iconName} className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h3 className="truncate text-lg font-bold text-white">{name}</h3>
-            <span className="badge mt-0.5 max-w-full truncate" style={{ background: `${accent}22`, color: accent }}>{badge}</span>
+            <h3 className="truncate font-semibold text-white">{name}</h3>
+            <span className="eyebrow block max-w-full truncate !text-[10px]">{badge}</span>
           </div>
         </div>
         <span
-          className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", online ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300")}
+          className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold", online ? "text-emerald-300" : "text-amber-300")}
           data-status={online ? "online" : "maintenance"}
         >
-          <span className="relative flex h-2 w-2">
-            <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-75", online ? "bg-emerald-400" : "bg-amber-400")} />
-            <span className={cn("relative inline-flex h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-amber-400")} />
-          </span>
+          <span className={cn("h-2 w-2 rounded-full", online ? "bg-brand" : "bg-ember")} />
           {online ? tr("net.online") : tr("net.maintenance")}
         </span>
       </div>
-      <p className="relative min-h-[2.5rem] text-sm leading-relaxed text-zinc-300">{desc}</p>
-      <div className="relative flex flex-wrap items-center gap-2 text-xs">
-        <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1 text-zinc-300">
-          {tr("net.players")}
-          <b className="font-mono tabular-nums text-white" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
+      <p className="min-h-[2.5rem] text-sm leading-snug text-zinc-400">{desc}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
+        <span>
+          {tr("net.players")} <b className="num font-semibold text-zinc-200" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
         </span>
-        <span className="badge bg-white/10 text-zinc-200" dir="ltr" title={tr("net.versions")}>{mode.supportedVersions}</span>
-        {mode.isFeatured && <span className="badge bg-brand/15 text-brand">{tr("net.featured")}</span>}
+        <span className="num" dir="ltr" title={tr("net.versions")}>{mode.supportedVersions}</span>
+        {mode.isFeatured && <span className="badge bg-white/[0.07] text-zinc-300">{tr("net.featured")}</span>}
       </div>
       <button
         type="button"
         onClick={() => !preview && copy(mode.connectAddress)}
-        className="relative mt-auto flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-zinc-950/60 px-3 py-2 text-start transition hover:border-white/30"
+        className="card-2 mt-auto flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-start transition hover:border-white/25"
         aria-label={`${tr("net.copyIp")}: ${mode.connectAddress}`}
         data-testid={`network-copy-${mode.slug}`}
       >
-        <code className="truncate font-mono text-sm text-white" dir="ltr">{mode.connectAddress}</code>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold" style={{ color: accent }}>
+        <code className="num min-w-0 truncate text-sm text-zinc-100" dir="ltr">{mode.connectAddress}</code>
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-zinc-400">
           {copied === mode.connectAddress ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied === mode.connectAddress ? tr("net.copied") : tr("net.copyIp")}
         </span>
@@ -113,26 +104,25 @@ export function NetworkShowcaseSection({
   const address = hideMainCopy ? "" : modes[0]?.connectAddress ?? "";
   const Title = heading ? "h1" : "h2";
   const header: ReactNode = (
-    <div className="mx-auto mb-8 max-w-2xl text-center">
-      {title && <Title className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{title}</Title>}
-      {subtitle && <p className="mt-3 text-zinc-400">{subtitle}</p>}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        <span data-testid="network-total" data-total={total} className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-sm font-semibold text-emerald-300">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
-          </span>
-          <span className="tabular-nums">{tr("net.playersOnline", { n: total })}</span>
-          {address && <span className="text-emerald-200/70" dir="ltr">• {address}</span>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-2xl">
+        {title && <Title className="display text-2xl sm:text-4xl">{title}</Title>}
+        {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span data-testid="network-total" data-total={total} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-zinc-200">
+          <span className="dot-live" />
+          <span className="num">{tr("net.playersOnline", { n: total })}</span>
+          {address && <span className="num text-zinc-500" dir="ltr">{address}</span>}
         </span>
         {address && (
           <button
             type="button"
             onClick={() => !preview && copy(address)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/30"
+            className="btn-ghost min-h-11 rounded-full px-3 text-xs sm:min-h-9"
             data-testid="network-copy-main"
           >
-            {copied === address ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied === address ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied === address ? tr("net.copied") : tr("net.copyIp")}
           </button>
         )}
@@ -145,7 +135,7 @@ export function NetworkShowcaseSection({
       {modes.length === 0 ? (
         <p className="text-center text-zinc-500">{tr("net.empty")}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {modes.map((m) => (
             <NetworkModeCard key={m.id} mode={m} lang={lang} preview={preview} />
           ))}

@@ -15,7 +15,7 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 export const metadata: Metadata = { title: "Inspect customer panel" };
 
 function Hidden() {
-  return <span className="badge border border-white/10 bg-white/5 text-zinc-400"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
+  return <span className="badge border border-line bg-white/5 text-zinc-400"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
 }
 
 export default async function InspectCustomerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +45,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
         <span><b>Read-only view</b>, nothing here can be changed.</span>
       </div>
       <div>
-        <h1 className="text-2xl font-black text-white">{u.name ?? email}</h1>
+        <h1 className="display text-2xl">{u.name ?? email}</h1>
         <p className="text-sm text-zinc-400">{email} · joined {shortDate(u.createdAt)}</p>
       </div>
 
@@ -54,7 +54,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
           <h2 className="font-bold text-white">Servers ({u.servers.length})</h2>
           <span className="text-sm text-zinc-400">Wallet {balance === null ? <Hidden /> : <b className="text-white">{formatMoney(balance, s.currency)}</b>}</span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="table-scroll">
           <table className="data-table">
             <thead><tr><th>Server</th><th>Status</th><th>Address</th><th>Plan</th><th>Expires</th></tr></thead>
             <tbody>
@@ -78,7 +78,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
         {!walletVisible ? (
           <p className="text-sm text-zinc-400"><Hidden /> <span className="ms-2">Your Admin has not granted access to wallet details.</span></p>
         ) : (
-          <ul className="divide-y divide-white/5 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {u.walletTransactions.map((t) => (
               <li key={t.id} className="flex items-start justify-between gap-3 py-2">
                 <span className="min-w-0"><span className="block text-zinc-200">{t.note ?? t.type}</span><span className="text-xs text-zinc-500">{t.type} · {dateTime(t.createdAt)}</span></span>
@@ -92,7 +92,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
 
       <section className="card card-pad space-y-3">
         <h2 className="font-bold text-white">Open tickets ({u.tickets.length})</h2>
-        <ul className="divide-y divide-white/5 text-sm">
+        <ul className="divide-y divide-line text-sm">
           {u.tickets.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2">
               <span className="min-w-0 truncate text-zinc-200">#{t.id} {t.subject}<span className="ms-2 text-xs text-zinc-500">{t.category}</span></span>

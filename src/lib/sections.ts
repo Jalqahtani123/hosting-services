@@ -6,6 +6,7 @@ export const SECTION_TYPES = [
   "HeroBanner",
   "NetworkShowcase",
   "PlatformFeatures",
+  "PlansStrip",
   "CustomRamBuilder",
   "AnnouncementBar",
   "LiveCapacityBanner",
@@ -43,7 +44,8 @@ export type HomepageSection = {
 export const SECTION_LABELS: Record<SectionType, string> = {
   HeroBanner: "Hero Banner",
   NetworkShowcase: "Active Network Showcase",
-  PlatformFeatures: "Platform Features Grid",
+  PlatformFeatures: "Interactive Feature Showcase",
+  PlansStrip: "Plans & Hardware Strip",
   CustomRamBuilder: "Build-your-own Server (RAM builder)",
   AnnouncementBar: "Announcement Bar",
   LiveCapacityBanner: "Live Capacity Banner",
@@ -57,6 +59,7 @@ export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   HeroBanner: ["title", "subtitle", "ctaText", "ctaHref", "secondaryText", "secondaryHref", "backgroundImage"],
   NetworkShowcase: ["title", "subtitle"],
   PlatformFeatures: ["title", "subtitle"],
+  PlansStrip: ["title", "subtitle"],
   CustomRamBuilder: ["title", "subtitle"],
   AnnouncementBar: ["text", "tone", "link"],
   LiveCapacityBanner: ["title", "subtitle"],
@@ -74,15 +77,17 @@ export function defaultSectionProps(type: SectionType): SectionProps {
       return {
         title: "Lag-free Minecraft hosting, built for PvP.",
         subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.",
-        ctaText: "View plans",
-        ctaHref: "/plans",
-        secondaryText: "Custom server",
-        secondaryHref: "/configure",
+        ctaText: "Build Custom Server",
+        ctaHref: "/configure",
+        secondaryText: "View Plans",
+        secondaryHref: "/plans",
       };
     case "NetworkShowcase":
       return { title: "Active DriftPVP Network" };
     case "PlatformFeatures":
       return { title: "Everything you need to manage your server", subtitle: "Every tool is built into the panel, so running a Minecraft server stays simple." };
+    case "PlansStrip":
+      return { title: "Pick a size, or build your own", subtitle: "Prices come straight from the plan formula. vCPU and NVMe follow your RAM." };
     case "CustomRamBuilder":
       return { title: "Build your own server", subtitle: "Pick your RAM. vCPU and storage follow." };
     case "AnnouncementBar":
@@ -106,7 +111,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
 }
 
 /** The home page is short: hero, the network, the FAQ. Plans and the custom builder have their own pages. */
-export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "PlatformFeatures", "FaqAccordion"];
+export const DEFAULT_SECTION_ORDER: SectionType[] = ["HeroBanner", "NetworkShowcase", "PlatformFeatures", "PlansStrip", "FaqAccordion"];
 
 /** Types that no longer render on the home page (they live on /plans and /configure). Kept so old saved layouts still load. */
 export const HOME_HIDDEN_TYPES: readonly string[] = ["CustomRamBuilder", "GamePresetsShowcase"];
@@ -121,7 +126,7 @@ export function defaultHomepageSections(): HomepageSection[] {
 }
 
 /** Section types that may appear at most once on the homepage. */
-export const SINGLETON_SECTION_TYPES: readonly string[] = ["NetworkShowcase", "PlatformFeatures", "CustomRamBuilder"];
+export const SINGLETON_SECTION_TYPES: readonly string[] = ["NetworkShowcase", "PlatformFeatures", "PlansStrip", "CustomRamBuilder"];
 
 /** Keeps only the first occurrence of every singleton section type (visible copies win over hidden ones). */
 export function dedupeSingletonSections<T extends { type: string; visible?: boolean }>(list: T[]): T[] {
@@ -136,7 +141,12 @@ export function dedupeSingletonSections<T extends { type: string; visible?: bool
 }
 
 const LEGACY_HREFS: Record<string, string> = { "#plans": "/plans", "#configurator": "/configure", "#network": "/#network" };
-const LEGACY_HERO_TEXT: Record<string, string> = { "Build your server": "View plans", "See live network": "Custom server" };
+const LEGACY_HERO_TEXT: Record<string, string> = {
+  "Build your server": "View Plans",
+  "See live network": "Build Custom Server",
+  "View plans": "View Plans",
+  "Custom server": "Build Custom Server",
+};
 
 /** Brings saved sections up to date: dead anchors become real routes and the old top-up-ticket FAQ answer is replaced. */
 function modernise(s: HomepageSection): HomepageSection {
@@ -177,6 +187,10 @@ export function parseSections(value: unknown): HomepageSection[] {
     // Layouts saved before the grid became a section get it right before the FAQ (or at the end).
     const faq = list.findIndex((s) => s.type === "FaqAccordion");
     list.splice(faq === -1 ? list.length : faq, 0, { id: "sec_auto_PlatformFeatures", type: "PlatformFeatures", visible: true, props: defaultSectionProps("PlatformFeatures") });
+  }
+  if (!list.some((s) => s.type === "PlansStrip")) {
+    const faq = list.findIndex((s) => s.type === "FaqAccordion");
+    list.splice(faq === -1 ? list.length : faq, 0, { id: "sec_auto_PlansStrip", type: "PlansStrip", visible: true, props: defaultSectionProps("PlansStrip") });
   }
   return list;
 }

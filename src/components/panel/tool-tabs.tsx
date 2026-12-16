@@ -3,11 +3,12 @@
 import { useEffect } from "react";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FadeScroller } from "@/components/ui/fade-scroller";
 import { TOOLS, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
 import { pillStyle, useSlidingPill } from "./sliding-pill";
 
-/** Mobile / tablet tool strip: horizontally scrollable, active tab scrolled into view, sliding highlight pill. */
+/** Mobile / tablet tool strip: a snapping row of pills that never clips, active tab scrolled into view, sliding fill with an underline. */
 export function ToolTabs({ tool, locks, onPick }: { tool: ToolId; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void }) {
   const { ref, box, animate } = useSlidingPill(tool);
 
@@ -18,9 +19,9 @@ export function ToolTabs({ tool, locks, onPick }: { tool: ToolId; locks: Record<
   }, [tool, ref]);
 
   return (
-    <nav aria-label="Server tool tabs" className="border-b border-white/5 lg:hidden" data-testid="tool-tabs">
-      <div ref={ref as React.RefObject<HTMLDivElement>} className="relative flex gap-1 overflow-x-auto overscroll-x-contain px-3 py-2 scrollbar-thin" role="tablist">
-        {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 shadow-lg shadow-indigo-500/20", animate && "pill-slide")} style={pillStyle(box)} />}
+    <nav aria-label="Server tool tabs" className="border-b border-line lg:hidden" data-testid="tool-tabs">
+      <FadeScroller innerRef={ref} className="snap-tabs relative scroll-px-4 px-3 py-1.5" role="tablist">
+        {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-white/[0.08] shadow-[inset_0_-2px_0_var(--accent)]", animate && "pill-slide")} style={pillStyle(box)} />}
         {TOOLS.map((t) => {
           const Icon = TOOL_ICONS[t.icon];
           const lock = locks[t.id];
@@ -35,8 +36,8 @@ export function ToolTabs({ tool, locks, onPick }: { tool: ToolId; locks: Record<
               title={lock ?? undefined}
               onClick={() => !lock && onPick(t.id)}
               className={cn(
-                "relative z-10 flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-                active ? (box ? "text-white" : "bg-gradient-to-r from-indigo-500 to-violet-500 text-white") : "text-slate-300 hover:text-white",
+                "tab-pill z-10 aria-selected:bg-transparent! aria-selected:shadow-none!",
+                active && "text-white",
                 lock && "cursor-not-allowed opacity-40",
               )}
             >
@@ -46,7 +47,7 @@ export function ToolTabs({ tool, locks, onPick }: { tool: ToolId; locks: Record<
             </button>
           );
         })}
-      </div>
+      </FadeScroller>
     </nav>
   );
 }

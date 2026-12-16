@@ -16,10 +16,10 @@ import { RawPropertiesTab } from "./properties-raw";
 
 function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: { id: string; icon: React.ReactNode; title: string; text: string; on: boolean; warnWhenOff?: boolean; onChange: (v: boolean) => void; tip?: React.ReactNode }) {
   return (
-    <div className={cn("relative rounded-2xl border p-4 transition", on ? "border-brand/50 bg-brand/10" : warnWhenOff ? "border-amber-400/50 bg-amber-400/10" : "border-white/10 bg-white/[0.03] hover:border-white/20")}>
+    <div className={cn("relative rounded-2xl border p-4 transition", on ? "border-ice/50 bg-white/[0.08]" : warnWhenOff ? "border-amber-400/50 bg-amber-400/10" : "border-line bg-white/[0.03] hover:border-white/20")}>
       <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} onClick={() => onChange(!on)} className="absolute inset-0 rounded-2xl" />
       <div className="pointer-events-none flex items-start justify-between gap-2">
-        <span className={cn("rounded-xl p-2", on ? "bg-brand/20 text-brand" : warnWhenOff ? "bg-amber-400/20 text-amber-300" : "bg-white/5 text-zinc-400")}>{icon}</span>
+        <span className={cn("rounded-xl p-2", on ? "bg-white/[0.08] text-ice" : warnWhenOff ? "bg-amber-400/20 text-amber-300" : "bg-white/5 text-zinc-400")}>{icon}</span>
         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide", on ? "bg-white/15 text-white" : "bg-white/5 text-zinc-500")}>{on ? "ON" : "OFF"}</span>
       </div>
       <div className="pointer-events-none mt-3 flex items-center gap-1 font-semibold text-white">{title}{tip && <span className="pointer-events-auto relative z-10">{tip}</span>}</div>
@@ -30,11 +30,11 @@ function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: {
 
 function ChoiceCard({ id, icon, title, options, value, onChange }: { id: string; icon: React.ReactNode; title: string; options: readonly string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="rounded-2xl border border-line bg-white/[0.03] p-4">
       <div className="mb-3 flex items-center gap-2 font-semibold text-white"><span className="rounded-xl bg-white/5 p-2 text-zinc-300">{icon}</span>{title}</div>
       <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={title}>
         {options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={value === o} data-testid={`prop-choice-${id}-${o}`} onClick={() => onChange(o)} className={cn("rounded-lg border px-2 py-1.5 text-xs capitalize transition", value === o ? "border-brand bg-brand/15 font-semibold text-white" : "border-white/10 text-zinc-400 hover:text-white")}>{o}</button>
+          <button key={o} type="button" role="radio" aria-checked={value === o} data-testid={`prop-choice-${id}-${o}`} onClick={() => onChange(o)} className={cn("rounded-lg border px-2 py-1.5 text-xs capitalize transition", value === o ? "border-ice/50 bg-white/[0.08] font-semibold text-white" : "border-line text-zinc-400 hover:text-white")}>{o}</button>
         ))}
       </div>
       <p className="mt-2 text-xs text-zinc-500">{PROPERTY_HELP[id]}</p>
@@ -44,15 +44,15 @@ function ChoiceCard({ id, icon, title, options, value, onChange }: { id: string;
 
 function Section({ id, label, changed, open, onToggle, children }: { id: string; label: string; changed: number; open: boolean; onToggle: () => void; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-white/10" data-testid={`prop-section-${id}`}>
+    <section className="min-w-0 rounded-2xl border border-line" data-testid={`prop-section-${id}`}>
       <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left" aria-expanded={open} aria-controls={`prop-section-body-${id}`} onClick={onToggle}>
         <span className="font-semibold text-white">{label}</span>
         <span className="flex items-center gap-2">
-          {changed > 0 && <span className="badge bg-brand/20 text-brand">{changed} changed</span>}
+          {changed > 0 && <span className="badge bg-white/[0.08] text-ice">{changed} changed</span>}
           <ChevronDown className={cn("h-4 w-4 text-zinc-400 transition-transform", open && "rotate-180")} />
         </span>
       </button>
-      {open && <div id={`prop-section-body-${id}`} className="space-y-5 border-t border-white/5 p-4">{children}</div>}
+      {open && <div id={`prop-section-body-${id}`} className="space-y-5 border-t border-line p-4">{children}</div>}
     </section>
   );
 }
@@ -124,7 +124,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
     difficulty: () => <ChoiceCard key="difficulty" id="difficulty" icon={<Skull className="h-5 w-5" />} title="Difficulty" options={difficulties} value={props?.difficulty || "easy"} onChange={(v) => set("difficulty", v)} />,
     gamemode: () => <ChoiceCard key="gamemode" id="gamemode" icon={<Gamepad2 className="h-5 w-5" />} title="Gamemode" options={gamemodes} value={props?.gamemode || "survival"} onChange={(v) => set("gamemode", v)} />,
     "view-distance": () => (
-      <div key="view-distance" className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:col-span-2 xl:col-span-3">
+      <div key="view-distance" className="rounded-2xl border border-line bg-white/[0.03] p-4 sm:col-span-2 xl:col-span-3">
         <div className="mb-2 flex items-center gap-2 font-semibold text-white">
           <span className="rounded-xl bg-white/5 p-2 text-zinc-300"><Eye className="h-5 w-5" /></span> View distance
           <HelpTip label="What is view distance?">How many chunks (16×16 blocks) around each player the server sends. Higher looks nicer but uses much more CPU and RAM, 8–10 is a good balance, drop to 6 if players feel lag.</HelpTip>
@@ -141,7 +141,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
     const v = props[f.key] ?? "";
     if (f.type === "toggle")
       return (
-        <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5">
+        <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
           <span>
             <span className="block text-sm text-zinc-200">{f.label}</span>
             <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
@@ -174,7 +174,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
       );
     if (f.key === "motd")
       return (
-        <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5 md:col-span-2" data-testid="motd-link">
+        <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5 md:col-span-2" data-testid="motd-link">
           <span>
             <span className="block text-sm text-zinc-200">{f.label}</span>
             <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
@@ -204,7 +204,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
           )}
         </div>
         {canRaw && (
-          <div className="mb-4 inline-flex max-w-full rounded-xl border border-white/10 bg-zinc-900/60 p-1" role="tablist" aria-label="Properties view">
+          <div className="mb-4 inline-flex max-w-full rounded-xl border border-line bg-surface2 p-1" role="tablist" aria-label="Properties view">
             {VIEWS.map((t) => (
               <button
                 key={t.id}
@@ -215,7 +215,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
                   setView(t.id);
                   if (t.id === "raw") setRawOpened(true);
                 }}
-                className={cn("min-h-11 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition sm:min-h-9", view === t.id ? "bg-brand text-zinc-950" : "text-zinc-300 hover:bg-white/5")}
+                className={cn("min-h-11 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition sm:min-h-9", view === t.id ? "bg-white/[0.08] text-white" : "text-zinc-300 hover:bg-white/5")}
               >
                 {t.label}
               </button>
@@ -245,7 +245,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
                         <div className="grid gap-5 md:grid-cols-2">
                           {fieldKeys.map(field)}
                           {g.id === "network" && (
-                            <div className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5" data-testid="prop-locked-server-port">
+                            <div className="flex items-start gap-3 rounded-xl border border-line bg-white/[0.02] px-3 py-2.5" data-testid="prop-locked-server-port">
                               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
                               <span>
                                 <span className="block text-sm text-zinc-200">Server port</span>

@@ -18,7 +18,7 @@ describe("storefront i18n", () => {
     ];
     const ar = localizeSections(sections, { a: { title: "عنوان مخصص", ctaText: "" } }, "ar");
     expect(ar[0].props.title).toBe("عنوان مخصص");
-    expect(ar[0].props.ctaText).toBe("عرض الباقات");
+    expect(ar[0].props.ctaText).toBe("اصنع سيرفرك"); // the hero's primary button default is now "Build Custom Server"
     expect(ar[0].props.ctaHref).toBe("#plans");
     expect((ar[1].props.items as { q: string }[])[0].q).toBe("كيف أدفع؟");
     expect(localizeSections(sections, {}, "en")).toBe(sections);

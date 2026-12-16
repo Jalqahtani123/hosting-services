@@ -1,10 +1,11 @@
 "use client";
 
 import { PlatformFeatures } from "./platform-features";
+import { PlansStrip } from "./plans-strip";
 import { PingChip } from "./ping-chip";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ChevronDown, MessageCircle, Sparkles, Info, AlertTriangle, PartyPopper } from "lucide-react";
+import { ChevronDown, HardDrive, MapPin, MessageCircle, ShieldCheck, Info, AlertTriangle, PartyPopper, Zap } from "lucide-react";
 import { HOME_HIDDEN_TYPES, type HomepageSection } from "@/lib/sections";
 import type { StoreData } from "@/lib/store-types";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
@@ -34,46 +35,69 @@ function Cta({ href, children, className, preview }: { href: string; children: R
 function SectionTitle({ title, subtitle }: { title?: string; subtitle?: string }) {
   if (!title && !subtitle) return null;
   return (
-    <div className="mx-auto mb-8 max-w-2xl text-center">
-      {title && <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{title}</h2>}
-      {subtitle && <p className="mt-3 text-zinc-400">{subtitle}</p>}
+    <div className="mb-8 max-w-2xl">
+      {title && <h2 className="display text-2xl sm:text-4xl">{title}</h2>}
+      {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>}
     </div>
   );
 }
+
+/** Plain hardware facts the site already states elsewhere; no figures are invented here. */
+const TRUST_BADGES = [
+  { icon: HardDrive, label: "NVMe SSD", hint: "Storage" },
+  { icon: ShieldCheck, label: "DDoS Shield", hint: "Attack protection" },
+  { icon: Zap, label: "Instant Setup", hint: "Online in seconds" },
+  { icon: MapPin, label: "Local Low Latency", hint: "Hosted in Doha" },
+] as const;
 
 function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const p = s.props;
   return (
     <section
-      className="relative overflow-hidden border-b border-white/5"
-      style={p.backgroundImage ? { backgroundImage: `linear-gradient(rgba(9,9,11,.75), #09090b), url(${p.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+      className="relative overflow-hidden border-b border-line"
+      style={p.backgroundImage ? { backgroundImage: `linear-gradient(rgba(9,10,14,.8), #090a0e), url(${p.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
     >
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[48rem] -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-accent/20 blur-3xl" />
-      <div className="relative mx-auto max-w-6xl px-6 py-24 text-center sm:py-32">
-        <CapacityBadge capacity={ctx.capacity} className="mb-3" lang={ctx.lang} />
-        <div className="mb-6 flex justify-center"><PingChip lang={ctx.lang ?? "en"} /></div>
+      <div
+        className="pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+        style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px" }}
+      />
+      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 sm:pb-14 sm:pt-24">
         <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
-        <h1 className="mx-auto max-w-4xl text-4xl font-black tracking-tight text-white sm:text-6xl">{p.title}</h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-zinc-300">{p.subtitle}</p>
+        <h1 className="display max-w-3xl text-4xl sm:text-6xl">{p.title}</h1>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">{p.subtitle}</p>
         {ctx.capacity.outOfStock ? (
-          <div className="mt-10">
+          <div className="mt-8 max-w-xl">
             <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />
           </div>
         ) : (
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          {p.ctaText && (
-            <Cta preview={ctx.preview} href={p.ctaHref || "/plans"} className="btn-primary px-6 py-3 text-base">
-              {p.ctaText}
-            </Cta>
-          )}
-          {p.secondaryText && (
-            <Cta preview={ctx.preview} href={p.secondaryHref || "/configure"} className="btn-ghost px-6 py-3 text-base">
-              {p.secondaryText}
-            </Cta>
-          )}
-        </div>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            {p.ctaText && (
+              <Cta preview={ctx.preview} href={p.ctaHref || "/configure"} className="btn-primary min-h-12 px-6 text-base">
+                {p.ctaText}
+              </Cta>
+            )}
+            {p.secondaryText && (
+              <Cta preview={ctx.preview} href={p.secondaryHref || "/plans"} className="btn-ghost min-h-12 px-6 text-base">
+                {p.secondaryText}
+              </Cta>
+            )}
+          </div>
         )}
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <CapacityBadge capacity={ctx.capacity} lang={ctx.lang} />
+          <PingChip lang={ctx.lang ?? "en"} />
+        </div>
+        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4" data-testid="trust-badges">
+          {TRUST_BADGES.map((b) => (
+            <li key={b.label} className="flex min-w-0 items-center gap-3 bg-surface px-4 py-3.5">
+              <b.icon className="h-5 w-5 shrink-0 text-ice" />
+              <div className="min-w-0">
+                <div className="text-sm font-semibold leading-tight text-white">{b.label}</div>
+                <div className="text-xs text-zinc-500">{b.hint}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
@@ -91,9 +115,9 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
     <div
       className={cn(
         "px-4 py-2 text-center text-sm font-medium",
-        tone === "success" && "bg-brand text-zinc-950",
+        tone === "success" && "bg-surface2 text-zinc-100 border-b border-line",
         tone === "warning" && "bg-amber-500 text-zinc-950",
-        tone === "info" && "bg-accent text-white",
+        tone === "info" && "bg-surface2 text-zinc-100 border-b border-line",
       )}
     >
       {s.props.link ? (
@@ -111,7 +135,7 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const c = ctx.capacity;
   const usedRam = c.maxRamGb - c.remainingRamGb;
   return (
-    <section className="mx-auto max-w-6xl px-6 py-12">
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="card card-pad grid gap-6 md:grid-cols-3 md:items-center">
         <div>
           <h3 className="text-xl font-bold text-white">{s.props.title}</h3>
@@ -124,12 +148,12 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           <div key={m.label}>
             <div className="mb-1 flex justify-between text-sm">
               <span className="text-zinc-300">{m.label}</span>
-              <span className={cn("font-mono font-semibold", m.free === 0 ? "text-red-400" : "text-brand")}>
+              <span className={cn("font-mono font-semibold", m.free === 0 ? "text-red-400" : "text-ice")}>
                 {tr(ctx, "cap.free", { n: m.free, unit: m.unit })}
               </span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-r from-brand to-accent" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
+              <div className="h-full rounded-full bg-ice" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
             </div>
             <div className="mt-1 text-xs text-zinc-500">
               {tr(ctx, "cap.inUse", { used: m.used, max: m.max, unit: m.unit })}
@@ -201,16 +225,16 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
             key={p.id}
             preview={ctx.preview}
             href={`/configure?preset=${p.id}`}
-            className="card group flex items-start gap-4 p-5 transition hover:border-brand/50 hover:bg-zinc-900"
+            className="card group flex items-start gap-4 p-5 transition hover:border-white/20 hover:bg-surface2"
           >
             <span className="text-4xl">{p.icon}</span>
             <span className="min-w-0">
-              <span className="block font-bold text-white group-hover:text-brand">{p.name}</span>
+              <span className="block font-bold text-white group-hover:text-white">{p.name}</span>
               <span className="mt-0.5 block text-sm text-zinc-400">{p.description}</span>
               <span className="mt-2 flex flex-wrap gap-1.5">
                 <span className="badge bg-white/10 text-zinc-200">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
                 <span className="badge bg-white/10 text-zinc-200">{p.recommendedRamGb} GB+</span>
-                {p.itemCount > 0 && <span className="badge bg-brand/15 text-brand">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
+                {p.itemCount > 0 && <span className="badge bg-ice/15 text-ice">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
               </span>
             </span>
           </Cta>
@@ -220,21 +244,33 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   );
 }
 
-function FaqAccordion({ s }: { s: HomepageSection }) {
+function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section className="mx-auto max-w-3xl px-6 py-16">
-      <SectionTitle title={s.props.title} />
-      <div className="space-y-3">
-        {(s.props.items ?? []).map((item, i) => (
-          <div key={i} className="card overflow-hidden">
-            <button className="flex w-full items-center justify-between px-5 py-4 text-start font-semibold text-white" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
-              {item.q}
-              <ChevronDown className={cn("h-5 w-5 transition", open === i && "rotate-180")} />
-            </button>
-            {open === i && <div className="px-5 pb-5 text-sm text-zinc-300">{item.a}</div>}
-          </div>
-        ))}
+    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+        <div>
+          <div className="eyebrow mb-2">FAQ</div>
+          <h2 className="display text-2xl sm:text-4xl">{s.props.title}</h2>
+          <p className="mt-3 hidden max-w-xs text-sm text-zinc-500 lg:block">{tr(ctx, "faq.more")}</p>
+        </div>
+        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+          {(s.props.items ?? []).map((item, i) => (
+            <div key={i}>
+              <button
+                type="button"
+                className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-start font-medium text-white transition hover:bg-white/[0.03]"
+                onClick={() => setOpen(open === i ? null : i)}
+                aria-expanded={open === i}
+                aria-controls={`faq-panel-${i}`}
+              >
+                <span className="min-w-0">{item.q}</span>
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-500 transition", open === i && "rotate-180")} />
+              </button>
+              {open === i && <div id={`faq-panel-${i}`} className="px-5 pb-5 text-sm leading-relaxed text-zinc-400">{item.a}</div>}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -242,17 +278,18 @@ function FaqAccordion({ s }: { s: HomepageSection }) {
 
 function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#5865F2] to-accent p-10 text-center">
-        <Sparkles className="absolute right-8 top-8 h-10 w-10 text-white/30" />
-        <h2 className="text-3xl font-black text-white">{s.props.title}</h2>
-        <p className="mx-auto mt-2 max-w-xl text-white/80">{s.props.subtitle}</p>
+    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <div className="card flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+        <div className="min-w-0">
+          <h2 className="display text-xl sm:text-2xl">{s.props.title}</h2>
+          <p className="mt-1 max-w-xl text-sm text-zinc-400">{s.props.subtitle}</p>
+        </div>
         {ctx.settings.discordInviteUrl && (
           <a
             href={ctx.preview ? undefined : ctx.settings.discordInviteUrl}
             target="_blank"
             rel="noreferrer"
-            className="btn mt-6 bg-white px-6 py-3 text-base text-[#5865F2] hover:bg-zinc-100"
+            className="btn min-h-11 shrink-0 bg-[#5865F2] px-5 text-white hover:brightness-110"
           >
             <MessageCircle className="h-5 w-5" /> {s.props.buttonText || tr(ctx, "discord.join")}
           </a>
@@ -272,6 +309,8 @@ function renderSection(s: HomepageSection, props: Ctx, heroHasIp: boolean) {
       return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
     case "PlatformFeatures":
       return <PlatformFeatures key={s.id} title={s.props.title} subtitle={s.props.subtitle} />;
+    case "PlansStrip":
+      return <PlansStrip key={s.id} data={props} title={s.props.title} subtitle={s.props.subtitle} preview={props.preview} />;
     case "AnnouncementBar":
       return <AnnouncementBar key={s.id} s={s} />;
     case "LiveCapacityBanner":
@@ -279,7 +318,7 @@ function renderSection(s: HomepageSection, props: Ctx, heroHasIp: boolean) {
     case "GamePresetsShowcase":
       return <GamePresetsShowcase key={s.id} s={s} ctx={props} />;
     case "FaqAccordion":
-      return <FaqAccordion key={s.id} s={s} />;
+      return <FaqAccordion key={s.id} s={s} ctx={props} />;
     case "DiscordCommunityCta":
       return <DiscordCommunityCta key={s.id} s={s} ctx={props} />;
   }

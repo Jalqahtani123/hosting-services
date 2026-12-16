@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Rocket, X } from "lucide-react";
+import { ChevronDown, Rocket, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const KEY = "driftpvp.gettingStarted.dismissed";
 
@@ -26,36 +27,50 @@ const WORDS: [string, string][] = [
   ["Resource pack", "A download that changes how the game looks and sounds for your players."],
 ];
 
-/** A short welcome for new customers: four steps plus a plain-English glossary. Dismissible, remembered per browser. */
-export function GettingStarted() {
+/** A collapsible guide strip: four steps plus a plain-English glossary. Open for accounts without a server, collapsed otherwise. Dismissible, remembered per browser. */
+export function GettingStarted({ hasServers = false }: { hasServers?: boolean }) {
   const [hidden, setHidden] = useState(true);
+  const [open, setOpen] = useState(!hasServers);
   useEffect(() => setHidden(localStorage.getItem(KEY) === "1"), []);
   if (hidden) return null;
   return (
-    <section className="card card-pad space-y-4 border-brand/30" data-testid="getting-started" aria-label="Getting started">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Rocket className="h-5 w-5 text-brand" /> New here? Four steps to your first server</h2>
-          <p className="text-sm text-zinc-400">No experience needed. Hover or tap any word you don&apos;t know in the glossary below.</p>
-        </div>
-        <button className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Hide the getting started guide" onClick={() => { localStorage.setItem(KEY, "1"); setHidden(true); }} data-testid="getting-started-dismiss"><X className="h-4 w-4" /></button>
+    <section className="card" data-testid="getting-started" aria-label="Getting started">
+      <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
+        <button
+          type="button"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start sm:min-h-10"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Rocket className="h-4 w-4 shrink-0 text-zinc-500" />
+          <span className="min-w-0 truncate text-sm font-semibold text-white">New here? Four steps to your first server</span>
+          <ChevronDown className={cn("ms-auto h-4 w-4 shrink-0 text-zinc-500 transition", open && "rotate-180")} />
+        </button>
+        <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9" aria-label="Hide the getting started guide" onClick={() => { localStorage.setItem(KEY, "1"); setHidden(true); }} data-testid="getting-started-dismiss"><X className="h-4 w-4" /></button>
       </div>
-      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((s) => (
-          <li key={s.n} className="rounded-xl bg-white/5 p-3">
-            <div className="mb-1 flex items-center gap-2 font-semibold text-white"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/20 text-xs text-brand">{s.n}</span>{s.title}</div>
-            <p className="text-sm text-zinc-400">{s.body}</p>
-          </li>
-        ))}
-      </ol>
-      <details className="text-sm text-zinc-300">
-        <summary className="cursor-pointer font-semibold text-white">What do these words mean?</summary>
-        <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {WORDS.map(([w, d]) => (
-            <div key={w}><dt className="inline font-semibold text-white">{w}: </dt><dd className="inline text-zinc-400">{d}</dd></div>
-          ))}
-        </dl>
-      </details>
+      {open && (
+        <div className="space-y-4 border-t border-line p-4">
+          <ol className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((s) => (
+              <li key={s.n} className="flex gap-3">
+                <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface2 text-xs text-zinc-300">{s.n}</span>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-white">{s.title}</div>
+                  <p className="text-sm text-zinc-400">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <details className="text-sm text-zinc-300">
+            <summary className="cursor-pointer font-semibold text-white">What do these words mean?</summary>
+            <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              {WORDS.map(([w, d]) => (
+                <div key={w}><dt className="inline font-semibold text-white">{w}: </dt><dd className="inline text-zinc-400">{d}</dd></div>
+              ))}
+            </dl>
+          </details>
+        </div>
+      )}
     </section>
   );
 }

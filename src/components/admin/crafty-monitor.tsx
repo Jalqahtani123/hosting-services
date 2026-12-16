@@ -24,7 +24,7 @@ function state(s: CraftyServer) {
 function CraftySetupCard() {
   return (
     <div className="card card-pad space-y-3" data-testid="crafty-setup-card">
-      <h2 className="flex items-center gap-2 text-lg font-bold text-white"><PlugZap className="h-5 w-5 text-brand" /> Connect Crafty Controller</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold text-white"><PlugZap className="h-5 w-5 text-zinc-200" /> Connect Crafty Controller</h2>
       <p className="text-sm text-zinc-400">
         Crafty Controller is not connected, so there is nothing to show yet. Customer servers on Crafty nodes are created and managed through its API, add these variables to the panel&apos;s environment and restart it:
       </p>
@@ -164,14 +164,14 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
           { k: "STOPPED", label: "Stopped", v: counts.STOPPED, c: "text-zinc-300" },
           { k: "CRASHED", label: "Crashed", v: counts.CRASHED, c: "text-red-300" },
         ].map((x) => (
-          <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-brand/60")}>
+          <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-white/30")}>
             <div className="text-xs uppercase tracking-wide text-zinc-400">{x.label}</div>
             <div className={cn("text-3xl font-black tabular-nums", x.c)}>{feed ? x.v : "-"}</div>
           </button>
         ))}
         <div className="card p-4">
           <div className="text-xs uppercase tracking-wide text-zinc-400">Players online</div>
-          <div className="text-3xl font-black tabular-nums text-accent">{feed ? players : "-"}</div>
+          <div className="text-3xl font-black tabular-nums text-ice">{feed ? players : "-"}</div>
         </div>
       </div>
 
@@ -283,7 +283,7 @@ function Header({ craftyUrl, onRefresh }: { craftyUrl: string | null; onRefresh:
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-black text-white">Crafty Controller monitor</h1>
+        <h1 className="display text-2xl">Crafty Controller monitor</h1>
         <p className="text-sm text-zinc-400">Live view of customer dedicated servers and your own network servers. Power and console need the &ldquo;control Crafty servers&rdquo; permission.</p>
       </div>
       <div className="flex items-center gap-2">

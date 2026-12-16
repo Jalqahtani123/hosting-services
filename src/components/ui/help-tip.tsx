@@ -24,7 +24,7 @@ export function HelpTip({ children, label = "What is this?" }: { children: React
         <HelpCircle className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <span id={id} role="tooltip" className="fade-in absolute bottom-full start-1/2 z-40 mb-2 w-64 -translate-x-1/2 rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-xs font-normal normal-case leading-relaxed tracking-normal text-zinc-200 shadow-xl rtl:translate-x-1/2">
+        <span id={id} role="tooltip" className="fade-in absolute bottom-full start-1/2 z-40 mb-2 w-64 -translate-x-1/2 rounded-xl border border-line bg-surface2 px-3 py-2 text-xs font-normal normal-case leading-relaxed tracking-normal text-zinc-200 shadow-xl rtl:translate-x-1/2">
           {children}
         </span>
       )}

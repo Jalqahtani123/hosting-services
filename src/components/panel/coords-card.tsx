@@ -27,9 +27,9 @@ export function CoordsCard() {
     <PanelCard className="space-y-4" >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-white">Nether portal calculator</h3>
-        <div className="inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs" role="radiogroup" aria-label="Direction">
+        <div className="inline-flex rounded-lg border border-line bg-black/20 p-0.5 text-xs" role="radiogroup" aria-label="Direction">
           {([["toNether", "Overworld → Nether"], ["toOverworld", "Nether → Overworld"]] as const).map(([id, label]) => (
-            <button key={id} role="radio" aria-checked={mode === id} onClick={() => setMode(id)} className={cn("min-h-11 rounded-md px-3 font-medium transition sm:min-h-8", mode === id ? "bg-white/15 text-white" : "text-slate-300 hover:text-white")}>{label}</button>
+            <button key={id} role="radio" aria-checked={mode === id} onClick={() => setMode(id)} className={cn("min-h-11 rounded-md px-3 font-medium transition sm:min-h-8", mode === id ? "bg-white/15 text-white" : "text-zinc-300 hover:text-white")}>{label}</button>
           ))}
         </div>
       </div>
@@ -42,19 +42,19 @@ export function CoordsCard() {
         ))}
       </div>
       {bad && <p className="text-xs text-amber-300">Enter plain numbers inside the world border, for example -120 or 64.</p>}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-3 py-3" aria-live="polite">
-        <ArrowRightLeft className="h-4 w-4 shrink-0 text-indigo-300" />
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-black/20 px-3 py-3" aria-live="polite">
+        <ArrowRightLeft className="h-4 w-4 shrink-0 text-ice" />
         {result ? (
           <>
-            <span className="text-xs uppercase tracking-wide text-slate-400">{mode === "toNether" ? "Nether" : "Overworld"}</span>
+            <span className="text-xs uppercase tracking-wide text-zinc-400">{mode === "toNether" ? "Nether" : "Overworld"}</span>
             <span className="font-mono text-base font-semibold text-white" data-testid="coord-result">{formatCoord(result)}</span>
             <CopyButton value={formatCoord(result)} label="Copy" />
           </>
         ) : (
-          <span className="text-sm text-slate-400">Type your X and Z to see where the portal leads.</span>
+          <span className="text-sm text-zinc-400">Type your X and Z to see where the portal leads.</span>
         )}
       </div>
-      <p className="text-xs text-slate-500">One block in the Nether is eight blocks in the Overworld, so the Nether is a fast way to travel. Height (Y) stays the same.</p>
+      <p className="text-xs text-zinc-500">One block in the Nether is eight blocks in the Overworld, so the Nether is a fast way to travel. Height (Y) stays the same.</p>
     </PanelCard>
   );
 }

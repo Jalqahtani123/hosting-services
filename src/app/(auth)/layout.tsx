@@ -5,13 +5,12 @@ import { Brand } from "@/components/brand";
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const s = await getSettings();
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12">
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[40rem] -translate-x-1/2 rounded-full bg-brand/15 blur-3xl" />
-      <div className="relative w-full max-w-md">
-        <div className="mb-6 flex justify-center">
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm">
+        <div className="mb-5 flex justify-center">
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
         </div>
-        <div className="card p-7">{children}</div>
+        <div className="card p-6 sm:p-7">{children}</div>
       </div>
     </div>
   );

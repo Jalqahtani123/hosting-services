@@ -14,10 +14,10 @@ export function WaitlistForm({ capacity, preview, compact, lang = "en" }: { capa
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className={compact ? "space-y-3" : "mx-auto max-w-xl rounded-2xl border border-red-500/30 bg-red-500/5 p-6 text-start"}>
+    <div className={compact ? "space-y-3" : "mx-auto max-w-xl card p-5 text-start sm:p-6"}>
       {!compact && (
         <>
-          <div className="flex items-center gap-2 text-lg font-bold text-white">
+          <div className="flex items-center gap-2 text-lg font-semibold text-white">
             <BellRing className="h-5 w-5 text-red-300" /> {capacityHeadline(capacity, lang)}
           </div>
           <p className="mt-1 text-sm text-zinc-300">{translate(lang, "waitlist.title")}</p>
@@ -37,9 +37,9 @@ export function WaitlistForm({ capacity, preview, compact, lang = "en" }: { capa
             setState(r.ok ? { ok: true, text: r.message ?? "You're on the list!" } : { ok: false, text: r.error });
           }}
         >
-          <input className="input min-w-40 flex-1" placeholder={translate(lang, "waitlist.name")} value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" />
-          <input className="input min-w-52 flex-[2]" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email for waitlist" />
-          <button className="btn-primary" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
+          <input className="input min-h-11 min-w-40 flex-1" placeholder={translate(lang, "waitlist.name")} value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" />
+          <input className="input min-h-11 min-w-52 flex-[2]" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email for waitlist" />
+          <button className="btn-primary min-h-11" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
           {state && !state.ok && <p className="w-full text-sm text-red-300">{state.text}</p>}
         </form>
       )}

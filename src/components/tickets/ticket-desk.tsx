@@ -91,22 +91,22 @@ export function TicketDesk({
   return (
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
       <div className="card flex min-h-0 flex-col">
-        <div className="flex items-center justify-between border-b border-white/10 p-3">
-          <h2 className="font-bold text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
+        <div className="flex items-center justify-between border-b border-line p-3">
+          <h2 className="text-sm font-semibold text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
           {mode === "staff" && (
-            <div className="flex rounded-lg border border-white/10 text-xs" role="group" aria-label="View">
-              <span className="rounded-l-lg bg-brand/20 px-2 py-1 text-brand" data-testid="view-list" aria-current="true">List</span>
+            <div className="flex rounded-lg border border-line text-xs" role="group" aria-label="View">
+              <span className="rounded-l-lg bg-white/[0.07] px-2 py-1 text-zinc-200" data-testid="view-list" aria-current="true">List</span>
               <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-zinc-400 hover:bg-white/10" data-testid="view-board">Board</Link>
             </div>
           )}
           {mode === "user" && (
-            <button className="btn-primary btn-sm" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-3.5 w-3.5" /> New</button>
+            <button className="btn-primary btn-sm min-h-10" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-3.5 w-3.5" /> New</button>
           )}
         </div>
         {mode === "staff" && (
-          <div className="flex flex-wrap items-center gap-1 border-b border-white/5 p-2">
+          <div className="flex flex-wrap items-center gap-1 border-b border-line p-2">
             {filters.map((f) => (
-              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs", (filter ?? "OPEN") === f ? "bg-brand/20 text-brand" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
+              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs", (filter ?? "OPEN") === f ? "bg-white/[0.07] text-zinc-200" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
             ))}
             <Link
               href={`${basePath}?filter=${showClosed && filter === "CLOSED" ? "OPEN" : filter ?? "OPEN"}${showClosed ? "" : "&archived=1"}`}
@@ -117,10 +117,10 @@ export function TicketDesk({
             </Link>
           </div>
         )}
-        <ul className="min-h-0 flex-1 divide-y divide-white/5 overflow-y-auto scrollbar-thin">
+        <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto scrollbar-thin">
           {tickets.map((t) => (
             <li key={t.id}>
-              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-brand/10")}>
+              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-white/[0.07]")}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-white">
                     {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Urgent" />}
@@ -137,20 +137,26 @@ export function TicketDesk({
               </Link>
             </li>
           ))}
-          {tickets.length === 0 && <li className="p-6 text-center text-sm text-zinc-500">No tickets here.</li>}
+          {tickets.length === 0 && mode === "staff" && <li className="p-6 text-center text-sm text-zinc-500">No tickets here.</li>}
         </ul>
       </div>
 
       <div className="card flex min-h-0 flex-col">
         {!selected ? (
           <div className="flex flex-1 items-center justify-center p-6">
-            <EmptyState title="Select a ticket">{mode === "user" ? "Or open a new one." : "Pick a ticket from the list to reply."}</EmptyState>
+            {mode === "user" && tickets.length === 0 ? (
+              <EmptyState testId="empty-support" title="No tickets yet" action={<button className="btn-primary min-h-11" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-4 w-4" /> Open a ticket</button>}>
+                Got a billing problem or a server issue? Open a ticket and we will reply here.
+              </EmptyState>
+            ) : (
+              <EmptyState title="Select a ticket">{mode === "user" ? "Or open a new one." : "Pick a ticket from the list to reply."}</EmptyState>
+            )}
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
               <div className="min-w-0">
-                <h3 className="truncate text-lg font-bold text-white">#{selected.id} · {selected.subject}</h3>
+                <h3 className="truncate text-base font-semibold text-white">#{selected.id} · {selected.subject}</h3>
                 <div className="text-xs text-zinc-400">
                   {selected.category}{selected.serverName ? ` · ${selected.serverName}` : ""}
                   {mode === "staff" && ` · ${selected.user.email}${selected.user.discordUsername ? ` · Discord: ${selected.user.discordUsername}` : ""} · wallet ${selected.user.walletBalance === null ? "Hidden by Admin" : formatMoney(selected.user.walletBalance, currency)}`}
@@ -173,7 +179,7 @@ export function TicketDesk({
               </div>
             </div>
             {mode === "staff" && selected.category === "WORLD_BACKUP" && (
-              <div className="flex flex-wrap items-center gap-3 border-b border-white/10 bg-red-500/5 p-4 text-sm">
+              <div className="flex flex-wrap items-center gap-3 border-b border-line bg-red-500/5 p-4 text-sm">
                 <Archive className="h-5 w-5 text-red-300" />
                 <div className="min-w-0 flex-1 text-zinc-300">
                   {selected.serverStatus === "TERMINATED" ? (
@@ -192,9 +198,9 @@ export function TicketDesk({
               </div>
             )}
             {selected.attachments.length > 0 && (
-              <div className="flex flex-wrap gap-3 border-b border-white/10 p-4" aria-label="Attached receipts">
+              <div className="flex flex-wrap gap-3 border-b border-line p-4" aria-label="Attached receipts">
                 {selected.attachments.map((a) => (
-                  <a key={a.id} href={`/api/tickets/attachments/${a.id}`} target="_blank" rel="noreferrer" className="group block w-40 overflow-hidden rounded-xl border border-white/10 bg-black/30" title="Open full size">
+                  <a key={a.id} href={`/api/tickets/attachments/${a.id}`} target="_blank" rel="noreferrer" className="group block w-40 overflow-hidden rounded-xl border border-line bg-black/30" title="Open full size">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/api/tickets/attachments/${a.id}`} alt={`Receipt ${a.filename}`} className="h-28 w-full object-cover transition group-hover:opacity-90" loading="lazy" />
                     <div className="truncate px-2 py-1 text-[11px] text-zinc-400">🧾 {a.filename}</div>
@@ -207,7 +213,7 @@ export function TicketDesk({
                 <div key={m.id} className={cn("flex", m.isStaff === (mode === "staff") ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", m.isStaff ? "bg-accent/20 text-zinc-100" : "bg-white/10 text-zinc-100")}>
                     <div className="mb-1 flex items-center gap-1.5 text-xs text-zinc-400">
-                      {m.isStaff && <Shield className="h-3 w-3 text-accent" />}
+                      {m.isStaff && <Shield className="h-3 w-3 text-ice" />}
                       {m.author} · {dateTime(m.createdAt)}
                     </div>
                     <div className="whitespace-pre-wrap">{m.body}</div>
@@ -217,7 +223,7 @@ export function TicketDesk({
             </div>
             {(mode === "staff" ? canReply : selected.status !== "CLOSED") && (
               <form
-                className="space-y-2 border-t border-white/10 p-3"
+                className="space-y-2 border-t border-line p-3"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setUploading(true);

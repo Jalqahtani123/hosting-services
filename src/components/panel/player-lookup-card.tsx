@@ -12,7 +12,7 @@ import { PanelCard } from "./tool-header";
 function Head({ uuid, name }: { uuid: string; name: string }) {
   const src = skinHeadUrl(uuid, 64) ?? "";
   const img = useImageOk(src);
-  if (!src || !img.ok) return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-xl font-bold text-indigo-200">{name.slice(0, 1).toUpperCase()}</span>;
+  if (!src || !img.ok) return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-xl font-bold text-ice">{name.slice(0, 1).toUpperCase()}</span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img ref={img.ref} src={src} alt="" width={64} height={64} onError={img.onError} referrerPolicy="no-referrer" className="h-16 w-16 shrink-0 rounded-xl bg-white/5 [image-rendering:pixelated]" />;
 }
@@ -55,7 +55,7 @@ export function PlayerLookupCard({ serverId }: { serverId: string }) {
             <div>
               <dt className="label">Offline-mode UUID</dt>
               <dd><CopyButton value={profile.offlineUuid} /></dd>
-              <dd className="mt-1 text-xs text-slate-500">What this name gets on a cracked (online-mode off) server. It depends on the exact capital letters.</dd>
+              <dd className="mt-1 text-xs text-zinc-500">What this name gets on a cracked (online-mode off) server. It depends on the exact capital letters.</dd>
             </div>
           </dl>
         </div>

@@ -34,7 +34,7 @@ export function ImagePicker({ files, onChange, compact }: { files: File[]; onCha
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => add(e.target.files)} data-testid="image-input" />
       <div className="flex flex-wrap items-center gap-2">
         {urls.map((u, i) => (
-          <div key={u} className="relative h-14 w-14 overflow-hidden rounded-lg border border-white/10">
+          <div key={u} className="relative h-14 w-14 overflow-hidden rounded-lg border border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={u} alt={files[i]?.name ?? "Selected image"} className="h-full w-full object-cover" />
             <button type="button" className="absolute right-0 top-0 rounded-bl-md bg-black/70 p-0.5 text-white hover:bg-red-600" aria-label={`Remove ${files[i]?.name ?? "image"}`} onClick={() => onChange(files.filter((_, j) => j !== i))}>

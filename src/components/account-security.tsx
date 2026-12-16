@@ -42,7 +42,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
       <div className="card card-pad space-y-4" data-testid="twofactor-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Smartphone className="h-5 w-5 text-brand" /> Two-factor authentication</h2>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Smartphone className="h-5 w-5 text-zinc-200" /> Two-factor authentication</h2>
             <p className="text-sm text-zinc-400">After your password (or Google / Discord), we&apos;ll ask for a 6-digit code from an authenticator app.</p>
           </div>
           <span className={totpEnabled ? "badge bg-emerald-500/15 text-emerald-300" : "badge bg-white/10 text-zinc-300"}>{totpEnabled ? <><ShieldCheck className="h-3 w-3" /> On</> : "Off"}</span>
@@ -105,7 +105,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
       {discord.enabled && (
         <div className="card card-pad flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-white">Discord</h2>
+            <h2 className="text-base font-semibold text-white">Discord</h2>
             <p className="text-sm text-zinc-400">{discord.linked ? "Linked, you get the Client role in our Discord while you have an active server." : "Link Discord to sign in with it and get the Client role in our server."}</p>
           </div>
           {discord.linked ? (
@@ -122,7 +122,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
 
       <div className="card card-pad space-y-3" data-testid="sessions-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Laptop className="h-5 w-5 text-brand" /> Where you&apos;re signed in</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Laptop className="h-5 w-5 text-zinc-200" /> Where you&apos;re signed in</h2>
           {sessions.some((s) => !s.current) && (
             <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (await confirm({ title: "Sign out every other device?", body: "Every session except this one will be signed out.", confirmLabel: "Sign out others", danger: false })) await run(() => revokeOtherSessions()); }}>
               <LogOut className="h-3.5 w-3.5" /> Sign out all others
@@ -132,11 +132,11 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
         {sessions.length === 0 ? (
           <p className="text-sm text-zinc-400">No recorded sessions.</p>
         ) : (
-          <ul className="divide-y divide-white/5">
+          <ul className="divide-y divide-line">
             {sessions.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <div className="min-w-0">
-                  <div className="font-medium text-white">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-brand/15 text-brand">This device</span>}</div>
+                  <div className="font-medium text-white">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-white/[0.07] text-zinc-200">This device</span>}</div>
                   <div className="text-xs text-zinc-500">{ipLabel(s.ip)} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
                 </div>
                 {!s.current && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}

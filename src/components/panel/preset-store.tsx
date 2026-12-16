@@ -19,7 +19,7 @@ export function PresetStoreTool({ serverId, presets, edition, ramGb, running, cu
         Turn your server into a ready-to-play setup in one click, the right software, Minecraft version, Java runtime, settings and plugins. We take a backup first, and
         your world is kept.
       </ToolHeader>
-      {running && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">Stop the server before installing a preset.</p>}
+      {running && <p className="rounded-xl bg-ember/10 px-4 py-2 text-sm text-amber-300">Stop the server before installing a preset.</p>}
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((p) => (
           <PanelCard key={p.id} className="flex flex-col gap-3">
@@ -27,14 +27,14 @@ export function PresetStoreTool({ serverId, presets, edition, ramGb, running, cu
               <span className="text-4xl">{p.icon}</span>
               <div className="min-w-0 flex-1">
                 <div className="font-bold text-white">{p.name}</div>
-                <div className="text-sm text-slate-400">{p.description}</div>
+                <div className="text-sm text-zinc-400">{p.description}</div>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="badge bg-white/10 text-slate-200">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label} {p.version}</span>
-              <span className="badge bg-white/10 text-slate-200"><Coffee className="h-3 w-3" /> Java {p.javaVersion ?? "auto"}</span>
-              {p.itemCount > 0 && <span className="badge bg-indigo-500/15 text-indigo-300"><Package className="h-3 w-3" /> {p.itemCount} add-ons</span>}
-              <span className={`badge ${ramGb >= p.recommendedRamGb ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{p.recommendedRamGb} GB+ recommended</span>
+              <span className="badge bg-white/10 text-zinc-200">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label} {p.version}</span>
+              <span className="badge bg-white/10 text-zinc-200"><Coffee className="h-3 w-3" /> Java {p.javaVersion ?? "auto"}</span>
+              {p.itemCount > 0 && <span className="badge bg-white/[0.06] text-ice"><Package className="h-3 w-3" /> {p.itemCount} add-ons</span>}
+              <span className={`badge ${ramGb >= p.recommendedRamGb ? "bg-ice/10 text-ice" : "bg-ember/10 text-amber-300"}`}>{p.recommendedRamGb} GB+ recommended</span>
             </div>
             <button
               className="btn-primary mt-auto"
@@ -45,7 +45,7 @@ export function PresetStoreTool({ serverId, presets, edition, ramGb, running, cu
             </button>
           </PanelCard>
         ))}
-        {!list.length && <p className="text-sm text-slate-400">No presets for this edition yet.</p>}
+        {!list.length && <p className="text-sm text-zinc-400">No presets for this edition yet.</p>}
       </div>
     </div>
   );

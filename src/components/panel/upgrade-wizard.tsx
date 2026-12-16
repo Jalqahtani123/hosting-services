@@ -32,7 +32,7 @@ export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverI
   const changed = ram !== ramGb;
   return (
     <div className="card card-pad space-y-4" data-testid="upgrade-wizard">
-      <h3 className="flex items-center gap-2 text-lg font-bold text-white"><ArrowUpCircle className="h-5 w-5 text-brand" /> Upgrade or downgrade <HelpTip label="What are prorated upgrades?">Prorated means you only pay for what you use. If you upgrade halfway through the month you pay half of the price difference; if you downgrade you get half of it back as wallet credit. Your renewal date does not change.</HelpTip></h3>
+      <h3 className="flex items-center gap-2 text-lg font-bold text-white"><ArrowUpCircle className="h-5 w-5 text-ice" /> Upgrade or downgrade <HelpTip label="What are prorated upgrades?">Prorated means you only pay for what you use. If you upgrade halfway through the month you pay half of the price difference; if you downgrade you get half of it back as wallet credit. Your renewal date does not change.</HelpTip></h3>
       <p className="text-sm text-zinc-400">Change resources any time. You only pay (or get back) the difference for the days left in this billing month.</p>
       <div className="space-y-2">
         <Slider label="RAM" suffix=" GB" min={Math.min(ramGb, p?.minRam ?? 1)} max={Math.max(ramGb, p?.maxRam ?? ramGb)} value={ram} onChange={setRam} />
@@ -45,7 +45,7 @@ export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverI
         <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Your wallet</div><div className="font-bold tabular-nums text-white">{p ? formatMoney(p.wallet, currency) : "-"}</div></div>
       </div>
       {p && changed && !p.reason && <Breakdown p={p} currency={currency} />}
-      {p?.reason && changed && <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-sm text-amber-300">{p.reason}</p>}
+      {p?.reason && changed && <p className="rounded-xl bg-ember/10 px-3 py-2 text-sm text-amber-300">{p.reason}</p>}
       <button
         className="btn-primary"
         disabled={!changed || pending || loading || !!p?.reason}
@@ -60,15 +60,15 @@ export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverI
 function Breakdown({ p, currency }: { p: Preview; currency: string }) {
   const b = upgradeBreakdown(p);
   return (
-    <div data-testid="upgrade-breakdown" className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-4 text-sm">
+    <div data-testid="upgrade-breakdown" className="space-y-3 rounded-xl border border-line bg-black/20 p-4 text-sm">
       <div>
         <div className="mb-1 flex justify-between text-xs text-zinc-400"><span>Days remaining in this cycle</span><span className="tabular-nums">{b.daysLeft} / 30</span></div>
-        <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${b.remainingPct}%` }} /></div>
+        <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-ice transition-all" style={{ width: `${b.remainingPct}%` }} /></div>
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-white/5 p-2"><div className="text-[11px] text-zinc-400">Old daily rate</div><div className="font-semibold tabular-nums text-white">{formatMoney(b.oldDaily, currency)}</div></div>
         <div className="rounded-lg bg-white/5 p-2"><div className="text-[11px] text-zinc-400">New daily rate</div><div className="font-semibold tabular-nums text-white">{formatMoney(b.newDaily, currency)}</div></div>
-        <div className="rounded-lg bg-white/5 p-2"><div className="text-[11px] text-zinc-400">Per day</div><div className={`font-semibold tabular-nums ${b.dailyDelta > 0 ? "text-amber-300" : "text-emerald-300"}`}>{b.dailyDelta > 0 ? "+" : ""}{formatMoney(b.dailyDelta, currency)}</div></div>
+        <div className="rounded-lg bg-white/5 p-2"><div className="text-[11px] text-zinc-400">Per day</div><div className={`font-semibold tabular-nums ${b.dailyDelta > 0 ? "text-amber-300" : "text-ice"}`}>{b.dailyDelta > 0 ? "+" : ""}{formatMoney(b.dailyDelta, currency)}</div></div>
       </div>
       <ul className="divide-y divide-white/5">
         {b.lines.map((l, i) => (

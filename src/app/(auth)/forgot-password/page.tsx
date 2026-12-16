@@ -7,11 +7,11 @@ export const metadata: Metadata = { title: "Forgot password" };
 export default function ForgotPage() {
   return (
     <>
-      <h1 className="mb-1 text-2xl font-bold text-white">Reset your password</h1>
+      <h1 className="mb-1 display text-xl sm:text-2xl">Reset your password</h1>
       <p className="mb-6 text-sm text-zinc-400">We&apos;ll email you a link that is valid for one hour.</p>
       <ForgotForm />
       <p className="mt-6 text-center text-sm text-zinc-400">
-        <Link href="/login" className="text-brand hover:underline">Back to sign in</Link>
+        <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Back to sign in</Link>
       </p>
     </>
   );

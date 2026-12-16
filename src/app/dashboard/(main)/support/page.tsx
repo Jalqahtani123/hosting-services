@@ -3,8 +3,6 @@ import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
 import { loadDesk } from "@/components/tickets/load";
-import { LifeBuoy } from "lucide-react";
-import { EmptyState } from "@/components/ui/primitives";
 import { TicketDesk } from "@/components/tickets/ticket-desk";
 
 export const metadata: Metadata = { title: "Support" };
@@ -19,11 +17,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   ]);
   return (
     <div className="space-y-4">
-      {desk.tickets.length === 0 && (
-        <EmptyState testId="empty-support" icon={<LifeBuoy className="h-7 w-7" />} title="No tickets yet">
-          Got a billing problem or a server issue? Open a ticket and we will reply here.
-        </EmptyState>
-      )}
+      <h1 className="display text-2xl">Support</h1>
       <TicketDesk mode="user" {...desk} currency={s.currency} basePath="/dashboard/support" servers={servers} />
     </div>
   );

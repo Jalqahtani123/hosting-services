@@ -111,7 +111,7 @@ export const LEVEL_CLASS: Record<string, string> = {
   error: "text-red-400",
   cmd: "text-sky-300",
   chat: "text-emerald-300",
-  system: "text-violet-300",
+  system: "text-sky-300",
 };
 
 /** KB/s between two cumulative network samples. */

@@ -61,9 +61,9 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
           {current && (
             <PanelCard className="flex flex-wrap items-start justify-between gap-3" >
               <div className="min-w-0 space-y-1" data-testid="pack-current">
-                <div className="flex items-center gap-2 font-semibold text-white"><CheckCircle2 className="h-4 w-4 text-emerald-400" /> Resource pack is set</div>
-                <div className="truncate font-mono text-xs text-slate-300" title={current.url}>{current.url}</div>
-                <div className="text-xs text-slate-400">
+                <div className="flex items-center gap-2 font-semibold text-white"><CheckCircle2 className="h-4 w-4 text-ice" /> Resource pack is set</div>
+                <div className="truncate font-mono text-xs text-zinc-300" title={current.url}>{current.url}</div>
+                <div className="text-xs text-zinc-400">
                   {current.required ? "Players must accept it to join" : "Players can choose to skip it"} · fingerprint {current.sha1.slice(0, 10)}…
                 </div>
               </div>
@@ -77,33 +77,33 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
             <label className="block">
               <span className="label">Link to the .zip file</span>
               <input className="input font-mono text-sm" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/my-pack.zip" disabled={!canEdit || pending} data-testid="pack-url" inputMode="url" autoComplete="off" spellCheck={false} />
-              <span className="mt-1 block text-xs text-slate-500">We check the link works and fingerprint the file for you. Dropbox, GitHub and Google Drive share links are converted automatically.</span>
+              <span className="mt-1 block text-xs text-zinc-500">We check the link works and fingerprint the file for you. Dropbox, GitHub and Google Drive share links are converted automatically.</span>
             </label>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
               <span>
-                <span className="block text-sm text-slate-200">Require players to use it</span>
-                <span className="block text-xs text-slate-500">Players who decline are removed from the server.</span>
+                <span className="block text-sm text-zinc-200">Require players to use it</span>
+                <span className="block text-xs text-zinc-500">Players who decline are removed from the server.</span>
               </span>
               <Toggle checked={required} onChange={setRequired} />
             </div>
             <label className="block">
-              <span className="label flex justify-between">Message shown to players (optional)<span className="normal-case tracking-normal text-slate-500">{prompt.length} / {PROMPT_MAX}</span></span>
+              <span className="label flex justify-between">Message shown to players (optional)<span className="normal-case tracking-normal text-zinc-500">{prompt.length} / {PROMPT_MAX}</span></span>
               <input className="input" value={prompt} maxLength={PROMPT_MAX} onChange={(e) => setPrompt(e.target.value)} placeholder="Our custom textures make the server feel unique" disabled={!canEdit || pending} />
             </label>
             <div className="flex flex-wrap items-center gap-3">
               <button className="btn-primary" disabled={!canEdit || pending || !url.trim()} onClick={() => void save()} data-testid="pack-save">
                 {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Package className="h-4 w-4" />} {pending ? "Checking the file…" : "Check & save"}
               </button>
-              <span className="text-xs text-slate-500">Restart the server afterwards. Big packs can take a minute to check.</span>
+              <span className="text-xs text-zinc-500">Restart the server afterwards. Big packs can take a minute to check.</span>
             </div>
-            {!canEdit && <p className="text-xs text-slate-500">You don&apos;t have permission to change this.</p>}
+            {!canEdit && <p className="text-xs text-zinc-500">You don&apos;t have permission to change this.</p>}
           </PanelCard>
-          <PanelCard className="space-y-2 text-sm text-slate-300">
+          <PanelCard className="space-y-2 text-sm text-zinc-300">
             <h3 className="font-semibold text-white">Where do I put my pack online?</h3>
-            <ul className="list-disc space-y-1 ps-5 text-slate-400">
-              <li>Upload the .zip to <b className="text-slate-200">GitHub</b> (a release or the repository), <b className="text-slate-200">Dropbox</b> or <b className="text-slate-200">Google Drive</b>, set it to public, and paste the share link above.</li>
+            <ul className="list-disc space-y-1 ps-5 text-zinc-400">
+              <li>Upload the .zip to <b className="text-zinc-200">GitHub</b> (a release or the repository), <b className="text-zinc-200">Dropbox</b> or <b className="text-zinc-200">Google Drive</b>, set it to public, and paste the share link above.</li>
               <li>Keep it under 250 MB, Minecraft refuses bigger packs. Smaller packs load faster for your players.</li>
-              <li>When you update the pack, paste the link again and press <b className="text-slate-200">Check &amp; save</b> so players get the new version.</li>
+              <li>When you update the pack, paste the link again and press <b className="text-zinc-200">Check &amp; save</b> so players get the new version.</li>
             </ul>
           </PanelCard>
         </>

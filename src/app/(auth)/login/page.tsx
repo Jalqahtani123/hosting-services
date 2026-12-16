@@ -19,13 +19,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const cb = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
   return (
     <>
-      <h1 className="mb-1 text-2xl font-bold text-white">Welcome back</h1>
+      <h1 className="mb-1 display text-xl sm:text-2xl">Welcome back</h1>
       <p className="mb-6 text-sm text-zinc-400">Sign in to manage your servers and wallet.</p>
-      {error && <p className="mb-4 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-300">{ERRORS[error] ?? "Sign-in failed. Please try again."}</p>}
+      {error && <p className="mb-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{ERRORS[error] ?? "Sign-in failed. Please try again."}</p>}
       <OAuthButtons callbackUrl={cb} />
       <LoginForm callbackUrl={cb} />
       <p className="mt-6 text-center text-sm text-zinc-400">
-        New here? <Link href="/register" className="font-semibold text-brand hover:underline">Create an account</Link>
+        New here? <Link href="/register" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Create an account</Link>
       </p>
     </>
   );

@@ -54,9 +54,9 @@ export function ServerIconTool({ serverId, iconUrl, onChanged }: { serverId: str
         The little picture next to your server in the multiplayer list. Upload any image, we crop and resize it to the 64×64 PNG Minecraft needs.
       </ToolHeader>
       <PanelCard className="flex flex-wrap items-center gap-6">
-        <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-white/10 bg-black/40">
+        <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-line bg-black/40">
           {missing ? (
-            <span className="text-xs text-slate-500">No icon yet</span>
+            <span className="text-xs text-zinc-500">No icon yet</span>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img ref={icon.ref} src={iconUrl} alt="Server icon" className="h-32 w-32 rounded-2xl [image-rendering:pixelated]" onError={icon.onError} />
@@ -82,7 +82,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged }: { serverId: str
               <Trash2 className="h-4 w-4" /> Remove icon
             </button>
           )}
-          <p className="text-xs text-slate-500">PNG, JPG or GIF. Square images look best.</p>
+          <p className="text-xs text-zinc-500">PNG, JPG or GIF. Square images look best.</p>
         </div>
       </PanelCard>
     </div>

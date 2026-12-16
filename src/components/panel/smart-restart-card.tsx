@@ -42,13 +42,13 @@ export function SmartRestartCard({ serverId, running }: { serverId: string; runn
   return (
     <PanelCard className="space-y-4">
       <h3 className="font-semibold text-white">Smart restart</h3>
-      <p className="text-sm text-slate-400">Tell players first, save the world, then restart. Nobody loses progress to a surprise restart.</p>
+      <p className="text-sm text-zinc-400">Tell players first, save the world, then restart. Nobody loses progress to a surprise restart.</p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Warning time">
         {CHOICES.map((s) => (
-          <button key={s} role="radio" aria-checked={seconds === s} disabled={!!endsAt} onClick={() => setSeconds(s)} className={cn("min-h-11 rounded-lg border px-4 text-sm font-medium transition sm:min-h-9", seconds === s ? "border-indigo-400/60 bg-indigo-500/15 text-white" : "border-white/10 text-slate-300 hover:text-white", endsAt && "opacity-50")}>{s} sec</button>
+          <button key={s} role="radio" aria-checked={seconds === s} disabled={!!endsAt} onClick={() => setSeconds(s)} className={cn("min-h-11 rounded-lg border px-4 text-sm font-medium transition sm:min-h-9", seconds === s ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-300 hover:text-white", endsAt && "opacity-50")}>{s} sec</button>
         ))}
       </div>
-      <p className="text-xs text-slate-500">Players see a message with {marks.join(", ")} seconds left, then the world is saved.</p>
+      <p className="text-xs text-zinc-500">Players see a message with {marks.join(", ")} seconds left, then the world is saved.</p>
       <button className="btn-primary w-full max-sm:min-h-11 sm:w-auto" disabled={!running || pending || !!endsAt} onClick={() => void start()} data-testid="smart-restart">
         {pending || endsAt ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
         {endsAt ? `Restarting… ${left}s` : "Warn players and restart"}

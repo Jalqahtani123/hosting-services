@@ -16,6 +16,8 @@ import type { DnsDriftReport } from "@/lib/dns";
 import { repairAllDns, runDnsDriftScan } from "@/actions/admin/ops";
 import { saveWebhooks, testWebhook } from "@/actions/admin/core";
 import { cn } from "@/lib/utils";
+import { PageHeader, SectionCard } from "./kit";
+import { sellableLimit } from "@/lib/capacity-math";
 
 type NodeRow = {
   id?: string; name: string; region: string; flag: string; publicIp: string; internalHost: string | null; provisioner: "MOCK" | "DOCKER" | "PTERODACTYL" | "CRAFTY" | "EXTERNAL";
@@ -39,7 +41,7 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
     <div className="card card-pad space-y-3" data-testid="dns-drift">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-white">DNS drift detector</h2>
+          <h2 className="text-base font-semibold text-white">DNS drift detector</h2>
           <p className="text-xs text-zinc-400">Compares every server&apos;s subdomain in the database with the A + SRV records in Cloudflare.</p>
         </div>
         {!off && (
@@ -65,7 +67,7 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
         <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" data-testid="dns-off">DNS automation is off, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID to enable it.</p>
       ) : report ? (
         report.rows.length ? (
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="data-table w-full text-sm">
               <thead><tr><th>Problem</th><th>Server</th><th>Host</th><th>Detail</th></tr></thead>
               <tbody>
@@ -81,7 +83,7 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-emerald-300">All {report.checked} server record(s) match Cloudflare.</p>
+          <p className="text-sm text-zinc-300">All {report.checked} server record(s) match Cloudflare.</p>
         )
       ) : (
         <p className="text-sm text-zinc-500">Not scanned yet.</p>
@@ -91,8 +93,8 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
 }
 
 const PILL_STYLE: Record<Pill["status"], string> = {
-  green: "bg-emerald-500/15 text-emerald-300",
-  amber: "bg-amber-500/15 text-amber-300",
+  green: "bg-surface2 text-zinc-200 border border-line",
+  amber: "bg-ember/15 text-amber-300",
   red: "bg-red-500/15 text-red-300",
 };
 
@@ -101,7 +103,7 @@ function HealthPills({ pills }: { pills: (Pill & { key: string })[] }) {
     <div className="flex flex-wrap gap-2 text-xs" data-testid="health-pills">
       {pills.map((p) => (
         <span key={p.key} data-testid={`health-${p.key}`} data-status={p.status} title={p.tooltip} className={cn("badge cursor-help", PILL_STYLE[p.status])}>
-          <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-emerald-400" : p.status === "amber" ? "bg-amber-400" : "bg-red-400")} />
+          <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-brand" : p.status === "amber" ? "bg-amber-400" : "bg-red-400")} />
           {p.label}
           <span className="sr-only">, {p.tooltip}</span>
         </span>
@@ -116,26 +118,31 @@ export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode
   const txHref = `/api/admin/export/transactions.csv${exp.from || exp.to ? `?${new URLSearchParams({ ...(exp.from ? { from: exp.from } : {}), ...(exp.to ? { to: exp.to } : {}) })}` : ""}`;
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-black text-white">Operations</h1>
-          <p className="text-sm text-zinc-400">Host nodes, integration health, exports and Discord notifications.</p>
+      <PageHeader
+        title="Operations"
+        actions={
+          <>
+            <Link href="/admin/settings" className="btn-ghost min-h-10" data-testid="to-settings"><Settings2 className="h-4 w-4" /> Promos &amp; growth</Link>
+            <Link href="/admin/tickets" className="btn-ghost min-h-10"><Ticket className="h-4 w-4" /> Support desk</Link>
+          </>
+        }
+      >
+        Host nodes, integration health, exports and Discord notifications.
+      </PageHeader>
+      <SectionCard title="Integrations & runtime" testId="integrations">
+        <div className="space-y-3">
+          <HealthPills pills={health} />
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="badge border border-line bg-surface2 text-zinc-300">PROVISIONER_MODE = <span className="num">{env.mode}</span></span>
+            <span className={cn("badge border border-line", env.docker ? "bg-surface2 text-zinc-200" : "text-zinc-500")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
+            <span className={cn("badge border border-line", env.pterodactyl ? "bg-surface2 text-zinc-200" : "text-zinc-500")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/admin/settings" className="btn-ghost" data-testid="to-settings"><Settings2 className="h-4 w-4" /> Promos &amp; growth</Link>
-          <Link href="/admin/tickets" className="btn-ghost"><Ticket className="h-4 w-4" /> Support desk</Link>
-        </div>
-      </div>
-      <HealthPills pills={health} />
+      </SectionCard>
       <DemoModeCard state={demo} />
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span className="badge bg-white/10 text-zinc-200">PROVISIONER_MODE = {env.mode}</span>
-        <span className={cn("badge", env.docker ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
-        <span className={cn("badge", env.pterodactyl ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
-      </div>
       <div className="card card-pad flex flex-wrap items-end gap-3" data-testid="csv-export">
         <div className="min-w-0">
-          <h2 className="font-bold text-white">Export CSV</h2>
+          <h2 className="text-sm font-semibold text-white">Export CSV</h2>
           <p className="text-xs text-zinc-400">Excel-ready (UTF-8 with BOM). Admin only.</p>
         </div>
         <label className="text-xs text-zinc-400">From<input className="input mt-1" type="date" value={exp.from} onChange={(e) => setExp({ ...exp, from: e.target.value })} aria-label="Export from" /></label>
@@ -179,13 +186,13 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
           <div key={n.id} className="card card-pad space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-lg font-bold text-white">{n.flag} {n.name}</div>
-                <div className="text-xs text-zinc-400">{n.region} · {n.provisioner} · <span className="font-mono">{n.publicIp}</span></div>
+                <div className="text-base font-semibold text-white">{n.flag} {n.name}</div>
+                <div className="text-xs text-zinc-400">{n.region} · {n.provisioner} · <span className="num">{n.publicIp}</span></div>
               </div>
               <StatusBadge status={n.status} />
             </div>
-            <div className="text-xs text-zinc-400">Slots {n.usedSlots}/{n.maxSlots}</div>
-            <ProgressBar value={n.usedSlots ?? 0} max={n.maxSlots || 1} />
+            <div className="num text-xs text-zinc-400">Slots {n.usedSlots}/{sellableLimit(n.maxSlots)}</div>
+            <ProgressBar value={n.usedSlots ?? 0} max={sellableLimit(n.maxSlots) || 1} />
             <div className="text-xs text-zinc-400">RAM {n.usedRamGb}/{n.maxRamGb} GB</div>
             <ProgressBar value={n.usedRamGb ?? 0} max={n.maxRamGb || 1} tone="accent" />
             <div className="text-xs text-zinc-500">Ports {n.portRangeFrom}–{n.portRangeTo}</div>
@@ -211,7 +218,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
             <p className="text-sm text-zinc-400">Sent as <code>/say [Maintenance] …</code> to every running server on this node.</p>
             <div className="flex flex-wrap gap-1.5">
               {["Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", "Node rebooting in 1 minute, log off now to avoid losing progress.", "Maintenance finished, thanks for your patience!"].map((t) => (
-                <button type="button" key={t} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-zinc-300 hover:border-brand" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
+                <button type="button" key={t} className="rounded-full border border-line px-2 py-0.5 text-xs text-zinc-300 hover:border-white/40" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
               ))}
             </div>
             <textarea className="input min-h-20" maxLength={200} value={cast.text} onChange={(e) => setCast({ ...cast, text: e.target.value })} aria-label="Broadcast message" />
@@ -252,8 +259,8 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
                 <option value="EXTERNAL">External (listing only)</option>
               </select>
             </Field>
-            <Field label="Max server slots"><input className="input" type="number" min={0} value={edit.maxSlots} onChange={(e) => setEdit({ ...edit, maxSlots: Number(e.target.value) })} /></Field>
-            <Field label="Max RAM (GB)"><input className="input" type="number" min={0} value={edit.maxRamGb} onChange={(e) => setEdit({ ...edit, maxRamGb: Number(e.target.value) })} /></Field>
+            <Field label="Max server slots" hint={`Effective: ${sellableLimit(edit.maxSlots)} slot(s). 1–9 are respected exactly, 0 pauses sales, a blank or invalid value falls back to 10.`}><input className="input" type="number" min={0} value={edit.maxSlots} onChange={(e) => setEdit({ ...edit, maxSlots: Number(e.target.value) })} /></Field>
+            <Field label="Max RAM (GB)" hint={`Effective: ${edit.maxRamGb} GB sellable on this node.`}><input className="input" type="number" min={0} value={edit.maxRamGb} onChange={(e) => setEdit({ ...edit, maxRamGb: Number(e.target.value) })} /></Field>
             <Field label="Pterodactyl location ID"><input className="input" value={edit.externalRef ?? ""} onChange={(e) => setEdit({ ...edit, externalRef: e.target.value || null })} placeholder="for remote nodes" /></Field>
             <Field label="Port range from"><input className="input" type="number" value={edit.portRangeFrom} onChange={(e) => setEdit({ ...edit, portRangeFrom: Number(e.target.value) })} /></Field>
             <Field label="Port range to"><input className="input" type="number" value={edit.portRangeTo} onChange={(e) => setEdit({ ...edit, portRangeTo: Number(e.target.value) })} /></Field>

@@ -16,12 +16,12 @@ export function CapacityBadge({ capacity, className, lang = "en" }: { capacity: 
     <span
       data-testid="capacity-badge"
       className={cn(
-        "inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border px-3 py-1 text-xs font-semibold",
-        out ? "border-red-500/40 bg-red-500/10 text-red-300" : "border-brand/40 bg-brand/10 text-brand",
+        "inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border px-3 py-1.5 text-xs font-medium",
+        out ? "border-red-500/40 bg-red-500/10 text-red-300" : "border-line bg-surface text-zinc-300",
         className,
       )}
     >
-      <span className={cn("h-2 w-2 rounded-full", out ? "bg-red-400" : "animate-pulse bg-brand")} />
+      <span className={cn("h-2 w-2 rounded-full", out ? "bg-red-400" : "bg-brand")} />
       {out ? (
         capacityHeadline(capacity, lang)
       ) : (

@@ -8,6 +8,7 @@ import { useAction } from "@/components/ui/use-action";
 import { OrderSummaryCard, RamSlider } from "@/components/order/ram-picker";
 import { savePlanConfig } from "@/actions/admin/plan-config";
 import { PACKAGE_MODES, SOFTWARE_KEYS, clampRam, normalizeTiers, validatePlanConfig, type PackageMode, type PlanConfig, type SoftwareKey } from "@/lib/plan-config";
+import { PageHeader } from "./kit";
 import { translate } from "@/lib/i18n-dict";
 
 const SW_LABEL: Record<SoftwareKey, string> = { PAPER: "Paper", PURPUR: "Purpur", VANILLA: "Vanilla", FABRIC: "Fabric", FORGE: "Forge", BEDROCK_GEYSER: "Bedrock / Geyser", BEDROCK: "Bedrock edition" };
@@ -59,13 +60,10 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
   return (
     <section className="space-y-5" data-testid="plan-formula">
-      <div>
-        <h2 className="text-xl font-black text-white">Package &amp; Pricing Studio</h2>
-        <p className="mt-1 text-sm text-zinc-400">Choose what customers can order, manage fixed packages, and tune the RAM-slider formula. Changes apply to the storefront and checkout right after saving.</p>
-      </div>
+      <PageHeader title={<>Package &amp; Pricing Studio</>}>Choose what customers can order, manage fixed packages, and tune the RAM-slider formula. Changes apply to the storefront and checkout right after saving.</PageHeader>
 
       <div className="card card-pad space-y-3" data-testid="package-mode">
-        <h3 className="font-bold text-white">What customers can order</h3>
+        <h3 className="text-sm font-semibold text-white">What customers can order</h3>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="radiogroup" aria-label="Package mode">
           {PACKAGE_MODES.map((m) => (
             <button
@@ -75,7 +73,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
               aria-checked={cfg.packageMode === m}
               data-testid={`mode-${m}`}
               onClick={() => set("packageMode", m)}
-              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5"}`}
+              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-white/40 bg-white/[0.07]" : "border-line hover:bg-white/5"}`}
             >
               <div className="font-semibold text-white">{MODE_INFO[m].title}</div>
               <div className="mt-0.5 text-xs text-zinc-400">{MODE_INFO[m].body}</div>
@@ -87,7 +85,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
       {children}
 
       <div>
-        <h3 className="text-lg font-bold text-white">Custom RAM slider formula &amp; limits</h3>
+        <h3 className="text-base font-semibold text-white">Custom RAM slider formula &amp; limits</h3>
         <p className="mt-1 text-sm text-zinc-400">Slider customers pick RAM only, price, vCPU, NVMe and player slots follow this formula.</p>
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
@@ -106,7 +104,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad space-y-4" data-testid="extras-formula">
             <div>
-              <h3 className="font-bold text-white">Extra resources &amp; caps</h3>
+              <h3 className="text-sm font-semibold text-white">Extra resources &amp; caps</h3>
               <p className="mt-1 text-xs text-zinc-500">Price 0 means included. Max 0 means customers can&apos;t add that resource. Prices are whole {currency} per unit per month.</p>
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
@@ -128,7 +126,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad space-y-4" data-testid="admin-limits">
             <div>
-              <h3 className="font-bold text-white">Admin limits</h3>
+              <h3 className="text-sm font-semibold text-white">Admin limits</h3>
               <p className="mt-1 text-xs text-zinc-500">Admins may go above the public caps up to these values. Customers are never affected.</p>
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
@@ -140,7 +138,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-bold text-white">vCPU tiers</h3>
+              <h3 className="text-sm font-semibold text-white">vCPU tiers</h3>
               <button type="button" className="btn-ghost btn-sm" onClick={() => set("vcpuTiers", [...cfg.vcpuTiers, { maxRam: (cfg.vcpuTiers.at(-1)?.maxRam ?? 0) + 4, vcpu: (cfg.vcpuTiers.at(-1)?.vcpu ?? 1) + 1 }])}><Plus className="h-3.5 w-3.5" /> Add tier</button>
             </div>
             <p className="mb-3 text-xs text-zinc-500">The first tier whose “up to RAM” covers the selected RAM decides the vCPU count. Use a big last value (e.g. 999) as the catch-all.</p>
@@ -174,7 +172,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-bold text-white">Quick-start workload chips</h3>
+              <h3 className="text-sm font-semibold text-white">Quick-start workload chips</h3>
               <button type="button" className="btn-ghost btn-sm" disabled={cfg.workloadChips.length >= 8} onClick={() => set("workloadChips", [...cfg.workloadChips, { label: "New chip", labelAr: "", ramGb: cfg.minRamGb }])}><Plus className="h-3.5 w-3.5" /> Add chip</button>
             </div>
             <div className="space-y-2" data-testid="workload-chips-editor">
@@ -194,9 +192,9 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
         <div className="space-y-3 xl:sticky xl:top-20 xl:self-start">
           <div className="flex items-center justify-between">
             <span className="label !mb-0">Storefront preview</span>
-            <div className="inline-flex rounded-lg border border-white/10 p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-line p-0.5 text-xs">
               {(["en", "ar"] as const).map((l) => (
-                <button key={l} type="button" onClick={() => setLang(l)} className={`rounded-md px-2.5 py-1 font-semibold ${lang === l ? "bg-brand text-zinc-950" : "text-zinc-300"}`}>{l === "en" ? "EN" : "عربي"}</button>
+                <button key={l} type="button" onClick={() => setLang(l)} className={`rounded-md px-2.5 py-1 font-semibold ${lang === l ? "bg-white/[0.12] text-white" : "text-zinc-300"}`}>{l === "en" ? "EN" : "عربي"}</button>
               ))}
             </div>
           </div>

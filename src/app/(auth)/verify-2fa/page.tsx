@@ -8,7 +8,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const cb = callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/dashboard";
   return (
     <>
-      <h1 className="mb-1 text-2xl font-bold text-white">Two-factor check</h1>
+      <h1 className="mb-1 display text-xl sm:text-2xl">Two-factor check</h1>
       <p className="mb-6 text-sm text-zinc-400">Open your authenticator app (Google Authenticator, Authy, 1Password…) and enter the 6-digit code for this account.</p>
       <VerifyTwoFactorForm callbackUrl={cb} />
     </>

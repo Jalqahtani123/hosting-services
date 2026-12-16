@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/admin/kit";
 import type { Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -50,10 +51,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const qs = (p: number) => `?${new URLSearchParams({ ...(sp.action ? { action: sp.action } : {}), ...(sp.actor ? { actor: sp.actor } : {}), ...(sp.q ? { q: sp.q } : {}), page: String(p) })}`;
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-black text-white">Audit log</h1>
-        <p className="text-sm text-zinc-400">Every wallet adjustment, user edit, password reset, reassignment, suspension and settings change. {total} event(s).</p>
-      </div>
+      <PageHeader title="Audit log">Every wallet adjustment, user edit, password reset, reassignment, suspension and settings change. {total} event(s).</PageHeader>
       <form className="flex flex-wrap gap-2">
         <select name="action" defaultValue={sp.action ?? ""} className="input !w-auto" aria-label="Action">
           <option value="">All actions</option>
@@ -79,8 +77,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="flex flex-wrap gap-2">
             {activity.map((a) => (
-              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-white/10 px-3 py-1.5 text-xs hover:bg-white/5">
-                <span className="font-mono text-brand">{a.action}</span> <span className="tabular-nums text-zinc-300">×{a._count._all}</span>
+              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-line px-3 py-1.5 text-xs hover:bg-white/5">
+                <span className="font-mono text-zinc-200">{a.action}</span> <span className="tabular-nums text-zinc-300">×{a._count._all}</span>
               </Link>
             ))}
             {activity.length === 0 && <span className="text-sm text-zinc-500">No recorded activity yet.</span>}
@@ -95,7 +93,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               <tr key={r.id}>
                 <td className="whitespace-nowrap text-xs text-zinc-400">{dateTime(r.createdAt)}</td>
                 <td className="whitespace-nowrap text-sm">{r.actor ? r.actor.name ?? r.actor.email : <span className="text-zinc-500">system</span>}</td>
-                <td className="whitespace-nowrap"><span className="font-mono text-xs text-brand">{r.action}</span></td>
+                <td className="whitespace-nowrap"><span className="font-mono text-xs text-zinc-200">{r.action}</span></td>
                 <td className="whitespace-nowrap font-mono text-xs text-zinc-400">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 12)}` : ""}</td>
                 <td>
                   {/* The deleted account has no row anymore, so the entry is rendered from its stored details. */}

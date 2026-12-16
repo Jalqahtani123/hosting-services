@@ -29,12 +29,12 @@ export function CommandPalette({ open, onClose, onPick, locks }: { open: boolean
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={onClose}>
-      <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden rounded-2xl border border-indigo-400/20 bg-[#121530] shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-white/10 px-4">
-          <Search className="h-4 w-4 text-slate-500" />
+      <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface2 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-line px-4">
+          <Search className="h-4 w-4 text-zinc-500" />
           <input
             ref={input}
-            className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-slate-500"
+            className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-zinc-500"
             placeholder="Search tools… (e.g. whitelist, world, java)"
             value={q}
             onChange={(e) => {
@@ -52,7 +52,7 @@ export function CommandPalette({ open, onClose, onPick, locks }: { open: boolean
               else if (e.key === "Escape") onClose();
             }}
           />
-          <kbd className="rounded border border-white/10 px-1.5 text-[10px] text-slate-400">ESC</kbd>
+          <kbd className="rounded border border-line px-1.5 text-[10px] text-zinc-400">ESC</kbd>
         </div>
         <ul className="max-h-80 overflow-y-auto p-2 scrollbar-thin">
           {results.map((t, idx) => {
@@ -63,16 +63,16 @@ export function CommandPalette({ open, onClose, onPick, locks }: { open: boolean
                 <button
                   onMouseEnter={() => setI(idx)}
                   onClick={() => pick(t.id)}
-                  className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", idx === i ? "bg-indigo-500/20 text-white" : "text-slate-300", lock && "opacity-50")}
+                  className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", idx === i ? "bg-white/[0.06] text-white" : "text-zinc-300", lock && "opacity-50")}
                 >
-                  <Icon className="h-4 w-4 text-indigo-300" />
+                  <Icon className="h-4 w-4 text-ice" />
                   <span className="flex-1">{t.label}</span>
-                  {lock ? <Lock className="h-3.5 w-3.5" /> : <span className="text-[10px] uppercase text-slate-500">{t.group}</span>}
+                  {lock ? <Lock className="h-3.5 w-3.5" /> : <span className="text-[10px] uppercase text-zinc-500">{t.group}</span>}
                 </button>
               </li>
             );
           })}
-          {!results.length && <li className="px-3 py-6 text-center text-sm text-slate-500">No tool matches “{q}”.</li>}
+          {!results.length && <li className="px-3 py-6 text-center text-sm text-zinc-500">No tool matches “{q}”.</li>}
         </ul>
       </div>
     </div>

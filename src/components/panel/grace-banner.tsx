@@ -45,7 +45,7 @@ export function GraceBanner({
   const [ticket, setTicket] = useState(holdTicketId);
   const canRenew = walletBalance >= monthlyPrice;
   return (
-    <div role="alert" className="rounded-2xl border border-red-500/40 bg-gradient-to-r from-red-950/80 to-[#1a0f24] p-4 shadow-[0_0_40px_-15px_rgba(239,68,68,0.6)]">
+    <div role="alert" className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 shadow-[0_0_40px_-15px_rgba(239,68,68,0.6)]">
       <div className="flex flex-wrap items-start gap-4">
         <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-red-400" />
         <div className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ export function GraceBanner({
             <button className="btn-ghost btn-sm" onClick={onOpenBackups}><Archive className="h-3.5 w-3.5" /> Backups</button>
             {isOwner &&
               (ticket ? (
-                <Link href={`/dashboard/support?ticket=${ticket}`} className="btn-ghost btn-sm text-emerald-300"><LifeBuoy className="h-3.5 w-3.5" /> World hold requested · ticket #{ticket}</Link>
+                <Link href={`/dashboard/support?ticket=${ticket}`} className="btn-ghost btn-sm text-ice"><LifeBuoy className="h-3.5 w-3.5" /> World hold requested · ticket #{ticket}</Link>
               ) : (
                 <button
                   className="btn btn-sm border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"

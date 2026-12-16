@@ -45,7 +45,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 }`}</style>
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
-          <h1 className="text-2xl font-black text-white">Monthly report</h1>
+          <h1 className="display text-2xl">Monthly report</h1>
           <p className="text-sm text-zinc-400">Revenue, server growth and utilization for one calendar month (UTC).</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -74,7 +74,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
         <section>
           <h3 className="mb-2 font-bold text-white print:text-black">Revenue by type</h3>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="data-table w-full print:text-black">
               <thead><tr><th>Type</th><th className="text-right">Transactions</th><th className="text-right">Revenue</th></tr></thead>
               <tbody>
@@ -90,7 +90,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
         <section>
           <h3 className="mb-2 font-bold text-white print:text-black">Top customers by spend</h3>
-          <div className="overflow-x-auto">
+          <div className="table-scroll">
             <table className="data-table w-full print:text-black">
               <thead><tr><th>#</th><th>Customer</th><th className="text-right">Orders</th><th className="text-right">Spend</th></tr></thead>
               <tbody>
@@ -109,7 +109,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
 function Stat({ label, value, testid }: { label: string; value: string; testid: string }) {
   return (
-    <div className="rounded-xl border border-white/10 p-4 print:border-zinc-400">
+    <div className="rounded-xl border border-line p-4 print:border-zinc-400">
       <div className="text-xs uppercase tracking-wide text-zinc-400 print:text-zinc-700">{label}</div>
       <div className="mt-1 text-2xl font-black tabular-nums text-white print:text-black" data-testid={testid}>{value}</div>
     </div>

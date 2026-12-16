@@ -4,6 +4,7 @@ import { scanPortsFor } from "@/lib/staff-scope";
 import { prisma } from "@/lib/prisma";
 import { maskEmailForStaff } from "@/lib/rbac-types";
 import type { ServerInfo } from "@/lib/port-table";
+import { PageHeader } from "@/components/admin/kit";
 import { PortMap } from "@/components/admin/port-map";
 
 export const metadata: Metadata = { title: "Ports & server map" };
@@ -22,10 +23,7 @@ export default async function PortsPage() {
   );
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-black text-white">Ports &amp; server map</h1>
-        <p className="text-sm text-zinc-400">Every bound port across the website database, Crafty Controller and Docker. Customer servers live in the pool; everything below it belongs to your own network.</p>
-      </div>
+      <PageHeader title={<>Ports &amp; server map</>}>Every bound port across the website database, Crafty Controller and Docker. Customer servers live in the pool; everything below it belongs to your own network.</PageHeader>
       <PortMap initial={initial} info={info} isAdmin={user.role === "ADMIN"} />
     </div>
   );

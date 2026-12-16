@@ -71,7 +71,7 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
   return (
     <div className="card card-pad min-w-0 space-y-4" data-testid="domain-card">
       <h3 className="flex items-center gap-2 text-lg font-bold text-white">
-        <Globe className="h-5 w-5 text-brand" /> Domain
+        <Globe className="h-5 w-5 text-ice" /> Domain
         <HelpTip label="What is a custom domain?">A short name players can type instead of numbers, like <b>myserver.{domainSuffix}</b>. We create the DNS records for you; if you rename it, the old name stops working. You can change it {RENAME_LIMIT} times per day.</HelpTip>
       </h3>
       <div className="min-w-0 space-y-2">
@@ -91,12 +91,12 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
         )}
       </div>
       {server.dnsAutomation === false ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-300" data-testid="domain-coming-soon">{subdomainsComingSoon(shown.numeric)}</p>
+        <p className="rounded-xl border border-line bg-white/5 px-3 py-2 text-sm text-zinc-300" data-testid="domain-coming-soon">{subdomainsComingSoon(shown.numeric)}</p>
       ) : canEdit ? (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (canSave) void save(); }}>
           <label className="label" htmlFor="domain-input">{current ? "Rename your domain" : "Choose a domain"}</label>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-            <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-xl border border-white/10 bg-zinc-950/70 focus-within:border-brand" dir="ltr">
+            <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-xl border border-line bg-canvas focus-within:border-ice/60" dir="ltr">
               <input
                 id="domain-input"
                 className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"
@@ -117,7 +117,7 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
             {check.state === "idle" && <span className="text-zinc-500">{SUBDOMAIN_MIN}–{SUBDOMAIN_MAX} characters: a–z, 0–9 and dashes.</span>}
             {check.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
             {check.state === "same" && <span className="text-zinc-400">This is your current domain.</span>}
-            {check.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {draft}.{domainSuffix} is available</span>}
+            {check.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-ice"><CheckCircle2 className="h-3.5 w-3.5" /> {draft}.{domainSuffix} is available</span>}
             {check.state === "bad" && <span className="inline-flex items-start gap-1 font-semibold text-red-400"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> <span className="min-w-0 break-words">{check.reason ?? "Not available"}</span></span>}
           </div>
         </form>

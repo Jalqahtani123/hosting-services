@@ -6,7 +6,7 @@ import { useId } from "react";
 export function LineChart({
   values,
   max,
-  color = "var(--brand)",
+  color = "var(--accent)",
   height = 80,
   format = (v: number) => v.toFixed(0),
   label,

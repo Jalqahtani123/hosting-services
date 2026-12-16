@@ -65,7 +65,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xl font-bold text-white">{running ? report.verdict : "Server offline"}</div>
-              <div className="text-sm text-slate-400">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
+              <div className="text-sm text-zinc-400">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
             </div>
             {ctx?.hasSpark ? (
               <button className="btn-ghost" disabled={pending || !running} onClick={() => run(() => runSparkProfiler(server.id), { refresh: false })}>
@@ -79,12 +79,12 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
             {report.findings.map((f, i) => {
               const Icon = ICON[f.severity];
               return (
-                <div key={i} className={cn("flex items-start gap-3 rounded-xl border bg-[#121530]/80 p-4", TONE[f.severity])}>
+                <div key={i} className={cn("flex items-start gap-3 rounded-xl border bg-surface p-4", TONE[f.severity])}>
                   <Icon className="mt-0.5 h-5 w-5 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-white">{f.title}</div>
-                    <div className="text-sm text-slate-300">{f.detail}</div>
-                    {f.fix && <div className="mt-1 text-sm text-slate-400">💡 {f.fix}</div>}
+                    <div className="text-sm text-zinc-300">{f.detail}</div>
+                    {f.fix && <div className="mt-1 text-sm text-zinc-400">💡 {f.fix}</div>}
                   </div>
                   {f.tool && f.severity !== "good" && <button className="btn-ghost btn-sm shrink-0" onClick={() => onTool(f.tool!)}>Fix it →</button>}
                 </div>

@@ -26,7 +26,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
         ? "border-red-500/30 bg-red-500/10 text-red-300"
         : m.tone === "syncing"
           ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
-          : "border-white/10 bg-white/5 text-zinc-300";
+          : "border-line bg-white/5 text-zinc-300";
   return (
     <span className="inline-flex items-center gap-1">
       <span className={cn("badge max-w-full border", style)} title={m.title} data-testid="dns-badge" data-tone={m.tone}>
@@ -35,7 +35,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
       </span>
       <HelpTip label="What is the DNS badge?">Your friendly address (like <b>yourserver.example.com</b>) is set up with two DNS records. The <b>A record</b> points the name at our server, and the <b>SRV record</b> tells Minecraft which port to use, so players type just the name, without a port number. “Live” means both records are active.</HelpTip>
       {isStaff && (
-        <button className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-white" disabled={pending} onClick={() => run(() => resyncDns(server.id))} title="Re-sync DNS (A + SRV)" aria-label="Re-sync DNS">
+        <button className="rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white" disabled={pending} onClick={() => run(() => resyncDns(server.id))} title="Re-sync DNS (A + SRV)" aria-label="Re-sync DNS">
           <RefreshCw className={cn("h-3.5 w-3.5", pending && "animate-spin")} />
         </button>
       )}

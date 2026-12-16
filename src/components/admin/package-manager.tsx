@@ -33,8 +33,8 @@ const toInput = (d: Draft) => ({ name: d.name, nameAr: d.nameAr, description: d.
 
 function Spec({ icon: Icon, children, label }: { icon: typeof Cpu; children: React.ReactNode; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2 py-1 text-xs text-zinc-300" title={label}>
-      <Icon className="h-3.5 w-3.5 text-brand" aria-hidden />
+    <span className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-zinc-300" title={label}>
+      <Icon className="h-3.5 w-3.5 text-ice" aria-hidden />
       <span className="tabular-nums">{children}</span>
     </span>
   );
@@ -44,13 +44,13 @@ function PackageRow({ pkg, currency, soldOut, busy, onEdit, onDelete, onVisible 
   return (
     <SortableItem id={pkg.id}>
       {(handle) => (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-white/10 bg-zinc-900/60 p-3" data-testid={`package-row-${pkg.id}`} data-visible={pkg.visible}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 card-2 p-3" data-testid={`package-row-${pkg.id}`} data-visible={pkg.visible}>
           <DragHandle attributes={handle.attributes} listeners={handle.listeners} />
           <div className="min-w-0 flex-1 basis-40">
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate font-semibold text-white" data-testid="package-name">{pkg.name}</span>
               {pkg.nameAr && <span className="truncate text-sm text-zinc-400" dir="rtl">{pkg.nameAr}</span>}
-              {soldOut && <span className="badge bg-amber-500/15 text-amber-300" data-testid="package-soldout">Sold out, needs more free RAM</span>}
+              {soldOut && <span className="badge bg-ember/15 text-amber-300" data-testid="package-soldout">Sold out, needs more free RAM</span>}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <Spec icon={MemoryStick} label="RAM">{pkg.ramGb} GB</Spec>
@@ -60,7 +60,7 @@ function PackageRow({ pkg, currency, soldOut, busy, onEdit, onDelete, onVisible 
             </div>
           </div>
           <div className="text-end">
-            <div className="font-bold tabular-nums text-white" dir="ltr">{formatMoney(pkg.priceMinor, currency)}</div>
+            <div className="num font-semibold text-white" dir="ltr">{formatMoney(pkg.priceMinor, currency)}</div>
             <div className="text-[11px] text-zinc-500">/ month</div>
           </div>
           <div className="ms-auto flex items-center gap-2">
@@ -117,22 +117,22 @@ export function PackageManager({ packages, currency, maxRamGb, remainingRamGb, p
 
   return (
     <section className="card card-pad space-y-4" data-testid="package-manager">
+      {packageMode === "SLIDER_ONLY" && list.some((p) => p.visible) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ember/50 bg-ember/10 px-4 py-3 text-sm text-amber-100" data-testid="packages-hidden-banner">
+          <span><b>Customers can&apos;t see these packages.</b> Your store is set to &ldquo;custom builder only&rdquo;, so only the RAM slider is shown. Switch it on to list them on the Plans page.</span>
+          <button type="button" className="btn-primary min-h-11 sm:min-h-9" disabled={pending} onClick={() => void run(() => setPackageMode("PACKAGES_AND_SLIDER"))} data-testid="show-packages">Show packages to customers</button>
+        </div>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Package className="h-5 w-5 text-brand" /> Packages</h3>
+          <h3 className="flex items-center gap-2 text-base font-semibold text-white"><Package className="h-4 w-4 text-zinc-500" /> Packages</h3>
           <p className="mt-1 text-sm text-zinc-400">Fixed bundles of price, RAM, vCPU, player slots and NVMe. Drag to reorder; the first visible package is shown first to customers.</p>
         </div>
         <button type="button" className="btn-primary btn-sm" onClick={() => setEditing({ id: null, draft: { ...EMPTY } })} data-testid="package-new"><Plus className="h-4 w-4" /> New package</button>
       </div>
 
-      {packageMode === "SLIDER_ONLY" && list.some((p) => p.visible) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" data-testid="packages-hidden-banner">
-          <span><b>Customers can&apos;t see these packages.</b> Your store is set to &ldquo;custom builder only&rdquo;, so only the RAM slider is shown. Switch it on to list them on the Plans page.</span>
-          <button type="button" className="btn-primary btn-sm" disabled={pending} onClick={() => void run(() => setPackageMode("PACKAGES_AND_SLIDER"))} data-testid="show-packages">Show packages to customers</button>
-        </div>
-      )}
       {list.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-zinc-500" data-testid="package-empty">No packages yet. Create one, then switch it to Visible to sell it.</div>
+        <div className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-zinc-500" data-testid="package-empty">No packages yet. Create one, then switch it to Visible to sell it.</div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={list.map((p) => p.id)} strategy={verticalListSortingStrategy}>

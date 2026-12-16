@@ -128,7 +128,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         {modded ? "Mods change the game for everyone on the server." : "Plugins add features like ranks, homes, economies and minigames."} Install from the
         library below, search thousands on Modrinth, or drop your own .jar files. Changes apply after a restart.
       </ToolHeader>
-      {error && <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
+      {error && <p className="rounded-xl bg-ember/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
       <PanelCard
         className="space-y-3"
       >
@@ -144,15 +144,15 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
           <button className="btn-ghost btn-sm" onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar</button>
           <input ref={input} type="file" accept=".jar" multiple hidden onChange={(e) => { void uploadJars(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
-        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-slate-500">No {word}s yet, drag .jar files here or install one below.</p>}
+        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-zinc-500">No {word}s yet, drag .jar files here or install one below.</p>}
         <ul className="divide-y divide-white/5">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
-              <Puzzle className={`h-4 w-4 ${f.enabled ? "text-indigo-300" : "text-slate-600"}`} />
-              <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-slate-500 line-through"}`}>{f.name}</span>
-              <span className="text-xs text-slate-500">{formatBytes(f.size)}</span>
+              <Puzzle className={`h-4 w-4 ${f.enabled ? "text-ice" : "text-zinc-600"}`} />
+              <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-zinc-500 line-through"}`}>{f.name}</span>
+              <span className="text-xs text-zinc-500">{formatBytes(f.size)}</span>
               <OptimisticToggle checked={f.enabled} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
-              <button className="rounded p-1.5 text-slate-500 hover:text-red-400" title="Delete" onClick={async () => { if (await confirm({ title: `Delete ${f.name}?`, confirmLabel: "Delete" })) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
+              <button className="rounded p-1.5 text-zinc-500 hover:text-red-400" title="Delete" onClick={async () => { if (await confirm({ title: `Delete ${f.name}?`, confirmLabel: "Delete" })) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>
@@ -177,7 +177,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
             {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Check for updates
           </button>
         </div>
-        <p className="text-xs text-slate-400">Compares every installed {word} with Modrinth (and Paper builds). Updating takes a backup first.</p>
+        <p className="text-xs text-zinc-400">Compares every installed {word} with Modrinth (and Paper builds). Updating takes a backup first.</p>
         {updateError && <p className="text-sm text-amber-300">Couldn&apos;t check right now: {updateError}</p>}
         {updates && (
           <ul className="divide-y divide-white/5 text-sm" data-testid="update-list">
@@ -185,9 +185,9 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
               <li className="flex items-center justify-between py-2">
                 <span className="text-white">Paper {updates.paper.version} build #{updates.paper.current}</span>
                 {updates.paper.latest > updates.paper.current ? (
-                  <span className="badge bg-amber-500/15 text-amber-300">Update available: build #{updates.paper.latest}, restart installs it</span>
+                  <span className="badge bg-ember/10 text-amber-300">Update available: build #{updates.paper.latest}, restart installs it</span>
                 ) : (
-                  <span className="badge bg-emerald-500/15 text-emerald-300">Up to date</span>
+                  <span className="badge bg-ice/10 text-ice">Up to date</span>
                 )}
               </li>
             )}
@@ -196,24 +196,24 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 <span className="flex-1 font-mono text-xs text-white">{a.file.split("/").pop()}</span>
                 {a.updateAvailable ? (
                   <>
-                    <span className="badge bg-amber-500/15 text-amber-300">Update available: {a.current} → {a.latest}</span>
+                    <span className="badge bg-ember/10 text-amber-300">Update available: {a.current} → {a.latest}</span>
                     <button className="btn-primary btn-sm" disabled={pending} onClick={async () => { const r = await run(() => updateAddon(serverId, a.file), { refresh: false }); if (r.ok) { void load(); setUpdates(null); } }}>Update</button>
                   </>
                 ) : a.current ? (
-                  <span className="badge bg-emerald-500/15 text-emerald-300">Up to date ({a.current})</span>
+                  <span className="badge bg-ice/10 text-ice">Up to date ({a.current})</span>
                 ) : (
-                  <span className="badge bg-white/10 text-slate-400">Not from Modrinth, check manually</span>
+                  <span className="badge bg-white/10 text-zinc-400">Not from Modrinth, check manually</span>
                 )}
               </li>
             ))}
-            {!updates.addons.length && !updates.paper && <li className="py-2 text-slate-500">Nothing to check yet.</li>}
+            {!updates.addons.length && !updates.paper && <li className="py-2 text-zinc-500">Nothing to check yet.</li>}
           </ul>
         )}
       </PanelCard>
       <PanelCard className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-white">Find &amp; install</h3>
-          <div className="inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs" role="tablist" aria-label="Catalog view">
+          <div className="inline-flex rounded-lg border border-line bg-black/20 p-0.5 text-xs" role="tablist" aria-label="Catalog view">
             {(["presets", "essentials", "search"] as const).map((t) => (
               <button
                 key={t}
@@ -221,7 +221,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 aria-selected={view === t}
                 data-testid={`addon-tab-${t}`}
                 onClick={() => setView(t)}
-                className={`min-h-8 rounded-md px-3 py-1 font-medium transition ${view === t ? "bg-white/15 text-white" : "text-slate-300 hover:text-white"}`}
+                className={`min-h-8 rounded-md px-3 py-1 font-medium transition ${view === t ? "bg-white/15 text-white" : "text-zinc-300 hover:text-white"}`}
               >
                 {t === "presets" ? "One-Click Presets" : t === "essentials" ? "Popular" : "Search Modrinth"}
               </button>
@@ -235,14 +235,14 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 const have = pk.slugs.filter((s) => findInstalledFile({ slug: s, title: s }, data?.files ?? [])).length;
                 const running = pack?.id === pk.id;
                 return (
-                  <div key={pk.id} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-black/20 p-4" data-testid="addon-pack">
+                  <div key={pk.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-black/20 p-4" data-testid="addon-pack">
                     <div className="font-semibold text-white">{pk.name}</div>
-                    <p className="text-sm text-slate-300">{pk.description}</p>
+                    <p className="text-sm text-zinc-300">{pk.description}</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {pk.slugs.map((s) => <span key={s} className="badge bg-white/10 text-slate-200">{s}</span>)}
+                      {pk.slugs.map((s) => <span key={s} className="badge bg-white/10 text-zinc-200">{s}</span>)}
                     </div>
                     <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                      <span className="text-xs text-slate-400" aria-live="polite">
+                      <span className="text-xs text-zinc-400" aria-live="polite">
                         {running ? `Installing ${pack.step} of ${pack.total}: ${pack.label}…` : have === pk.slugs.length ? "All installed" : `${have} of ${pk.slugs.length} installed`}
                       </span>
                       <button className="btn-primary btn-sm" disabled={!!pack || !!installing || have === pk.slugs.length} onClick={() => void installPack(pk)} data-testid="addon-pack-install">
@@ -253,14 +253,14 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 );
               })}
             </div>
-            {packsFor(software).length === 0 && <p className="text-sm text-slate-500">No packs for this server type yet. Use Popular or Search.</p>}
-            {packNotes.length > 0 && <ul className="rounded-xl bg-amber-500/10 px-4 py-2 text-xs text-amber-200">{packNotes.map((n) => <li key={n}>{n}</li>)}</ul>}
+            {packsFor(software).length === 0 && <p className="text-sm text-zinc-500">No packs for this server type yet. Use Popular or Search.</p>}
+            {packNotes.length > 0 && <ul className="rounded-xl bg-ember/10 px-4 py-2 text-xs text-amber-200">{packNotes.map((n) => <li key={n}>{n}</li>)}</ul>}
           </div>
         )}
         {view === "essentials" && (
           <div className="grid gap-3 md:grid-cols-2" data-testid="addon-essentials">
             {popular === null && [0, 1, 2, 3].map((i) => <div key={i} className="h-44 animate-pulse rounded-2xl bg-white/5" />)}
-            {popular?.length === 0 && <p className="text-sm text-slate-500 md:col-span-2">Couldn&apos;t load the catalog right now. Try Search or upload a .jar.</p>}
+            {popular?.length === 0 && <p className="text-sm text-zinc-500 md:col-span-2">Couldn&apos;t load the catalog right now. Try Search or upload a .jar.</p>}
             {popular?.map((p) => renderCard(p))}
           </div>
         )}
@@ -278,12 +278,12 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
               }}
             >
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
                 <input className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${word}s, e.g. "homes" or "voice chat"`} aria-label="Search Modrinth" />
               </div>
               <button className="btn-primary" disabled={searching || pending}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}</button>
             </form>
-            {hits && hits.length === 0 && <p className="text-sm text-slate-500">No compatible results for this server version.</p>}
+            {hits && hits.length === 0 && <p className="text-sm text-zinc-500">No compatible results for this server version.</p>}
             <div className="grid gap-3 md:grid-cols-2" data-testid="addon-results">{hits?.map((h) => renderCard(h))}</div>
           </>
         )}

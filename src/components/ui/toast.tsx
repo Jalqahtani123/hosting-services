@@ -12,9 +12,9 @@ type Push = (kind: Kind, text: string, link?: ToastLink) => void;
 const ToastCtx = createContext<Push>(() => {});
 
 const STYLE: Record<Kind, string> = {
-  success: "border-emerald-500/30 bg-emerald-950/90 text-emerald-100",
-  error: "border-red-500/30 bg-red-950/90 text-red-100",
-  info: "border-sky-500/30 bg-sky-950/90 text-sky-100",
+  success: "border-line bg-surface2 text-zinc-100 [&>svg]:text-brand",
+  error: "border-red-500/30 bg-surface2 text-red-100 [&>svg]:text-red-400",
+  info: "border-line bg-surface2 text-zinc-100 [&>svg]:text-ice",
 };
 const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info };
 
@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 end-4 z-[100] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-3 end-3 sm:bottom-4 sm:end-4 z-[100] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
         {toasts.map((t) => {
           const Icon = ICON[t.kind];
           return (

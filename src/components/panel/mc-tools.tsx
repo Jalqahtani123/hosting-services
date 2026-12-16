@@ -18,7 +18,7 @@ export function MinecraftToolsTool({ serverId, bedrock, running, canLookup, canR
         {canLookup && bedrock && (
           <PanelCard className="space-y-1">
             <h3 className="font-semibold text-white">Player lookup</h3>
-            <p className="text-sm text-slate-400">Lookup is for Java accounts. Bedrock players are identified by their Xbox gamertag.</p>
+            <p className="text-sm text-zinc-400">Lookup is for Java accounts. Bedrock players are identified by their Xbox gamertag.</p>
           </PanelCard>
         )}
       </div>

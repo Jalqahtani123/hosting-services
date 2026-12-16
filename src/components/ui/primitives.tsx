@@ -15,7 +15,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("relative h-6 w-11 shrink-0 rounded-full transition", checked ? "bg-brand" : "bg-zinc-700")}
+        className={cn("relative h-6 w-11 shrink-0 rounded-full transition", checked ? "bg-ice" : "bg-zinc-700")}
       >
         <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
       </button>
@@ -47,7 +47,7 @@ export function Slider({
     <div className={cn(disabled && "opacity-50")}>
       <div className="mb-1 flex items-center justify-between">
         <span className="label !mb-0">{label}</span>
-        <span className="font-mono text-sm font-semibold text-white">
+        <span className="num text-sm font-semibold text-white">
           {value}
           {suffix}
         </span>
@@ -63,7 +63,7 @@ export function Slider({
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={label}
       />
-      <div className="flex justify-between text-[10px] text-zinc-500">
+      <div className="num flex justify-between text-[10px] text-zinc-500">
         <span>
           {min}
           {suffix}
@@ -125,18 +125,18 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-4" onMouseDown={onClose}>
       <div
         ref={box}
         role="dialog"
         aria-modal
         aria-label={title}
-        className={cn("modal-in card max-h-[90vh] w-full overflow-y-auto bg-zinc-900 p-6 shadow-2xl scrollbar-thin", wide ? "max-w-3xl" : "max-w-lg")}
+        className={cn("modal-in card max-h-[90vh] w-full overflow-y-auto bg-surface2 p-4 shadow-2xl sm:p-6 scrollbar-thin", wide ? "max-w-3xl" : "max-w-lg")}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="min-w-0 text-lg font-bold text-white">{title}</h2>
-          <button onClick={onClose} className="rounded-lg p-1 hover:bg-white/10" aria-label="Close">
+          <h2 className="display min-w-0 text-lg">{title}</h2>
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -162,13 +162,13 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
         aria-modal={open}
         aria-hidden={!open}
         className={cn(
-          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-white/10 bg-zinc-950 shadow-2xl transition-[transform,visibility] duration-300 motion-reduce:transition-none",
+          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-line bg-canvas shadow-2xl transition-[transform,visibility] duration-300 motion-reduce:transition-none",
           open ? "visible translate-x-0" : "invisible translate-x-full",
         )}
       >
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <div className="text-lg font-bold text-white">{title}</div>
-          <button onClick={onClose} className="rounded-lg p-1 hover:bg-white/10" aria-label="Close">
+        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+          <div className="display text-lg">{title}</div>
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -181,16 +181,9 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex max-w-full min-w-0 gap-1 overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/60 p-1 scrollbar-thin">
+    <div role="tablist" className="snap-tabs max-w-full min-w-0 rounded-xl border border-line bg-surface p-1">
       {tabs.map((t) => (
-        <button
-          key={t.id}
-          onClick={() => onChange(t.id)}
-          className={cn(
-            "whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition",
-            value === t.id ? "bg-brand text-zinc-950" : "text-zinc-300 hover:bg-white/5",
-          )}
-        >
+        <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className="tab-pill">
           {t.label}
         </button>
       ))}
@@ -214,14 +207,14 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs text-zinc-100 transition hover:bg-white/10"
+      className="inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-line bg-surface2 px-2.5 py-1 text-xs text-zinc-100 transition hover:border-white/20 hover:bg-white/[0.08]"
       title="Copy to clipboard"
       aria-label={`Copy ${label ?? value}`}
     >
       <span className="truncate">{label ?? value}</span>
       <span className="relative h-3.5 w-3.5 shrink-0">
         <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition duration-200", done && "scale-50 opacity-0")} />
-        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-brand transition duration-200", done ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
+        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-ice transition duration-200", done ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
       </span>
     </button>
   );
@@ -229,9 +222,9 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
 
 export function ProgressBar({ value, max, tone = "brand" }: { value: number; max: number; tone?: "brand" | "accent" | "warn" }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  const color = pct > 90 ? "bg-red-500" : tone === "accent" ? "bg-accent" : tone === "warn" ? "bg-amber-500" : "bg-brand";
+  const color = pct > 90 ? "bg-red-500" : tone === "warn" ? "bg-ember" : "bg-ice";
   return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
       <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -239,7 +232,7 @@ export function ProgressBar({ value, max, tone = "brand" }: { value: number; max
 
 export function EmptyState({ icon, title, children, action, testId }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode; testId?: string }) {
   return (
-    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center">
+    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line px-6 py-10 text-center">
       {icon && <div className="mb-3 text-zinc-500">{icon}</div>}
       <div className="font-semibold text-zinc-200">{title}</div>
       {children && <div className="mt-1 max-w-md text-sm text-zinc-400">{children}</div>}

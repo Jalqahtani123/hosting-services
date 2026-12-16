@@ -33,12 +33,12 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         <button
           disabled={!canEdit || pending}
           onClick={() => run(() => setJavaVersion(server.id, null))}
-          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-left", server.javaVersion === null ? "border-indigo-400 bg-indigo-500/15" : "border-white/10 hover:bg-white/5")}
+          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-left", server.javaVersion === null ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
         >
-          <span className="mt-0.5 font-mono text-sm font-bold text-indigo-300">AUTO</span>
+          <span className="mt-0.5 font-mono text-sm font-bold text-ice">AUTO</span>
           <span>
             <span className="block font-semibold text-white">Automatic (recommended). Java {auto}</span>
-            <span className="text-xs text-slate-400">Always uses the right Java for your Minecraft version.</span>
+            <span className="text-xs text-zinc-400">Always uses the right Java for your Minecraft version.</span>
           </span>
         </button>
         <div className="grid gap-2 md:grid-cols-2">
@@ -47,31 +47,31 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
               key={v}
               disabled={!canEdit || pending}
               onClick={() => run(() => setJavaVersion(server.id, v))}
-              className={cn("rounded-xl border p-3 text-left", server.javaVersion === v ? "border-indigo-400 bg-indigo-500/15" : "border-white/10 hover:bg-white/5")}
+              className={cn("rounded-xl border p-3 text-left", server.javaVersion === v ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
             >
               <span className="block font-semibold text-white">
-                Java {v} {v === auto && <span className="badge ml-1 bg-emerald-500/15 text-emerald-300">best match</span>}
+                Java {v} {v === auto && <span className="badge ml-1 bg-ice/10 text-ice">best match</span>}
               </span>
-              <span className="text-xs text-slate-400">{JAVA_INFO[v]}</span>
+              <span className="text-xs text-zinc-400">{JAVA_INFO[v]}</span>
             </button>
           ))}
         </div>
-        <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300")}>
+        <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-ice/10 text-ice" : "bg-ember/10 text-amber-300")}>
           {compat.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />} {compat.message}
         </p>
         {server.provisioner !== "DOCKER" && server.provisioner !== "MOCK" && (
-          <p className="text-xs text-slate-500">Java switching applies to servers hosted on this machine. Remote panel servers use their egg&apos;s Java image.</p>
+          <p className="text-xs text-zinc-500">Java switching applies to servers hosted on this machine. Remote panel servers use their egg&apos;s Java image.</p>
         )}
       </PanelCard>
       <PanelCard className="space-y-3">
         <h3 className="font-semibold text-white">Performance flags (advanced)</h3>
-        <p className="text-sm text-slate-400">Extra Java settings that reduce lag spikes. The default (Aikar&apos;s flags) is right for almost everyone.</p>
+        <p className="text-sm text-zinc-400">Extra Java settings that reduce lag spikes. The default (Aikar&apos;s flags) is right for almost everyone.</p>
         {JVM_PRESETS.map((p) => (
-          <label key={p.value} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3", preset === p.value ? "border-indigo-400 bg-indigo-500/10" : "border-white/10")}>
-            <input type="radio" name="jvm" checked={preset === p.value} onChange={() => setPreset(p.value)} className="mt-1 accent-indigo-400" />
+          <label key={p.value} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3", preset === p.value ? "border-ice/50 bg-white/[0.08]" : "border-line")}>
+            <input type="radio" name="jvm" checked={preset === p.value} onChange={() => setPreset(p.value)} className="mt-1 accent-ice" />
             <span>
               <span className="block text-sm font-semibold text-white">{p.label}</span>
-              <span className="text-xs text-slate-400">{p.description}</span>
+              <span className="text-xs text-zinc-400">{p.description}</span>
             </span>
           </label>
         ))}

@@ -5,7 +5,7 @@ import { planLines, type PlanSummaryInput } from "@/lib/plan-summary";
 export function PlanCard({ server, backupsUsed }: { server: PlanSummaryInput; backupsUsed: number }) {
   return (
     <div className="card card-pad space-y-3" data-testid="plan-card">
-      <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Boxes className="h-5 w-5 text-brand" /> Your plan</h3>
+      <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Boxes className="h-5 w-5 text-ice" /> Your plan</h3>
       <p className="text-sm text-zinc-400">Everything this server includes. Live usage is in the strip at the top of the page.</p>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {planLines(server, backupsUsed).map((l) => (

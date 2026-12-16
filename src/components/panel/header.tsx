@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
+import { HelpCircle, Menu, MoreVertical, Play, RotateCw, Skull, Square } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ServerBadges } from "@/components/ui/badges";
@@ -14,15 +14,16 @@ import { useImageOk } from "./use-image-ok";
 import { DnsBadge } from "./dns-badge";
 import { HowToJoin } from "./how-to-join";
 import { connectAddresses } from "@/lib/connect-address";
-import { ServerSummary } from "./header-summary";
+import { AddressPill, ServerSummary } from "./header-summary";
 
-const STATUS_STYLE: Record<string, string> = {
-  RUNNING: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
-  STARTING: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-  STOPPING: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-  INSTALLING: "border-violet-500/40 bg-violet-500/10 text-violet-300",
-  CRASHED: "border-red-500/40 bg-red-500/10 text-red-300",
-  SUSPENDED: "border-orange-500/40 bg-orange-500/10 text-orange-300",
+/** Emerald only when the server is really up; everything else stays neutral, warm or cold. */
+const STATUS_DOT: Record<string, string> = {
+  RUNNING: "bg-brand",
+  STARTING: "bg-ember animate-pulse",
+  STOPPING: "bg-ember animate-pulse",
+  INSTALLING: "bg-ice animate-pulse",
+  CRASHED: "bg-red-400",
+  SUSPENDED: "bg-ember",
 };
 const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "Starting…", STOPPING: "Stopping…", STOPPED: "Offline", INSTALLING: "Installing…", CRASHED: "Crashed", SUSPENDED: "Suspended" };
 
@@ -47,6 +48,7 @@ export function PanelHeader({
   isStaff,
   isOwner,
   welcome,
+  onMenu,
 }: {
   server: CtrlServer;
   status: string;
@@ -60,6 +62,7 @@ export function PanelHeader({
   isStaff: boolean;
   isOwner: boolean;
   welcome: boolean;
+  onMenu?: () => void;
 }) {
   const router = useRouter();
   const [joinOpen, setJoinOpen] = useState(false);
@@ -90,57 +93,97 @@ export function PanelHeader({
   const conn = connectAddresses(server, domainSuffix);
   const go = (a: PowerAction) => run(() => serverPower(server.id, a));
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e: MouseEvent) => !menuBox.current?.contains(e.target as Node) && setMenuOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menuOpen]);
+  const nodeLabel = server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
+  const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
+
   return (
-    <div data-testid="panel-header" className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-indigo-400/10 bg-[#0b0d1d]/80 px-3 py-4 backdrop-blur sm:px-4 lg:px-6">
-      <div className="flex min-w-0 items-center gap-3">
-        {icon.ok ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img ref={icon.ref} src={iconUrl} alt="" className="h-14 w-14 rounded-xl bg-black/40 [image-rendering:pixelated]" onError={icon.onError} />
-        ) : (
-          <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-2xl font-black text-white">{server.name.charAt(0).toUpperCase()}</span>
-        )}
-        <div>
-          <h1 className="break-words text-xl font-black text-white">{server.name}</h1>
-          <ServerBadges className="mt-0.5" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-            Node: {server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External")}
-            <DnsBadge server={server} isStaff={isStaff} />
+    <>
+      <div data-testid="panel-header" className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-line bg-canvas/90 px-3 py-2 backdrop-blur lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {onMenu && (
+            <button type="button" className="-ms-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white lg:hidden" onClick={onMenu} aria-label="Open server menu">
+              <Menu className="h-5 w-5" />
+            </button>
+          )}
+          {icon.ok ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img ref={icon.ref} src={iconUrl} alt="" className="hidden h-9 w-9 shrink-0 rounded-lg bg-black/40 [image-rendering:pixelated] sm:block lg:h-11 lg:w-11" onError={icon.onError} />
+          ) : (
+            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-base font-bold text-zinc-200 sm:flex lg:h-11 lg:w-11">{server.name.charAt(0).toUpperCase()}</span>
+          )}
+          <div className="min-w-0">
+            <h1 className="display truncate text-base leading-tight lg:text-xl">{server.name}</h1>
+            <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+              <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[status] ?? "bg-zinc-500")} aria-hidden />
+              <span className="font-medium text-zinc-200">{STATUS_LABEL[status] ?? status}</span>
+              <span className="hidden items-center gap-1.5 sm:inline-flex">
+                <span className="text-zinc-600" aria-hidden>·</span> {nodeLabel}
+                <DnsBadge server={server} isStaff={isStaff} />
+              </span>
+            </div>
           </div>
+        </div>
+        <div ref={menuBox} className="relative lg:order-last">
+          <button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="More server actions" onClick={() => setMenuOpen((v) => !v)}>
+            <MoreVertical className="h-5 w-5" />
+          </button>
+          {menuOpen && (
+            <div role="menu" className="absolute end-0 top-full z-40 mt-1 w-64 rounded-xl border border-line bg-surface2 p-1.5 shadow-2xl">
+              <div className="space-y-1.5 border-b border-line px-2.5 pb-2 pt-1.5 text-xs text-zinc-400">
+                <div>Node: <span className="text-zinc-200">{nodeLabel}</span></div>
+                <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
+              </div>
+              <button role="menuitem" type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-zinc-200 hover:bg-white/5" onClick={() => { setMenuOpen(false); setJoinOpen(true); }} title="Step-by-step: how players connect">
+                <HelpCircle className="h-4 w-4 text-zinc-400" /> How to join
+              </button>
+              <button
+                role="menuitem"
+                type="button"
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
+                onClick={async () => {
+                  setMenuOpen(false);
+                  if (await confirm({ title: "Force stop the server?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Force stop" })) go("kill");
+                }}
+                title="Force off without saving (last resort)"
+              >
+                <Skull className="h-4 w-4" /> Force stop
+              </button>
+            </div>
+          )}
+        </div>
+        <AddressPill address={conn} className="col-span-2 lg:col-span-1" />
+        <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
+          <button className={cn(powerBtn, "bg-brand text-[#04130d] hover:brightness-110")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
+            <Play className="h-4 w-4" /> Start
+          </button>
+          <button className={cn(powerBtn, "border border-line bg-white/[0.06] text-white hover:bg-white/10")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
+            <RotateCw className="h-4 w-4" /> Restart
+          </button>
+          <button className={cn(powerBtn, "border border-line bg-transparent text-zinc-200 hover:bg-white/5")} disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
+            <Square className="h-4 w-4" /> Stop
+          </button>
         </div>
       </div>
       <ServerSummary
-        status={status}
-        statusLabel={STATUS_LABEL[status] ?? status}
         uptimeLabel={fmtUptime(uptime)}
         running={running}
         latest={latest}
-        address={conn}
         limits={{ cpuCores: server.cpuCores, ramGb: server.ramGb, storageGb: server.storageGb }}
       />
-      <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
-        <button className="btn-ghost btn-sm max-sm:min-h-11 max-sm:w-full max-sm:justify-center" onClick={() => setJoinOpen(true)} title="Step-by-step: how players connect">
-          <HelpCircle className="h-3.5 w-3.5" /> How to join
-        </button>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:gap-1.5">
-          <button className="btn btn-sm bg-emerald-500 max-sm:min-h-11 max-sm:justify-center text-zinc-950 hover:bg-emerald-400" disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
-            <Play className="h-3.5 w-3.5" /> Start
-          </button>
-          <button className="btn btn-sm bg-indigo-500 max-sm:min-h-11 max-sm:justify-center text-white hover:bg-indigo-400" disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
-            <RotateCw className="h-3.5 w-3.5" /> Restart
-          </button>
-          <button className="btn-ghost btn-sm max-sm:min-h-11 max-sm:justify-center" disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
-            <Square className="h-3.5 w-3.5" /> Stop
-          </button>
-          <button
-            className="btn btn-sm bg-red-500/90 max-sm:min-h-11 max-sm:justify-center text-white hover:bg-red-500"
-            disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
-            onClick={async () => (await confirm({ title: "Force stop the server?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Force stop" })) && go("kill")}
-            title="Force off without saving (last resort)"
-          >
-            <Skull className="h-3.5 w-3.5" /> Force stop
-          </button>
-        </div>
-      </div>
       <HowToJoin
         open={joinOpen}
         onClose={() => {
@@ -155,6 +198,6 @@ export function PanelHeader({
         server={server}
         domainSuffix={domainSuffix}
       />
-    </div>
+    </>
   );
 }

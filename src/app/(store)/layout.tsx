@@ -16,13 +16,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   return (
     <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang}>
       {promo && <PromoBar {...promo} lang={lang} />}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-zinc-950/80 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
-          <nav className="hidden items-center gap-5 text-sm text-zinc-300 lg:flex">
-            {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="hover:text-white">{t(lang, n.key)}</Link>)}
+          <nav className="hidden items-center gap-1 text-sm lg:flex">
+            {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
             {s.discordInviteUrl && (
-              <a href={s.discordInviteUrl} target="_blank" rel="noreferrer" className="hover:text-white">{t(lang, "nav.discord")}</a>
+              <a href={s.discordInviteUrl} target="_blank" rel="noreferrer" className="tab-pill">{t(lang, "nav.discord")}</a>
             )}
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -42,23 +42,33 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             )}
           </div>
         </div>
-        <nav className="flex items-center gap-4 overflow-x-auto border-t border-white/5 px-4 py-2 text-sm text-zinc-300 scrollbar-thin lg:hidden" aria-label="Storefront">
-          {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="shrink-0 hover:text-white">{t(lang, n.key)}</Link>)}
+        <nav className="snap-tabs border-t border-line px-3 py-1.5 text-sm lg:hidden" aria-label="Storefront">
+          {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
         </nav>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-white/5 px-4 py-8 text-center text-sm text-zinc-500">
-        {!s.logoUrl && <BrandMark className="mx-auto mb-3 h-12 opacity-90" />}
-        <div>
-          © {new Date().getFullYear()} {s.brandName} · {t(lang, "footer.text", { currency: s.currency })} ·{" "}
-          <Link href="/status" className="hover:text-zinc-300">{t(lang, "nav.status")}</Link>
+      <footer className="border-t border-line">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="min-w-0">
+            {!s.logoUrl && <BrandMark className="mb-3 h-10 opacity-90" />}
+            <div className="font-semibold text-white">{s.brandName}</div>
+            <p className="mt-1 max-w-xs text-zinc-500">{t(lang, "footer.text", { currency: s.currency })}</p>
+          </div>
+          <nav aria-label="Product" className="flex flex-col gap-2 text-zinc-400">
+            <span className="eyebrow mb-1">{t(lang, "nav.plansBuilder")}</span>
+            <Link href="/plans" className="hover:text-white">{t(lang, "mode.plans")}</Link>
+            <Link href="/configure" className="hover:text-white">{t(lang, "mode.custom")}</Link>
+            <Link href="/servers" className="hover:text-white">{t(lang, "nav.servers")}</Link>
+            <Link href="/status" className="hover:text-white">{t(lang, "nav.status")}</Link>
+          </nav>
+          <nav aria-label="Policies" className="flex flex-col gap-2 text-zinc-400">
+            <span className="eyebrow mb-1">Legal</span>
+            <Link href="/terms" className="hover:text-white">Terms</Link>
+            <Link href="/privacy" className="hover:text-white">Privacy</Link>
+            <Link href="/refunds" className="hover:text-white">Refunds</Link>
+          </nav>
         </div>
-        <nav className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1" aria-label="Policies">
-          <Link href="/terms" className="hover:text-zinc-300">Terms</Link>
-          <Link href="/privacy" className="hover:text-zinc-300">Privacy</Link>
-          <Link href="/refunds" className="hover:text-zinc-300">Refunds</Link>
-          <Link href="/servers" className="hover:text-zinc-300">{t(lang, "nav.servers")}</Link>
-        </nav>
+        <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-600">© {new Date().getFullYear()} {s.brandName}</div>
       </footer>
     </div>
   );

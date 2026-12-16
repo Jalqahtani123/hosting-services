@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Menu } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { FileManager } from "../server/file-manager";
 import { PropertiesEditor } from "../server/properties-editor";
 import { BackupsPanel } from "../server/backups-panel";
@@ -118,22 +118,17 @@ function Panel(props: Props) {
   );
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#1b1f4a_0%,_#080a17_55%)] text-slate-200">
+    <div className="min-h-screen bg-canvas text-zinc-200">
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <div className="h-full">{rail(() => setRailOpen(false))}</div>
-            <div className="flex-1 bg-black/60" onClick={() => setRailOpen(false)} />
+            <div className="flex-1 bg-black/70" onClick={() => setRailOpen(false)} />
           </div>
         )}
         <div className="relative min-w-0 flex-1">
-          <div className="route-bar absolute inset-x-0 top-0 z-30 h-0.5 overflow-hidden" data-active={navPending} data-testid="route-bar" role="progressbar" aria-hidden={!navPending} aria-label="Loading"><i /></div>
-          <div className="flex items-center gap-2 border-b border-white/5 px-4 py-2 lg:hidden">
-            <button className="btn-ghost btn-sm" onClick={() => setRailOpen(true)} aria-label="Open server menu"><Menu className="h-4 w-4" /> Menu</button>
-            <span className="truncate text-sm text-slate-400">{def.label}</span>
-          </div>
-          <ToolTabs tool={tool} locks={locks} onPick={pick} />
+          <div className="route-bar fixed inset-x-0 top-0 z-40 h-0.5 lg:absolute lg:z-40 overflow-hidden" data-active={navPending} data-testid="route-bar" role="progressbar" aria-hidden={!navPending} aria-label="Loading"><i /></div>
           <ServerCrumbs serverId={server.id} serverName={server.name} tool={tool} servers={props.servers} backHref={props.backHref} />
           <PanelHeader
             server={server}
@@ -148,8 +143,10 @@ function Panel(props: Props) {
             isStaff={perms.staff}
             isOwner={perms.owner}
             welcome={params.get("welcome") === "1"}
+            onMenu={() => setRailOpen(true)}
           />
-          <div className="space-y-4 p-4 lg:p-6">
+          <ToolTabs tool={tool} locks={locks} onPick={pick} />
+          <div className="space-y-4 p-3 sm:p-4 lg:p-6">
             {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
               <GraceBanner
                 serverId={server.id}
@@ -164,12 +161,12 @@ function Panel(props: Props) {
               />
             )}
             {server.status === "SUSPENDED" && server.billingState !== "GRACE_PERIOD" && (
-              <p className="flex items-center gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">
+              <p className="flex items-center gap-2 rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-amber-100">
                 <AlertTriangle className="h-4 w-4" /> This server is suspended{server.suspendedReason ? `: ${server.suspendedReason}` : ""}. Contact support for help.
               </p>
             )}
             {server.startupDirty && status !== "SUSPENDED" && status !== "STOPPED" && (
-              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
+              <p className="rounded-xl border border-ember/30 bg-ember/10 px-4 py-2 text-sm text-amber-100">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
             )}
             {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
             <div className="min-w-0">

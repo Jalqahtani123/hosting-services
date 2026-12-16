@@ -27,10 +27,10 @@ export default async function ServersDirectoryPage() {
   return (
     <>
     <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-      <h2 className="text-2xl font-black text-white sm:text-3xl">{t(lang, "dir.title")}</h2>
+      <h2 className="display text-2xl sm:text-3xl">{t(lang, "dir.title")}</h2>
       <p className="mt-2 text-zinc-400">{t(lang, "dir.subtitle")}</p>
       {rows.length === 0 ? (
-        <p className="mt-10 rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-zinc-400" data-testid="directory-empty">{t(lang, "dir.empty")}</p>
+        <p className="mt-10 card p-8 text-center text-zinc-400" data-testid="directory-empty">{t(lang, "dir.empty")}</p>
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="directory-list">
           {rows.map((r) => (
@@ -41,7 +41,7 @@ export default async function ServersDirectoryPage() {
               )}
               <div className="flex items-start justify-between gap-2">
                 <h2 className="min-w-0 truncate text-lg font-bold text-white">{r.flag} {r.name}</h2>
-                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-emerald-500/15 text-emerald-300" : "bg-white/5 text-zinc-400")}>
+                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-brand/10 text-emerald-300" : "bg-white/5 text-zinc-400")}>
                   <Users className="h-3.5 w-3.5" /> {r.online ? t(lang, "dir.online", { n: r.max ? `${r.players}/${r.max}` : r.players }) : t(lang, "dir.offline")}
                 </span>
               </div>
@@ -50,8 +50,8 @@ export default async function ServersDirectoryPage() {
                 <span className="badge bg-white/10 text-zinc-200">{r.software} {r.version}</span>
               </div>
               {r.address && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-zinc-950/60 px-3 py-2" dir="ltr">
-                  <code className="truncate font-mono text-sm text-white">{r.address}</code>
+                <div className="flex items-center justify-between gap-2 card-2 px-3 py-2" dir="ltr">
+                  <code className="num truncate text-sm text-white">{r.address}</code>
                   <CopyButton value={r.address} />
                 </div>
               )}

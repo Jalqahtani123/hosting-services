@@ -50,7 +50,7 @@ function LiveStatus({ status, players, max }: { status: string; players: number 
 
 function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-zinc-900 p-3 shadow">
+    <div className="rounded-xl border border-line bg-zinc-900 p-3 shadow">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-semibold text-white">{s.name}</span>
         <StatusBadge status={s.status} />
@@ -60,7 +60,7 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
         <span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" />{s.ramGb} GB</span>
         <span>{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version}</span>
         {s.isExternal && <span className="badge bg-white/10">{s.countsTowardPool ? "External · in pool" : "External"}</span>}
-        {s.staffOnly && <span className="badge bg-violet-500/15 text-violet-300">Staff only</span>}
+        {s.staffOnly && <span className="badge bg-sky-500/15 text-sky-300">Staff only</span>}
       </div>
       {s.billingState === "GRACE_PERIOD" && s.graceEndsAt && (
         <div className="mt-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-300">Unpaid · deletes in <Countdown to={s.graceEndsAt} className="font-mono font-bold" /></div>
@@ -151,7 +151,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-white">Servers & nodes</h1>
+          <h1 className="display text-2xl">Servers & nodes</h1>
           <p className="text-sm text-zinc-400">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -184,13 +184,13 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       {servers.length === 0 && view !== "archived" && (
         <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="servers-empty">
           <ServerIcon className="h-8 w-8 text-zinc-600" />
-          <p className="text-lg font-bold text-white">No customer servers deployed yet, ready for your first player order</p>
+          <p className="text-base font-semibold text-white">No customer servers deployed yet, ready for your first player order</p>
           <p className="max-w-md text-sm text-zinc-400">Orders from the storefront appear here the moment they are paid. Staff can also import an existing server.</p>
         </div>
       )}
 
       {view === "table" && selectedIds.length > 0 && (
-        <div className="card card-pad flex flex-wrap items-center gap-2 border-brand/40" data-testid="bulk-toolbar" role="toolbar" aria-label="Bulk server actions">
+        <div className="card card-pad flex flex-wrap items-center gap-2 border-white/30" data-testid="bulk-toolbar" role="toolbar" aria-label="Bulk server actions">
           <span className="text-sm font-semibold text-white tabular-nums">{selectedIds.length} selected</span>
           {perms.power && (
             <button
@@ -226,7 +226,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                     {s.bedrockPort && <div className="text-zinc-500">bedrock udp {s.bedrockPort}</div>}
                     {s.subdomain && (
                       <div className="flex items-center gap-1">
-                        <span className="text-brand">{s.subdomain}.{domainSuffix}</span>
+                        <span className="text-zinc-200">{s.subdomain}.{domainSuffix}</span>
                         <span
                           title={s.dnsError ?? (s.dnsStatus === "ACTIVE" ? "A + SRV live" : s.dnsStatus === "PENDING" ? "DNS sync in progress" : "DNS not automated")}
                           className={cn("badge whitespace-nowrap !px-1.5", s.dnsStatus === "ACTIVE" ? "bg-emerald-500/15 text-emerald-300" : s.dnsStatus === "ERROR" ? "bg-red-500/15 text-red-300" : "bg-amber-500/15 text-amber-300")}
@@ -252,7 +252,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                     ) : (
                       <div className="text-zinc-500">{shortDate(s.expiresAt)}</div>
                     )}
-                    {s.staffOnly && <div className="mt-1"><span className="badge bg-violet-500/15 text-violet-300">Staff only</span></div>}
+                    {s.staffOnly && <div className="mt-1"><span className="badge bg-sky-500/15 text-sky-300">Staff only</span></div>}
                   </td>
                   <td><LiveStatus status={s.status} players={s.lastPlayers} max={s.lastMaxPlayers} /><div className="mt-1"><StatusBadge status={s.status} /></div>{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
                   <td className="text-right">
@@ -266,7 +266,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         </>
                       )}
                       {isAdmin && <button
-                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-violet-300")}
+                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-sky-300")}
                         title={s.staffOnly ? "Staff only, click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
@@ -325,7 +325,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
               userCols.map((u) => {
                 const items = filtered.filter((s) => s.ownerId === u.id);
                 return (
-                  <Droppable key={u.id} id={`user:${u.id}`} className="w-72 shrink-0 rounded-2xl border border-white/10 bg-zinc-950/50 transition">
+                  <Droppable key={u.id} id={`user:${u.id}`} className="w-72 shrink-0 rounded-2xl border border-line bg-canvas transition">
                     <div className="border-b border-white/5 p-3">
                       <div className="truncate font-semibold text-white">{u.name ?? u.email}</div>
                       <div className="truncate text-xs text-zinc-500">{u.email} · {items.length} server(s) · {items.reduce((a, s) => a + s.ramGb, 0)} GB</div>
@@ -344,7 +344,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                   const pool = servers.filter((s) => s.nodeId === n.id && s.countsTowardPool);
                   const ram = pool.reduce((a, s) => a + s.ramGb, 0);
                   return (
-                    <Droppable key={n.id} id={`node:${n.id}`} className="w-80 shrink-0 rounded-2xl border border-white/10 bg-zinc-950/50 transition">
+                    <Droppable key={n.id} id={`node:${n.id}`} className="w-80 shrink-0 rounded-2xl border border-line bg-canvas transition">
                       <div className="space-y-2 border-b border-white/5 p-3">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-white">{n.flag} {n.name}</span>
@@ -363,7 +363,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                     </Droppable>
                   );
                 })}
-                <div className="w-72 shrink-0 rounded-2xl border border-dashed border-white/10 p-3">
+                <div className="w-72 shrink-0 rounded-2xl border border-dashed border-line p-3">
                   <div className="mb-2 font-semibold text-zinc-300">External / unassigned</div>
                   <div className="space-y-2">
                     {filtered.filter((s) => !s.nodeId).map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
@@ -533,7 +533,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           <Field label="Docker container ID" hint="Links power/console to the local Docker engine"><input className="input font-mono text-xs" value={f.containerId} onChange={(e) => set("containerId", e.target.value)} /></Field>
           <Field label="Pterodactyl server ID"><input className="input font-mono text-xs" value={f.pterodactylId} onChange={(e) => set("pterodactylId", e.target.value)} /></Field>
           <Field label="Pterodactyl identifier" hint="Short UUID used by the client API"><input className="input font-mono text-xs" value={f.pterodactylUuid} onChange={(e) => set("pterodactylUuid", e.target.value)} /></Field>
-          <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-3">
+          <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
             <Toggle checked={f.countsTowardPool} onChange={(v) => set("countsTowardPool", v)} label="Count this server against the local ZimaOS RAM / slot pool" />
             <button className="btn-primary" disabled={pending}>Import server</button>
           </div>

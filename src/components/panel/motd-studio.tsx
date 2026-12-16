@@ -91,11 +91,11 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           <label key={i} className="block">
             <span className="label flex justify-between">
               Line {i + 1}
-              <span className={cn("normal-case tracking-normal", stripMotd(lines[i]).length > 45 ? "text-amber-400" : "text-slate-500")}>{stripMotd(lines[i]).length} / 45 visible characters</span>
+              <span className={cn("normal-case tracking-normal", stripMotd(lines[i]).length > 45 ? "text-amber-400" : "text-zinc-500")}>{stripMotd(lines[i]).length} / 45 visible characters</span>
             </span>
             <input
               ref={refs[i]}
-              className={cn("input font-mono", active === i && "border-indigo-400")}
+              className={cn("input font-mono", active === i && "border-ice/60")}
               value={lines[i]}
               onFocus={() => setActive(i)}
               onSelect={() => remember(i)}
@@ -114,24 +114,24 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FORMAT_CODES.map((f) => (
-              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="rounded-md border border-white/10 bg-white/5 px-2 py-1 font-mono text-xs text-slate-200 hover:border-indigo-400">
+              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="rounded-md border border-line bg-white/5 px-2 py-1 font-mono text-xs text-zinc-200 hover:border-ice/50">
                 &amp;{f.code} {f.name}
               </button>
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-white/10 p-3">
+        <div className="rounded-xl border border-line p-3">
           <span className="label flex items-center gap-1"><Wand2 className="h-3.5 w-3.5" /> Gradient maker</span>
           <div className="flex flex-wrap items-center gap-2">
             <input className="input max-w-56" value={grad.text} onChange={(e) => setGrad({ ...grad, text: e.target.value })} aria-label="Gradient text" />
             <input type="color" value={grad.from} onChange={(e) => setGrad({ ...grad, from: e.target.value })} className="h-9 w-10 rounded bg-transparent" aria-label="From color" />
             <input type="color" value={grad.to} onChange={(e) => setGrad({ ...grad, to: e.target.value })} className="h-9 w-10 rounded bg-transparent" aria-label="To color" />
-            <label className="flex items-center gap-1 text-xs text-slate-300"><input type="checkbox" checked={grad.bold} onChange={(e) => setGrad({ ...grad, bold: e.target.checked })} /> Bold</label>
+            <label className="flex items-center gap-1 text-xs text-zinc-300"><input type="checkbox" checked={grad.bold} onChange={(e) => setGrad({ ...grad, bold: e.target.checked })} /> Bold</label>
             <button className="btn-ghost btn-sm" onClick={() => setLines((l) => (active === 0 ? [gradientText(grad.text, grad.from, grad.to, grad.bold), l[1]] : [l[0], gradientText(grad.text, grad.from, grad.to, grad.bold)]))}>
               Use on line {active + 1}
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Uses the 16 classic colors so it works on every Minecraft version.</p>
+          <p className="mt-1 text-xs text-zinc-500">Uses the 16 classic colors so it works on every Minecraft version.</p>
         </div>
         <button className="btn-primary" disabled={pending} onClick={() => run(() => saveMotd(serverId, lines[0], lines[1]))}>
           <Save className="h-4 w-4" /> Save MOTD
