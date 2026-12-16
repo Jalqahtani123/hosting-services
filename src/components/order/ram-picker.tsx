@@ -117,6 +117,11 @@ export function RamSlider({
   );
 }
 
+/** "1 database", "3 slots": drops the plural s when the number is exactly one. */
+export function unitFor(qty: number, unit: string): string {
+  return qty === 1 && unit.endsWith("s") && unit !== "GB" ? unit.slice(0, -1) : unit;
+}
+
 /** The admin's workload size shortcuts that fit the plan limits and the free pool right now. */
 export function visibleWorkloadChips(cfg: PlanConfig, available: number) {
   return cfg.workloadChips.filter((c) => c.ramGb >= cfg.minRamGb && clampRam(c.ramGb, cfg, available) === c.ramGb);
@@ -262,10 +267,10 @@ function LimitsCard({ rows, monthlyMinor, cfg, currency, extras, onExtrasChange 
           <li key={r.id} className="min-w-0" data-testid={`limit-${r.id}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <span className="text-zinc-200">{r.label}</span>
-              <b className="tabular-nums text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {r.unit}</b>
+              <b className="tabular-nums text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {unitFor(r.qty, r.unit)}</b>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span className="tabular-nums" dir="ltr">{r.min === r.max ? `fixed ${r.max}` : `${r.min} to ${r.max}`} {r.unit}</span>
+              <span className="tabular-nums" dir="ltr">{r.min === r.max ? `fixed ${r.max}` : `${r.min} to ${r.max}`} {unitFor(r.max, r.unit)}</span>
               <span className="tabular-nums" dir="ltr">
                 {r.included ? "Free / Included" : `${formatMoney(r.unitPrice, currency)} per ${r.unit === "cores" ? "core" : r.unit === "GB" ? "GB" : r.unit.replace(/s$/, "")} = ${formatMoney(r.subtotal, currency)}`}
               </span>

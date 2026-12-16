@@ -26,7 +26,7 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   const address = cardAddress(server, domainSuffix);
-  const can = quickActions(server.status, server.billingState);
+  const can = quickActions(server.status, server.billingState, server.isExternal);
 
   function copy() {
     const done = () => {

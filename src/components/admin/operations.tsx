@@ -132,9 +132,6 @@ export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode
         <span className="badge bg-white/10 text-zinc-200">PROVISIONER_MODE = {env.mode}</span>
         <span className={cn("badge", env.docker ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
         <span className={cn("badge", env.pterodactyl ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
-        {Object.entries(env.integrations).map(([k, on]) => (
-          <span key={k} data-testid="integration-badge" className={cn("badge", on ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/15 text-zinc-400")}>{on ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} {k} {on ? "on" : "off"}</span>
-        ))}
       </div>
       <div className="card card-pad flex flex-wrap items-end gap-3" data-testid="csv-export">
         <div className="min-w-0">

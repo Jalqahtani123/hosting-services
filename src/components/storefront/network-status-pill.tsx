@@ -27,7 +27,7 @@ export function NetworkStatusPill({ modes, lang = "en", preview, className }: { 
         <button
           type="button"
           onClick={() => !preview && copy(pill.address!)}
-          className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/30"
+          className="inline-flex min-h-11 sm:min-h-9 max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/30"
           aria-label={`${translate(lang, "net.copyIp")}: ${pill.address}`}
           data-testid="hero-copy-ip"
         >

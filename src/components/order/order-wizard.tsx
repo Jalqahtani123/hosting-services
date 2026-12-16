@@ -105,6 +105,8 @@ export function OrderWizard({
   const sizeChips = showSlider ? visibleWorkloadChips(cfg, available) : [];
   // tier shortcuts fill the same "Start from" picker; sizes an admin chip already offers are skipped so no size shows twice
   const tierCards = showSlider ? tierShortcutsExcluding(cfg, available, sizeChips) : [];
+  // exactly one tile looks selected: a size shortcut when the RAM matches one, otherwise "Blank server" (when no game preset is chosen)
+  const shortcutActive = !pkg && (tierCards.some((t) => t.ramGb === ram) || sizeChips.some((c) => c.ramGb === ram));
   const matchingPresets = data.presets.filter((p) => p.software === SOFTWARE_CARDS[softwareKey].software && !SOFTWARE_CARDS[softwareKey].bedrockEnabled);
 
   // keep RAM inside the live pool cap
@@ -406,7 +408,7 @@ export function OrderWizard({
                     <div className="mt-0.5 text-xs tabular-nums text-zinc-500">{tr("cfg.tierMeta", { gb: t.ramGb, n: t.players })}</div>
                   </button>
                 ))}
-                <button type="button" onClick={() => setPresetId(null)} className={cn("rounded-xl border p-3 text-start text-sm", !presetId ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
+                <button type="button" onClick={() => setPresetId(null)} className={cn("rounded-xl border p-3 text-start text-sm", !presetId && !shortcutActive ? "border-brand bg-brand/10" : "border-white/10 hover:bg-white/5")}>
                   <div className="font-semibold text-white">⬜ {tr("cfg.presetBlank")}</div>
                 </button>
                 {matchingPresets.map((p) => (

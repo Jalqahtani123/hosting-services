@@ -115,3 +115,21 @@ describe("order flow consolidation", () => {
     expect((wizard.match(/tr\("cfg\.preset"\)/g) ?? []).length).toBe(1);
   });
 });
+
+import { quickActions } from "@/lib/dash-card";
+import { unitFor } from "@/components/order/ram-picker";
+describe("tester fixes", () => {
+  it("external servers get no Start or Restart", () => {
+    expect(quickActions("RUNNING", "ACTIVE", true)).toEqual({ start: false, restart: false, console: true });
+    expect(quickActions("RUNNING", "ACTIVE")).toEqual({ start: false, restart: true, console: true });
+  });
+  it("units lose their plural s at exactly one", () => {
+    expect(unitFor(1, "databases")).toBe("database");
+    expect(unitFor(2, "databases")).toBe("databases");
+    expect(unitFor(1, "GB")).toBe("GB");
+    expect(unitFor(1, "cores")).toBe("core");
+  });
+  it("no customer-facing message names backend products", () => {
+    expect(readFileSync("src/lib/provisioner/external.ts", "utf8")).not.toMatch(/Pterodactyl ID|Docker container/);
+  });
+});

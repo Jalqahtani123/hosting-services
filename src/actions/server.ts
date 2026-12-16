@@ -35,7 +35,7 @@ export async function serverPower(serverId: string, action: PowerAction): Promis
     const status = await powerServer(serverId, action);
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "power." + action, undefined);
-    return ok(undefined, `Server ${status.toLowerCase()}`);
+    return ok(undefined, action === "restart" ? "Restarting the server" : `Server ${status.toLowerCase()}`);
   });
 }
 

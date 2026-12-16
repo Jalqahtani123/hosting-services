@@ -40,7 +40,7 @@ export function availableGateways(env: GatewayEnv): GatewayId[] {
 export const GATEWAY_INFO: Record<GatewayId, { label: string; methods: string; blurb: string }> = {
   STRIPE: {
     label: "Apple Pay / Google Pay",
-    methods: "Apple Pay, Google Pay and cards",
+    methods: "pay on Stripe's secure page, cards work too",
     blurb: "Pay securely on Stripe's checkout page. Apple Pay and Google Pay appear automatically on supported devices.",
   },
   SKIPCASH: {

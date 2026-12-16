@@ -16,7 +16,8 @@ const BUSY = new Set(["STARTING", "STOPPING"]);
 const GONE = new Set(["TERMINATED", "ARCHIVED"]);
 
 /** Which quick buttons make sense for a status: Start only when the server is down, Restart only when it is up. */
-export function quickActions(status: string, billingState: string): QuickState {
+export function quickActions(status: string, billingState: string, external = false): QuickState {
+  if (external) return { start: false, restart: false, console: !GONE.has(status) && billingState !== "DELETED" };
   if (billingState === "DELETED" || GONE.has(status)) return { start: false, restart: false, console: false };
   if (status === "INSTALLING") return { start: false, restart: false, console: false };
   if (status === "SUSPENDED" || BUSY.has(status)) return { start: false, restart: false, console: true };

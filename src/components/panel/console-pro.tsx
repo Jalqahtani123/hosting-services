@@ -107,7 +107,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
     URL.revokeObjectURL(url);
   }
 
-  const iconBtn = "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400/60 sm:h-8 sm:w-8";
+  const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-400/60 sm:h-8 sm:w-8";
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-indigo-400/10 bg-[#0d1024]", full && "fixed inset-3 z-50 shadow-2xl")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-white/5 px-3 py-2.5 sm:px-4">
@@ -130,7 +130,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           </button>
           <div className="mr-1 inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={cn("min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-white/15 text-white shadow-sm" : "text-slate-300 hover:text-white")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
+              <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-white/15 text-white shadow-sm" : "text-slate-300 hover:text-white")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
                 {m === "lite" ? "Lite" : "Terminal"}
               </button>
             ))}
@@ -156,14 +156,14 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             <input className="input !py-1.5 pl-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
           </div>
           {CONSOLE_FILTERS.map(({ id, label }) => (
-            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400 hover:text-white")}>
+            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400 hover:text-white")}>
               {label}{" "}
               {id !== "all" && counts[id] > 0 && (
                 <span className={cn("ml-1 rounded px-1 tabular-nums", id === "errors" ? "bg-red-500/20 text-red-300" : id === "warnings" ? "bg-amber-500/20 text-amber-300" : "bg-sky-500/20 text-sky-300")}>{counts[id]}</span>
               )}
             </button>
           ))}
-          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400")} title="Show the time of each line (Qatar time)">
+          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-indigo-400/50 bg-indigo-500/15 text-white" : "border-white/10 text-slate-400")} title="Show the time of each line (Qatar time)">
             <Clock className="h-3 w-3" /> Time
           </button>
         </div>

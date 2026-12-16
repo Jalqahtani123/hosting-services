@@ -49,7 +49,7 @@ export function SmartRestartCard({ serverId, running }: { serverId: string; runn
         ))}
       </div>
       <p className="text-xs text-slate-500">Players see a message with {marks.join(", ")} seconds left, then the world is saved.</p>
-      <button className="btn-primary w-full sm:w-auto" disabled={!running || pending || !!endsAt} onClick={() => void start()} data-testid="smart-restart">
+      <button className="btn-primary w-full max-sm:min-h-11 sm:w-auto" disabled={!running || pending || !!endsAt} onClick={() => void start()} data-testid="smart-restart">
         {pending || endsAt ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
         {endsAt ? `Restarting… ${left}s` : "Warn players and restart"}
       </button>
