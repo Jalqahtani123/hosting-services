@@ -91,7 +91,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
   const save = async () => {
     if (!props) return;
     // Saving here while the Raw tab has unsaved text would later be overwritten by that stale text.
-    if (rawDirty) return toast("error", "You have unsaved edits in the Raw file tab. Save or discard them there first.");
+    if (rawDirty) return toast("error", "You have unsaved edits in the Raw file tab. Save them there first.");
     const res = await run(() => saveServerProperties(server.id, Object.fromEntries(changed.map((k) => [k, props[k]]))), { refresh: false });
     if (res.ok) {
       setOriginal(props);
@@ -196,7 +196,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
       <div className="card card-pad">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-white">server.properties</h3>
-          {view === "settings" && rawDirty && <span className="w-full rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">Unsaved edits in the Raw file tab. Save or discard them there before saving here.</span>}
+          {view === "settings" && rawDirty && <span className="w-full rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">Unsaved edits in the Raw file tab. Save them there before saving here.</span>}
           {view === "settings" && (
             <button className="btn-primary btn-sm" disabled={!props || pending || changed.length === 0} onClick={save}>
               <Save className="h-3.5 w-3.5" /> Save {changed.length ? `(${changed.length})` : ""}

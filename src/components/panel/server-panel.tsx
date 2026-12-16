@@ -186,7 +186,7 @@ function Panel(props: Props) {
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Files">Browse and edit everything on your server. Drag files from your computer to upload; drag files onto folders to move them.</ToolHeader>
                     <FilesExtras serverId={server.id} onImported={() => setFilesKey((k) => k + 1)} />
-                    <FileManager key={filesKey} serverId={server.id} canSnapshot={perms.backups} backupsFull={props.backups.length >= server.backupSlots} />
+                    <FileManager key={filesKey} serverId={server.id} snapshotBlocked={!perms.backups ? "You need the backups permission to take a snapshot" : server.backupSlots < 1 ? "Your plan has no backup slots, upgrade to enable snapshots" : null} backupsFull={server.backupSlots > 0 && props.backups.length >= server.backupSlots} />
                   </>
                 )}
                 {tool === "versions" && <VersionsTool server={server} />}
