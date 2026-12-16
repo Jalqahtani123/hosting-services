@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { themeColor } from "@/lib/theme";
 import { getSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     display: "standalone",
     orientation: "portrait",
     background_color: "#09090b",
-    theme_color: s.primaryColor,
+    theme_color: themeColor(s.primaryColor),
     lang: "en",
     dir: "auto",
     icons: [

@@ -1,5 +1,6 @@
 "use client";
 
+import { themeVars } from "@/lib/theme";
 import { useState, type CSSProperties } from "react";
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
@@ -239,7 +240,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
         <div className="min-h-0 flex-1 overflow-auto p-4 scrollbar-thin">
           <div
             className="mx-auto overflow-hidden rounded-2xl border border-line bg-zinc-950 shadow-2xl"
-            style={{ "--brand": draft.primaryColor, "--accent": draft.accentColor, zoom } as CSSProperties}
+            style={{ ...themeVars(draft.primaryColor, draft.accentColor), zoom } as CSSProperties}
           >
             <div className="flex items-center justify-between border-b border-white/5 px-6 py-3">
               <span className="flex items-center gap-2 font-extrabold text-white">

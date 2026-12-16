@@ -145,3 +145,17 @@ describe("theme colours", () => {
     expect(themeColor("#ff0000")).toBe("#ff0000");
   });
 });
+
+import { localizeSections } from "@/lib/i18n-dict";
+describe("review round 2", () => {
+  it("the PWA manifest and the viewport share one theme colour rule", () => {
+    expect(readFileSync("src/app/manifest.ts", "utf8")).toContain("themeColor(s.primaryColor)");
+    expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("themeColor(s.primaryColor)");
+  });
+  it("the oldest default hero label still gets its Arabic text", () => {
+    const hero = { id: "h", type: "HeroBanner", visible: true, props: { ctaText: "Build your server", ctaHref: "/configure" } as Record<string, unknown> };
+    const [out] = localizeSections([hero], {}, "ar");
+    expect(out.props.ctaText).toBe("اصنع سيرفرك");
+    expect(out.props.ctaHref).toBe("/configure");
+  });
+});

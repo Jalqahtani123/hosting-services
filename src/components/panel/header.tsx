@@ -31,10 +31,9 @@ const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "St
 
 type Attention = { key: string; label: string; title: string; dot: string };
 
-/** Problems worth a glance on a phone, where the full badges live in the overflow menu: grace period, suspension, DNS trouble. */
+/** Problems worth a glance on a phone, where the full badges live in the overflow menu: grace period and DNS trouble (a suspension already shows in the title row). */
 function attentionChips(server: CtrlServer, status: string, isStaff: boolean): Attention[] {
   const out: Attention[] = [];
-  if (status === "SUSPENDED" || server.status === "SUSPENDED") out.push({ key: "suspended", label: "Suspended", title: "Switched off by an administrator", dot: "bg-ember" });
   if (server.billingState === "GRACE_PERIOD") out.push({ key: "grace", label: "Grace", title: "Payment overdue, renew before the grace period ends", dot: "bg-red-400" });
   if (server.subdomain) {
     const dns = dnsBadgeModel({ status: server.dnsStatus, error: server.dnsError, isStaff });
@@ -125,12 +124,14 @@ export function PanelHeader({
     const close = (e: MouseEvent) => !menuBox.current?.contains(e.target as Node) && setMenuOpen(false);
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return closeMenu(true);
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (e.key === "Tab") return closeMenu(true); // leaving the menu with Tab closes it and returns focus to its button
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
       const items = menuItems();
       if (!items.length) return;
       e.preventDefault();
       const at = items.indexOf(document.activeElement as HTMLButtonElement);
-      items[(at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+      const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next].focus();
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", key);

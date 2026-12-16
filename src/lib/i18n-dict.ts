@@ -236,7 +236,7 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringi
 const HERO_LABEL_AR: Record<string, string> = (() => {
   const d = defaultSectionProps("HeroBanner");
   const ar = DEFAULT_SECTION_AR.HeroBanner;
-  return { [String(d.ctaText)]: String(ar.ctaText), [String(d.secondaryText)]: String(ar.secondaryText) };
+  return { [String(d.ctaText)]: String(ar.ctaText), [String(d.secondaryText)]: String(ar.secondaryText), "Build your server": String(ar.ctaText) };
 })();
 
 /**
