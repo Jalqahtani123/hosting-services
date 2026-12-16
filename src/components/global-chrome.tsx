@@ -228,7 +228,7 @@ function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: ()
 /** Small header button that opens the palette on touch devices / for mouse users. */
 export function PaletteButton() {
   return (
-    <button type="button" className="btn-ghost btn-sm max-sm:h-10 max-sm:w-10 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
+    <button type="button" className="btn-ghost btn-sm max-sm:h-11 max-sm:w-11 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
       <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">Search</span>
       <kbd className="hidden rounded border border-line px-1 text-[10px] text-zinc-400 md:inline">Ctrl K</kbd>
     </button>

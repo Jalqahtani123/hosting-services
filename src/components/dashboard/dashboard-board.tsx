@@ -225,7 +225,7 @@ export function DashboardBoard(props: Props) {
           <div className="flex min-h-11 flex-1 items-center gap-2 whitespace-nowrap rounded-xl border border-line bg-surface ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
             <Wallet className="h-4 w-4 shrink-0 text-zinc-500" />
             <Link href="/dashboard/wallet" className="num text-sm font-semibold text-white hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
-            <button className="btn-ghost ms-auto min-h-9 shrink-0 whitespace-nowrap px-2.5 py-1 text-xs sm:px-3" onClick={() => setTopUp(true)} aria-label="Add funds">
+            <button className="btn-ghost ms-auto min-h-11 shrink-0 whitespace-nowrap px-3 py-1 text-xs sm:min-h-9" onClick={() => setTopUp(true)} aria-label="Add funds">
               <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Add funds</span>
             </button>
           </div>

@@ -160,7 +160,7 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
 
   return (
     <div className="relative" ref={box}>
-      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative rounded-xl border border-line bg-white/5 p-2 text-zinc-300 hover:text-white" aria-label={`${count} unread notices`}>
+      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white/5 text-zinc-300 hover:text-white lg:h-9 lg:w-9" aria-label={`${count} unread notices`}>
         <Bell className="h-4 w-4" />
         {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
       </button>

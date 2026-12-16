@@ -13,7 +13,7 @@ export type SummaryAddress = { domain: string | null; numeric: string | null; ma
  */
 export function AddressPill({ address, className }: { address: SummaryAddress; className?: string }) {
   return (
-    <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)} data-testid="header-address">
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5 max-lg:flex-nowrap max-lg:gap-1 max-lg:[&>div]:min-w-0 max-lg:[&>div]:flex-1 max-lg:[&_button]:w-full max-lg:[&_button]:justify-between max-lg:[&_button]:px-2 max-lg:[&_button]:text-[11px]", className)} data-testid="header-address">
       {address.domain && (
         <div className="min-w-0" data-testid="header-domain"><CopyButton value={address.domain} /></div>
       )}
