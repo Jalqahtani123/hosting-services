@@ -12,5 +12,11 @@
       "Read(./test-results/**)",
       "Read(./package-lock.json)"
     ]
-  }
+  },
+  "model": "sonnet",
+  "availableModels": [
+    "sonnet",
+    "haiku",
+    "opus"
+  ]
 }
