@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, Coffee, HelpCircle, Play, RotateCw, Skull, Square, Users } from "lucide-react";
+import { Coffee, HelpCircle, Play, RotateCw, Skull, Square } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { CopyButton } from "@/components/ui/primitives";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { HelpTip } from "@/components/ui/help-tip";
 import { ServerBadges } from "@/components/ui/badges";
@@ -18,7 +17,7 @@ import { useImageOk } from "./use-image-ok";
 import { DnsBadge } from "./dns-badge";
 import { HowToJoin } from "./how-to-join";
 import { connectAddresses } from "@/lib/connect-address";
-import { HeaderSparklines } from "./header-sparklines";
+import { ServerSummary } from "./header-summary";
 
 const STATUS_STYLE: Record<string, string> = {
   RUNNING: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300",
@@ -114,40 +113,15 @@ export function PanelHeader({
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {conn.domain && (
-          <div className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-domain">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Domain</div>
-            <CopyButton value={conn.domain} />
-          </div>
-        )}
-        {conn.numeric && (
-          <div className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-ip-port">
-            <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">IP : port</div>
-            {conn.masked ? <span className="font-mono text-xs text-slate-300">{conn.numeric}</span> : <CopyButton value={conn.numeric} />}
-          </div>
-        )}
-        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Uptime</div>
-          <div className="flex items-center gap-1.5 font-mono text-sm font-semibold text-white">
-            <Clock className="h-3.5 w-3.5 text-slate-500" /> {running ? fmtUptime(uptime) : "-"}
-          </div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5" data-testid="header-players">
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Players</div>
-          <div className="flex items-center gap-1.5 font-mono text-sm font-semibold tabular-nums text-white">
-            <Users className="h-3.5 w-3.5 text-slate-500" /> {running && latest ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "-"}
-          </div>
-        </div>
-        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-1.5">
-          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Status</div>
-          <span className={cn("badge border", STATUS_STYLE[status] ?? "border-slate-500/30 bg-slate-500/10 text-slate-300")}>
-            <span className={cn("h-2 w-2 rounded-full bg-current", (status === "RUNNING" || status === "STARTING") && "animate-pulse")} />
-            {STATUS_LABEL[status] ?? status}
-          </span>
-        </div>
-      </div>
-      <HeaderSparklines history={history} running={running} />
+      <ServerSummary
+        status={status}
+        statusLabel={STATUS_LABEL[status] ?? status}
+        uptimeLabel={fmtUptime(uptime)}
+        running={running}
+        latest={latest}
+        address={conn}
+        limits={{ cpuCores: server.cpuCores, ramGb: server.ramGb, storageGb: server.storageGb }}
+      />
       <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
         <button className="btn-ghost btn-sm max-sm:min-h-11 max-sm:w-full max-sm:justify-center" onClick={() => setJoinOpen(true)} title="Step-by-step: how players connect">
           <HelpCircle className="h-3.5 w-3.5" /> How to join

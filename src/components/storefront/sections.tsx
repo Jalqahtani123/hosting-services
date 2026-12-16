@@ -1,5 +1,6 @@
 "use client";
 
+import { PlatformFeatures } from "./platform-features";
 import { PingChip } from "./ping-chip";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -258,31 +259,32 @@ function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   );
 }
 
+function renderSection(s: HomepageSection, props: Ctx) {
+  switch (s.type) {
+    case "HeroBanner":
+      return <HeroBanner key={s.id} s={s} ctx={props} />;
+    case "NetworkShowcase":
+      return <NetworkShowcase key={s.id} s={s} ctx={props} />;
+    case "CustomRamBuilder":
+      return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
+    case "AnnouncementBar":
+      return <AnnouncementBar key={s.id} s={s} />;
+    case "LiveCapacityBanner":
+      return <LiveCapacityBanner key={s.id} s={s} ctx={props} />;
+    case "GamePresetsShowcase":
+      return <GamePresetsShowcase key={s.id} s={s} ctx={props} />;
+    case "FaqAccordion":
+      return <FaqAccordion key={s.id} s={s} />;
+    case "DiscordCommunityCta":
+      return <DiscordCommunityCta key={s.id} s={s} ctx={props} />;
+  }
+}
+
 export function StorefrontSections(props: Ctx) {
-  return (
-    <>
-      {localizeSections(props.settings.homepageSections, props.settings.homepageSectionsAr, props.lang ?? "en")
-        .filter((s) => s.visible && !HOME_HIDDEN_TYPES.includes(s.type))
-        .map((s) => {
-          switch (s.type) {
-            case "HeroBanner":
-              return <HeroBanner key={s.id} s={s} ctx={props} />;
-            case "NetworkShowcase":
-              return <NetworkShowcase key={s.id} s={s} ctx={props} />;
-            case "CustomRamBuilder":
-              return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
-            case "AnnouncementBar":
-              return <AnnouncementBar key={s.id} s={s} />;
-            case "LiveCapacityBanner":
-              return <LiveCapacityBanner key={s.id} s={s} ctx={props} />;
-            case "GamePresetsShowcase":
-              return <GamePresetsShowcase key={s.id} s={s} ctx={props} />;
-            case "FaqAccordion":
-              return <FaqAccordion key={s.id} s={s} />;
-            case "DiscordCommunityCta":
-              return <DiscordCommunityCta key={s.id} s={s} ctx={props} />;
-          }
-        })}
-    </>
-  );
+  const visible = localizeSections(props.settings.homepageSections, props.settings.homepageSectionsAr, props.lang ?? "en").filter((s) => s.visible && !HOME_HIDDEN_TYPES.includes(s.type));
+  // The feature grid sits right before the FAQ (or at the end when there is none).
+  const faqAt = visible.findIndex((s) => s.type === "FaqAccordion");
+  const nodes = visible.map((s) => renderSection(s, props));
+  nodes.splice(faqAt === -1 ? nodes.length : faqAt, 0, <PlatformFeatures key="platform-features" />);
+  return <>{nodes}</>;
 }

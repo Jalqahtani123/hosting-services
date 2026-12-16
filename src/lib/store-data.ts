@@ -1,4 +1,5 @@
 import "server-only";
+import { dedupePackages } from "./packages";
 import { isDemoActive } from "./sandbox-mode";
 import { prisma } from "./prisma";
 import { getSettings, toPublicSettings } from "./settings";
@@ -60,7 +61,7 @@ export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
     getNetworkModes(),
     getPlanConfig(),
   ]);
-  const packages = planConfig.packageMode === "SLIDER_ONLY" ? [] : await getPackages().catch(() => []);
+  const packages = planConfig.packageMode === "SLIDER_ONLY" ? [] : dedupePackages(await getPackages().catch(() => []));
   return {
     settings: toStoreSettings(settings),
     presets: presets.map((p) => ({

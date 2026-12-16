@@ -11,7 +11,7 @@ import { installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } f
 import { checkAddonUpdates, updateAddon } from "@/actions/files-extra";
 import type { AddonUpdate } from "@/lib/updates-core";
 import { deleteFiles } from "@/actions/server";
-import { BUILTIN_LIBRARY } from "@/lib/catalog";
+import { essentialsFor } from "@/lib/addon-catalog";
 import { formatBytes } from "@/lib/utils";
 import type { SearchHit } from "@/lib/modrinth";
 import { PanelCard, ToolHeader } from "./tool-header";
@@ -27,6 +27,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [view, setView] = useState<"essentials" | "search">("essentials");
   const [installing, setInstalling] = useState<string | null>(null);
   const [updates, setUpdates] = useState<{ addons: AddonUpdate[]; paper: { current: number; latest: number; version: string } | null } | null>(null);
   const [checking, setChecking] = useState(false);
@@ -57,7 +58,7 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
     } else toast("error", ((await res.json()) as { error?: string }).error ?? "Upload failed");
   }
 
-  const picks = BUILTIN_LIBRARY.filter((i) => i.modrinth && i.kind === (modded ? "MOD" : "PLUGIN"));
+  const picks = essentialsFor(modded, software);
   const installed = new Set((data?.files ?? []).map((f) => f.name.toLowerCase()));
 
   if (software === "VANILLA" || software === "BEDROCK")
@@ -157,26 +158,43 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
         )}
       </PanelCard>
       <PanelCard className="space-y-3">
-        <h3 className="font-semibold text-white">Popular picks</h3>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {picks.map((p) => {
-            const done = [...installed].some((n) => n.includes(p.modrinth!.replace(/-/g, "")) || n.includes(p.modrinth!));
-            return (
-              <div key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-white">{p.name}</div>
-                  <div className="truncate text-xs text-slate-400">{p.description}</div>
-                </div>
-                <button className="btn-ghost btn-sm" disabled={!!installing || done} onClick={() => install(p.modrinth!)}>
-                  {installing === p.modrinth ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? "Installed" : <><Download className="h-3.5 w-3.5" /> Install</>}
-                </button>
-              </div>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-white">Find &amp; install</h3>
+          <div className="inline-flex rounded-lg border border-white/10 bg-black/20 p-0.5 text-xs" role="tablist" aria-label="Catalog view">
+            {(["essentials", "search"] as const).map((t) => (
+              <button
+                key={t}
+                role="tab"
+                aria-selected={view === t}
+                data-testid={`addon-tab-${t}`}
+                onClick={() => setView(t)}
+                className={`min-h-8 rounded-md px-3 py-1 font-medium transition ${view === t ? "bg-white/15 text-white" : "text-slate-300 hover:text-white"}`}
+              >
+                {t === "essentials" ? "Popular / Essentials" : "Search Modrinth"}
+              </button>
+            ))}
+          </div>
         </div>
-      </PanelCard>
-      <PanelCard className="space-y-3">
-        <h3 className="font-semibold text-white">Search Modrinth</h3>
+        {view === "essentials" && (
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" data-testid="addon-essentials">
+            {picks.map((p) => {
+              const done = [...installed].some((n) => n.includes(p.slug.replace(/-/g, "")) || n.includes(p.slug));
+              return (
+                <div key={p.slug} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-white">{p.name}</div>
+                    <div className="truncate text-xs text-slate-400">{p.description}</div>
+                  </div>
+                  <button className="btn-ghost btn-sm" disabled={!!installing || done} onClick={() => install(p.slug)}>
+                    {installing === p.slug ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? "Installed" : <><Download className="h-3.5 w-3.5" /> Install</>}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {view === "search" && (
+          <>
         <form
           className="flex gap-2"
           onSubmit={async (e) => {
@@ -210,6 +228,8 @@ export function PluginsTool({ serverId, software }: { serverId: string; software
             </div>
           ))}
         </div>
+          </>
+        )}
       </PanelCard>
     </div>
   );

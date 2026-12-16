@@ -153,6 +153,17 @@ export function upgradedSpec(
 }
 
 /** A package can't be bought while the pool has less free RAM than it needs. */
+/** The same plan listed twice (same name, RAM and price) shows once; the first by sort order wins. */
+export function dedupePackages<T extends Pick<StorePackage, "name" | "ramGb" | "priceMinor">>(list: T[]): T[] {
+  const seen = new Set<string>();
+  return list.filter((p) => {
+    const key = `${p.name.trim().toLowerCase()}|${p.ramGb}|${p.priceMinor}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function packageSoldOut(pkg: Pick<StorePackage, "ramGb">, remainingRamGb: number): boolean {
   return pkg.ramGb > remainingRamGb;
 }

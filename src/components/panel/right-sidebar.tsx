@@ -1,12 +1,12 @@
 "use client";
 
-import { ChevronRight, Info, Plug, Users, Wrench } from "lucide-react";
+import { ChevronRight, Plug, Users, Wrench } from "lucide-react";
 import type { Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
 import { TOOLS, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
-import { ConnectAddresses } from "./connect-card";
+import { TestConnection } from "./connect-card";
 
 const QUICK: ToolId[] = ["files", "plugins", "players", "backups", "properties", "java"];
 
@@ -28,8 +28,9 @@ export function RightSidebar({ server, latest, locks, onPick, domainSuffix }: { 
   const max = latest?.maxPlayers || 0;
   return (
     <div className="space-y-4">
-      <Card icon={<Plug className="h-4 w-4" />} title="Connect">
-        <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
+      <Card icon={<Plug className="h-4 w-4" />} title="Test connection">
+        <p className="mb-3 text-xs text-slate-400">Your address is in the summary at the top. Run a check to see if players can join right now.</p>
+        <TestConnection serverId={server.id} />
       </Card>
       <Card icon={<Users className="h-4 w-4" />} title="Players online" right={<span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-xs tabular-nums text-emerald-300" data-testid="players-count">{online}/{max || "-"}</span>}>
         {names.length ? (
@@ -47,21 +48,6 @@ export function RightSidebar({ server, latest, locks, onPick, domainSuffix }: { 
             {online > 0 ? `${online} player(s) online` : "No players online right now."}
           </div>
         )}
-      </Card>
-      <Card icon={<Info className="h-4 w-4" />} title="Server info">
-        <dl className="space-y-2 text-sm">
-          {[
-            ["Node", server.nodeName ? `${server.nodeFlag ?? ""} ${server.nodeName}` : server.provisioner === "CRAFTY" ? "Crafty Controller" : server.provisioner === "MANAGED" ? "Hosting node" : "External"],
-            ["Memory", `${(server.ramGb * 1024).toLocaleString()} MB`],
-            ["Disk", `${(server.storageGb * 1024).toLocaleString()} MB`],
-            ["CPU", `${server.cpuCores * 100}%`],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between">
-              <dt className="text-slate-400">{k}</dt>
-              <dd className="font-mono tabular-nums text-white">{v}</dd>
-            </div>
-          ))}
-        </dl>
       </Card>
       <Card icon={<Wrench className="h-4 w-4" />} title="Server tools">
         <div className="space-y-1.5">

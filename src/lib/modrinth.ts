@@ -1,6 +1,7 @@
 import "server-only";
 import type { Server, Software } from "@prisma/client";
 import { fileStore } from "./files";
+import { cleanHits } from "./addon-catalog";
 
 /** Installs plugins/mods straight from Modrinth (https://docs.modrinth.com/api/). */
 
@@ -57,11 +58,17 @@ export type SearchHit = { slug: string; title: string; description: string; down
 export async function searchModrinth(query: string, software: Software, mcVersion: string): Promise<SearchHit[]> {
   const loaders = loadersFor(software);
   if (!loaders.length) return [];
-  const facets = [loaders.map((l) => `categories:${l}`), ...(software !== "VELOCITY" ? [[`versions:${mcVersion}`]] : [])];
-  const res = await api<{ hits: { slug: string; title: string; description: string; downloads: number; icon_url: string | null }[] }>(
-    `/search?limit=12&query=${encodeURIComponent(query)}&facets=${encodeURIComponent(JSON.stringify(facets))}`,
-  );
-  return res.hits.map((h) => ({ slug: h.slug, title: h.title, description: h.description, downloads: h.downloads, icon: h.icon_url }));
+  // server_side required|optional keeps server plugins / mods and drops client-only projects (Sodium, Iris, Mouse Tweaks, ...).
+  const facets = [
+    loaders.map((l) => `categories:${l}`),
+    ["server_side:required", "server_side:optional"],
+    ...(software !== "VELOCITY" ? [[`versions:${mcVersion}`]] : []),
+  ];
+  type Raw = { slug: string; title: string; description: string; downloads: number; icon_url: string | null; server_side?: string };
+  const res = await api<{ hits: Raw[] }>(`/search?limit=30&query=${encodeURIComponent(query)}&facets=${encodeURIComponent(JSON.stringify(facets))}`);
+  const raw = new Map(res.hits.map((h) => [h.slug, h]));
+  const hits: SearchHit[] = res.hits.map((h) => ({ slug: h.slug, title: h.title, description: h.description, downloads: h.downloads, icon: h.icon_url }));
+  return cleanHits(hits, (h) => raw.get(h.slug)?.server_side).slice(0, 12);
 }
 
 /** Downloads the right build into plugins/ or mods/. Mock servers get a clearly-marked placeholder (no download). */
