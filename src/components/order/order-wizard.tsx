@@ -124,8 +124,10 @@ export function OrderWizard({
   const sizeChips = showSlider ? visibleWorkloadChips(cfg, available) : [];
   // tier shortcuts fill the same "Start from" picker; sizes an admin chip already offers are skipped so no size shows twice
   const tierCards = showSlider ? tierShortcutsExcluding(cfg, available, sizeChips) : [];
-  // every game preset whose software this shop sells; picking one also switches the software
-  const startPresets = data.presets.filter((p) => {
+  // every game preset whose software this shop sells; picking one also switches the software.
+  // A Bedrock selection (native or Geyser) keeps its software, so presets are hidden there unless one is already picked.
+  const bedrockSelected = SOFTWARE_CARDS[softwareKey].bedrockEnabled || SOFTWARE_CARDS[softwareKey].software === "BEDROCK";
+  const startPresets = bedrockSelected && !presetId ? [] : data.presets.filter((p) => {
     const k = presetKeyOf(p);
     return !!k && allowed.includes(k);
   });
@@ -434,7 +436,7 @@ export function OrderWizard({
                 ))}
                 {startPresets.map((p) => (
                   <button key={p.id} type="button" onClick={() => pickPreset(p)} aria-pressed={selectedStart === `preset:${p.id}`} className={tile(selectedStart === `preset:${p.id}`)}>
-                    <div className="flex min-w-0 items-center gap-2 font-semibold text-white"><span aria-hidden>{p.icon}</span><span className="min-w-0 truncate">{p.name}</span></div>
+                    <div className="flex min-w-0 items-start gap-2 font-semibold text-white"><span aria-hidden>{p.icon}</span><span className="min-w-0 break-words leading-tight">{p.name}</span></div>
                     <div className="num mt-1.5 text-xs text-ice">{p.recommendedRamGb} GB+</div>
                   </button>
                 ))}

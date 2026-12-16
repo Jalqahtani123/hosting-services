@@ -6,7 +6,7 @@ import { getLocale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 import { OrderWizard } from "@/components/order/order-wizard";
 import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
-import { sliderEnabled } from "@/lib/packages";
+import { packagesEnabled, sliderEnabled } from "@/lib/packages";
 import { ModeSwitch } from "@/components/order/mode-switch";
 
 export const metadata: Metadata = { title: "Custom server" };
@@ -27,7 +27,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="display text-2xl sm:text-3xl">Deploy your server</h1>
       <p className="mb-5 mt-1 text-sm text-zinc-400">Pick your RAM, we size the rest.</p>
-      <ModeSwitch active="custom" lang={lang} />
+      <ModeSwitch active="custom" lang={lang} showPlans={packagesEnabled(data.planConfig.packageMode) && data.packages.length > 0} showCustom={custom} />
       {custom ? (
         <OrderWizard
           view="custom"

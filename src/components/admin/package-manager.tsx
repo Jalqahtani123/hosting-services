@@ -79,11 +79,11 @@ export function PackageManager({ packages, currency, maxRamGb, remainingRamGb, p
   const confirm = useConfirm();
   const sensors = useDndSensors();
   const [list, setList] = useState(packages);
-  const [editing, setEditing] = useState<{ id: string | null; draft: Draft } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; draft: Draft; touched?: boolean } | null>(null);
   useEffect(() => setList(packages), [packages]);
 
   const problem = editing ? validatePackageInput(toInput(editing.draft), maxRamGb) : null;
-  const set = (k: keyof Draft, v: string) => setEditing((e) => (e ? { ...e, draft: { ...e.draft, [k]: v } } : e));
+  const set = (k: keyof Draft, v: string) => setEditing((e) => (e ? { ...e, touched: true, draft: { ...e.draft, [k]: v } } : e));
 
   async function save() {
     if (!editing || problem) return;
@@ -189,7 +189,7 @@ export function PackageManager({ packages, currency, maxRamGb, remainingRamGb, p
                 <input className="input tabular-nums" type="number" inputMode="numeric" min={1} step={1} value={editing.draft.storageGb} onChange={(e) => set("storageGb", e.target.value)} data-testid="pkg-storage" />
               </Field>
             </div>
-            {problem && <p className="text-sm text-red-300" data-testid="pkg-problem">{problem}</p>}
+            {problem && (editing?.id || editing?.touched) && <p className="text-sm text-red-300" data-testid="pkg-problem">{problem}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn-ghost" onClick={() => setEditing(null)}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={pending || !!problem} data-testid="pkg-save">

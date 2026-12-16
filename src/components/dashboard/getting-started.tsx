@@ -38,12 +38,12 @@ export function GettingStarted({ hasServers = false }: { hasServers?: boolean })
       <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4">
         <button
           type="button"
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-start sm:min-h-10"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1 text-start sm:min-h-10"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
           <Rocket className="h-4 w-4 shrink-0 text-zinc-500" />
-          <span className="min-w-0 truncate text-sm font-semibold text-white">New here? Four steps to your first server</span>
+          <span className="min-w-0 text-sm font-semibold leading-snug text-white">New here? Four steps to your first server</span>
           <ChevronDown className={cn("ms-auto h-4 w-4 shrink-0 text-zinc-500 transition", open && "rotate-180")} />
         </button>
         <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9" aria-label="Hide the getting started guide" onClick={() => { localStorage.setItem(KEY, "1"); setHidden(true); }} data-testid="getting-started-dismiss"><X className="h-4 w-4" /></button>

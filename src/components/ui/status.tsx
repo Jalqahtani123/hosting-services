@@ -26,7 +26,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
   const pulse = status === "RUNNING" || status === "STARTING" || status === "INSTALLING";
   return (
     <span className={cn("badge border", COLORS[status] ?? COLORS.STOPPED, className)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full bg-current", pulse && "animate-pulse")} />
+      <span className={cn("h-1.5 w-1.5 rounded-full bg-current", pulse && "animate-pulse motion-reduce:animate-none")} />
       {status.charAt(0) + status.slice(1).toLowerCase()}
     </span>
   );

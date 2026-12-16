@@ -20,7 +20,7 @@ export type DashServer = {
   isOwner: boolean;
 };
 
-export type DashNotice = { id: string; title: string; body: string; level: string; link: string | null; createdAt: string };
+export type DashNotice = { id: string; title: string; body: string; level: string; link: string | null; createdAt: string; /** every notification id this card stands for (collapsed "N servers ready" notices) */ ids?: string[] };
 
 export type DashGroup = { id: string; name: string; color: string; collapsed: boolean };
 

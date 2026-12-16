@@ -113,7 +113,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2.5 sm:px-4">
         <span className="font-mono text-xs font-bold tracking-wider text-white">&gt;_ LIVE CONSOLE</span>
         <span className={cn("badge border", running ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-zinc-500/30 bg-zinc-500/10 text-zinc-400")}>
-          <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse")} /> {running ? "Live" : "Offline"}
+          <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse motion-reduce:animate-none")} /> {running ? "Live" : "Offline"}
         </span>
         <span className="badge border border-line bg-white/5 tabular-nums text-zinc-200" title="Ticks per second, 20 is perfect, below 15 players feel lag">
           <Zap className="h-3 w-3 text-amber-300" /> TPS: {tps != null ? tps.toFixed(1) : "--"}

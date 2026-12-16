@@ -117,8 +117,8 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
   }
 
   return (
-    <div className="-mx-4 -my-6 grid h-[calc(100vh-57px)] lg:-mx-8 lg:grid-cols-[440px_1fr]">
-      <div className="flex min-h-0 flex-col border-r border-line bg-zinc-950">
+    <div className="-mx-4 -my-6 grid grid-cols-[minmax(0,1fr)] lg:-mx-8 lg:h-[calc(100vh-57px)] lg:grid-cols-[440px_minmax(0,1fr)]">
+      <div className="flex h-[85vh] min-h-0 min-w-0 flex-col border-b border-line bg-zinc-950 lg:h-auto lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-2 border-b border-line p-4">
           <div>
             <h1 className="display text-lg">Storefront builder</h1>
@@ -228,7 +228,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           )}
         </div>
       </div>
-      <div className="flex min-h-0 flex-col bg-zinc-900/40">
+      <div className="flex h-[75vh] min-h-0 min-w-0 flex-col bg-zinc-900/40 lg:h-auto">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs text-zinc-400">
           <span>Live preview</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">

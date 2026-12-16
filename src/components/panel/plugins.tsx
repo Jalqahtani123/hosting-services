@@ -259,7 +259,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         )}
         {view === "essentials" && (
           <div className="grid gap-3 md:grid-cols-2" data-testid="addon-essentials">
-            {popular === null && [0, 1, 2, 3].map((i) => <div key={i} className="h-44 animate-pulse rounded-2xl bg-white/5" />)}
+            {popular === null && [0, 1, 2, 3].map((i) => <div key={i} className="h-44 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />)}
             {popular?.length === 0 && <p className="text-sm text-zinc-500 md:col-span-2">Couldn&apos;t load the catalog right now. Try Search or upload a .jar.</p>}
             {popular?.map((p) => renderCard(p))}
           </div>

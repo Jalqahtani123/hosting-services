@@ -178,7 +178,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold text-zinc-950">{(u.name ?? u.email).charAt(0).toUpperCase()}</span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface2 text-lg font-bold text-zinc-200">{(u.name ?? u.email).charAt(0).toUpperCase()}</span>
         <div className="min-w-0">
           <div className="truncate text-base font-semibold text-white">{u.name ?? u.email}</div>
           <div className="truncate text-sm text-zinc-400">{u.email}</div>

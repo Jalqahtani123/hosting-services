@@ -17,7 +17,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
     <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang}>
       {promo && <PromoBar {...promo} lang={lang} />}
       <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
           <nav className="hidden items-center gap-1 text-sm lg:flex">
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
@@ -42,9 +42,11 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             )}
           </div>
         </div>
-        <nav className="snap-tabs border-t border-line px-3 py-1.5 text-sm lg:hidden" aria-label="Storefront">
-          {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
-        </nav>
+        <div className="hidden border-t border-line sm:block lg:hidden">
+          <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label="Storefront">
+            {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
+          </nav>
+        </div>
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-line">
@@ -62,7 +64,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/status" className="hover:text-white">{t(lang, "nav.status")}</Link>
           </nav>
           <nav aria-label="Policies" className="flex flex-col gap-2 text-zinc-400">
-            <span className="eyebrow mb-1">Legal</span>
+            <span className="eyebrow mb-1">{t(lang, "footer.legal")}</span>
             <Link href="/terms" className="hover:text-white">Terms</Link>
             <Link href="/privacy" className="hover:text-white">Privacy</Link>
             <Link href="/refunds" className="hover:text-white">Refunds</Link>

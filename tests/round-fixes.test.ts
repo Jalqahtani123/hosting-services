@@ -133,3 +133,15 @@ describe("tester fixes", () => {
     expect(readFileSync("src/lib/provisioner/external.ts", "utf8")).not.toMatch(/Pterodactyl ID|Docker container/);
   });
 });
+
+import { themeVars, themeColor } from "@/lib/theme";
+describe("theme colours", () => {
+  it("leaves untouched legacy defaults to the design tokens, keeps admin choices", () => {
+    expect(themeVars("#22c55e", "#6366f1")).toEqual({});
+    expect(themeVars("#22C55E", "#6366F1")).toEqual({});
+    expect(themeVars("#ff0000", "#6366f1")).toEqual({ "--brand": "#ff0000" });
+    expect(themeVars("#22c55e", "#00ff00")).toEqual({ "--accent": "#00ff00" });
+    expect(themeColor("#22c55e")).toBe("#10b981");
+    expect(themeColor("#ff0000")).toBe("#ff0000");
+  });
+});

@@ -52,7 +52,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
         last few minutes of live data, so leave this open while players are online.
       </ToolHeader>
       {!report ? (
-        <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-white/5" />)}</div>
+        <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />)}</div>
       ) : (
         <>
           <PanelCard className="flex flex-wrap items-center gap-6" >

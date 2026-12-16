@@ -7,6 +7,7 @@ import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ServerBadges } from "@/components/ui/badges";
 import { serverPower } from "@/actions/server";
+import { dnsBadgeModel } from "@/lib/dns-badge";
 import type { PowerAction, Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
@@ -15,17 +16,32 @@ import { DnsBadge } from "./dns-badge";
 import { HowToJoin } from "./how-to-join";
 import { connectAddresses } from "@/lib/connect-address";
 import { AddressPill, ServerSummary } from "./header-summary";
+import type { ToolId } from "./tools";
 
 /** Emerald only when the server is really up; everything else stays neutral, warm or cold. */
 const STATUS_DOT: Record<string, string> = {
   RUNNING: "bg-brand",
-  STARTING: "bg-ember animate-pulse",
-  STOPPING: "bg-ember animate-pulse",
-  INSTALLING: "bg-ice animate-pulse",
+  STARTING: "bg-ember animate-pulse motion-reduce:animate-none",
+  STOPPING: "bg-ember animate-pulse motion-reduce:animate-none",
+  INSTALLING: "bg-ice animate-pulse motion-reduce:animate-none",
   CRASHED: "bg-red-400",
   SUSPENDED: "bg-ember",
 };
 const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "Starting…", STOPPING: "Stopping…", STOPPED: "Offline", INSTALLING: "Installing…", CRASHED: "Crashed", SUSPENDED: "Suspended" };
+
+type Attention = { key: string; label: string; title: string; dot: string };
+
+/** Problems worth a glance on a phone, where the full badges live in the overflow menu: grace period, suspension, DNS trouble. */
+function attentionChips(server: CtrlServer, status: string, isStaff: boolean): Attention[] {
+  const out: Attention[] = [];
+  if (status === "SUSPENDED" || server.status === "SUSPENDED") out.push({ key: "suspended", label: "Suspended", title: "Switched off by an administrator", dot: "bg-ember" });
+  if (server.billingState === "GRACE_PERIOD") out.push({ key: "grace", label: "Grace", title: "Payment overdue, renew before the grace period ends", dot: "bg-red-400" });
+  if (server.subdomain) {
+    const dns = dnsBadgeModel({ status: server.dnsStatus, error: server.dnsError, isStaff });
+    if (dns.tone === "error") out.push({ key: "dns", label: "DNS", title: dns.label, dot: "bg-red-400" });
+  }
+  return out;
+}
 
 function fmtUptime(s: number) {
   if (s <= 0) return "-";
@@ -49,6 +65,7 @@ export function PanelHeader({
   isOwner,
   welcome,
   onMenu,
+  onTool,
 }: {
   server: CtrlServer;
   status: string;
@@ -63,6 +80,7 @@ export function PanelHeader({
   isOwner: boolean;
   welcome: boolean;
   onMenu?: () => void;
+  onTool?: (id: ToolId) => void;
 }) {
   const router = useRouter();
   const [joinOpen, setJoinOpen] = useState(false);
@@ -95,17 +113,33 @@ export function PanelHeader({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuBox = useRef<HTMLDivElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const menuItems = () => Array.from(menuBox.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+  const closeMenu = (refocus: boolean) => {
+    setMenuOpen(false);
+    if (refocus) menuBtn.current?.focus();
+  };
   useEffect(() => {
     if (!menuOpen) return;
+    menuItems()[0]?.focus();
     const close = (e: MouseEvent) => !menuBox.current?.contains(e.target as Node) && setMenuOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return closeMenu(true);
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const items = menuItems();
+      if (!items.length) return;
+      e.preventDefault();
+      const at = items.indexOf(document.activeElement as HTMLButtonElement);
+      items[(at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+    };
     document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
+    document.addEventListener("keydown", key);
     return () => {
       document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
+      document.removeEventListener("keydown", key);
     };
   }, [menuOpen]);
+  const attention = attentionChips(server, status, isStaff);
   const nodeLabel = server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
   const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
 
@@ -114,7 +148,7 @@ export function PanelHeader({
       <div data-testid="panel-header" className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-line bg-canvas/90 px-3 py-2 backdrop-blur lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {onMenu && (
-            <button type="button" className="-ms-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white lg:hidden" onClick={onMenu} aria-label="Open server menu">
+            <button type="button" className="-ms-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white lg:hidden" onClick={onMenu} aria-label="Open server menu">
               <Menu className="h-5 w-5" />
             </button>
           )}
@@ -129,41 +163,50 @@ export function PanelHeader({
             <div className="flex items-center gap-1.5 text-xs text-zinc-400">
               <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[status] ?? "bg-zinc-500")} aria-hidden />
               <span className="font-medium text-zinc-200">{STATUS_LABEL[status] ?? status}</span>
-              <span className="hidden items-center gap-1.5 sm:inline-flex">
+              <span className="hidden min-w-0 flex-wrap items-center gap-1.5 sm:inline-flex">
                 <span className="text-zinc-600" aria-hidden>·</span> {nodeLabel}
                 <DnsBadge server={server} isStaff={isStaff} />
               </span>
             </div>
           </div>
         </div>
-        <div ref={menuBox} className="relative lg:order-last">
-          <button type="button" className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="More server actions" onClick={() => setMenuOpen((v) => !v)}>
-            <MoreVertical className="h-5 w-5" />
-          </button>
-          {menuOpen && (
-            <div role="menu" className="absolute end-0 top-full z-40 mt-1 w-64 rounded-xl border border-line bg-surface2 p-1.5 shadow-2xl">
-              <div className="space-y-1.5 border-b border-line px-2.5 pb-2 pt-1.5 text-xs text-zinc-400">
-                <div>Node: <span className="text-zinc-200">{nodeLabel}</span></div>
-                <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
+        <div className="flex items-center gap-1 lg:order-last">
+          {attention.map((a) => (
+            <span key={a.key} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface2 px-2 py-1 text-[11px] font-semibold text-zinc-200 sm:hidden" title={a.title} data-testid={`header-attention-${a.key}`}>
+              <span className={cn("h-1.5 w-1.5 rounded-full", a.dot)} aria-hidden /> {a.label}
+            </span>
+          ))}
+          <div ref={menuBox} className="relative">
+            <button ref={menuBtn} type="button" className="flex h-11 w-11 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white lg:h-10 lg:w-10" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="More server actions" onClick={() => setMenuOpen((v) => !v)}>
+              <MoreVertical className="h-5 w-5" />
+            </button>
+            {menuOpen && (
+              <div className="absolute end-0 top-full z-40 mt-1 w-64 rounded-xl border border-line bg-surface2 p-1.5 shadow-2xl">
+                <div className="space-y-1.5 border-b border-line px-2.5 pb-2 pt-1.5 text-xs text-zinc-400">
+                  <div>Node: <span className="text-zinc-200">{nodeLabel}</span></div>
+                  <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
+                </div>
+                <div role="menu" aria-label="Server actions" className="pt-1">
+                  <button role="menuitem" type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-zinc-200 hover:bg-white/5" onClick={() => { closeMenu(false); setJoinOpen(true); }} title="Step-by-step: how players connect">
+                    <HelpCircle className="h-4 w-4 text-zinc-400" /> How to join
+                  </button>
+                  <button
+                    role="menuitem"
+                    type="button"
+                    className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
+                    onClick={async () => {
+                      closeMenu(false);
+                      if (await confirm({ title: "Force stop the server?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Force stop" })) go("kill");
+                    }}
+                    title="Force off without saving (last resort)"
+                  >
+                    <Skull className="h-4 w-4" /> Force stop
+                  </button>
+                </div>
               </div>
-              <button role="menuitem" type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-zinc-200 hover:bg-white/5" onClick={() => { setMenuOpen(false); setJoinOpen(true); }} title="Step-by-step: how players connect">
-                <HelpCircle className="h-4 w-4 text-zinc-400" /> How to join
-              </button>
-              <button
-                role="menuitem"
-                type="button"
-                className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
-                onClick={async () => {
-                  setMenuOpen(false);
-                  if (await confirm({ title: "Force stop the server?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Force stop" })) go("kill");
-                }}
-                title="Force off without saving (last resort)"
-              >
-                <Skull className="h-4 w-4" /> Force stop
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
         <AddressPill address={conn} className="col-span-2 lg:col-span-1" />
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
@@ -197,6 +240,7 @@ export function PanelHeader({
         }}
         server={server}
         domainSuffix={domainSuffix}
+        onTool={onTool && ((id) => { setJoinOpen(false); onTool(id); })}
       />
     </>
   );

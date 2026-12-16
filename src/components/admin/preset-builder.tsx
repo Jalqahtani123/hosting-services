@@ -91,7 +91,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
         <button className="btn-ghost" onClick={() => { setSelectedIdx(-1); setDraft(blank()); }}><Plus className="h-4 w-4" /> New preset</button>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_1fr_300px]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_minmax(0,1fr)_300px]">
         {/* preset list */}
         <div className="card p-3">
           <div className="mb-2 px-1 text-xs uppercase tracking-wide text-zinc-500">Presets (drag to reorder)</div>

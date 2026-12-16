@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { themeColor, themeVars } from "@/lib/theme";
 import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
 import { getSettings } from "@/lib/settings";
@@ -26,14 +27,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export async function generateViewport(): Promise<Viewport> {
   const s = await getSettings();
-  return { themeColor: s.primaryColor, width: "device-width", initialScale: 1, viewportFit: "cover" };
+  return { themeColor: themeColor(s.primaryColor), width: "device-width", initialScale: 1, viewportFit: "cover" };
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const s = await getSettings();
   return (
     <html lang="en" dir="ltr">
-      <body className="min-h-screen font-sans antialiased" style={{ "--brand": s.primaryColor, "--accent": s.accentColor } as CSSProperties}>
+      <body className="min-h-screen font-sans antialiased" style={themeVars(s.primaryColor, s.accentColor) as CSSProperties}>
         <ToastProvider>
           <ConfirmProvider>{children}</ConfirmProvider>
         </ToastProvider>

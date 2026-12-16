@@ -79,7 +79,7 @@ body {
 
 /* touch-scroll strip of pills that never clips: snaps to each pill, hides its scrollbar */
 @utility snap-tabs {
-    @apply flex gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth snap-x snap-proximity;
+    @apply flex gap-1.5 overflow-x-auto overscroll-x-contain scroll-smooth motion-reduce:scroll-auto snap-x snap-proximity;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
 }
@@ -88,7 +88,7 @@ body {
 
 /* one tab pill: quiet until active, then a filled chip with a clear underline */
 @utility tab-pill {
-    @apply relative inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white;
+    @apply relative inline-flex min-h-10 max-sm:min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-zinc-400 transition hover:bg-white/5 hover:text-white;
 }
 .tab-pill[aria-selected="true"], .tab-pill[aria-current="page"], .tab-pill[data-active="true"] {
     @apply bg-white/[0.08] text-white;
@@ -176,7 +176,7 @@ body {
 }
 
 input[type="range"] {
-  accent-color: var(--brand);
+  accent-color: var(--accent);
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -224,7 +224,7 @@ input[type="range"] {
 
 /* ── High-contrast keyboard focus everywhere ── */
 :where(a, button, input, select, textarea, summary, [role="slider"], [role="switch"], [role="tab"], [tabindex]):focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 0.5rem;
 }

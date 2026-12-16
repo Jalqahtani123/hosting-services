@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { OrderWizard } from "@/components/order/order-wizard";
 import { ModeSwitch } from "@/components/order/mode-switch";
 import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
-import { packagesEnabled } from "@/lib/packages";
+import { packagesEnabled, sliderEnabled } from "@/lib/packages";
 
 export const metadata: Metadata = { title: "Plans" };
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="display text-2xl sm:text-3xl">Deploy your server</h1>
       <p className="mb-5 mt-1 text-sm text-zinc-400">Pick a ready-made package, name it and go live.</p>
-      <ModeSwitch active="plans" lang={lang} />
+      <ModeSwitch active="plans" lang={lang} showPlans={hasPlans} showCustom={sliderEnabled(data.planConfig.packageMode)} />
       {hasPlans ? (
         <OrderWizard
           view="plans"

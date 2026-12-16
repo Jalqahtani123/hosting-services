@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 import type { StoreNetworkMode } from "@/lib/store-types";
 import { translate, type Lang } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
-import { NetworkIcon, safeAccent } from "./network-icons";
+import { NetworkIcon } from "./network-icons";
 
 export function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
@@ -25,56 +25,53 @@ export function useCopy() {
   };
 }
 
+/** One compact row of the network list: name, players, versions, status. Only the featured row carries a copy-IP button. */
 export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNetworkMode; lang?: Lang; preview?: boolean }) {
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
   const { copied, copy } = useCopy();
-  const accent = safeAccent(mode.accentColor);
   const ar = lang === "ar";
   const name = (ar && mode.nameAr) || mode.nameEn;
   const badge = (ar && mode.categoryBadgeAr) || mode.categoryBadgeEn;
   const desc = (ar && mode.descriptionAr) || mode.descriptionEn;
   const online = mode.online;
   return (
-    <article data-testid={`network-card-${mode.slug}`} className="card flex min-w-0 flex-col gap-3 p-4 transition hover:border-white/20">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{ background: `${accent}1f`, color: accent }}>
-            <NetworkIcon name={mode.iconName} className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="truncate font-semibold text-white">{name}</h3>
-            <span className="eyebrow block max-w-full truncate !text-[10px]">{badge}</span>
-          </div>
+    <article data-testid={`network-card-${mode.slug}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 bg-surface px-4 py-3.5 transition hover:bg-surface2 sm:flex-nowrap">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface2 text-ice">
+        <NetworkIcon name={mode.iconName} className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1 basis-40">
+        <div className="flex min-w-0 items-center gap-2">
+          <h3 className="truncate font-semibold text-white">{name}</h3>
+          {badge && <span className="eyebrow hidden shrink-0 !text-[10px] sm:inline">{badge}</span>}
+          {mode.isFeatured && <span className="badge shrink-0 bg-white/[0.07] text-zinc-300">{tr("net.featured")}</span>}
         </div>
+        {desc && <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{desc}</p>}
+      </div>
+      <div className="flex shrink-0 items-center gap-4 text-xs text-zinc-500">
+        <span className="hidden num sm:inline" dir="ltr" title={tr("net.versions")}>{mode.supportedVersions}</span>
+        <span title={tr("net.players")}>
+          <b className="num font-semibold text-zinc-200" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
+        </span>
         <span
-          className={cn("inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold", online ? "text-emerald-300" : "text-amber-300")}
+          className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-zinc-200" : "text-ember")}
           data-status={online ? "online" : "maintenance"}
         >
           <span className={cn("h-2 w-2 rounded-full", online ? "bg-brand" : "bg-ember")} />
           {online ? tr("net.online") : tr("net.maintenance")}
         </span>
       </div>
-      <p className="min-h-[2.5rem] text-sm leading-snug text-zinc-400">{desc}</p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-        <span>
-          {tr("net.players")} <b className="num font-semibold text-zinc-200" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
-        </span>
-        <span className="num" dir="ltr" title={tr("net.versions")}>{mode.supportedVersions}</span>
-        {mode.isFeatured && <span className="badge bg-white/[0.07] text-zinc-300">{tr("net.featured")}</span>}
-      </div>
-      <button
-        type="button"
-        onClick={() => !preview && copy(mode.connectAddress)}
-        className="card-2 mt-auto flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-start transition hover:border-white/25"
-        aria-label={`${tr("net.copyIp")}: ${mode.connectAddress}`}
-        data-testid={`network-copy-${mode.slug}`}
-      >
-        <code className="num min-w-0 truncate text-sm text-zinc-100" dir="ltr">{mode.connectAddress}</code>
-        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-zinc-400">
+      {mode.isFeatured && (
+        <button
+          type="button"
+          onClick={() => !preview && copy(mode.connectAddress)}
+          className="btn-ghost min-h-11 shrink-0 rounded-full px-3 text-xs sm:min-h-9"
+          aria-label={`${tr("net.copyIp")}: ${mode.connectAddress}`}
+          data-testid={`network-copy-${mode.slug}`}
+        >
           {copied === mode.connectAddress ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied === mode.connectAddress ? tr("net.copied") : tr("net.copyIp")}
-        </span>
-      </button>
+        </button>
+      )}
     </article>
   );
 }
@@ -135,7 +132,7 @@ export function NetworkShowcaseSection({
       {modes.length === 0 ? (
         <p className="text-center text-zinc-500">{tr("net.empty")}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="card grid grid-cols-1 gap-px overflow-hidden bg-line">
           {modes.map((m) => (
             <NetworkModeCard key={m.id} mode={m} lang={lang} preview={preview} />
           ))}

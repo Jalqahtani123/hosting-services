@@ -8,6 +8,7 @@ export function ModeSwitch({ active, lang = "en", showPlans = true, showCustom =
     { id: "plans" as const, href: "/plans", label: translate(lang, "mode.plans"), show: showPlans },
     { id: "custom" as const, href: "/configure", label: translate(lang, "mode.custom"), show: showCustom },
   ].filter((i) => i.show);
+  if (items.length < 2) return null;
   return (
     <nav aria-label="Order mode" data-testid="mode-switch" className="mb-6 inline-grid w-full auto-cols-fr grid-flow-col gap-1 rounded-xl border border-line bg-surface p-1 sm:w-auto">
       {items.map((i) => (

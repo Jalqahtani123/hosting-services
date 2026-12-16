@@ -31,3 +31,34 @@ export function dedupeNotices<T extends { serverId?: string | null; title: strin
   }
   return list.filter((n) => seen.get(key(n)) === n);
 }
+
+const READY_RE = /^[^\p{L}\p{N}]*(.+) is ready$/u;
+
+/** Strips leading emoji / symbols from a notice title so cards stay neutral. */
+export function plainNoticeTitle(title: string): string {
+  return title.replace(/^[^\p{L}\p{N}]+/u, "").trim();
+}
+
+type ReadyNotice = { id: string; title: string; body: string; level: string; link: string | null; createdAt: string; ids?: string[] };
+
+/**
+ * Collapses several "<name> is ready" notices into one "N servers ready" line (pure). The merged notice keeps every
+ * original id in `ids` so dismissing it marks all of them read. A single ready notice only loses its emoji.
+ */
+export function collapseReadyNotices<T extends ReadyNotice>(list: T[]): T[] {
+  const ready = list.filter((n) => READY_RE.test(n.title));
+  const clean = (n: T): T => ({ ...n, title: plainNoticeTitle(n.title) });
+  if (ready.length < 2) return list.map((n) => (ready.includes(n) ? clean(n) : n));
+  const newest = ready.reduce((a, b) => (new Date(b.createdAt).getTime() > new Date(a.createdAt).getTime() ? b : a));
+  const merged: T = { ...newest, id: newest.id, ids: ready.map((n) => n.id), title: `${ready.length} servers ready`, body: "Your servers finished installing.", link: "/dashboard" };
+  let placed = false;
+  const out: T[] = [];
+  for (const n of list) {
+    if (!ready.includes(n)) out.push(n);
+    else if (!placed) {
+      out.push(merged);
+      placed = true;
+    }
+  }
+  return out;
+}

@@ -8,12 +8,12 @@ import { cn } from "@/lib/utils";
 export type SummaryAddress = { domain: string | null; numeric: string | null; masked: boolean };
 
 /**
- * Where players connect: the domain and the IP:port as copy pills. It lives in the sticky bar of the panel header, so it
- * is one compact line that scrolls sideways instead of wrapping.
+ * Where players connect: the domain and the IP:port as copy pills. It lives in the sticky bar of the panel header; on a
+ * phone the pills wrap onto a second line and shorten their text instead of running off the edge.
  */
 export function AddressPill({ address, className }: { address: SummaryAddress; className?: string }) {
   return (
-    <div className={cn("snap-tabs min-w-0 items-center", className)} data-testid="header-address">
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)} data-testid="header-address">
       {address.domain && (
         <div className="min-w-0" data-testid="header-domain"><CopyButton value={address.domain} /></div>
       )}
@@ -43,7 +43,7 @@ function Gauge({ value, limitLabel, pct, testId }: { value: string; limitLabel: 
       <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
         <div className="h-full rounded-full bg-ice transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, pct ?? 0)) * 100)}%` }} />
       </div>
-      <div className="num mt-0.5 truncate text-[10px] text-zinc-500">{limitLabel}</div>
+      <div className="num mt-0.5 text-[10px] leading-tight text-zinc-500">{limitLabel}</div>
     </>
   );
 }

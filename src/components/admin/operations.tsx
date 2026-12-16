@@ -198,7 +198,10 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
             <div className="text-xs text-zinc-500">Ports {n.portRangeFrom}–{n.portRangeTo}</div>
             <div className="flex flex-wrap gap-2">
               <button className="btn-ghost btn-sm" onClick={() => setEdit(n)}><Pencil className="h-3.5 w-3.5" /> Edit</button>
-              <button className="btn-ghost btn-sm" onClick={() => run(() => saveNode({ ...n, status: n.status === "ONLINE" ? "MAINTENANCE" : "ONLINE" }))}>{n.status === "ONLINE" ? "Set maintenance" : "Set online"}</button>
+              <button className="btn-ghost btn-sm" onClick={async () => {
+                if (n.status === "ONLINE" && !(await confirm({ title: `Put ${n.name} in maintenance?`, body: "New orders skip this node and the status page shows maintenance. If it is the only online node, the whole storefront switches to Out of Stock until you set it online again. Running servers are not stopped.", confirmLabel: "Set maintenance", danger: false }))) return;
+                void run(() => saveNode({ ...n, status: n.status === "ONLINE" ? "MAINTENANCE" : "ONLINE" }));
+              }}>{n.status === "ONLINE" ? "Set maintenance" : "Set online"}</button>
               <button className="btn-ghost btn-sm" onClick={() => setCast({ id: n.id!, name: n.name, text: "Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", maintenance: n.status === "ONLINE" })}><Megaphone className="h-3.5 w-3.5" /> Broadcast</button>
               <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => { if (await confirm({ title: `Delete node ${n.name}?`, body: "The node record is removed. Servers must be moved off it first.", confirmLabel: "Delete node", typed: n.name })) void run(() => deleteNode(n.id!)); }} aria-label={`Delete node ${n.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
             </div>

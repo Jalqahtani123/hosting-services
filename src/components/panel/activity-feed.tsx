@@ -70,7 +70,7 @@ export function ActivityFeedTool({ serverId }: { serverId: string }) {
         {error ? (
           <p className="text-sm text-amber-300">{error}</p>
         ) : !rows ? (
-          <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 animate-pulse rounded-lg bg-white/5" />)}</div>
+          <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 animate-pulse motion-reduce:animate-none rounded-lg bg-white/5" />)}</div>
         ) : rows.length === 0 ? (
           <p className="text-sm text-zinc-400">No activity recorded yet.</p>
         ) : (

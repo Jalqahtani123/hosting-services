@@ -7,6 +7,7 @@ import { diagnoseLog } from "@/lib/log-diagnosis";
 import { COLOR_CODES, parseMotd } from "@/lib/motd";
 import { MAX_COORD, MAX_NETHER_INPUT, formatCoord, netherToOverworld, overworldToNether, parseCoord } from "@/lib/coords";
 import { cn } from "@/lib/utils";
+import { translate, type Lang } from "@/lib/i18n-dict";
 
 const CHIP_ICONS: Partial<Record<PlatformFeature["icon"], typeof Puzzle>> = {
   folder: FolderOpen,
@@ -27,7 +28,7 @@ function Tile({ id, icon: Icon, title, text, className, children }: { id: string
           <p className="mt-1 text-sm leading-snug text-zinc-400">{text}</p>
         </div>
       </header>
-      <div className="mt-auto min-w-0">{children}</div>
+      <div className="min-w-0">{children}</div>
     </article>
   );
 }
@@ -177,27 +178,27 @@ function NetherCalc() {
 }
 
 /** Interactive bento: four small live-looking previews of panel tools (fake static data, nothing is sent anywhere) plus a quiet strip for the rest. */
-export function PlatformFeatures({ title = "Everything you need to manage your server", subtitle = "Every tool is built into the panel, so running a Minecraft server stays simple." }: { title?: string; subtitle?: string }) {
-  const byId = (id: string) => PLATFORM_FEATURES.find((f) => f.id === id);
+export function PlatformFeatures({ title = "Everything you need to manage your server", subtitle = "Every tool is built into the panel, so running a Minecraft server stays simple.", lang = "en" }: { title?: string; subtitle?: string; lang?: Lang }) {
+  const tr = (k: string) => translate(lang, k);
   const strip = PLATFORM_FEATURES.filter((f) => !TILE_IDS.includes(f.id));
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6" data-testid="platform-features">
       <div className="mb-8 max-w-2xl">
-        <div className="eyebrow mb-2">Control panel</div>
+        <div className="eyebrow mb-2">{tr("feat.eyebrow")}</div>
         <h2 className="display text-2xl sm:text-4xl">{title}</h2>
         <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-6">
-        <Tile id="addons" icon={Puzzle} title={byId("addons")?.title ?? "Plugins & mods"} text="Install from Modrinth, then switch any jar on or off." className="lg:col-span-3">
+        <Tile id="addons" icon={Puzzle} title={tr("feat.addons.t")} text={tr("feat.addons.d")} className="lg:col-span-3">
           <PluginToggles />
         </Tile>
-        <Tile id="console" icon={Stethoscope} title="Crash & log doctor" text={byId("console")?.description ?? "Plain-English diagnosis of your console."} className="lg:col-span-3">
+        <Tile id="console" icon={Stethoscope} title={tr("feat.console.t")} text={tr("feat.console.d")} className="lg:col-span-3">
           <CrashDoctor />
         </Tile>
-        <Tile id="properties" icon={SlidersHorizontal} title="MOTD studio" text="Edit server.properties visually and preview colours before you save." className="lg:col-span-4">
+        <Tile id="properties" icon={SlidersHorizontal} title={tr("feat.motd.t")} text={tr("feat.motd.d")} className="lg:col-span-4">
           <MotdStudio />
         </Tile>
-        <Tile id="tools" icon={Wrench} title="Minecraft tools" text="Portal maths built in." className="lg:col-span-2">
+        <Tile id="tools" icon={Wrench} title={tr("feat.tools.t")} text={tr("feat.tools.d")} className="lg:col-span-2">
           <NetherCalc />
         </Tile>
       </div>

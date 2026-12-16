@@ -43,7 +43,7 @@ export function TestConnection({ serverId }: { serverId: string }) {
       {pending && !result && (
         <ul className="space-y-1.5" aria-live="polite">
           {["Server reachable", "Domain name", "Server list message", "Players", "Version"].map((l) => (
-            <li key={l} className="flex items-center gap-2 text-sm text-zinc-500"><CircleDashed className="h-4 w-4 animate-pulse" /> {l}</li>
+            <li key={l} className="flex items-center gap-2 text-sm text-zinc-500"><CircleDashed className="h-4 w-4 animate-pulse motion-reduce:animate-none" /> {l}</li>
           ))}
         </ul>
       )}

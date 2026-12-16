@@ -93,16 +93,13 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
           )}
 
           <div className="mt-3" data-testid="plan-limits">
-            <div className="eyebrow mb-1.5">Plan limit</div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="eyebrow mb-1.5">Plan limits</div>
+            <div className="flex flex-wrap gap-1.5">
               {limits.map((l) => (
-                <div key={l.label} className="min-w-0">
-                  <div className="flex items-baseline justify-between gap-1 text-xs">
-                    <span className="text-zinc-500">{l.label}</span>
-                    <span className="num truncate text-zinc-200">{l.value}</span>
-                  </div>
-                  <div className="mt-1 h-1 rounded-full bg-white/[0.06]"><div className="h-full w-full rounded-full bg-ice/70" /></div>
-                </div>
+                <span key={l.label} className="num inline-flex items-baseline gap-1.5 rounded-lg border border-line bg-surface2 px-2 py-1 text-xs">
+                  <span className="font-sans text-zinc-500">{l.label}</span>
+                  <span className="text-zinc-100">{l.value}</span>
+                </span>
               ))}
             </div>
           </div>

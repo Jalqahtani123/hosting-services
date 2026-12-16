@@ -6,13 +6,13 @@ export function PlanCard({ server, backupsUsed }: { server: PlanSummaryInput; ba
   return (
     <div className="card card-pad space-y-3" data-testid="plan-card">
       <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Boxes className="h-5 w-5 text-ice" /> Your plan</h3>
-      <p className="text-sm text-zinc-400">Everything this server includes. Live usage is in the strip at the top of the page.</p>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <p className="text-sm text-zinc-400">What this server includes. Live usage is in the strip at the top of the page.</p>
+      <dl className="grid gap-x-10 sm:grid-cols-2">
         {planLines(server, backupsUsed).map((l) => (
-          <div key={l.key} className="min-w-0 rounded-xl bg-white/5 p-3" title={l.hint} data-testid={`plan-${l.key}`}>
-            <dt className="text-xs text-zinc-400">{l.label}</dt>
-            <dd className="truncate text-base font-bold text-white">{l.value}</dd>
-            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-zinc-500">{l.hint}</p>
+          <div key={l.key} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line py-3" data-testid={`plan-${l.key}`}>
+            <dt className="text-sm text-zinc-300">{l.label}</dt>
+            <dd className="num text-end text-sm font-semibold text-white">{l.value}</dd>
+            <dd className="mt-1 basis-full text-xs leading-snug text-zinc-500">{l.hint}</dd>
           </div>
         ))}
       </dl>

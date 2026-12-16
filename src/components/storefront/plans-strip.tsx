@@ -4,11 +4,12 @@ import { ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import type { StoreData } from "@/lib/store-types";
 import { formatMoney } from "@/lib/money";
 import { monthlyPriceMinor, nvmeFor, vcpuFor } from "@/lib/plan-config";
-import { packagesEnabled, sliderEnabled } from "@/lib/packages";
+import { packageSoldOut, packagesEnabled, sliderEnabled } from "@/lib/packages";
 import { tierShortcuts } from "@/lib/tier-shortcuts";
 import { translate } from "@/lib/i18n-dict";
+import { cn } from "@/lib/utils";
 
-type Item = { key: string; name: string; blurb: string; priceMinor: number; ramGb: number; vcpu: number; nvmeGb: number; players: number; href: string };
+type Item = { key: string; name: string; blurb: string; priceMinor: number; ramGb: number; vcpu: number; nvmeGb: number; players: number; href: string; soldOut?: boolean };
 
 /** Home page plans strip: every figure is computed from the plan config (or the admin's packages), nothing is hard-coded. */
 export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData; title?: string; subtitle?: string; preview?: boolean }) {
@@ -16,22 +17,26 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
   const lang = data.lang ?? "en";
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
   const custom = sliderEnabled(cfg.packageMode);
-  let items: Item[] = [];
-  if (custom) {
-    items = tierShortcuts(cfg, capacity.remainingRamGb).map((t) => ({
-      key: t.key,
-      name: lang === "ar" ? t.labelAr : t.label,
-      blurb: lang === "ar" ? t.blurbAr : t.blurb,
-      priceMinor: monthlyPriceMinor(t.ramGb, cfg),
-      ramGb: t.ramGb,
-      vcpu: vcpuFor(t.ramGb, cfg.vcpuTiers),
-      nvmeGb: nvmeFor(t.ramGb, cfg),
-      players: t.players,
-      href: `/configure?ram=${t.ramGb}`,
-    }));
-  } else if (packagesEnabled(cfg.packageMode)) {
-    items = packages.map((p) => ({ key: p.id, name: lang === "ar" && p.nameAr ? p.nameAr : p.name, blurb: p.description, priceMinor: p.priceMinor, ramGb: p.ramGb, vcpu: p.vcpu, nvmeGb: p.storageGb, players: p.maxPlayers, href: "/plans" }));
-  }
+  const fromPackages: Item[] = packagesEnabled(cfg.packageMode)
+    ? packages.map((p) => ({ key: p.id, name: lang === "ar" && p.nameAr ? p.nameAr : p.name, blurb: p.description, priceMinor: p.priceMinor, ramGb: p.ramGb, vcpu: p.vcpu, nvmeGb: p.storageGb, players: p.maxPlayers, href: "/plans", soldOut: packageSoldOut(p, capacity.remainingRamGb) }))
+    : [];
+  // the admin's own packages come first when they are enabled; the formula tiers fill in otherwise
+  const items: Item[] =
+    fromPackages.length > 0
+      ? fromPackages
+      : custom
+        ? tierShortcuts(cfg, capacity.remainingRamGb).map((t) => ({
+            key: t.key,
+            name: lang === "ar" ? t.labelAr : t.label,
+            blurb: lang === "ar" ? t.blurbAr : t.blurb,
+            priceMinor: monthlyPriceMinor(t.ramGb, cfg),
+            ramGb: t.ramGb,
+            vcpu: vcpuFor(t.ramGb, cfg.vcpuTiers),
+            nvmeGb: nvmeFor(t.ramGb, cfg),
+            players: t.players,
+            href: `/configure?ram=${t.ramGb}`,
+          }))
+        : [];
   if (items.length === 0) return null;
   const link = (href: string, className: string, children: ReactNode) =>
     preview ? <span className={className}>{children}</span> : <Link href={href} className={className}>{children}</Link>;
@@ -48,7 +53,7 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
       </div>
       <div className="snap-tabs -mx-4 px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
         {items.map((it) => (
-          <article key={it.key} className="card flex w-[16.5rem] min-w-0 flex-col p-5 sm:w-auto" data-testid={`strip-plan-${it.key}`}>
+          <article key={it.key} className={cn("card flex w-[16.5rem] min-w-0 flex-col p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
             <h3 className="font-semibold text-white">{it.name}</h3>
             <p className="mt-0.5 min-h-8 line-clamp-2 text-xs leading-snug text-zinc-500">{it.blurb}</p>
             <div className="mt-4 flex items-baseline gap-1.5" dir="ltr">
@@ -57,10 +62,10 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
             </div>
             <dl className="num mt-4 divide-y divide-white/5 border-t border-white/5 text-sm" dir="ltr">
               {[
-                ["RAM", `${it.ramGb} GB`],
+                [tr("plans.ram"), `${it.ramGb} GB`],
                 ["vCPU", String(it.vcpu)],
-                ["NVMe", `${it.nvmeGb} GB`],
-                ["Players", String(it.players)],
+                [tr("plans.nvme"), `${it.nvmeGb} GB`],
+                [tr("plans.playersLabel"), String(it.players)],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between py-1.5">
                   <dt className="text-zinc-500">{k}</dt>
@@ -68,7 +73,8 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
                 </div>
               ))}
             </dl>
-            {link(it.href, "btn-ghost mt-4 min-h-11 w-full", tr("plans.open"))}
+            {it.soldOut && <span className="badge mt-4 self-start bg-ember/15 text-ember">{tr("cfg.pkgSoldOut")}</span>}
+            {link(it.href, cn("btn-ghost min-h-11 w-full", it.soldOut ? "mt-2" : "mt-4"), tr("plans.open"))}
           </article>
         ))}
         {custom && (

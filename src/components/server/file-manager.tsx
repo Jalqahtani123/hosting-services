@@ -253,14 +253,14 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             {Math.round(u.progress * 100)}%
           </div>
         ))}
-        <div className="overflow-x-auto">
+        <div className="table-scroll">
           <table className="data-table">
             <thead>
               <tr>
                 <th className="w-8"><input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? new Set() : new Set(entries.map((e) => e.path)))} aria-label="Select all" /></th>
                 <th>Name</th>
                 <th className="w-28">Size</th>
-                <th className="w-40">Modified</th>
+                <th className="hidden w-40 sm:table-cell">Modified</th>
                 <th className="w-32 text-right">Actions</th>
               </tr>
             </thead>
@@ -295,7 +295,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                       )}
                     </td>
                     <td className="font-mono text-xs text-zinc-400">{e.isDir ? "-" : formatBytes(e.size)}</td>
-                    <td className="text-xs text-zinc-400">{dateTime(e.modifiedAt)}</td>
+                    <td className="hidden text-xs text-zinc-400 sm:table-cell">{dateTime(e.modifiedAt)}</td>
                     <td className="text-right">
                       <div className="inline-flex gap-1">
                         {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}

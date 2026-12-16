@@ -8,7 +8,7 @@ export function StickySaveBar({ dirty, saving, onSave, onDiscard, message = "You
   return (
     <div className="toast-in sticky bottom-4 z-30 mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-ember/30 bg-surface2/95 px-4 py-3 shadow-2xl backdrop-blur" role="region" aria-label="Unsaved changes" data-testid="sticky-save-bar">
       <span className="flex items-center gap-2 text-sm text-amber-100">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-ember" /> {message}
+        <span className="h-2 w-2 animate-pulse motion-reduce:animate-none rounded-full bg-ember" /> {message}
       </span>
       <div className="flex gap-2">
         {onDiscard && (

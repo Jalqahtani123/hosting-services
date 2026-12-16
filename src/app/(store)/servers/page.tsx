@@ -26,7 +26,7 @@ export default async function ServersDirectoryPage() {
   });
   return (
     <>
-    <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <h2 className="display text-2xl sm:text-3xl">{t(lang, "dir.title")}</h2>
       <p className="mt-2 text-zinc-400">{t(lang, "dir.subtitle")}</p>
       {rows.length === 0 ? (

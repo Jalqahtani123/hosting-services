@@ -224,7 +224,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
           </div>
         </div>
         <div dir={previewLang === "ar" ? "rtl" : "ltr"} className="max-w-sm">
-          <NetworkModeCard mode={preview} lang={previewLang} preview />
+          <div className="card overflow-hidden"><NetworkModeCard mode={preview} lang={previewLang} preview /></div>
         </div>
       </div>
 
@@ -285,13 +285,12 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
             <div className="space-y-2">
               {modes.map((m) => {
-                const accent = safeAccent(m.accentColor);
                 return (
                   <SortableItem key={m.id} id={m.id}>
                     {(h) => (
-                      <div className={cn("card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap", !m.isVisible && "opacity-60")} data-testid={`network-row-${m.slug}`} style={{ borderColor: `${accent}55` }}>
+                      <div className={cn("card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap", !m.isVisible && "opacity-60")} data-testid={`network-row-${m.slug}`}>
                         <DragHandle {...h} />
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style={{ background: `${accent}26`, color: accent }}><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 text-ice"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1 basis-40">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="truncate font-bold text-white">{m.nameEn}</span>
@@ -300,7 +299,7 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
                             <code>{m.slug}</code>
-                            <span className="tabular-nums">{m.cachedOnline ? `${m.cachedOnlinePlayers} / ${m.cachedMaxPlayers}` : "Maintenance"}</span>
+                            <span className="inline-flex items-center gap-1.5 tabular-nums"><span className={cn("h-2 w-2 rounded-full", m.cachedOnline ? "bg-brand" : "bg-ember")} />{m.cachedOnline ? `${m.cachedOnlinePlayers} / ${m.cachedMaxPlayers}` : "Maintenance"}</span>
                             <span>{m.pingSource === "CRAFTY" ? "Crafty" : m.pingSource === "PING" ? `Ping ${m.pingHost}:${m.pingPort}` : "Manual"}</span>
                             {m.lastPingedAt && <span>pinged <TimeAgo date={m.lastPingedAt} /></span>}
                           </div>

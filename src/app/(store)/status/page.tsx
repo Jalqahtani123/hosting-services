@@ -34,7 +34,7 @@ export default async function StatusPage() {
   const allOk = nodes.every((n) => n.status === "ONLINE");
   const spots = cap.spots;
   return (
-    <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 sm:px-6 sm:py-10">
       <div className="card card-pad">
         <div className="flex items-center gap-3">
           <span className={allOk ? "dot-live" : "inline-block h-2 w-2 rounded-full bg-ember"} />

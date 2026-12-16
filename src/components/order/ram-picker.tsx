@@ -248,12 +248,12 @@ export function OrderSummaryCard({
       )}
       <div className={cn(!limits && "border-t border-line pt-3")}>
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm text-zinc-300">{tr("cfg.perMonth").replace("/", "").trim()}</span>
+          <span className="text-sm text-zinc-300">{tr("cfg.monthlyLabel")}</span>
           <span className="num text-3xl font-bold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
         <p className="num mt-1 text-xs text-zinc-500" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
-      {limits && <LimitsCard rows={limits.rows} monthlyMinor={limits.monthlyMinor} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} />}
+      {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} />}
       {lines.length > 0 && (
         <ul className="space-y-1.5 border-t border-line pt-3 text-sm">
           {lines.map((l, i) => (
@@ -264,7 +264,7 @@ export function OrderSummaryCard({
           ))}
         </ul>
       )}
-      {total !== undefined && (
+      {total !== undefined && total !== monthly && (
         <div className="flex items-end justify-between border-t border-line pt-3">
           <span className="text-zinc-300">{tr("cfg.dueToday")}</span>
           <span className="num text-2xl font-bold text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
@@ -277,7 +277,7 @@ export function OrderSummaryCard({
 }
 
 /** Itemized builder limits: quantity, selectable range, unit QAR price, line subtotal, cap badges and the monthly total. */
-function LimitsCard({ rows, monthlyMinor, cfg, currency, extras, onExtrasChange }: { rows: LimitRow[]; monthlyMinor: number; cfg: PlanConfig; currency: string; extras?: BuilderExtras; onExtrasChange?: (next: BuilderExtras) => void }) {
+function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: LimitRow[]; cfg: PlanConfig; currency: string; extras?: BuilderExtras; onExtrasChange?: (next: BuilderExtras) => void }) {
   const setExtra = (row: LimitRow, raw: string) => {
     const key: ExtraKey | null = EXTRA_FOR_ROW[row.id];
     if (!key || !extras || !onExtrasChange) return;
@@ -325,11 +325,7 @@ function LimitsCard({ rows, monthlyMinor, cfg, currency, extras, onExtrasChange 
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-baseline justify-between gap-3 border-t border-line pt-3 text-sm" data-testid="limits-total">
-        <span className="text-zinc-300">Total per month</span>
-        <b className="tabular-nums text-white" dir="ltr">{formatMoney(monthlyMinor, currency)}</b>
-      </div>
-      <p className="mt-2 text-xs text-zinc-500">RAM is billed at {formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} per GB / month. vCPU, disk, player slots and backups follow your RAM. Extras above are priced per unit, and Free / Included means no charge.</p>
+      <p className="mt-3 border-t border-line pt-3 text-xs text-zinc-500">RAM is billed at {formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} per GB / month. vCPU, disk, player slots and backups follow your RAM. Extras above are priced per unit, and Free / Included means no charge.</p>
     </div>
   );
 }

@@ -194,7 +194,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         {model && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <RangeRow label="Java TCP" side={model.tcp} tone="bg-brand" testId="range-tcp" />
-            <RangeRow label="Bedrock UDP" side={model.udp} tone="bg-accent" testId="range-udp" />
+            <RangeRow label="Bedrock UDP" side={model.udp} tone="bg-ice" testId="range-udp" />
           </div>
         )}
         {scan && (

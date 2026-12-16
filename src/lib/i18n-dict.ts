@@ -1,6 +1,6 @@
 /** Storefront dictionary — English & Arabic (pure; shared by server and client components). */
 
-import { dedupeSingletonSections } from "./sections";
+import { dedupeSingletonSections, defaultSectionProps, SECTION_TYPES, type SectionType } from "./sections";
 
 export type Lang = "en" | "ar";
 
@@ -117,6 +117,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "cfg.promo": { en: "Promo code", ar: "كود الخصم" },
   "cfg.apply": { en: "Apply", ar: "تطبيق" },
   "cfg.wallet": { en: "Wallet balance", ar: "رصيد المحفظة" },
+  "cfg.monthlyLabel": { en: "Monthly price", ar: "السعر الشهري" },
   "cfg.dueToday": { en: "Due today", ar: "المستحق اليوم" },
   "cfg.renews": { en: "Renews monthly at {price} from your wallet (auto-renew can be turned off).", ar: "يتجدد شهرياً بمبلغ {price} من محفظتك (يمكن إيقاف التجديد التلقائي)." },
   "cfg.signIn": { en: "Sign in to deploy", ar: "سجّل الدخول للتشغيل" },
@@ -152,8 +153,31 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "plans.players": { en: "up to {n} players", ar: "حتى {n} لاعب" },
   "hero.ip": { en: "Join now", ar: "ادخل الآن" },
   "faq.more": { en: "Still stuck? Open a support ticket from your dashboard.", ar: "ما زلت عالقاً؟ افتح تذكرة دعم من لوحة التحكم." },
-  "net.serversOnline": { en: "{n} of {total} servers online", ar: "{n} من {total} سيرفرات متصلة" },
+  "net.serversOnline": { en: "{n} of {total} network servers online", ar: "{n} من {total} سيرفرات الشبكة متصلة" },
   "net.statusDown": { en: "Network under maintenance", ar: "الشبكة تحت الصيانة" },
+  "trust.nvme": { en: "NVMe SSD", ar: "أقراص NVMe" },
+  "trust.nvme.h": { en: "Storage", ar: "التخزين" },
+  "trust.ddos": { en: "DDoS Shield", ar: "حماية DDoS" },
+  "trust.ddos.h": { en: "Attack protection", ar: "حماية من الهجمات" },
+  "trust.instant": { en: "Instant Setup", ar: "تشغيل فوري" },
+  "trust.instant.h": { en: "Online in seconds", ar: "جاهز خلال ثوانٍ" },
+  "trust.latency": { en: "Local Low Latency", ar: "زمن استجابة منخفض محلياً" },
+  "trust.latency.h": { en: "Hosted in Doha", ar: "مستضاف في الدوحة" },
+  "hero.sample": { en: "Sample panel", ar: "معاينة توضيحية" },
+  "faq.eyebrow": { en: "FAQ", ar: "الأسئلة الشائعة" },
+  "footer.legal": { en: "Legal", ar: "قانوني" },
+  "plans.ram": { en: "RAM", ar: "الرام" },
+  "plans.nvme": { en: "NVMe", ar: "NVMe" },
+  "plans.playersLabel": { en: "Players", ar: "اللاعبون" },
+  "feat.eyebrow": { en: "Control panel", ar: "لوحة التحكم" },
+  "feat.addons.t": { en: "Plugins & mods", ar: "الإضافات والمودات" },
+  "feat.addons.d": { en: "Install from Modrinth, then switch any jar on or off.", ar: "ثبّت من Modrinth ثم فعّل أو عطّل أي ملف jar." },
+  "feat.console.t": { en: "Crash & log doctor", ar: "طبيب الأعطال والسجلات" },
+  "feat.console.d": { en: "Plain-English diagnosis of your console.", ar: "تشخيص واضح لسجلات الكونسول." },
+  "feat.motd.t": { en: "MOTD studio", ar: "استوديو الـ MOTD" },
+  "feat.motd.d": { en: "Edit server.properties visually and preview colours before you save.", ar: "عدّل server.properties بصرياً وشاهد الألوان قبل الحفظ." },
+  "feat.tools.t": { en: "Minecraft tools", ar: "أدوات ماينكرافت" },
+  "feat.tools.d": { en: "Portal maths built in.", ar: "حساب البوابات مدمج." },
   "sw.PAPER": { en: "Paper", ar: "Paper" },
   "sw.PAPER.d": { en: "Fast & plugin-ready, best for PvP and SMP", ar: "سريع ويدعم الإضافات، الأفضل للـ PvP والـ SMP" },
   "sw.PURPUR": { en: "Purpur", ar: "Purpur" },
@@ -206,19 +230,38 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
 /** Text-only section fields that get an Arabic version in the page builder. */
 export const LOCALIZED_FIELDS = ["title", "subtitle", "ctaText", "secondaryText", "text", "buttonText", "items"] as const;
 
-/** Arabic visitors see admin-written Arabic copy, else our default Arabic copy, else the English text. */
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Hero button labels carry their meaning, so the Arabic copy follows the English label (never the field position). */
+const HERO_LABEL_AR: Record<string, string> = (() => {
+  const d = defaultSectionProps("HeroBanner");
+  const ar = DEFAULT_SECTION_AR.HeroBanner;
+  return { [String(d.ctaText)]: String(ar.ctaText), [String(d.secondaryText)]: String(ar.secondaryText) };
+})();
+
+/**
+ * Arabic visitors see admin-written Arabic copy, else our default Arabic copy, else the English text.
+ * The default Arabic only replaces English that is still the default for that field; custom English is kept.
+ */
 export function localizeSections<T extends { id: string; type: string; props: Record<string, unknown> }>(sections: T[], ar: Record<string, Record<string, unknown>> | null | undefined, lang: Lang): T[] {
   sections = dedupeSingletonSections(sections);
   if (lang !== "ar") return sections;
   return sections.map((s) => {
     const custom = ar?.[s.id] ?? {};
     const fallback = DEFAULT_SECTION_AR[s.type] ?? {};
+    const defaults: Record<string, unknown> = (SECTION_TYPES as readonly string[]).includes(s.type) ? { ...defaultSectionProps(s.type as SectionType) } : {};
     const props = { ...s.props };
     for (const k of LOCALIZED_FIELDS) {
       const v = custom[k];
       const has = Array.isArray(v) ? v.length > 0 : typeof v === "string" && v.trim() !== "";
-      if (has) props[k] = v;
-      else if (fallback[k] !== undefined && s.props[k] !== undefined) props[k] = fallback[k];
+      if (has) {
+        props[k] = v;
+        continue;
+      }
+      if (s.props[k] === undefined) continue;
+      const heroLabel = s.type === "HeroBanner" && (k === "ctaText" || k === "secondaryText");
+      const fb = heroLabel ? HERO_LABEL_AR[String(s.props[k])] : sameValue(s.props[k], defaults[k]) ? fallback[k] : undefined;
+      if (fb !== undefined) props[k] = fb;
     }
     return { ...s, props };
   });

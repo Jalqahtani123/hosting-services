@@ -109,12 +109,12 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           <span className="label">Colors (inserted into line {active + 1})</span>
           <div className="flex flex-wrap gap-1.5">
             {COLOR_CODES.map((c) => (
-              <button key={c.code} title={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-7 w-7 rounded-md border border-white/20 transition hover:scale-110" style={{ background: c.hex }} />
+              <button key={c.code} title={`${c.name} (&${c.code})`} aria-label={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-11 w-11 rounded-md border border-white/20 sm:h-7 sm:w-7 transition hover:scale-110" style={{ background: c.hex }} />
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FORMAT_CODES.map((f) => (
-              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="rounded-md border border-line bg-white/5 px-2 py-1 font-mono text-xs text-zinc-200 hover:border-ice/50">
+              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="min-h-11 rounded-md border border-line bg-white/5 px-2 py-1 font-mono text-xs text-zinc-200 hover:border-ice/50 sm:min-h-0">
                 &amp;{f.code} {f.name}
               </button>
             ))}

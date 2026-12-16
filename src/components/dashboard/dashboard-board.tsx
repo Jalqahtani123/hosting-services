@@ -222,11 +222,11 @@ export function DashboardBoard(props: Props) {
           <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <div className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-surface ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
-            <Wallet className="h-4 w-4 text-zinc-500" />
+          <div className="flex min-h-11 flex-1 items-center gap-2 whitespace-nowrap rounded-xl border border-line bg-surface ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
+            <Wallet className="h-4 w-4 shrink-0 text-zinc-500" />
             <Link href="/dashboard/wallet" className="num text-sm font-semibold text-white hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
-            <button className="btn-ghost ms-auto min-h-9 px-3 py-1 text-xs" onClick={() => setTopUp(true)}>
-              <Plus className="h-3.5 w-3.5" /> Add funds
+            <button className="btn-ghost ms-auto min-h-9 shrink-0 whitespace-nowrap px-2.5 py-1 text-xs sm:px-3" onClick={() => setTopUp(true)} aria-label="Add funds">
+              <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Add funds</span>
             </button>
           </div>
           <Link href="/configure" className="btn-primary min-h-11 flex-1 sm:min-h-10 sm:flex-none" data-testid="deploy-server">
@@ -341,21 +341,21 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       const nextExpiry = all.filter((s) => s.expiresAt).sort((a, b) => a.expiresAt!.localeCompare(b.expiresAt!))[0];
       return (
         <WidgetFrame title="Resource summary" icon={<Gauge className="h-4 w-4" />} handle={handle}>
-          <div className="grid grid-cols-3 gap-2">
+          <dl className="num grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line text-sm sm:grid-cols-6" data-testid="resource-strip">
             {[
               { label: "Servers", value: all.length },
               { label: "Running", value: `${running}/${all.length}` },
-              { label: "RAM (all plans)", value: `${ram} GB` },
+              { label: "RAM", value: `${ram} GB` },
               { label: "vCPU", value: all.reduce((s, x) => s + x.cpuCores, 0) },
               { label: "Storage", value: `${all.reduce((s, x) => s + x.storageGb, 0)} GB` },
               { label: "Shared", value: p.shared.length },
             ].map((m) => (
-              <div key={m.label} className="card-2 p-3">
-                <div className="num text-xl font-semibold text-white">{m.value}</div>
-                <div className="eyebrow mt-0.5 truncate">{m.label}</div>
+              <div key={m.label} className="flex min-w-0 flex-col bg-surface2 px-3 py-2">
+                <dd className="font-semibold text-white">{m.value}</dd>
+                <dt className="eyebrow font-sans">{m.label}</dt>
               </div>
             ))}
-          </div>
+          </dl>
           {nextExpiry && <p className="mt-3 text-xs text-zinc-400">Next renewal: <span className="text-zinc-200">{nextExpiry.name}</span> on <span className="num">{dateTime(nextExpiry.expiresAt)}</span></p>}
         </WidgetFrame>
       );

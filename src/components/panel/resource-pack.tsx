@@ -55,7 +55,7 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
         A resource pack changes how the game looks and sounds. Give us a link to your .zip and every player gets it automatically when they join, nothing to install by hand.
       </ToolHeader>
       {current === undefined ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-white/5" />
+        <div className="h-40 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />
       ) : (
         <>
           {current && (

@@ -38,7 +38,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
         {open && (
           <div className="space-y-2 border-t border-line p-4 text-sm" data-testid="sftp-card">
             {!details ? (
-              <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-6 animate-pulse rounded bg-white/5" />)}</div>
+              <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-6 animate-pulse motion-reduce:animate-none rounded bg-white/5" />)}</div>
             ) : details.mode === "unavailable" ? (
               <p className="text-zinc-400">{details.reason}</p>
             ) : (

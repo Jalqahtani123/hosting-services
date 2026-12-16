@@ -141,12 +141,12 @@ export function dedupeSingletonSections<T extends { type: string; visible?: bool
 }
 
 const LEGACY_HREFS: Record<string, string> = { "#plans": "/plans", "#configurator": "/configure", "#network": "/#network" };
-const LEGACY_HERO_TEXT: Record<string, string> = {
-  "Build your server": "View Plans",
-  "See live network": "Build Custom Server",
-  "View plans": "View Plans",
-  "Custom server": "Build Custom Server",
-};
+/** Old default button labels, rewritten only while they still point where the old default pointed (`href` = modernised target). */
+const LEGACY_HERO_TEXT: { text: string; href: string; to: string }[] = [
+  { text: "Build your server", href: "/plans", to: "View Plans" },
+  { text: "See live network", href: "/configure", to: "Build Custom Server" },
+  { text: "Custom server", href: "/configure", to: "Build Custom Server" },
+];
 
 /** Brings saved sections up to date: dead anchors become real routes and the old top-up-ticket FAQ answer is replaced. */
 function modernise(s: HomepageSection): HomepageSection {
@@ -158,8 +158,10 @@ function modernise(s: HomepageSection): HomepageSection {
     }
     // old defaults pointed "See live network" at #network; the second button is now the custom builder
     if (s.props?.secondaryHref === "#network") props.secondaryHref = "/configure";
-    if (props.ctaText && LEGACY_HERO_TEXT[props.ctaText]) props.ctaText = LEGACY_HERO_TEXT[props.ctaText];
-    if (props.secondaryText && LEGACY_HERO_TEXT[props.secondaryText]) props.secondaryText = LEGACY_HERO_TEXT[props.secondaryText];
+    for (const [textKey, hrefKey] of [["ctaText", "ctaHref"], ["secondaryText", "secondaryHref"]] as const) {
+      const legacy = LEGACY_HERO_TEXT.find((l) => l.text === props[textKey] && l.href === props[hrefKey]);
+      if (legacy) props[textKey] = legacy.to;
+    }
   }
   if (s.type === "FaqAccordion" && Array.isArray(props.items)) {
     const stale = (a: string) => /ticket|bank transfer|top-?\s?up/i.test(a) || a.startsWith("Add funds to your account wallet online");

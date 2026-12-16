@@ -44,11 +44,44 @@ function SectionTitle({ title, subtitle }: { title?: string; subtitle?: string }
 
 /** Plain hardware facts the site already states elsewhere; no figures are invented here. */
 const TRUST_BADGES = [
-  { icon: HardDrive, label: "NVMe SSD", hint: "Storage" },
-  { icon: ShieldCheck, label: "DDoS Shield", hint: "Attack protection" },
-  { icon: Zap, label: "Instant Setup", hint: "Online in seconds" },
-  { icon: MapPin, label: "Local Low Latency", hint: "Hosted in Doha" },
+  { icon: HardDrive, key: "trust.nvme" },
+  { icon: ShieldCheck, key: "trust.ddos" },
+  { icon: Zap, key: "trust.instant" },
+  { icon: MapPin, key: "trust.latency" },
 ] as const;
+
+/** Clearly illustrative panel preview (static sample numbers); nothing here is live data. */
+function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
+  const rows = [
+    ["CPU", "38%", 38],
+    ["RAM", "3.1 / 6 GB", 52],
+    ["TPS", "20.0", 100],
+  ] as const;
+  return (
+    <div className="card overflow-hidden" aria-hidden data-testid="hero-panel-preview">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200">
+          <span className="dot-live" /> {tr(ctx, "net.online")}
+        </span>
+        <span className="eyebrow !text-[10px]">{tr(ctx, "hero.sample")}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-px bg-line">
+        {rows.map(([k, v, pct]) => (
+          <div key={k} className="bg-surface px-3 py-3" dir="ltr">
+            <div className="eyebrow !text-[10px]">{k}</div>
+            <div className="num mt-1 text-sm font-semibold text-ice">{v}</div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-ice" style={{ width: `${pct}%` }} /></div>
+          </div>
+        ))}
+      </div>
+      <pre className="num overflow-hidden whitespace-pre-wrap bg-canvas/60 px-4 py-3 text-[11px] leading-relaxed text-zinc-500" dir="ltr">
+        <span className="text-zinc-600">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
+        <span className="text-zinc-600">[12:00:14]</span> Steve joined the game{"\n"}
+        <span className="text-zinc-600">[12:00:15]</span> <span className="text-ice">Players: 12 / 40</span>
+      </pre>
+    </div>
+  );
+}
 
 function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const p = s.props;
@@ -62,6 +95,8 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px" }}
       />
       <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 sm:pb-14 sm:pt-24">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
+        <div className="min-w-0">
         <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
         <h1 className="display max-w-3xl text-4xl sm:text-6xl">{p.title}</h1>
         <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">{p.subtitle}</p>
@@ -87,13 +122,16 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           <CapacityBadge capacity={ctx.capacity} lang={ctx.lang} />
           <PingChip lang={ctx.lang ?? "en"} />
         </div>
+        </div>
+        <HeroPanelPreview ctx={ctx} />
+        </div>
         <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4" data-testid="trust-badges">
           {TRUST_BADGES.map((b) => (
-            <li key={b.label} className="flex min-w-0 items-center gap-3 bg-surface px-4 py-3.5">
+            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-surface px-4 py-3.5">
               <b.icon className="h-5 w-5 shrink-0 text-ice" />
               <div className="min-w-0">
-                <div className="text-sm font-semibold leading-tight text-white">{b.label}</div>
-                <div className="text-xs text-zinc-500">{b.hint}</div>
+                <div className="text-sm font-semibold leading-tight text-white">{tr(ctx, b.key)}</div>
+                <div className="text-xs text-zinc-500">{tr(ctx, `${b.key}.h`)}</div>
               </div>
             </li>
           ))}
@@ -250,7 +288,7 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
         <div>
-          <div className="eyebrow mb-2">FAQ</div>
+          <div className="eyebrow mb-2">{tr(ctx, "faq.eyebrow")}</div>
           <h2 className="display text-2xl sm:text-4xl">{s.props.title}</h2>
           <p className="mt-3 hidden max-w-xs text-sm text-zinc-500 lg:block">{tr(ctx, "faq.more")}</p>
         </div>
@@ -308,7 +346,7 @@ function renderSection(s: HomepageSection, props: Ctx, heroHasIp: boolean) {
     case "CustomRamBuilder":
       return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
     case "PlatformFeatures":
-      return <PlatformFeatures key={s.id} title={s.props.title} subtitle={s.props.subtitle} />;
+      return <PlatformFeatures key={s.id} title={s.props.title} subtitle={s.props.subtitle} lang={props.lang} />;
     case "PlansStrip":
       return <PlansStrip key={s.id} data={props} title={s.props.title} subtitle={s.props.subtitle} preview={props.preview} />;
     case "AnnouncementBar":

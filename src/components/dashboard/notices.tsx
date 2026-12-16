@@ -7,14 +7,15 @@ import { markNotificationsRead, notificationFeed } from "@/actions/lifecycle";
 import { Toggle } from "@/components/ui/primitives";
 import { DEFAULT_NOTIF_PREFS, NOTIF_PREFS_KEY, browserBody, newNotifications, parseNotifPrefs, type FeedItem, type NotifPrefs } from "@/lib/notif-feed";
 import { cn } from "@/lib/utils";
+import { collapseReadyNotices, plainNoticeTitle } from "@/lib/alert-rules";
 import { TimeAgo } from "@/components/time-ago";
 import type { DashNotice } from "./types";
 
 const STYLE: Record<string, { box: string; icon: React.ReactNode }> = {
   danger: { box: "border-red-500/40 bg-red-500/10", icon: <AlertOctagon className="h-5 w-5 text-red-400" /> },
   warning: { box: "border-amber-500/40 bg-amber-500/10", icon: <AlertOctagon className="h-5 w-5 text-amber-400" /> },
-  success: { box: "border-emerald-500/40 bg-emerald-500/10", icon: <CheckCircle2 className="h-5 w-5 text-emerald-400" /> },
-  info: { box: "border-sky-500/40 bg-sky-500/10", icon: <Info className="h-5 w-5 text-sky-400" /> },
+  success: { box: "border-line bg-surface", icon: <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ice" /> },
+  info: { box: "border-line bg-surface", icon: <Info className="mt-0.5 h-4 w-4 shrink-0 text-ice" /> },
 };
 
 /** Unread in-app notices (payment overdue, renewals, deletions) shown on top of the dashboard. */
@@ -29,7 +30,7 @@ export function NoticeList({ notices }: { notices: DashNotice[] }) {
           <div key={n.id} role={n.level === "danger" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-2xl border p-4", st.box)}>
             {st.icon}
             <div className="min-w-0 flex-1">
-              <div className="font-semibold text-white">{n.title}</div>
+              <div className="font-semibold text-white">{plainNoticeTitle(n.title)}</div>
               <p className="mt-0.5 whitespace-pre-line text-sm text-zinc-300">{n.body.split("\n\n")[0]}</p>
               <div className="mt-2 flex items-center gap-3 text-xs text-zinc-400">
                 <TimeAgo date={n.createdAt} />
@@ -41,7 +42,7 @@ export function NoticeList({ notices }: { notices: DashNotice[] }) {
               aria-label="Dismiss notice"
               onClick={() => {
                 setItems((x) => x.filter((y) => y.id !== n.id));
-                void markNotificationsRead([n.id]);
+                void markNotificationsRead(n.ids ?? [n.id]);
               }}
             >
               <X className="h-4 w-4" />
@@ -182,9 +183,9 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
             )}
           </div>
           <ul className="max-h-72 overflow-y-auto scrollbar-thin">
-            {items.map((n) => (
+            {collapseReadyNotices(items).map((n) => (
               <li key={n.id} className="border-b border-white/5 px-4 py-2.5 last:border-0">
-                <div className="text-sm font-medium text-white">{n.title}</div>
+                <div className="text-sm font-medium text-white">{plainNoticeTitle(n.title)}</div>
                 <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{browserBody(n, 160)}</p>
                 <div className="mt-1 flex items-center gap-3 text-[11px] text-zinc-500">
                   <TimeAgo date={n.createdAt} />

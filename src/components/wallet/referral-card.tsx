@@ -16,8 +16,7 @@ export function ReferralCard({ code, invited, rewarded, earned, reward, friendBo
         Share your link. When a friend signs up and places their first paid order, you get <b className="text-white">{formatMoney(reward, currency)}</b>
         {friendBonus > 0 && <> and they get <b className="text-white">{formatMoney(friendBonus, currency)}</b></>} in wallet credit.
       </p>
-      <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas px-3 py-2">
-        <code className="min-w-0 flex-1 num truncate text-sm text-white" data-testid="referral-link">{link}</code>
+      <div className="min-w-0" data-testid="referral-link" data-link={link}>
         <CopyButton value={link} />
       </div>
       <div className="card-2 p-3" data-testid="referral-calculator">

@@ -28,10 +28,10 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
           ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
           : "border-line bg-white/5 text-zinc-300";
   return (
-    <span className="inline-flex items-center gap-1">
-      <span className={cn("badge max-w-full border", style)} title={m.title} data-testid="dns-badge" data-tone={m.tone}>
-        {m.tone === "live" ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" /> : m.tone === "error" ? <AlertTriangle className="h-3 w-3 shrink-0" /> : m.tone === "syncing" ? <RefreshCw className="h-3 w-3 shrink-0 animate-spin" /> : <Globe className="h-3 w-3 shrink-0" />}
-        <span className="truncate">{m.label}</span>
+    <span className="inline-flex shrink-0 items-center gap-1">
+      <span className={cn("badge border whitespace-nowrap", style)} title={m.title} data-testid="dns-badge" data-tone={m.tone}>
+        {m.tone === "live" ? <span className="h-1.5 w-1.5 animate-pulse motion-reduce:animate-none rounded-full bg-current" /> : m.tone === "error" ? <AlertTriangle className="h-3 w-3 shrink-0" /> : m.tone === "syncing" ? <RefreshCw className="h-3 w-3 shrink-0 animate-spin" /> : <Globe className="h-3 w-3 shrink-0" />}
+        <span>{m.label}</span>
       </span>
       <HelpTip label="What is the DNS badge?">Your friendly address (like <b>yourserver.example.com</b>) is set up with two DNS records. The <b>A record</b> points the name at our server, and the <b>SRV record</b> tells Minecraft which port to use, so players type just the name, without a port number. “Live” means both records are active.</HelpTip>
       {isStaff && (

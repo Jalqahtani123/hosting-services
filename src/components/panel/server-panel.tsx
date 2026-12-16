@@ -144,6 +144,7 @@ function Panel(props: Props) {
             isOwner={perms.owner}
             welcome={params.get("welcome") === "1"}
             onMenu={() => setRailOpen(true)}
+            onTool={pick}
           />
           <ToolTabs tool={tool} locks={locks} onPick={pick} />
           <div className="space-y-4 p-3 sm:p-4 lg:p-6">
