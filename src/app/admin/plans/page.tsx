@@ -15,7 +15,7 @@ export default async function PlansPage() {
   return (
     <div className="min-w-0">
       <PlanFormula key={JSON.stringify(planConfig)} initial={planConfig} currency={s.currency}>
-        <PackageManager packages={packages} currency={s.currency} maxRamGb={planConfig.maxRamGb} remainingRamGb={cap.remainingRamGb} />
+        <PackageManager packages={packages} currency={s.currency} maxRamGb={planConfig.maxRamGb} remainingRamGb={cap.remainingRamGb} packageMode={planConfig.packageMode} />
       </PlanFormula>
     </div>
   );

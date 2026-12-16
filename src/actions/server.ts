@@ -19,7 +19,7 @@ import { renewFromWallet } from "@/lib/lifecycle";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
-import { applyPortLock, isServerPropertiesPath } from "@/lib/port-lock";
+import { guardServerProperties, isServerPropertiesPath } from "@/lib/port-lock";
 import type { PowerAction } from "@/lib/provisioner";
 
 const path = (id: string) => `/dashboard/servers/${id}`;
@@ -133,7 +133,7 @@ export async function writeFile(serverId: string, file: string, content: string)
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     // the assigned port cannot be changed from the file manager: the locked keys are put back on save
-    await fileStore(server).write(file, isServerPropertiesPath(file) ? applyPortLock(content, server) : content);
+    await fileStore(server).write(file, isServerPropertiesPath(file) ? guardServerProperties(content, server) : content);
     await logActivity(serverId, user.id, "file.write", file);
     return ok(undefined, "File saved");
   });

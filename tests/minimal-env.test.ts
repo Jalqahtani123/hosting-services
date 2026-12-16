@@ -32,7 +32,7 @@ describe("sandbox / demo mode detection", () => {
 describe("demo data", () => {
   it("seeds tagged starter plans only when none exist", async () => {
     const create = vi.fn();
-    const prisma = { plan: { count: vi.fn().mockResolvedValue(0), create } };
+    const prisma = { plan: { count: vi.fn().mockResolvedValue(0), create }, customPlanConfig: { upsert: vi.fn() } };
     expect((await seedDemo(prisma as never, () => {})).plans).toBe(DEMO_PLANS.length);
     expect(create).toHaveBeenCalledTimes(DEMO_PLANS.length);
     expect(create.mock.calls.every((c) => c[0].data.isDemo === true)).toBe(true);

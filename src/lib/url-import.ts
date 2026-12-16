@@ -1,5 +1,6 @@
 import "server-only";
 import https from "node:https";
+import { createHash } from "node:crypto";
 import dns from "node:dns";
 import path from "node:path";
 import type { LookupFunction } from "node:net";
@@ -76,6 +77,56 @@ export async function downloadFromUrl(input: string): Promise<{ name: string; da
       chunks.push(chunk as Buffer);
     }
     return { name, data: Buffer.concat(chunks) };
+  }
+  throw new Error("Too many redirects");
+}
+
+/** Streams a public https file through the same private-network guard and returns its SHA-1 (resource packs). Must be a zip. */
+export async function sha1OfRemoteZip(input: string, maxBytes: number): Promise<{ sha1: string; bytes: number }> {
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    throw new Error("That doesn't look like a link");
+  }
+  for (let hop = 0; hop <= 3; hop++) {
+    if (url.protocol !== "https:") throw new Error("Only https:// links are allowed");
+    if (url.username || url.password) throw new Error("Links with passwords aren't allowed");
+    const res = await get(url);
+    if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      res.resume();
+      url = new URL(res.headers.location, url);
+      continue;
+    }
+    if (res.statusCode !== 200) {
+      res.resume();
+      throw new Error(`The link answered ${res.statusCode}. Make sure it is public and points straight to the .zip file`);
+    }
+    if (Number(res.headers["content-length"] ?? 0) > maxBytes) {
+      res.resume();
+      throw new Error(`The pack is larger than ${Math.round(maxBytes / 1024 / 1024)} MB, Minecraft won't load it`);
+    }
+    const hash = createHash("sha1");
+    let size = 0;
+    let first = true;
+    for await (const chunk of res) {
+      const buf = chunk as Buffer;
+      if (first) {
+        first = false;
+        if (buf.length < 2 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+          res.destroy();
+          throw new Error("That link is not a .zip file (it may be a web page). Use a direct download link");
+        }
+      }
+      size += buf.length;
+      if (size > maxBytes) {
+        res.destroy();
+        throw new Error(`The pack is larger than ${Math.round(maxBytes / 1024 / 1024)} MB, Minecraft won't load it`);
+      }
+      hash.update(buf);
+    }
+    if (!size) throw new Error("The link returned an empty file");
+    return { sha1: hash.digest("hex"), bytes: size };
   }
   throw new Error("Too many redirects");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { GettingStarted } from "./getting-started";
 import { TimeAgo } from "@/components/time-ago";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -222,6 +223,7 @@ export function DashboardBoard(props: Props) {
         </Link>
       </div>
 
+      <GettingStarted />
       {props.notices.length > 0 && <NoticeList notices={props.notices} />}
 
       {noServers && emptyCard}

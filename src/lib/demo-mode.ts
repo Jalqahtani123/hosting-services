@@ -22,6 +22,8 @@ export async function seedDemo(prisma: PrismaClient, log: Log = console.log): Pr
     return { plans: 0 };
   }
   for (const [i, p] of DEMO_PLANS.entries()) await prisma.plan.create({ data: { ...p, isDemo: true, sortOrder: i } });
+  // New installs default to "custom builder only", which would hide the starter plans from customers: show both.
+  await prisma.customPlanConfig.upsert({ where: { id: "default" }, update: { packageMode: "PACKAGES_AND_SLIDER" }, create: { id: "default", packageMode: "PACKAGES_AND_SLIDER" } });
   log(`[seed] Demo Mode: ${DEMO_PLANS.length} starter plans created (tagged as demo).`);
   return { plans: DEMO_PLANS.length };
 }

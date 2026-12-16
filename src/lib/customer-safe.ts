@@ -31,7 +31,15 @@ export function sanitizeServerForViewer<T extends { provisioner: string }>(serve
   return { ...clean, provisioner: viewerProvisioner(server.provisioner, false) };
 }
 
-const INTERNAL_PATTERN = /crafty|:8443|docker|\/DATA\/AppData|_archived|driftpvp_customer_|\bcustomer_[a-z0-9_]+|\bmc-[a-z0-9]{20,}/i;
+/** Absolute host paths (tmp, home, var, srv, opt, root, mnt, data, app) — customer-visible paths such as /plugins/x.jar never match. */
+const HOST_PATH_SRC = String.raw`(?:^|[\s'"(])\/(?:tmp|home|var|srv|opt|root|mnt|data|app|usr|etc|proc|run)(?:\/[\w.@+-]+)+`;
+
+const INTERNAL_PATTERN = new RegExp(
+  String.raw`crafty|:8443|docker|\/DATA\/AppData|_archived|driftpvp_customer_|\bcustomer_[a-z0-9_]+|\bmc-[a-z0-9]{20,}|` +
+    HOST_PATH_SRC +
+    String.raw`|^\s*Invalid \x60prisma\.|\b(?:ENOENT|EACCES|EPERM|ENOTDIR|EISDIR|ENOSPC|EMFILE|EEXIST)\b`,
+  "i",
+);
 
 /** True when a message mentions backend names, folder paths or container names a customer must not see. */
 export function isInternalMessage(message: string): boolean {
@@ -52,10 +60,39 @@ export function scrubInternalMessage(message: string): string {
     .replace(/(?:\/[\w.-]+)*\/_archived(?:\/[\w.-]+)*/g, "the host")
     .replace(/\/(?:var\/run\/docker\.sock|app\/data(?:\/[\w.-]+)*)/g, "the host")
     .replace(/\bdriftpvp_customer_[\w-]*/gi, "the server")
+    .replace(new RegExp(HOST_PATH_SRC, "g"), (m) => (/^[\s'"(]/.test(m) ? m[0] : "") + "the host")
     .replace(/\bmc-[a-z0-9]{20,}\b/gi, "the server")
     .replace(/\bcustomer_[a-z0-9_]+(?:\/[\w.-]*)*/gi, "the server folder")
     .replace(/\bDocker( Engine| daemon| API)?\b/gi, "The game host")
     .replace(/Crafty( Controller)?( API)?/gi, "The game host")
     .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+const FS_MESSAGES: Record<string, string> = {
+  ENOENT: "That file or folder was not found.",
+  ENOTDIR: "That path is not a folder.",
+  EISDIR: "That path is a folder, not a file.",
+  EACCES: "The server could not access that file.",
+  EPERM: "The server could not access that file.",
+  ENOSPC: "The server is out of disk space.",
+  EEXIST: "A file or folder with that name already exists.",
+  EMFILE: "The host is busy, please try again.",
+};
+
+/**
+ * One customer-safe message for anything thrown: filesystem errors become plain sentences, database/ORM errors
+ * (write conflicts, constraint failures) become "try again", and every message is scrubbed of backend names and host paths.
+ */
+export function customerErrorMessage(err: unknown, fallback = "Something went wrong"): string {
+  if (!(err instanceof Error)) return fallback;
+  const code = (err as { code?: unknown }).code;
+  if (typeof code === "string" && FS_MESSAGES[code]) return FS_MESSAGES[code];
+  if (/^PrismaClient/.test(err.name) || /^\s*Invalid \x60prisma\./.test(err.message)) {
+    return code === "P2034" || /write conflict|deadlock/i.test(err.message) ? "That took too long to process, please try again." : "We couldn't save that, please try again.";
+  }
+  if (err.name === "ZodError") return "Please check what you entered and try again.";
+  const fs = /\b(ENOENT|EACCES|EPERM|ENOTDIR|EISDIR|ENOSPC|EMFILE|EEXIST)\b/.exec(err.message);
+  if (fs) return FS_MESSAGES[fs[1]];
+  return isInternalMessage(err.message) || err.name === "CraftyError" ? scrubInternalMessage(err.message) : err.message;
 }

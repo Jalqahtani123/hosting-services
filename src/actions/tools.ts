@@ -11,6 +11,8 @@ import { toPropertiesMotd, stripMotd } from "@/lib/motd";
 import { resetWorld, worldInfo } from "@/lib/world";
 import { readPlayerLists, lookupUuid, editListOffline, type PlayerLists } from "@/lib/players";
 import { addonFolder, installModrinth, listAddonVersions, projectsBySlug, searchModrinth, type AddonVersion, type SearchHit } from "@/lib/modrinth";
+import { sha1OfRemoteZip } from "@/lib/url-import";
+import { CLEARED_PACK, RESOURCE_PACK_MAX_BYTES, checkPackUrl, cleanPrompt, directPackUrl, packProperties, readResourcePack, type ResourcePackState } from "@/lib/resource-pack";
 import { powerServer, sendCommand } from "@/lib/servers";
 import { logActivity } from "@/lib/activity";
 import { JAVA_VERSIONS } from "@/lib/java";
@@ -37,9 +39,13 @@ export async function resetWorldAction(serverId: string, seed: string | null): P
     if (!perms.destructive) return fail(DESTRUCTIVE_STAFF_MESSAGE);
     const wasRunning = server.status === "RUNNING" || server.status === "STARTING";
     if (wasRunning) await powerServer(serverId, "kill");
-    await resetWorld(server, seed ?? undefined);
-    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "world.reset", newSeed: seed !== null });
-    if (wasRunning) await powerServer(serverId, "start");
+    try {
+      await resetWorld(server, seed ?? undefined);
+      await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "world.reset", newSeed: seed !== null });
+    } finally {
+      // A failed reset must not leave a server that was running stopped.
+      if (wasRunning) await powerServer(serverId, "start").catch(() => undefined);
+    }
     revalidatePath(page(serverId));
     return ok(undefined, wasRunning ? "World reset, a fresh world is generating now" : "World reset, a fresh world generates on next start");
   });
@@ -235,5 +241,50 @@ export async function setJavaVersion(serverId: string, version: number | null): 
     await prisma.server.update({ where: { id: serverId }, data: { javaVersion: version, startupDirty: true } });
     revalidatePath(page(serverId));
     return ok(undefined, `Java ${version ?? "(automatic)"} selected, restart the server to switch`);
+  });
+}
+
+/* ───────────── Resource pack ───────────── */
+
+export async function getResourcePack(serverId: string): Promise<ActionResult<ResourcePackState>> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "properties");
+    const text = await fileStore(server).read("/server.properties").catch(() => DEFAULT_PROPERTIES);
+    return ok(readResourcePack(parseProperties(text)));
+  });
+}
+
+/** Checks the link (public, https, a real zip, <= 250 MB), works out its SHA-1 and writes the four server.properties keys. */
+export async function saveResourcePack(serverId: string, input: { url: string; required: boolean; prompt: string }): Promise<ActionResult<ResourcePackState>> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "properties");
+    if (server.edition === "BEDROCK") return fail("Resource packs from a link are for Java servers");
+    const check = checkPackUrl(directPackUrl(input.url));
+    if (!check.ok) return fail(check.reason);
+    const { sha1 } = await sha1OfRemoteZip(check.url, RESOURCE_PACK_MAX_BYTES);
+    const state: ResourcePackState = { url: check.url, sha1, required: !!input.required, prompt: cleanPrompt(input.prompt ?? "") };
+    const store = fileStore(server);
+    const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
+    await store.write("/server.properties", updateProperties(text, packProperties(state)));
+    await prisma.server.update({ where: { id: serverId }, data: { startupDirty: true } });
+    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "resourcepack.set", required: state.required });
+    revalidatePath(page(serverId));
+    return ok(state, "Resource pack saved, restart the server so players get it when they join");
+  });
+}
+
+export async function removeResourcePack(serverId: string): Promise<ActionResult> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "properties");
+    const store = fileStore(server);
+    const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
+    await store.write("/server.properties", updateProperties(text, CLEARED_PACK));
+    await prisma.server.update({ where: { id: serverId }, data: { startupDirty: true } });
+    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "resourcepack.remove" });
+    revalidatePath(page(serverId));
+    return ok(undefined, "Resource pack removed, restart the server to apply");
   });
 }

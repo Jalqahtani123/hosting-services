@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { customerErrorMessage, scrubInternalMessage, isInternalMessage } from "@/lib/customer-safe";
+import { guardServerProperties } from "@/lib/port-lock";
+import { parseProperties } from "@/lib/properties";
+import { checkPackUrl, directPackUrl, packProperties, readResourcePack, promptToProperty, promptFromProperty, CLEARED_PACK } from "@/lib/resource-pack";
+import { planLines } from "@/lib/plan-summary";
+
+describe("customer error messages", () => {
+  it("rewrites filesystem errors without host paths", () => {
+    const err = Object.assign(new Error("ENOENT: no such file or directory, open '/tmp/x/servers/abc/nope.txt'"), { code: "ENOENT" });
+    const msg = customerErrorMessage(err);
+    expect(msg).toBe("That file or folder was not found.");
+    expect(msg).not.toMatch(/\/tmp|ENOENT/);
+  });
+  it("hides ORM text on write conflicts", () => {
+    const err = new Error("Invalid `prisma.user.updateMany()` invocation: Transaction failed due to a write conflict or a deadlock");
+    const msg = customerErrorMessage(err);
+    expect(msg).toMatch(/try again/);
+    expect(msg).not.toMatch(/prisma/i);
+  });
+  it("scrubs host paths but keeps customer-visible ones", () => {
+    expect(isInternalMessage("failed at /home/ubuntu/data/servers/x")).toBe(true);
+    expect(scrubInternalMessage("failed at /home/ubuntu/data/servers/x")).not.toMatch(/ubuntu/);
+    expect(isInternalMessage("Could not read /plugins/foo.jar")).toBe(false);
+    expect(customerErrorMessage(new Error("Name is too short"))).toBe("Name is too short");
+  });
+});
+
+describe("server.properties guard", () => {
+  const server = { software: "PAPER" as never, provisioner: "DOCKER", port: 25600, maxPlayers: 80 };
+  it("puts the port back and caps max-players", () => {
+    const out = parseProperties(guardServerProperties("server-port=25999\nmax-players=500\nmotd=hi\n", server));
+    expect(out["server-port"]).toBe("25565");
+    expect(out["max-players"]).toBe("80");
+    expect(out.motd).toBe("hi");
+  });
+  it("leaves lower player counts alone", () => {
+    expect(parseProperties(guardServerProperties("max-players=10\n", server))["max-players"]).toBe("10");
+  });
+});
+
+describe("resource pack helpers", () => {
+  it("accepts https only and rewrites share links", () => {
+    expect(checkPackUrl("http://example.com/p.zip").ok).toBe(false);
+    expect(checkPackUrl("https://user:pw@example.com/p.zip").ok).toBe(false);
+    expect(checkPackUrl("https://example.com/p.zip").ok).toBe(true);
+    expect(directPackUrl("https://www.dropbox.com/s/abc/p.zip?dl=0")).toContain("dl=1");
+    expect(directPackUrl("https://github.com/o/r/blob/main/p.zip")).toContain("raw");
+  });
+  it("round-trips properties and clears", () => {
+    const state = { url: "https://example.com/p.zip", sha1: "a".repeat(40), required: true, prompt: "Hello §aworld" };
+    expect(readResourcePack(packProperties(state))).toEqual(state);
+    expect(promptFromProperty(promptToProperty("Hi"))).toBe("Hi");
+    expect(CLEARED_PACK["resource-pack"]).toBe("");
+  });
+});
+
+describe("plan summary", () => {
+  it("lists RAM, vCPU and disk with usage hints", () => {
+    const lines = planLines({ ramGb: 4, cpuCores: 2, storageGb: 20, maxPlayers: 40, backupSlots: 3, databases: 1 }, 1);
+    const keys = lines.map((l) => l.key);
+    expect(keys).toEqual(expect.arrayContaining(["ram", "cpu", "disk", "players", "backups"]));
+    expect(lines.find((l) => l.key === "ram")!.value).toMatch(/4/);
+    expect(lines.find((l) => l.key === "backups")!.value).toMatch(/1/);
+  });
+});

@@ -57,13 +57,19 @@ export async function checkServerName(name: string): Promise<SlugCheck> {
   return checkServerSlug(String(name ?? "").slice(0, 80), { ownerId: user?.id ?? null });
 }
 
+class PromoUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 class SlugTakenError extends Error {
   constructor() {
     super("That server name was just taken, please pick another.");
   }
 }
 
-async function findPromo(code: string, userId: string | null): Promise<{ promo: (PromoLike & { id: string }) | null; error?: string }> {
+async function findPromo(code: string, userId: string | null): Promise<{ promo: (PromoLike & { id: string; maxUses: number | null }) | null; error?: string }> {
   const c = code.trim().toUpperCase();
   if (!c) return { promo: null };
   const promo = await prisma.promoCode.findUnique({ where: { code: c } });
@@ -74,7 +80,7 @@ async function findPromo(code: string, userId: string | null): Promise<{ promo: 
     const used = await prisma.promoRedemption.findFirst({ where: { promoId: promo.id, userId } });
     if (used) return { promo: null, error: "You have already used this promo code" };
   }
-  return { promo: { id: promo.id, type: promo.type, value: promo.value, code: promo.code } };
+  return { promo: { id: promo.id, type: promo.type, value: promo.value, code: promo.code, maxUses: promo.maxUses } };
 }
 
 export async function validatePromo(code: string): Promise<ActionResult<{ type: "PERCENT" | "FIXED"; value: number; code: string }>> {
@@ -298,7 +304,13 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
             });
           }
           if (promo) {
-            await tx.promoCode.update({ where: { id: promo.id }, data: { uses: { increment: 1 } } });
+            // Re-checked inside the serializable transaction: a parallel order can't redeem the same code twice or exceed maxUses.
+            if (await tx.promoRedemption.findFirst({ where: { promoId: promo.id, userId: user.id }, select: { id: true } })) throw new PromoUnavailableError("You have already used this promo code");
+            const claimed = await tx.promoCode.updateMany({
+              where: { id: promo.id, active: true, ...(promo.maxUses !== null ? { uses: { lt: promo.maxUses } } : {}) },
+              data: { uses: { increment: 1 } },
+            });
+            if (claimed.count !== 1) throw new PromoUnavailableError("This promo code has reached its usage limit");
             await tx.promoRedemption.create({ data: { promoId: promo.id, userId: user.id, serverId: server.id, discount: quote.discount } });
           }
           await audit(user.id, "server.create", { type: "server", id: server.id }, { total: quote.total, ramGb: spec.ramGb, vcpu: base.cpuCores, maxPlayers: base.maxPlayers, packageId: base.packageId, node: node.name }, tx);
@@ -316,7 +328,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
       } catch (err) {
         if (err instanceof InsufficientFundsError) return fail("Insufficient balance, add funds from the Wallet page.");
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034" && attempt < 2) continue;
-        if (err instanceof SlugTakenError) return fail(err.message);
+        if (err instanceof SlugTakenError || err instanceof PromoUnavailableError) return fail(err.message);
         if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
           if (JSON.stringify(err.meta?.target ?? "").includes("slug")) return fail("That server name was just taken, please pick another.");
           return fail("That subdomain or port was just taken, please try again.");

@@ -11,6 +11,7 @@ import { LagProfilerTool } from "./lag-profiler";
 import { ActivityFeedTool } from "./activity-feed";
 import { SubUsersPanel } from "../server/subusers-panel";
 import { BillingPanel } from "../server/billing-panel";
+import { PlanCard } from "../server/plan-card";
 import { useTelemetry } from "../server/hooks";
 import type { CtrlProps } from "../server/types";
 import { TOOLS, TOOL_IDS, toolLock, type ToolId } from "./tools";
@@ -28,6 +29,7 @@ import { MotdStudioTool } from "./motd-studio";
 import { PlayerManagerTool } from "./player-manager";
 import { ServerIconTool } from "./server-icon";
 import { PluginsTool } from "./plugins";
+import { ResourcePackTool } from "./resource-pack";
 import { BedrockTool } from "./bedrock";
 import { ToolHeader } from "./tool-header";
 import { TOOL_ICONS } from "./icons";
@@ -200,6 +202,7 @@ function Panel(props: Props) {
                 {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
                 {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
                 {tool === "icon" && <ServerIconTool serverId={server.id} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
+                {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} />}
                 {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} version={server.version} />}
                 {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
                 {tool === "backups" && (
@@ -226,6 +229,7 @@ function Panel(props: Props) {
                 {tool === "billing" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Domain">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and custom domain.</ToolHeader>
+                    <PlanCard server={server} backupsUsed={props.backups.length} />
                     <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files && perms.destructive} />
                   </>
                 )}

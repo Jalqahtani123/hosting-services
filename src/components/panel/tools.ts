@@ -2,7 +2,7 @@ import type { ServerPerms } from "@/lib/access";
 import type { CtrlServer } from "../server/types";
 
 export const TOOL_IDS = [
-  "console", "files", "versions", "presets", "world", "properties", "motd", "players", "icon", "plugins", "bedrock", "backups", "java", "profiler",
+  "console", "files", "versions", "presets", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler",
   "schedules", "users", "activity", "billing",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
@@ -19,6 +19,7 @@ export const TOOLS: ToolDef[] = [
   { id: "motd", label: "MOTD Studio", icon: "Palette", group: "SERVER", keywords: "motd colors message server list" },
   { id: "players", label: "Player Manager", icon: "Users", group: "SERVER", keywords: "players whitelist op ban kick" },
   { id: "icon", label: "Server Icon", icon: "ImageIcon", group: "SERVER", keywords: "icon picture logo" },
+  { id: "resourcepack", label: "Resource Pack", icon: "Package", group: "SERVER", keywords: "resource pack texture pack textures download players join" },
   { id: "plugins", label: "Plugins", icon: "Puzzle", group: "SERVER", keywords: "plugins mods modrinth install jar" },
   { id: "bedrock", label: "Enable Bedrock / PE", icon: "Smartphone", group: "SERVER", keywords: "bedrock pocket edition mobile geyser floodgate console xbox" },
   { id: "backups", label: "Backups", icon: "Archive", group: "SERVER", keywords: "backup restore snapshot" },
@@ -48,6 +49,7 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     motd: { perm: perms.properties, files: true },
     players: { perm: perms.players || perms.op, files: true },
     icon: { perm: perms.properties, files: true },
+    resourcepack: { perm: perms.properties, files: true },
     plugins: { perm: perms.files, files: true },
     bedrock: { perm: perms.properties, files: true },
     backups: { perm: perms.backups, files: true, allowSuspended: grace },
@@ -56,6 +58,7 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     users: { perm: perms.subusers, files: false, allowSuspended: true },
     billing: { perm: perms.billing || perms.settings, files: false, allowSuspended: true },
   };
+  if (id === "resourcepack" && server.edition === "BEDROCK") return "Resource packs from a link are for Java servers.";
   const n = need[id];
   if (!n.perm) return "You don't have permission for this, ask the server owner.";
   if (n.files && !hasFiles) return "Not available for externally managed servers.";

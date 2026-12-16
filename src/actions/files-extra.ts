@@ -31,7 +31,7 @@ export async function getSftpDetails(serverId: string): Promise<ActionResult<Sft
       return ok({ mode: "pterodactyl", host: maskHost(s.attributes.sftp_details.ip), port: s.attributes.sftp_details.port, username: `${a.attributes.username}.${server.pterodactylUuid}`, hasPassword: true, reason: "Use your panel account password." });
     }
     if ((server.provisioner !== "MOCK" && server.provisioner !== "DOCKER") || !sftpEnabled()) {
-      return ok({ mode: "unavailable", host: "", port: 0, username: "", hasPassword: false, reason: sftpEnabled() ? "SFTP isn't available for this server type." : "SFTP is turned off by the host (SFTP_ENABLED=false)." });
+      return ok({ mode: "unavailable", host: "", port: 0, username: "", hasPassword: false, reason: sftpEnabled() ? "SFTP isn't available for this server type." : "SFTP is turned off for this host." });
     }
     const info = sftpPublicInfo(node?.publicIp ?? null);
     return ok({ mode: "builtin", ...info, host: maskHost(info.host), username: server.id, hasPassword: !!server.sftpPasswordHash });

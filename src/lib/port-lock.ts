@@ -1,7 +1,8 @@
 import { defaultPort } from "./minecraft";
-import { parseProperties, updateProperties } from "./properties";
+import { parseProperties, updateProperties, capMaxPlayers } from "./properties";
 
 type PortServer = { software: Parameters<typeof defaultPort>[0]; provisioner: string; port: number | null };
+type GuardedServer = PortServer & { maxPlayers?: number | null };
 
 /**
  * The port keys customers can't change in server.properties. Docker containers always listen on the image's own port
@@ -32,4 +33,16 @@ export function isServerPropertiesPath(file: string): boolean {
     else parts.push(seg);
   }
   return parts.length === 1 && parts[0].toLowerCase() === "server.properties";
+}
+
+/**
+ * Everything a server.properties write must respect, whichever way it arrives (editor, file manager, upload):
+ * the assigned port is put back and max-players can never exceed what the server was sold with.
+ */
+export function guardServerProperties(text: string, server: GuardedServer): string {
+  const locked = applyPortLock(text, server);
+  const current = parseProperties(locked)["max-players"];
+  if (current === undefined) return locked;
+  const capped = capMaxPlayers({ "max-players": current }, server.maxPlayers)["max-players"];
+  return capped === current ? locked : updateProperties(locked, { "max-players": capped });
 }

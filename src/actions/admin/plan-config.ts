@@ -89,3 +89,15 @@ export async function savePlanConfig(input: PlanConfig): Promise<ActionResult> {
     return ok(undefined, "Plan formula saved");
   });
 }
+
+/** ADMIN only: one-click "show my packages to customers" (or any other mode) without re-saving the whole formula. */
+export async function setPackageMode(mode: string): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    if (!(PACKAGE_MODES as readonly string[]).includes(mode)) return fail("Unknown package mode");
+    await prisma.customPlanConfig.upsert({ where: { id: "default" }, update: { packageMode: mode }, create: { id: "default", packageMode: mode } });
+    await audit(admin.id, "plan_config.update", { type: "plan_config", id: "default" }, { packageMode: mode });
+    revalidatePath("/", "layout");
+    return ok(undefined, "Package mode updated");
+  });
+}

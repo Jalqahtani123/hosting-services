@@ -9,6 +9,7 @@ import { Field, Modal, Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { createPackage, deletePackage, reorderPackages, setPackageVisible, updatePackage } from "@/actions/admin/packages";
+import { setPackageMode } from "@/actions/admin/plan-config";
 import { PACKAGE_LIMITS, minorToQar, packageSoldOut, validatePackageInput, type StorePackage } from "@/lib/packages";
 import { formatMoney } from "@/lib/money";
 
@@ -73,7 +74,7 @@ function PackageRow({ pkg, currency, soldOut, busy, onEdit, onDelete, onVisible 
   );
 }
 
-export function PackageManager({ packages, currency, maxRamGb, remainingRamGb }: { packages: StorePackage[]; currency: string; maxRamGb: number; remainingRamGb: number }) {
+export function PackageManager({ packages, currency, maxRamGb, remainingRamGb, packageMode = "PACKAGES_AND_SLIDER" }: { packages: StorePackage[]; currency: string; maxRamGb: number; remainingRamGb: number; packageMode?: string }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const sensors = useDndSensors();
@@ -124,6 +125,12 @@ export function PackageManager({ packages, currency, maxRamGb, remainingRamGb }:
         <button type="button" className="btn-primary btn-sm" onClick={() => setEditing({ id: null, draft: { ...EMPTY } })} data-testid="package-new"><Plus className="h-4 w-4" /> New package</button>
       </div>
 
+      {packageMode === "SLIDER_ONLY" && list.some((p) => p.visible) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" data-testid="packages-hidden-banner">
+          <span><b>Customers can&apos;t see these packages.</b> Your store is set to &ldquo;custom builder only&rdquo;, so only the RAM slider is shown. Switch it on to list them on the Plans page.</span>
+          <button type="button" className="btn-primary btn-sm" disabled={pending} onClick={() => void run(() => setPackageMode("PACKAGES_AND_SLIDER"))} data-testid="show-packages">Show packages to customers</button>
+        </div>
+      )}
       {list.length === 0 ? (
         <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-sm text-zinc-500" data-testid="package-empty">No packages yet. Create one, then switch it to Visible to sell it.</div>
       ) : (
