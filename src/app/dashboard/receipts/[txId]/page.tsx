@@ -17,6 +17,8 @@ const TYPE_LABEL: Record<string, string> = {
   RENEWAL: "Server renewal",
   REFUND: "Refund",
   ADMIN_ADJUSTMENT: "Account adjustment",
+  TRANSFER_OUT: "Wallet transfer sent",
+  TRANSFER_IN: "Wallet transfer received",
   UPGRADE: "Plan change",
   REFERRAL_BONUS: "Referral bonus",
 };

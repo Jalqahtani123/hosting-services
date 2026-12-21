@@ -33,6 +33,8 @@ enum WalletTxType {
   ADMIN_ADJUSTMENT
   UPGRADE
   REFERRAL_BONUS
+  TRANSFER_OUT
+  TRANSFER_IN
 }
 
 enum PaymentStatus {
@@ -226,6 +228,8 @@ model User {
   notifications      Notification[]
   deletionRequests   AccountDeletionRequest[]
   topupRequests      WalletTopupRequest[]
+  savedRecipients    WalletRecipient[]    @relation("RecipientOwner")
+  savedAsRecipient   WalletRecipient[]    @relation("RecipientTarget")
   payments           Payment[]
   userSessions       UserSession[]
   referralCode       ReferralCode?
@@ -1067,4 +1071,19 @@ model WalletTopupRequest {
 
   @@index([status, createdAt])
   @@index([userId, createdAt])
+}
+
+/// A customer's saved wallet-transfer recipient (created automatically after a successful transfer).
+model WalletRecipient {
+  id          String   @id @default(cuid())
+  ownerId     String
+  recipientId String
+  createdAt   DateTime @default(now())
+  lastUsedAt  DateTime @default(now())
+
+  owner     User @relation("RecipientOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  recipient User @relation("RecipientTarget", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, recipientId])
+  @@index([ownerId, lastUsedAt])
 }
