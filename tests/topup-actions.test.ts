@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@prisma/client";
 
 const m = vi.hoisted(() => {
@@ -7,6 +7,7 @@ const m = vi.hoisted(() => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mock surface, typed loosely on purpose
   const prisma: Record<string, any> = {
     walletTopupRequest: { count: vi.fn(), create: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn() },
+    ticket: { findFirst: vi.fn() },
     $transaction: vi.fn(async (fn: (t: unknown) => unknown) => fn(tx)),
   };
   return {
@@ -18,6 +19,7 @@ const m = vi.hoisted(() => {
     audit: vi.fn(async () => undefined),
     notifyUser: vi.fn(async () => ({})),
     notifyTopupRequest: vi.fn(),
+    createTicket: vi.fn(),
     validate: vi.fn((): string | null => null),
   };
 });
@@ -31,6 +33,7 @@ vi.mock("@/lib/wallet", () => ({ adjustWallet: m.adjustWallet }));
 vi.mock("@/lib/request-origin", () => ({ linkBase: async () => "https://panel.example.test" }));
 vi.mock("@/lib/topup", () => ({ validateTopUpAmount: m.validate }));
 vi.mock("@/lib/topup-webhook", () => ({ notifyTopupRequest: m.notifyTopupRequest }));
+vi.mock("@/actions/tickets", () => ({ createTicket: m.createTicket }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { approveTopupRequestAction, createTopupRequestAction, rejectTopupRequestAction } from "@/actions/topup-requests";
@@ -38,17 +41,26 @@ import { TOPUP_CODE_RE } from "@/lib/topup-request";
 
 const row = (o: Record<string, unknown> = {}) => ({ id: "t1", code: "DP-7K3M", userId: "u1", amount: 5000, method: "BANK_TRANSFER", status: "PENDING", user: { email: "cust@example.com" }, ...o });
 
+let errSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
+  errSpy = vi.spyOn(console, "error");
   m.requireAdmin.mockResolvedValue({ id: "admin1", role: "ADMIN" });
   m.validate.mockReturnValue(null);
   m.notifyTopupRequest.mockResolvedValue("sent");
+  m.prisma.ticket.findFirst.mockResolvedValue(null);
+  m.createTicket.mockResolvedValue({ ok: true, data: { id: 42 } });
   m.prisma.walletTopupRequest.count.mockResolvedValue(0);
   m.prisma.walletTopupRequest.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({ id: "t1", ...data }));
   m.prisma.walletTopupRequest.findUnique.mockResolvedValue(row());
   m.prisma.walletTopupRequest.findUniqueOrThrow.mockResolvedValue(row());
   m.prisma.walletTopupRequest.updateMany.mockResolvedValue({ count: 1 });
   m.tx.walletTopupRequest.updateMany.mockResolvedValue({ count: 1 });
+});
+
+afterEach(() => {
+  expect(JSON.stringify(errSpy.mock.calls)).not.toContain("website ticket not opened");
+  errSpy.mockRestore();
 });
 
 describe("createTopupRequestAction", () => {
@@ -60,7 +72,8 @@ describe("createTopupRequestAction", () => {
     expect(data.code).toMatch(TOPUP_CODE_RE);
     expect(m.adjustWallet).not.toHaveBeenCalled();
     expect(m.prisma.$transaction).not.toHaveBeenCalled();
-    expect(r.ok && r.data).toMatchObject({ email: "cust@example.com", amount: 5000, method: "BANK_TRANSFER", discordUrl: "https://discord.gg/abc" });
+    expect(r.ok && r.data).toMatchObject({ email: "cust@example.com", amount: 5000, method: "BANK_TRANSFER", discordUrl: "https://discord.gg/abc", ticket: { ticketId: 42, existing: false } });
+    expect(m.createTicket).toHaveBeenCalledTimes(1);
   });
 
   it("forces PENDING even if the client tries to send a status", async () => {
@@ -72,6 +85,8 @@ describe("createTopupRequestAction", () => {
     const r = await createTopupRequestAction({ method: "DISCORD_TICKET", askInTicket: true });
     expect(r.ok).toBe(true);
     expect(m.prisma.walletTopupRequest.create.mock.calls[0][0].data.amount).toBeNull();
+    expect(r.ok && r.data).toMatchObject({ ticket: null });
+    expect(m.createTicket).not.toHaveBeenCalled();
     expect(m.validate).not.toHaveBeenCalled();
   });
 

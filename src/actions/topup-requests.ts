@@ -16,7 +16,7 @@ import { formatMoney } from "@/lib/money";
 import { createTicket } from "@/actions/tickets";
 import { canResolveTopup, generateTopupCode, MAX_APPROVE_MINOR, MAX_PENDING_PER_USER, parseTopupInput, supportTicketUrl, TOPUP_METHOD_LABEL, TOPUP_CODE_RE, topupTicketSubject, websiteTicketContent, type TopupInput, type TopupMethodKey } from "@/lib/topup-request";
 
-export type CreatedTopupRequest = { code: string; email: string; amount: number | null; method: TopupMethodKey; discordUrl: string | null };
+export type CreatedTopupRequest = { code: string; email: string; amount: number | null; method: TopupMethodKey; discordUrl: string | null; /** BANK_TRANSFER only: the website ticket opened in the same step, null when it could not be opened (the card then offers a retry button) */ ticket: TopupWebsiteTicket | null };
 
 class AlreadyResolved extends Error {}
 
@@ -50,12 +50,37 @@ export async function createTopupRequestAction(input: TopupInput): Promise<Actio
 
     const adminUrl = `${await linkBase()}/admin`;
     void notifyTopupRequest({ code: row.code, name: user.name, email: user.email, amountMinor: row.amount, method: parsed.method, currency: settings.currency, adminUrl }, settings.brandName);
+    // One tap for bank transfer: open the website ticket now. Any failure leaves the request intact and the card offers the button instead.
+    let ticket: TopupWebsiteTicket | null = null;
+    if (parsed.method === "BANK_TRANSFER") {
+      try {
+        const t = await ensureTopupWebsiteTicket(user, row, settings.currency);
+        ticket = t.ok ? t.data! : null;
+      } catch (e) {
+        if (e && typeof e === "object" && "digest" in e && String((e as { digest: unknown }).digest).startsWith("NEXT_")) throw e;
+        console.error("topup: website ticket not opened", e instanceof Error ? e.name : "error");
+      }
+    }
     revalidatePath("/dashboard/wallet");
-    return ok({ code: row.code, email: user.email, amount: row.amount, method: parsed.method, discordUrl: settings.discordInviteUrl ?? null }, `Request ${row.code} created`);
+    return ok({ code: row.code, email: user.email, amount: row.amount, method: parsed.method, discordUrl: settings.discordInviteUrl ?? null, ticket }, `Request ${row.code} created`);
   });
 }
 
 export type TopupWebsiteTicket = { ticketId: number; url: string; existing: boolean };
+
+/**
+ * The single idempotent path to a request's website ticket: reuse the customer's BILLING ticket for this code if it
+ * exists, otherwise open one through createTicket (auth, staff permission, open-ticket limit, #tickets alert).
+ */
+async function ensureTopupWebsiteTicket(user: { id: string; email: string }, req: { code: string; amount: number | null; method: TopupMethodKey }, currency: string): Promise<ActionResult<TopupWebsiteTicket>> {
+  const subject = topupTicketSubject(req.code);
+  const existing = await prisma.ticket.findFirst({ where: { userId: user.id, category: "BILLING", subject }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  if (existing) return ok<TopupWebsiteTicket>({ ticketId: existing.id, url: supportTicketUrl(existing.id), existing: true });
+  const content = websiteTicketContent({ code: req.code, email: user.email, amountMinor: req.amount, method: req.method, currency });
+  const created = await createTicket({ subject: content.subject, category: "BILLING", body: content.body });
+  if (!created.ok) return fail(created.error);
+  return ok<TopupWebsiteTicket>({ ticketId: created.data!.id, url: supportTicketUrl(created.data!.id), existing: false }, created.message);
+}
 
 /**
  * Customer: open (or reopen) the website ticket for one of their own PENDING top-up requests, pre-filled with the code,
@@ -69,14 +94,7 @@ export async function openTopupWebsiteTicketAction(code: string): Promise<Action
     const req = await prisma.walletTopupRequest.findFirst({ where: { code, userId: user.id } });
     if (!req) return fail("Request not found");
     if (req.status !== "PENDING") return fail("This request was already reviewed.");
-    const subject = topupTicketSubject(req.code);
-    const existing = await prisma.ticket.findFirst({ where: { userId: user.id, category: "BILLING", subject }, orderBy: { createdAt: "asc" }, select: { id: true } });
-    if (existing) return ok<TopupWebsiteTicket>({ ticketId: existing.id, url: supportTicketUrl(existing.id), existing: true });
-    const settings = await getSettings();
-    const content = websiteTicketContent({ code: req.code, email: user.email, amountMinor: req.amount, method: req.method, currency: settings.currency });
-    const created = await createTicket({ subject: content.subject, category: "BILLING", body: content.body });
-    if (!created.ok) return fail(created.error);
-    return ok<TopupWebsiteTicket>({ ticketId: created.data!.id, url: supportTicketUrl(created.data!.id), existing: false }, created.message);
+    return ensureTopupWebsiteTicket(user, req, (await getSettings()).currency);
   });
 }
 

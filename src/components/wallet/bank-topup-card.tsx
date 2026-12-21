@@ -17,9 +17,12 @@ const STATUS_STYLE = {
   REJECTED: "border-red-500/25 bg-red-500/10 text-red-300",
 } as const;
 
+/** Translucent purple liquid glass: never an opaque fill. Unlayered fallbacks in globals.css ([data-glass="purple"]) keep it solid for reduced transparency. */
+export const PURPLE_GLASS_CLASS = "bg-[#7c3aed]/70 hover:bg-[#6d28d9]/85 text-[#f5f5f7] backdrop-blur-md border border-violet-300/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+
 const websiteTicketButtonClass = (selected: boolean) => selected
   ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
-  : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#6d28d9] hover:border-[#a78bfa] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+  : cn("w-full rounded-xl px-4 py-2.5 text-sm font-medium", PURPLE_GLASS_CLASS);
 const discordTicketButtonClass = (selected: boolean) => selected
   ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
   : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-white/[0.05] text-white/80 hover:bg-white/[0.09] border border-white/[0.12] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
@@ -27,7 +30,7 @@ const copyDiscordMessageButtonClass = "w-full rounded-xl px-3 py-2 text-xs font-
 
 function OpenWebsiteTicketButton({ selected, loading, disabled, onClick }: { selected: boolean; loading: boolean; disabled: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={selected} disabled={disabled} className={cn(websiteTicketButtonClass(selected), "inline-flex min-h-11 items-center justify-center gap-2")} onClick={onClick} data-testid="topup-open-website-ticket">
+    <button type="button" aria-pressed={selected} disabled={disabled} className={cn(websiteTicketButtonClass(selected), "inline-flex min-h-11 items-center justify-center gap-2")} onClick={onClick} data-glass={selected ? "purple-selected" : "purple"} data-testid="topup-open-website-ticket">
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />} Open Website Ticket
     </button>
   );
@@ -81,7 +84,9 @@ export function BankTopupCard({
     const r = await run(() => createTopupRequestAction({ method, amountMajor: ask ? undefined : amount, askInTicket: ask }), { refresh: true });
     if (r.ok && r.data) {
       setCreated(r.data);
-      setDestination(r.data.method === "DISCORD_TICKET" ? "discord" : null);
+      // Bank transfer: the ticket was opened in the same step, so show it straight away; null falls back to the button.
+      setDestination(r.data.method === "DISCORD_TICKET" ? "discord" : r.data.ticket ? "website" : null);
+      setWebsite(r.data.method === "BANK_TRANSFER" ? r.data.ticket : null);
     }
   }
 
@@ -102,7 +107,9 @@ export function BankTopupCard({
   }
 
   const activeMethod = created?.method ?? method;
-  const intro = activeMethod === "BANK_TRANSFER"
+  const intro = activeMethod === "BANK_TRANSFER" && created && website
+    ? "Your request is sent and your ticket is open. Your wallet is credited only after we confirm your payment."
+    : activeMethod === "BANK_TRANSFER"
     ? <>Send a request, then open a Website Ticket with your Order Code{created ? <> <span className="num">{created.code}</span></> : <> <span className="num">DP-XXXX</span></>}. Your wallet is credited only after we confirm your payment.</>
     : "Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.";
   const Wrapper = embedded ? "div" : "section";
@@ -133,13 +140,15 @@ export function BankTopupCard({
           </dl>
           {created.method === "BANK_TRANSFER" ? (
             <>
-              <div role="group" aria-label="Open your ticket" className="grid gap-2" data-testid="topup-destination">
-                <OpenWebsiteTicketButton selected={destination === "website"} loading={pending && destination === "website"} disabled={pending} onClick={() => void openWebsiteTicket()} />
-              </div>
+              {!website && (
+                <div role="group" aria-label="Open your ticket" className="grid gap-2" data-testid="topup-destination">
+                  <OpenWebsiteTicketButton selected={destination === "website"} loading={pending && destination === "website"} disabled={pending} onClick={() => void openWebsiteTicket()} />
+                </div>
+              )}
               {destination === "website" && website && (
-                <div className="space-y-2 border-t border-white/[0.06] pt-3 text-sm" data-testid="topup-website-ticket" role="status">
+                <div className="space-y-3 text-sm" data-testid="topup-website-ticket" role="status">
                   <p className="text-zinc-200">{website.existing ? "Your ticket for this request is already open." : "Your ticket is open."} It already contains your Order Code, method and amount.</p>
-                  <a className="btn-primary min-h-11" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> View ticket #{website.ticketId}</a>
+                  <a className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium", PURPLE_GLASS_CLASS)} data-glass="purple" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> View ticket #{website.ticketId}</a>
                 </div>
               )}
             </>
@@ -198,7 +207,7 @@ export function BankTopupCard({
             )}
           </div>
           <p id="topup-hint" className="text-xs text-white/58">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us {activeMethod === "BANK_TRANSFER" ? "in your Website Ticket" : "on Discord"}.</p>
-          <button className="btn-primary min-h-11 w-full sm:w-auto" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
+          <button className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium sm:w-auto", PURPLE_GLASS_CLASS)} data-glass="purple" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />} Request top-up
           </button>
         </form>

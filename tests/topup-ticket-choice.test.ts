@@ -9,6 +9,8 @@ vi.mock("react", async (orig) => {
   return { ...actual, default: actual, useState: (init: unknown) => actual.useState(hook.calls in hook.overrides ? hook.overrides[hook.calls++] : (hook.calls++, init)) };
 });
 vi.mock("@/components/ui/use-action", () => ({ useAction: () => ({ run: vi.fn(), pending: false }) }));
+vi.mock("@/components/ui/primitives", () => ({ Modal: () => null }));
+vi.mock("@/components/policy-page", () => ({ PolicyNotice: () => null }));
 vi.mock("@/components/time-ago", () => ({ TimeAgo: () => null }));
 
 const m = vi.hoisted(() => ({
@@ -35,7 +37,9 @@ vi.mock("@/actions/tickets", () => ({ createTicket: m.createTicket }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { createTopupRequestAction, openTopupWebsiteTicketAction } from "@/actions/topup-requests";
-import { BankTopupCard } from "@/components/wallet/bank-topup-card";
+import { readFileSync } from "node:fs";
+import { BankTopupCard, PURPLE_GLASS_CLASS } from "@/components/wallet/bank-topup-card";
+import { TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS } from "@/components/wallet/topup-modal";
 import { DISCORD_VERIFICATION_NOTE, supportTicketUrl, topupRowLabel, topupTicketSubject, websiteTicketContent } from "@/lib/topup-request";
 import { topupTicketIds } from "@/lib/topup-tickets";
 
@@ -113,21 +117,81 @@ describe("openTopupWebsiteTicketAction", () => {
   });
 });
 
-describe("request creation is unchanged", () => {
-  it("still stores a PENDING request and sends the top-up webhook before any ticket choice", async () => {
+describe("request creation", () => {
+  const create = (method: "BANK_TRANSFER" | "DISCORD_TICKET" = "BANK_TRANSFER") => {
     m.prisma.walletTopupRequest.count.mockResolvedValue(0);
-    m.prisma.walletTopupRequest.create.mockResolvedValue(row());
-    const r = await createTopupRequestAction({ method: "BANK_TRANSFER", amountMajor: "50" });
+    m.prisma.walletTopupRequest.create.mockResolvedValue(row({ method }));
+    return createTopupRequestAction({ method, amountMajor: "50" });
+  };
+  it("still stores a PENDING request and sends the top-up webhook exactly once", async () => {
+    const r = await create();
     expect(r).toMatchObject({ ok: true, data: { code: "DP-7K3M" } });
     expect(m.prisma.walletTopupRequest.create.mock.calls[0][0].data.status).toBe("PENDING");
     expect(m.notifyTopupRequest).toHaveBeenCalledTimes(1);
+  });
+  it("bank transfer: opens the BILLING website ticket in the same action and returns it", async () => {
+    const r = await create();
+    expect(r).toMatchObject({ ok: true, data: { ticket: { ticketId: 42, url: "/dashboard/support?ticket=42", existing: false } } });
+    expect(m.createTicket).toHaveBeenCalledTimes(1);
+    const arg = m.createTicket.mock.calls[0][0];
+    expect(arg).toMatchObject({ category: "BILLING", subject: "Top-up DP-7K3M" });
+    expect(arg.body).toContain("DP-7K3M");
+    expect(m.notifyTopupRequest).toHaveBeenCalledTimes(1);
+  });
+  it("is idempotent: an existing ticket is reused and createTicket is not called", async () => {
+    m.prisma.ticket.findFirst.mockResolvedValue({ id: 7 });
+    const r = await create();
+    expect(r).toMatchObject({ ok: true, data: { ticket: { ticketId: 7, existing: true } } });
     expect(m.createTicket).not.toHaveBeenCalled();
+    expect(m.prisma.ticket.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1", category: "BILLING", subject: "Top-up DP-7K3M" }, orderBy: { createdAt: "asc" } }));
+  });
+  it("never creates two tickets for one code, even when called twice", async () => {
+    let stored: { id: number } | null = null;
+    m.prisma.ticket.findFirst.mockImplementation(async () => stored);
+    m.createTicket.mockImplementation(async () => ((stored = { id: 42 }), { ok: true, data: { id: 42 }, message: "ok" }));
+    await create();
+    await openTopupWebsiteTicketAction("DP-7K3M");
+    await openTopupWebsiteTicketAction("DP-7K3M");
+    expect(m.createTicket).toHaveBeenCalledTimes(1);
+  });
+  it("a refused ticket (open-ticket limit, permission) leaves the request ok with ticket null", async () => {
+    m.createTicket.mockResolvedValue({ ok: false, error: "You have too many open tickets, please wait for staff to reply." });
+    const r = await create();
+    expect(r).toMatchObject({ ok: true, data: { code: "DP-7K3M", ticket: null } });
+    expect(m.notifyTopupRequest).toHaveBeenCalledTimes(1);
+  });
+  it("a thrown ticket error is logged without internals, never rethrown", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.createTicket.mockRejectedValue(new Error("db password=secret host=10.0.0.5"));
+    const r = await create();
+    expect(r).toMatchObject({ ok: true, data: { ticket: null } });
+    expect(JSON.stringify(spy.mock.calls)).not.toMatch(/secret|10\.0\.0\.5/);
+    spy.mockRestore();
+  });
+  it("a Next control-flow error (digest NEXT_REDIRECT) from ticket creation propagates through safe()", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.createTicket.mockRejectedValue(Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;307;" }));
+    await expect(create()).rejects.toMatchObject({ digest: expect.stringMatching(/^NEXT_REDIRECT/) });
+    expect(JSON.stringify(spy.mock.calls)).not.toContain("website ticket not opened");
+    spy.mockRestore();
+  });
+  it("a plain Error from ticket creation still yields an ok result with ticket null", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    m.createTicket.mockRejectedValue(new Error("boom"));
+    expect(await create()).toMatchObject({ ok: true, data: { ticket: null } });
+    spy.mockRestore();
+  });
+  it("DISCORD_TICKET never touches website tickets", async () => {
+    const r = await create("DISCORD_TICKET");
+    expect(r).toMatchObject({ ok: true, data: { method: "DISCORD_TICKET", ticket: null } });
+    expect(m.createTicket).not.toHaveBeenCalled();
+    expect(m.prisma.ticket.findFirst).not.toHaveBeenCalled();
   });
 });
 
-
 // useState order in BankTopupCard: 0 method, 1 amount, 2 ask, 3 created, 4 copied, 5 destination, 6 website.
-const created = (method: "BANK_TRANSFER" | "DISCORD_TICKET") => ({ code: "DP-7K3M", email: "cust@example.com", amount: 5000, method, discordUrl: "https://discord.gg/abc" });
+const created = (method: "BANK_TRANSFER" | "DISCORD_TICKET") => ({ code: "DP-7K3M", email: "cust@example.com", amount: 5000, method, discordUrl: "https://discord.gg/abc", ticket: null });
+const TICKET42 = { ticketId: 42, url: "/dashboard/support?ticket=42", existing: false };
 const card = (overrides: Record<number, unknown> = {}) => {
   hook.overrides = overrides;
   hook.calls = 0;
@@ -164,6 +228,30 @@ describe("top-up card flow rule (rendered)", () => {
     expect(out).toContain("View ticket #42");
     expect(out).toContain('href="/dashboard/support?ticket=42"');
   });
+  it("after a one-tap BANK_TRANSFER submit: View ticket, Order Code, amount and method show at once, no button needed", () => {
+    const out = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
+    expect(out).toContain("View ticket #42");
+    expect(out).toContain('href="/dashboard/support?ticket=42"');
+    expect(out).toMatch(/data-testid="topup-code">DP-7K3M</);
+    expect(out).toMatch(/class="num[^"]*"[^>]*data-testid="topup-code"/);
+    expect(out).toContain("Bank transfer");
+    expect(out).toMatch(/data-testid="topup-amount">[^<]*50/);
+    expect(out).toContain("Nothing has been added to your wallet yet.");
+    expect(out).not.toContain("topup-open-website-ticket");
+    expect(out).not.toMatch(/Discord/i);
+  });
+  it("post-submit intro with an open ticket has no Order Code instruction and no Discord wording; ticket-null fallback keeps the old wording", () => {
+    const open = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
+    expect(open).toContain("Your request is sent and your ticket is open.");
+    expect(open).not.toContain("then open a Website Ticket with your Order Code");
+    expect(open).not.toMatch(/Discord/i);
+    expect(card({ 3: created("BANK_TRANSFER") })).toContain("open a Website Ticket with your Order Code");
+  });
+  it("fallback (ticket null) still offers the Open Website Ticket button", () => {
+    const out = card({ 3: created("BANK_TRANSFER") });
+    expect(out).toContain('data-testid="topup-open-website-ticket"');
+    expect(out).not.toContain("View ticket");
+  });
   it("after DISCORD_TICKET submit: Discord button, copy, link and note; no website button", () => {
     const out = card({ 3: created("DISCORD_TICKET"), 5: "discord" });
     expect(out).toContain("Open Discord Ticket");
@@ -175,7 +263,7 @@ describe("top-up card flow rule (rendered)", () => {
   });
   describe("purple spec classes, per button", () => {
     const T = "transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
-    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#6d28d9] hover:border-[#a78bfa] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] ${T}`;
+    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium ${PURPLE_GLASS_CLASS}`;
     const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md ${T}`;
     const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 ${T}`;
     const COPY = `w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] ${T}`;
@@ -184,6 +272,11 @@ describe("top-up card flow rule (rendered)", () => {
 
     it("unselected Open Website Ticket carries the full spec class incl. disabled styling", () => {
       expect(cls(card({ 3: created("BANK_TRANSFER") }), "topup-open-website-ticket")).toContain(WEBSITE_UNSELECTED);
+    });
+    it("selected Open Website Ticket has its own purple-selected marker (not the purple one) for the solid fallbacks", () => {
+      const t = tag(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket");
+      expect(t).toContain('data-glass="purple-selected"');
+      expect(t).not.toContain('data-glass="purple"');
     });
     it("selected Open Website Ticket carries the full spec class incl. disabled styling", () => {
       expect(cls(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket")).toContain(WEBSITE_SELECTED);
@@ -196,29 +289,92 @@ describe("top-up card flow rule (rendered)", () => {
   });
 });
 
-// WCAG 2.x contrast ratio of two #rrggbb colours.
-const lum = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+// WCAG 2.x contrast ratio of two #rrggbb colours, with alpha compositing for translucent fills.
+type Rgb = [number, number, number];
+const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
+const over = (fg: Rgb, alpha: number, bg: Rgb): Rgb => fg.map((c, i) => c * alpha + bg[i] * (1 - alpha)) as Rgb;
+const lum = (c: Rgb) => {
+  const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const contrast = (a: string, b: string) => {
+const contrast = (a: Rgb, b: Rgb) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+const TEXT = rgb("#f5f5f7");
 
-describe("Open Website Ticket button contrast", () => {
-  const out = card({ 3: created("BANK_TRANSFER") });
-  it("keeps WCAG AA (>= 4.5:1) for its text at rest and on hover", () => {
-    expect(contrast("#f5f5f7", "#7c3aed")).toBeGreaterThanOrEqual(4.5);
-    expect(contrast("#f5f5f7", "#6d28d9")).toBeGreaterThanOrEqual(4.5);
-    // the previous hover colour was the failing one (about 3.9:1)
-    expect(contrast("#f5f5f7", "#8b5cf6")).toBeLessThan(4.5);
+describe("purple glass button contrast", () => {
+  const card0 = rgb("#0f0b1a");
+  const canvas = rgb("#08080a");
+  const white12 = (base: Rgb) => over([255, 255, 255], 0.12, base);
+  const surfaces = { card: card0, canvas, "lightest (~#2a2a2e)": rgb("#2a2a2e"), "white 12% over card": white12(card0), "white 12% over canvas": white12(canvas) };
+  it("class carries the spec alphas (70% rest, 85% hover)", () => {
+    expect(PURPLE_GLASS_CLASS).toContain("bg-[#7c3aed]/70");
+    expect(PURPLE_GLASS_CLASS).toContain("hover:bg-[#6d28d9]/85");
   });
-  it("hovers to the darker purple (still purple, still lifted by a brighter border), never the old light one", () => {
-    expect(out).toContain("bg-[#7c3aed]");
-    expect(out).toContain("hover:bg-[#6d28d9]");
-    expect(out).toContain("hover:border-[#a78bfa]");
-    expect(out).not.toContain("hover:bg-[#8b5cf6]");
+  for (const [name, surface] of Object.entries(surfaces)) {
+    it(`keeps >= 4.5:1 at rest and on hover over ${name}`, () => {
+      expect(contrast(TEXT, over(rgb("#7c3aed"), 0.7, surface))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(TEXT, over(rgb("#6d28d9"), 0.85, surface))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it("reduced-transparency solid fallback (#6d28d9) also passes", () => {
+    expect(contrast(TEXT, rgb("#6d28d9"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("true purple liquid glass", () => {
+  const OPAQUE = ["bg-violet-", "bg-purple-", "bg-[#111", "bg-zinc-950"];
+  const tag = (out: string, testid: string) => out.match(new RegExp(`<(?:button|a)[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
+  const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
+  it("modal constants are translucent glass, not an opaque wall", () => {
+    for (const t of ["bg-black/45", "backdrop-blur-md"]) expect(TOPUP_MODAL_BACKDROP_CLASS).toContain(t);
+    for (const t of ["bg-[#0f0b1a]/75", "backdrop-blur-xl", "border-white/12"]) expect(TOPUP_MODAL_PANEL_CLASS).toContain(t);
+    for (const t of OPAQUE) {
+      expect(TOPUP_MODAL_BACKDROP_CLASS).not.toContain(t);
+      expect(TOPUP_MODAL_PANEL_CLASS).not.toContain(t);
+      expect(PURPLE_GLASS_CLASS).not.toContain(t);
+    }
+  });
+  it("submit, View ticket and fallback Open Website Ticket carry the translucent classes and no btn-primary", () => {
+    const form = card();
+    const bank = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
+    const fallback = card({ 3: created("BANK_TRANSFER") });
+    for (const [out, id] of [[form, "topup-submit"], [bank, "topup-website-ticket-link"], [fallback, "topup-open-website-ticket"]] as const) {
+      const c = cls(out, id);
+      expect(c).toContain(PURPLE_GLASS_CLASS);
+      expect(c).not.toMatch(/\bbtn-primary\b/);
+      for (const t of OPAQUE) expect(c).not.toContain(t);
+      expect(tag(out, id)).toContain('data-glass="purple"');
+    }
+  });
+  it("Discord buttons keep their own classes", () => {
+    const d = card({ 3: created("DISCORD_TICKET"), 5: "discord" });
+    expect(cls(d, "topup-copy")).not.toContain("backdrop-blur");
+    expect(tag(d, "topup-open-discord-ticket")).not.toContain("data-glass");
+  });
+  const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  it("Modal merges override classes after the defaults and only the top-up modal passes them", () => {
+    const prim = src("src/components/ui/primitives.tsx");
+    expect(prim).toContain('export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50');
+    expect(prim).toContain('export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh]');
+    expect(prim).toContain("cn(MODAL_BACKDROP_CLASS, backdropClassName)");
+    expect(prim).toContain('cn(MODAL_PANEL_CLASS, wide ? "max-w-3xl" : "max-w-lg", panelClassName)');
+    const users = ["src/components/wallet/topup-modal.tsx"];
+    expect(src(users[0])).toContain("backdropClassName={TOPUP_MODAL_BACKDROP_CLASS}");
+    expect(src(users[0])).toContain("panelClassName={TOPUP_MODAL_PANEL_CLASS}");
+  });
+  it("globals.css keeps the glass fallbacks, adds purple ones, and emits -webkit-backdrop-filter for the glass classes", () => {
+    const css = src("src/app/globals.css");
+    expect(css).toContain('[data-glass="purple"] { background: #6d28d9; }');
+    expect(css).toMatch(/\[data-glass="purple"\] \{ background: #6d28d9; backdrop-filter: none; -webkit-backdrop-filter: none; \}/);
+    expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
+    expect(css).toContain("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))");
+    expect(css).not.toContain("@supports not (backdrop-filter: blur(1px))");
+    expect(css).toContain('[data-glass="purple-selected"] { background: #3b2a6b; backdrop-filter: none; -webkit-backdrop-filter: none; }');
+    expect(css.match(/\[data-glass="purple-selected"\]/g)).toHaveLength(2);
+    expect(css).toMatch(/\.glass-sheet[\s\S]*?-webkit-backdrop-filter: blur\(36px\)/);
+    expect(css).toMatch(/\.glass-backdrop \{[^}]*-webkit-backdrop-filter: blur\(6px\)/);
   });
 });
 
