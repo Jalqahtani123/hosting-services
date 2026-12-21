@@ -311,11 +311,10 @@ input[type="range"] {
 }
 [dir="rtl"] .glass-toast-bar { transform-origin: right center; }
 @supports (backdrop-filter: blur(1px)) {
-  .glass-backdrop { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .glass-backdrop { backdrop-filter: blur(6px); }
   .glass-sheet, .glass-toast {
-    background-color: color-mix(in srgb, var(--glass-bg-elevated) 82%, transparent);
+    background-color: color-mix(in srgb, var(--glass-bg-elevated) 96%, transparent);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   }
 }
 @keyframes sheet-spring { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -396,8 +395,8 @@ input[type="checkbox"]:active, input[type="radio"]:active { transform: scale(0.8
   .glass-backdrop { background: rgba(3, 7, 18, 0.8); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-sheet, .glass-toast { background: rgb(22 30 52); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .glass-backdrop { background: rgba(3, 7, 18, 0.85); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass-sheet, .glass-toast { background: rgb(22 30 52); backdrop-filter: none; }
+  .glass-backdrop { background: rgba(3, 7, 18, 0.85); backdrop-filter: none; }
 }
 
 /* Reduced motion: no springs, flashes, staggers or countdown motion */

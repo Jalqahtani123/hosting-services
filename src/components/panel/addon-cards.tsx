@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, Download, Loader2, Package, Puzzle, Trash2, X } from "lucide-react";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { envBadge, formatDownloads, formatUpdated, type AddonProject } from "@/lib/addon-catalog";
@@ -166,7 +167,9 @@ function AddonPreview({
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
   }, []);
-  return (
+  // Portalled to <body>: an ancestor with a transform (the card's hover lift) would otherwise become the containing block of this fixed overlay.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="glass-backdrop fixed inset-0 z-[80] flex items-end justify-center md:items-center md:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid="addon-preview">
       <div role="dialog" aria-modal="true" aria-label={`${project.title} details`} className="glass-sheet flex max-h-[88dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start gap-3">
@@ -196,6 +199,7 @@ function AddonPreview({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
