@@ -6,8 +6,9 @@ import { PolicyNotice } from "@/components/policy-page";
 import type { GatewayId } from "@/lib/gateways";
 
 /** True liquid glass for the Add funds modal: translucent backdrop and panel, no opaque wall. Merged after the shared Modal defaults. */
-export const TOPUP_MODAL_BACKDROP_CLASS = "bg-black/45 backdrop-blur-md";
-export const TOPUP_MODAL_PANEL_CLASS = "bg-[#0f0b1a]/75 backdrop-blur-xl border border-white/12";
+export const TOPUP_MODAL_BACKDROP_CLASS = "topup-glass-backdrop bg-[radial-gradient(60%_50%_at_50%_0%,rgba(124,58,237,0.16),transparent_70%)] bg-black/45 backdrop-blur-md";
+export const TOPUP_MODAL_PANEL_CLASS =
+  "topup-glass-panel bg-[#0f0b1a]/50 bg-[linear-gradient(145deg,rgba(139,92,246,0.16),rgba(15,11,26,0.78)_55%)] backdrop-blur-xl border border-violet-300/20 shadow-[inset_0_1px_0_rgba(221,214,254,0.28),0_24px_64px_rgba(46,16,101,0.5)]";
 
 export const TOPUP_PRESETS = [10, 25, 50, 100, 250];
 

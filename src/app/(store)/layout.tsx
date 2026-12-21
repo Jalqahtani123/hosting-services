@@ -14,9 +14,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const [s, session, lang] = await Promise.all([getSettings(), auth(), getLocale()]);
   const promo = await promoBarState(s, lang);
   return (
-    <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang}>
+    <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-storefront>
       {promo && <PromoBar {...promo} lang={lang} />}
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
+      <header className="glass-violet-bar sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
           <nav className="hidden items-center gap-1 text-sm lg:flex">
@@ -31,19 +31,19 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             {session?.user ? (
               <>
                 {session.user.role !== "USER" && (
-                  <Link href="/admin" className="btn-ghost btn-sm hidden sm:inline-flex">{t(lang, "nav.admin")}</Link>
+                  <Link href="/admin" className="btn-violet-ghost btn-sm hidden sm:inline-flex">{t(lang, "nav.admin")}</Link>
                 )}
-                <Link href="/dashboard" className="btn-primary btn-sm whitespace-nowrap">{t(lang, "nav.dashboard")}</Link>
+                <Link href="/dashboard" className="btn-violet btn-sm whitespace-nowrap">{t(lang, "nav.dashboard")}</Link>
               </>
             ) : (
               <>
-                <Link href="/login" className="btn-ghost btn-sm whitespace-nowrap">{t(lang, "nav.signin")}</Link>
-                <Link href="/register" className="btn-primary btn-sm hidden sm:inline-flex">{t(lang, "nav.start")}</Link>
+                <Link href="/login" className="btn-violet-ghost btn-sm whitespace-nowrap">{t(lang, "nav.signin")}</Link>
+                <Link href="/register" className="btn-violet btn-sm hidden sm:inline-flex">{t(lang, "nav.start")}</Link>
               </>
             )}
           </div>
         </div>
-        <div className="hidden border-t border-line sm:block lg:hidden">
+        <div className="hidden border-t border-violet-300/10 sm:block lg:hidden">
           <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label="Storefront">
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
             <Link href="/demo" className="tab-pill text-ice" data-testid="nav-demo">{t(lang, "demo.try")}</Link>

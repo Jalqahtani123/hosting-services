@@ -17,11 +17,11 @@ export function PingChip({ lang, className }: { lang: Lang; className?: string }
     };
   }, []);
   if (ms === null) return null;
-  const tone = ms === undefined ? "text-zinc-400" : ms < 70 ? "text-emerald-300" : ms < 120 ? "text-amber-300" : "text-red-300";
+  const tone = ms === undefined ? "text-zinc-300" : ms < 70 ? "text-emerald-300" : ms < 120 ? "text-amber-300" : "text-red-300";
   return (
-    <span data-testid="ping-chip" className={cn("inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs", className)} aria-live="polite">
+    <span data-testid="ping-chip" className={cn("pill-violet inline-flex max-w-full items-center gap-1.5 px-3 py-1.5 text-xs", className)} aria-live="polite">
       <Activity className={cn("h-3.5 w-3.5", tone)} />
-      <span className="text-zinc-300">{translate(lang, "ping.chip")}</span>
+      <span className="text-zinc-200">{translate(lang, "ping.chip")}</span>
       <span className={cn("num font-semibold", tone)}>{ms === undefined ? "…" : `${Math.round(ms)} ${translate(lang, "ping.ms")}`}</span>
     </span>
   );

@@ -35,7 +35,7 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
   const desc = (ar && mode.descriptionAr) || mode.descriptionEn;
   const online = mode.online;
   return (
-    <article data-testid={`network-card-${mode.slug}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 bg-[#0a0a0c] px-4 py-3.5 transition-colors duration-150 hover:bg-[#0f0f12] sm:flex-nowrap">
+    <article data-testid={`network-card-${mode.slug}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 bg-[#0c0816]/55 px-4 py-3.5 transition-colors duration-150 hover:bg-[#1a1030]/60 sm:flex-nowrap">
       <span className="flex h-6 w-6 shrink-0 items-center justify-center text-white/50">
         <NetworkIcon name={mode.iconName} className="h-4 w-4" />
       </span>
@@ -45,9 +45,9 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
           {badge && <span className="eyebrow hidden shrink-0 !text-[10px] sm:inline">{badge}</span>}
           {mode.isFeatured && <span className="badge shrink-0 bg-white/[0.07] text-zinc-300">{tr("net.featured")}</span>}
         </div>
-        {desc && <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">{desc}</p>}
+        {desc && <p className="mt-0.5 line-clamp-1 text-xs text-zinc-400">{desc}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-4 text-xs text-zinc-500">
+      <div className="flex shrink-0 items-center gap-4 text-xs text-zinc-400">
         <span className="hidden num sm:inline" dir="ltr" title={tr("net.versions")}>{mode.supportedVersions}</span>
         <span title={tr("net.players")}>
           <b className="num font-semibold text-zinc-200" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
@@ -64,7 +64,7 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
         <button
           type="button"
           onClick={() => !preview && copy(mode.connectAddress)}
-          className="btn-ghost min-h-11 shrink-0 rounded-full px-3 text-xs sm:min-h-9"
+          className="btn-violet-ghost min-h-11 shrink-0 rounded-full px-3 text-xs sm:min-h-9"
           aria-label={`${tr("net.copyIp")}: ${mode.connectAddress}`}
           data-testid={`network-copy-${mode.slug}`}
         >
@@ -107,16 +107,16 @@ export function NetworkShowcaseSection({
         {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span data-testid="network-total" data-total={total} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-sm font-medium text-zinc-200">
+        <span data-testid="network-total" data-total={total} className="pill-violet inline-flex min-h-9 max-w-full items-center gap-2 px-3.5 text-sm font-medium text-zinc-100">
           <span className="dot-live" />
           <span className="num">{tr("net.playersOnline", { n: total })}</span>
-          {address && <span className="num text-zinc-500" dir="ltr">{address}</span>}
+          {address && <span className="num text-zinc-300" dir="ltr">{address}</span>}
         </span>
         {address && (
           <button
             type="button"
             onClick={() => !preview && copy(address)}
-            className="btn-ghost min-h-11 rounded-full px-3 text-xs sm:min-h-9"
+            className="btn-violet-ghost min-h-11 rounded-full px-3 text-xs sm:min-h-9"
             data-testid="network-copy-main"
           >
             {copied === address ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -132,7 +132,7 @@ export function NetworkShowcaseSection({
       {modes.length === 0 ? (
         <p className="text-center text-zinc-500">{tr("net.empty")}</p>
       ) : (
-        <div className="card grid grid-cols-1 gap-px overflow-hidden bg-white/[0.08]">
+        <div className="glass-violet grid grid-cols-1 gap-px overflow-hidden">
           {modes.map((m) => (
             <NetworkModeCard key={m.id} mode={m} lang={lang} preview={preview} />
           ))}

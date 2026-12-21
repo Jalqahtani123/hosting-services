@@ -10,6 +10,7 @@ import { UptimeBars } from "@/components/status/uptime-bars";
 import { uptimeTip } from "@/lib/uptime-tooltip";
 import { getPublicStatus } from "@/lib/status-feed";
 import { PublicServers } from "@/components/status/public-servers";
+import { spotsStatusLine } from "@/components/storefront/capacity-badge";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -50,9 +51,7 @@ export default async function StatusPage() {
         <div>
           <div className="eyebrow">{t(lang, "status.spots")}</div>
           <div className={cn("num text-xl font-semibold", spots.remaining ? "text-white" : "text-red-300")}>
-            {spots.remaining
-              ? t(lang, "status.spotsOpen", { open: spots.remaining, max: spots.max })
-              : t(lang, "status.spotsFull", { used: spots.used, max: spots.max })}
+            {spotsStatusLine(spots, lang)}
           </div>
         </div>
         <Link href={spots.remaining ? "/plans" : "/configure"} className="btn-primary min-h-11">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>

@@ -340,7 +340,7 @@ export function OrderWizard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
         </div>
-        <WaitlistForm capacity={capacity} lang={lang} />
+        <WaitlistForm lang={lang} />
       </div>
     );
   }

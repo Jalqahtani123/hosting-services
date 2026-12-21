@@ -329,7 +329,8 @@ describe("true purple liquid glass", () => {
   const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
   it("modal constants are translucent glass, not an opaque wall", () => {
     for (const t of ["bg-black/45", "backdrop-blur-md"]) expect(TOPUP_MODAL_BACKDROP_CLASS).toContain(t);
-    for (const t of ["bg-[#0f0b1a]/75", "backdrop-blur-xl", "border-white/12"]) expect(TOPUP_MODAL_PANEL_CLASS).toContain(t);
+    for (const t of ["bg-[#0f0b1a]/50", "bg-[linear-gradient(145deg,rgba(139,92,246,0.16)", "backdrop-blur-xl", "border-violet-300/20", "inset_0_1px_0_rgba(221,214,254,0.28)", "topup-glass-panel"]) expect(TOPUP_MODAL_PANEL_CLASS).toContain(t);
+    expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("topup-glass-backdrop");
     for (const t of OPAQUE) {
       expect(TOPUP_MODAL_BACKDROP_CLASS).not.toContain(t);
       expect(TOPUP_MODAL_PANEL_CLASS).not.toContain(t);
@@ -367,11 +368,11 @@ describe("true purple liquid glass", () => {
   it("globals.css keeps the glass fallbacks, adds purple ones, and emits -webkit-backdrop-filter for the glass classes", () => {
     const css = src("src/app/globals.css");
     expect(css).toContain('[data-glass="purple"] { background: #6d28d9; }');
-    expect(css).toMatch(/\[data-glass="purple"\] \{ background: #6d28d9; backdrop-filter: none; -webkit-backdrop-filter: none; \}/);
+    expect(css).toContain('[data-glass="purple"] { background: #6d28d9; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }');
     expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
     expect(css).toContain("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))");
     expect(css).not.toContain("@supports not (backdrop-filter: blur(1px))");
-    expect(css).toContain('[data-glass="purple-selected"] { background: #3b2a6b; backdrop-filter: none; -webkit-backdrop-filter: none; }');
+    expect(css).toContain('[data-glass="purple-selected"] { background: #3b2a6b; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }');
     expect(css.match(/\[data-glass="purple-selected"\]/g)).toHaveLength(2);
     expect(css).toMatch(/\.glass-sheet[\s\S]*?-webkit-backdrop-filter: blur\(36px\)/);
     expect(css).toMatch(/\.glass-backdrop \{[^}]*-webkit-backdrop-filter: blur\(6px\)/);

@@ -42,14 +42,14 @@ function PluginToggles() {
   const enabled = PLUGINS.filter((p) => on[p.file]).length;
   return (
     <div>
-      <ul className="divide-y divide-white/5 rounded-lg border border-white/[0.08] bg-black/30">
+      <ul className="glass-violet divide-y divide-violet-200/10 rounded-lg">
         {PLUGINS.map((p) => (
           <li key={p.file} className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
             <div className="min-w-0">
               <div className={cn("num truncate text-[13px]", on[p.file] ? "text-zinc-100" : "text-zinc-500 line-through decoration-zinc-600")} dir="ltr">
                 {p.file}.jar{on[p.file] ? "" : <span className="text-ember no-underline">.disabled</span>}
               </div>
-              <div className="text-[11px] text-zinc-500">{p.blurb}</div>
+              <div className="text-[11px] text-zinc-400">{p.blurb}</div>
             </div>
             <button
               type="button"
