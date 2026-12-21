@@ -5,11 +5,11 @@ import { Check, Copy, ExternalLink, Landmark, Loader2, MessageCircle, Ticket } f
 import { createTopupRequestAction, openTopupWebsiteTicketAction, type CreatedTopupRequest, type TopupWebsiteTicket } from "@/actions/topup-requests";
 import { useAction } from "@/components/ui/use-action";
 import { TimeAgo } from "@/components/time-ago";
-import { amountLabel, DISCORD_VERIFICATION_NOTE, discordTicketMessage, TOPUP_METHODS, TOPUP_METHOD_LABEL, type TopupMethodKey } from "@/lib/topup-request";
+import { amountLabel, DISCORD_VERIFICATION_NOTE, discordTicketMessage, supportTicketUrl, TOPUP_METHODS, TOPUP_METHOD_LABEL, topupRowLabel, type TopupMethodKey } from "@/lib/topup-request";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-export type RecentTopup = { id: string; code: string; amount: number | null; method: TopupMethodKey; status: "PENDING" | "APPROVED" | "REJECTED"; createdAt: string };
+export type RecentTopup = { id: string; code: string; amount: number | null; method: TopupMethodKey; status: "PENDING" | "APPROVED" | "REJECTED"; createdAt: string; /** BILLING website ticket already opened for this request, if any */ ticketId?: number | null };
 
 const STATUS_STYLE = {
   PENDING: "border-amber-500/25 bg-amber-500/10 text-amber-300",
@@ -19,7 +19,7 @@ const STATUS_STYLE = {
 
 const websiteTicketButtonClass = (selected: boolean) => selected
   ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
-  : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#8b5cf6] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+  : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#6d28d9] hover:border-[#a78bfa] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 const discordTicketButtonClass = (selected: boolean) => selected
   ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
   : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-white/[0.05] text-white/80 hover:bg-white/[0.09] border border-white/[0.12] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
@@ -212,7 +212,10 @@ export function BankTopupCard({
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="num font-medium text-white">{r.code}</span>
                 <span className="num text-zinc-300">{amountLabel(r.amount, currency)}</span>
-                <span className="text-xs text-zinc-500">{TOPUP_METHOD_LABEL[r.method]} · <TimeAgo date={r.createdAt} /></span>
+                <span className="text-xs text-white/58">{topupRowLabel(r.method, r.ticketId != null)} · <TimeAgo date={r.createdAt} /></span>
+                {r.ticketId != null && (
+                  <a className="inline-flex items-center gap-1 text-xs text-zinc-200 underline-offset-2 hover:text-white hover:underline" href={supportTicketUrl(r.ticketId)} data-testid="topup-recent-ticket-link"><Ticket className="h-3 w-3" /> View ticket #{r.ticketId}</a>
+                )}
                 <span className={cn("badge ms-auto border", STATUS_STYLE[r.status])}>{r.status === "PENDING" ? "Pending" : r.status === "APPROVED" ? "Approved" : "Rejected"}</span>
               </li>
             ))}

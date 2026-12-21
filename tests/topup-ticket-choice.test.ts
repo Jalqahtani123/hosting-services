@@ -14,7 +14,7 @@ vi.mock("@/components/time-ago", () => ({ TimeAgo: () => null }));
 const m = vi.hoisted(() => ({
   prisma: {
     walletTopupRequest: { findFirst: vi.fn(), create: vi.fn(), count: vi.fn() },
-    ticket: { findFirst: vi.fn() },
+    ticket: { findFirst: vi.fn(), findMany: vi.fn() },
   },
   user: { id: "u1", name: "Sam", email: "cust@example.com", role: "USER", walletBalance: 0 },
   requireUser: vi.fn(),
@@ -36,7 +36,8 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { createTopupRequestAction, openTopupWebsiteTicketAction } from "@/actions/topup-requests";
 import { BankTopupCard } from "@/components/wallet/bank-topup-card";
-import { DISCORD_VERIFICATION_NOTE, supportTicketUrl, topupTicketSubject, websiteTicketContent } from "@/lib/topup-request";
+import { DISCORD_VERIFICATION_NOTE, supportTicketUrl, topupRowLabel, topupTicketSubject, websiteTicketContent } from "@/lib/topup-request";
+import { topupTicketIds } from "@/lib/topup-tickets";
 
 const row = (o: Record<string, unknown> = {}) => ({ id: "t1", code: "DP-7K3M", userId: "u1", amount: 5000, method: "BANK_TRANSFER", status: "PENDING", ...o });
 
@@ -174,7 +175,7 @@ describe("top-up card flow rule (rendered)", () => {
   });
   describe("purple spec classes, per button", () => {
     const T = "transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
-    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#8b5cf6] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] ${T}`;
+    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#6d28d9] hover:border-[#a78bfa] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] ${T}`;
     const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md ${T}`;
     const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 ${T}`;
     const COPY = `w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] ${T}`;
@@ -192,5 +193,88 @@ describe("top-up card flow rule (rendered)", () => {
       expect(cls(d, "topup-open-discord-ticket")).toContain(DISCORD_SELECTED);
       expect(cls(d, "topup-copy")).toContain(COPY);
     });
+  });
+});
+
+// WCAG 2.x contrast ratio of two #rrggbb colours.
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+describe("Open Website Ticket button contrast", () => {
+  const out = card({ 3: created("BANK_TRANSFER") });
+  it("keeps WCAG AA (>= 4.5:1) for its text at rest and on hover", () => {
+    expect(contrast("#f5f5f7", "#7c3aed")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("#f5f5f7", "#6d28d9")).toBeGreaterThanOrEqual(4.5);
+    // the previous hover colour was the failing one (about 3.9:1)
+    expect(contrast("#f5f5f7", "#8b5cf6")).toBeLessThan(4.5);
+  });
+  it("hovers to the darker purple (still purple, still lifted by a brighter border), never the old light one", () => {
+    expect(out).toContain("bg-[#7c3aed]");
+    expect(out).toContain("hover:bg-[#6d28d9]");
+    expect(out).toContain("hover:border-[#a78bfa]");
+    expect(out).not.toContain("hover:bg-[#8b5cf6]");
+  });
+});
+
+const recentRow = (o: Record<string, unknown> = {}) => ({ id: "r1", code: "DP-7K3M", amount: 5000, method: "BANK_TRANSFER" as const, status: "PENDING" as const, createdAt: "2026-12-21T10:00:00.000Z", ...o });
+const cardWithRecent = (recent: unknown[]) => {
+  hook.overrides = {};
+  hook.calls = 0;
+  return renderToStaticMarkup(createElement(BankTopupCard, { currency: "QAR", minTopUp: 1000, recent: recent as never }));
+};
+const recentList = (html: string) => html.slice(html.indexOf('data-testid="topup-recent"'));
+
+describe("Your recent requests", () => {
+  it("shows View ticket #N straight away when a website ticket already exists (e.g. after a reload)", () => {
+    const html = recentList(cardWithRecent([recentRow({ ticketId: 42 })]));
+    expect(html).toContain('data-testid="topup-recent-ticket-link"');
+    expect(html).toContain('href="/dashboard/support?ticket=42"');
+    expect(html).toContain("View ticket #42");
+  });
+  it("shows no ticket link for a request without a ticket yet", () => {
+    const html = recentList(cardWithRecent([recentRow({ ticketId: null }), recentRow({ id: "r2", code: "DP-9XZA" })]));
+    expect(html).not.toContain("topup-recent-ticket-link");
+    expect(html).not.toContain("View ticket");
+  });
+  it("labels bank-transfer rows as bank transfer / website ticket, with no Discord text", () => {
+    const withTicket = recentList(cardWithRecent([recentRow({ ticketId: 42 })]));
+    const without = recentList(cardWithRecent([recentRow()]));
+    expect(withTicket).toContain("Bank transfer · Website ticket");
+    expect(without).toContain("Bank transfer");
+    expect(withTicket).not.toMatch(/Discord/i);
+    expect(without).not.toMatch(/Discord/i);
+  });
+  it("still names a Discord-ticket request by its own method", () => {
+    expect(recentList(cardWithRecent([recentRow({ method: "DISCORD_TICKET" })]))).toContain("Discord ticket");
+    expect(topupRowLabel("DISCORD_TICKET", false)).toBe("Discord ticket");
+    expect(topupRowLabel("BANK_TRANSFER", false)).toBe("Bank transfer");
+    expect(topupRowLabel("BANK_TRANSFER", true)).toBe("Bank transfer · Website ticket");
+  });
+});
+
+describe("topupTicketIds", () => {
+  it("maps each DP-XXXX code to the customer's BILLING ticket and uses the oldest when there are several", async () => {
+    m.prisma.ticket.findMany.mockResolvedValue([
+      { id: 7, subject: topupTicketSubject("DP-7K3M") },
+      { id: 9, subject: topupTicketSubject("DP-7K3M") },
+      { id: 12, subject: topupTicketSubject("DP-9XZA") },
+    ]);
+    expect(await topupTicketIds("u1", ["DP-7K3M", "DP-9XZA", "DP-NONE"])).toEqual({ "DP-7K3M": 7, "DP-9XZA": 12 });
+    expect(m.prisma.ticket.findMany).toHaveBeenCalledWith({ where: { userId: "u1", category: "BILLING", subject: { in: ["Top-up DP-7K3M", "Top-up DP-9XZA", "Top-up DP-NONE"] } }, orderBy: { createdAt: "asc" }, select: { id: true, subject: true } });
+  });
+  it("makes no query when there are no requests", async () => {
+    m.prisma.ticket.findMany.mockClear();
+    expect(await topupTicketIds("u1", [])).toEqual({});
+    expect(m.prisma.ticket.findMany).not.toHaveBeenCalled();
+  });
+  it("the website-ticket action looks for the same BILLING ticket, so it never duplicates the one the page links to", async () => {
+    await openTopupWebsiteTicketAction("DP-7K3M");
+    expect(m.prisma.ticket.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: "u1", category: "BILLING", subject: "Top-up DP-7K3M" } }));
   });
 });

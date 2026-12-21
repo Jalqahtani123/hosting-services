@@ -70,7 +70,7 @@ export async function openTopupWebsiteTicketAction(code: string): Promise<Action
     if (!req) return fail("Request not found");
     if (req.status !== "PENDING") return fail("This request was already reviewed.");
     const subject = topupTicketSubject(req.code);
-    const existing = await prisma.ticket.findFirst({ where: { userId: user.id, subject }, select: { id: true } });
+    const existing = await prisma.ticket.findFirst({ where: { userId: user.id, category: "BILLING", subject }, orderBy: { createdAt: "asc" }, select: { id: true } });
     if (existing) return ok<TopupWebsiteTicket>({ ticketId: existing.id, url: supportTicketUrl(existing.id), existing: true });
     const settings = await getSettings();
     const content = websiteTicketContent({ code: req.code, email: user.email, amountMinor: req.amount, method: req.method, currency: settings.currency });

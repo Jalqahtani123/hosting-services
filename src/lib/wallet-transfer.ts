@@ -73,3 +73,18 @@ export function transferReference(random: () => string = () => globalThis.crypto
 
 export const transferOutNote = (toEmail: string, note: string | null) => `Transfer to ${toEmail}${note ? `: ${note}` : ""}`;
 export const transferInNote = (fromEmail: string, note: string | null) => `Transfer from ${maskEmail(fromEmail)}${note ? `: ${note}` : ""}`;
+
+/** Transfers between customers move money around; they are neither money added nor money spent. */
+export const isTransferType = (type: string) => type === "TRANSFER_IN" || type === "TRANSFER_OUT";
+
+/** "Total added" / "Total spent" for the wallet page. Transfer rows are left out of both (they still show in the ledger). */
+export function ledgerTotals(txs: ReadonlyArray<{ type: string; amount: number }>): { deposits: number; spent: number } {
+  let deposits = 0;
+  let spent = 0;
+  for (const t of txs) {
+    if (isTransferType(t.type)) continue;
+    if (t.amount > 0) deposits += t.amount;
+    else if (t.amount < 0) spent -= t.amount;
+  }
+  return { deposits, spent };
+}

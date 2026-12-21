@@ -17,6 +17,8 @@ import { ReferralCard } from "@/components/wallet/referral-card";
 import { BankTopupCard } from "@/components/wallet/bank-topup-card";
 import { TransferCard } from "@/components/wallet/transfer-card";
 import { listSavedRecipients } from "@/lib/wallet-recipients";
+import { topupTicketIds } from "@/lib/topup-tickets";
+import { ledgerTotals } from "@/lib/wallet-transfer";
 
 export const metadata: Metadata = { title: "Wallet" };
 
@@ -47,10 +49,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     prisma.walletTopupRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
     listSavedRecipients(user.id),
   ]);
-  // Transfers between customers move money around; they are neither money added nor money spent.
-  const counted = txs.filter((t) => t.type !== "TRANSFER_IN" && t.type !== "TRANSFER_OUT");
-  const deposits = counted.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
-  const spent = counted.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
+  const { deposits, spent } = ledgerTotals(txs);
+  const ticketIds = await topupTicketIds(user.id, recentTopups.map((r) => r.code));
   return (
     <div className="space-y-6">
       <h1 className="display text-2xl">Wallet</h1>
@@ -87,7 +87,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
       <BankTopupCard
         currency={s.currency}
         minTopUp={s.minTopUp}
-        recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString() }))}
+        recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString(), ticketId: ticketIds[r.code] ?? null }))}
       />
       <TransferCard currency={s.currency} balance={user.walletBalance} recipients={savedRecipients} />
       <ReferralCard {...referral} origin={await linkBase()} />

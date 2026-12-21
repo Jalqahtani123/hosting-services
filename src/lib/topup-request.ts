@@ -53,6 +53,10 @@ export function discordTicketMessage(i: { code: string; email: string; amountMin
   ].join("\n");
 }
 
+/** Label for a row in "Your recent requests": each row is named by its own method, and a bank-transfer row never mentions Discord. */
+export const topupRowLabel = (method: TopupMethodKey, hasWebsiteTicket: boolean) =>
+  method === "BANK_TRANSFER" ? (hasWebsiteTicket ? "Bank transfer · Website ticket" : "Bank transfer") : TOPUP_METHOD_LABEL[method];
+
 /** Shown wherever a request is confirmed: the website ticket does not replace the Discord check. */
 export const DISCORD_VERIFICATION_NOTE = "Discord ticket verification is still required either way before your wallet is credited.";
 
