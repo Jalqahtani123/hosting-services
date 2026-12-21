@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { AlertTriangle, AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus, Archive, Download } from "lucide-react";
+import { AlertTriangle, AlertOctagon, Ban, Server as ServerIcon, Globe2, MessageSquare, CheckCircle, ExternalLink, EyeOff, FileUp, LayoutGrid, MemoryStick, Pencil, Play, Plus, RotateCw, Search, Square, Table2, Trash2, Wrench, Network, CopyPlus, Archive, Download, Radio } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { Modal, Tabs, Toggle, ProgressBar, Field } from "@/components/ui/primitives";
@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/ui/status";
 import { broadcastNode } from "@/actions/admin/ops";
 import { Megaphone } from "lucide-react";
 import { saveServerAsTemplate } from "@/actions/advanced";
-import { adminDeleteServerRecordAction, adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setStaffOnly } from "@/actions/admin/servers";
+import { adminDeleteServerRecordAction, adminEditServer, adminPower, adminReinstall, adminSuspend, adminTerminate, adminUnsuspend, bulkImportServers, importServer, migrateServer, reassignServer, resyncDns, setShowOnStatus, setStaffOnly } from "@/actions/admin/servers";
 import { Countdown } from "@/components/panel/grace-banner";
 import { ArchivedServers, type ArchivedRow } from "@/components/admin/archived-servers";
 import { archiveServerAction } from "@/actions/admin/archive";
@@ -27,7 +27,7 @@ type Row = {
   id: string; name: string; status: string; software: string; version: string; ramGb: number; cpuCores: number; storageGb: number; backupSlots: number;
   numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
   provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
-  billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean;
+  billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean; showOnStatus: boolean;
   lastPlayers: number | null; lastMaxPlayers: number | null; ghost: boolean;
   bedrockPort: number | null; dnsStatus: string | null; dnsError: string | null; vcpu: import("@/lib/vcpu-status").VcpuStatus;
 };
@@ -271,6 +271,15 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
+                      </button>}
+                      {isAdmin && s.status !== "TERMINATED" && s.status !== "ARCHIVED" && <button
+                        className={cn("btn-ghost btn-sm", s.showOnStatus && "text-emerald-300")}
+                        title={s.showOnStatus ? "Listed on the public status page, click to hide it" : "List on the public status page (needs a subdomain)"}
+                        aria-pressed={s.showOnStatus}
+                        aria-label={`${s.showOnStatus ? "Hide" : "Show"} ${s.name} on the public status page`}
+                        onClick={() => run(() => setShowOnStatus(s.id, !s.showOnStatus))}
+                      >
+                        <Radio className="h-3.5 w-3.5" />
                       </button>}
                       {perms.template && !s.isExternal && (
                         <button className="btn-ghost btn-sm" title="Save as store template" aria-label={`Save ${s.name} as template`} onClick={async () => { const n = await prompt({ title: "Save as store template", label: "Template name", defaultValue: `${s.name} template`, confirmLabel: "Save template" }); if (n) void run(() => saveServerAsTemplate(s.id, n), { refresh: false }); }}>

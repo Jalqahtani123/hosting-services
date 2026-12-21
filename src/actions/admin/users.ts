@@ -11,6 +11,7 @@ import { buildUserDetail, totalSpent as sumSpent, type UserDetailDTO } from "@/l
 import { parseStaffCreateInput, type StaffCreateInput } from "@/lib/staff-input";
 import { staffServerFilter, validateServerAccessInput, normalizeServerAccess, type StaffServerAccess } from "@/lib/staff-server-access";
 import { requestOrigin } from "@/lib/request-origin";
+import { diffStaffAccess, isEmptyDiff } from "@/lib/staff-preview";
 import { audit } from "@/lib/audit";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { createResetLink } from "@/lib/reset";
@@ -230,7 +231,7 @@ export async function createStaffAccountAction(input: unknown): Promise<ActionRe
   });
 }
 
-export type ServerAccessOption = { id: string; name: string; owner: string; port: number | null };
+export type ServerAccessOption = { id: string; name: string; owner: string; ownerName: string | null; ownerEmail: string; software: string; status: string; port: number | null };
 
 /** ADMIN only: every live server for the staff "Selected servers" checklist. */
 export async function listServerAccessOptions(): Promise<ActionResult<ServerAccessOption[]>> {
@@ -238,11 +239,11 @@ export async function listServerAccessOptions(): Promise<ActionResult<ServerAcce
     await requireAdmin();
     const rows = await prisma.server.findMany({
       where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: { not: "DELETED" } },
-      select: { id: true, name: true, port: true, owner: { select: { name: true, email: true } } },
+      select: { id: true, name: true, port: true, software: true, status: true, owner: { select: { name: true, email: true } } },
       orderBy: { name: "asc" },
       take: 2000,
     });
-    return ok(rows.map((s) => ({ id: s.id, name: s.name, owner: s.owner.name ?? s.owner.email, port: s.port })));
+    return ok(rows.map((s) => ({ id: s.id, name: s.name, owner: s.owner.name ?? s.owner.email, ownerName: s.owner.name, ownerEmail: s.owner.email, software: s.software, status: s.status, port: s.port })));
   });
 }
 
@@ -250,7 +251,9 @@ export async function listServerAccessOptions(): Promise<ActionResult<ServerAcce
 async function resolveServerAccess(raw: { serverAccessMode?: unknown; allowedServerIds?: unknown }): Promise<{ ok: true; value: StaffServerAccess } | { ok: false; error: string }> {
   const ids = Array.isArray(raw.allowedServerIds) ? raw.allowedServerIds.filter((x): x is string => typeof x === "string") : [];
   const existing = ids.length ? new Set((await prisma.server.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((s) => s.id)) : new Set<string>();
-  return validateServerAccessInput(raw, existing);
+  // Servers that were deleted since the list was saved are dropped quietly: the picker cannot show them, so rejecting them would
+  // leave the admin unable to save any change for this staff member.
+  return validateServerAccessInput({ ...raw, allowedServerIds: ids.filter((id) => existing.has(id)) }, existing);
 }
 
 export async function updateStaffPermissionsAction(userId: string, presetName: string, permissions: Partial<StaffPermissionSet>, staffTitle?: string, access?: { serverAccessMode: string; allowedServerIds: string[] }): Promise<ActionResult> {
@@ -267,7 +270,11 @@ export async function updateStaffPermissionsAction(userId: string, presetName: s
       nextAccess = v.value;
     }
     await prisma.user.update({ where: { id: userId }, data: { staffPermissions: next as unknown as Prisma.InputJsonValue, staffTitle: title, serverAccessMode: nextAccess.serverAccessMode, allowedServerIds: nextAccess.allowedServerIds } });
-    await audit(admin.id, "staff.permissions", { type: "user", id: userId }, { before: normalizePermissions(target.staffPermissions) as unknown as Prisma.InputJsonValue, after: next as unknown as Prisma.InputJsonValue, title, serverAccess: { before: normalizeServerAccess(target), after: nextAccess } as unknown as Prisma.InputJsonValue });
+    const before = { perms: normalizePermissions(target.staffPermissions), access: normalizeServerAccess(target) };
+    const diff = diffStaffAccess(before, { perms: next, access: nextAccess });
+    if (!isEmptyDiff(diff) || title !== target.staffTitle) {
+      await audit(admin.id, "staff.permissions", { type: "user", id: userId }, { diff: diff as unknown as Prisma.InputJsonValue, title });
+    }
     revalidatePath("/admin/users");
     return ok(undefined, "Permissions saved");
   });

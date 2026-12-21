@@ -46,7 +46,7 @@ export function AddonCard({
   }
 
   return (
-    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-black/20 p-4" data-testid="addon-card" data-slug={project.slug}>
+    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-black/20 shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="addon-card" data-slug={project.slug}>
       <div className="flex min-w-0 items-start gap-3">
         <AddonIcon src={project.icon} kind={kind} className="h-12 w-12 rounded-xl" />
         <div className="min-w-0 flex-1">

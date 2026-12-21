@@ -6,7 +6,8 @@ import { prisma } from "./prisma";
 import { cookies } from "next/headers";
 import { sessionRevoked } from "./user-sessions";
 
-export const SESSION_COOKIE = /(^|[.-])(authjs|next-auth)\.session-token(\.\d+)?$/;
+import { SESSION_COOKIE } from "./session-cookies";
+export { SESSION_COOKIE };
 
 async function hasSessionCookie(): Promise<boolean> {
   try {

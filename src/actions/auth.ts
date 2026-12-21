@@ -5,7 +5,9 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { z } from "zod";
-import { signIn, signOut } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
+import { cookies } from "next/headers";
+import { sessionCookieClears } from "@/lib/session-cookies";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { notifyDiscord } from "@/lib/discord";
@@ -45,9 +47,19 @@ export async function loginWithProvider(form: FormData) {
   await signIn(provider, { redirectTo: safeCallback(form.get("callbackUrl")) });
 }
 
+/**
+ * Signs out for real and lands on the login page: the session row is revoked (a copied token stops working), Auth.js clears
+ * its cookie, and any session cookie left over (plain, __Secure- or chunked) is expired with the same path / flags so
+ * middleware never sees a half-signed-out state.
+ */
 export async function logout() {
-  await signOut({ redirect: false });
-  redirect("/");
+  const session = await auth().catch(() => null);
+  const sid = session?.user?.sid;
+  if (sid) await prisma.userSession.updateMany({ where: { id: sid, revokedAt: null }, data: { revokedAt: new Date() } }).catch(() => undefined);
+  await signOut({ redirect: false }).catch(() => undefined);
+  const jar = await cookies();
+  for (const c of sessionCookieClears(jar.getAll().map((x) => x.name))) jar.set(c.name, c.value, c.options);
+  redirect("/login");
 }
 
 const registerSchema = z.object({

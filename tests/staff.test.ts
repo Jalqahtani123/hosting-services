@@ -64,8 +64,8 @@ describe("helpers", () => {
     expect(pw).toMatch(/^[A-Za-z0-9!@#$%&*?]+$/);
   });
   it("sanitizes the saved preset order into a full permutation", () => {
-    expect(sanitizePresetOrder(["CUSTOM", "bogus", "CUSTOM", "NETWORK_MODERATOR"])).toEqual(["CUSTOM", "NETWORK_MODERATOR", "TICKET_HELPER", "SERVER_TECHNICIAN"]);
-    expect(sanitizePresetOrder("x")).toHaveLength(4);
+    expect(sanitizePresetOrder(["CUSTOM", "bogus", "CUSTOM", "NETWORK_MODERATOR"])).toEqual(["CUSTOM", "NETWORK_MODERATOR", "MAINTENANCE", "SUPPORT", "DEVELOPER", "ADMIN", "TICKET_HELPER", "SERVER_TECHNICIAN"]);
+    expect(sanitizePresetOrder("x")).toHaveLength(8);
   });
 });
 

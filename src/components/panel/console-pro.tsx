@@ -128,7 +128,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           >
             <Stethoscope className="h-4 w-4" /> Diagnose log
           </button>
-          <div className="mr-1 inline-flex rounded-lg border border-line bg-black/20 p-0.5 text-xs">
+          <div className="mr-1 inline-flex rounded-lg border border-line bg-black/20 shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
               <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-white/15 text-white shadow-sm" : "text-zinc-300 hover:text-white")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
                 {m === "lite" ? "Lite" : "Terminal"}

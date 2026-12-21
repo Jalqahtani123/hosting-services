@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowLeft, ChevronDown, Lock, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "@/components/ui/primitives";
+import { SignOutButton } from "@/components/sign-out-button";
 import { StatusBadge } from "@/components/ui/status";
 import { TOOLS, type ToolDef, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
@@ -121,6 +122,7 @@ export function LeftRail({
       <Link href={backHref} className="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-zinc-400 hover:text-white">
         <ArrowLeft className="h-4 w-4" /> {backLabel}
       </Link>
+      <SignOutButton variant="row" />
     </aside>
   );
 }

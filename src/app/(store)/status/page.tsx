@@ -8,6 +8,8 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { UptimeBars } from "@/components/status/uptime-bars";
 import { uptimeTip } from "@/lib/uptime-tooltip";
+import { getPublicStatus } from "@/lib/status-feed";
+import { PublicServers } from "@/components/status/public-servers";
 
 export const metadata: Metadata = { title: "Status" };
 
@@ -24,12 +26,13 @@ export default async function StatusPage() {
   const lang = await getLocale();
   const today = qatarDay(new Date());
   const from = new Date(today.getTime() - 29 * DAY);
-  const [nodes, days, cap, running, total] = await Promise.all([
+  const [nodes, days, cap, running, total, publicServers] = await Promise.all([
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.uptimeDay.findMany({ where: { day: { gte: from } } }),
     getCapacity(),
     prisma.server.count({ where: { status: "RUNNING" } }),
     prisma.server.count({ where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, staffOnly: false } }),
+    getPublicStatus().catch(() => ({ servers: [], updatedAt: new Date().toISOString() })),
   ]);
   const allOk = nodes.every((n) => n.status === "ONLINE");
   const spots = cap.spots;
@@ -54,6 +57,8 @@ export default async function StatusPage() {
         </div>
         <Link href={spots.remaining ? "/plans" : "/configure"} className="btn-primary min-h-11">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
       </div>
+
+      <PublicServers initial={publicServers} />
 
       <div className="card card-pad space-y-6">
         <h2 className="text-lg font-bold text-white">{t(lang, "status.uptime")}</h2>

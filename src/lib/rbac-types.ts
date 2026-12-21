@@ -3,7 +3,10 @@
  * ADMIN has every flag; USER has none; STAFF has exactly what the Admin granted.
  */
 
-export type StaffPresetKey = "TICKET_HELPER" | "SERVER_TECHNICIAN" | "NETWORK_MODERATOR" | "CUSTOM";
+/** MAINTENANCE / SUPPORT / DEVELOPER / ADMIN are the current role presets; the first three are legacy keys kept so stored rows still normalize. */
+export type StaffPresetKey = "MAINTENANCE" | "SUPPORT" | "DEVELOPER" | "ADMIN" | "TICKET_HELPER" | "SERVER_TECHNICIAN" | "NETWORK_MODERATOR" | "CUSTOM";
+
+export const STAFF_PRESET_NAMES: readonly StaffPresetKey[] = ["MAINTENANCE", "SUPPORT", "DEVELOPER", "ADMIN", "TICKET_HELPER", "SERVER_TECHNICIAN", "NETWORK_MODERATOR", "CUSTOM"];
 
 export interface StaffPermissionSet {
   presetName: StaffPresetKey;
@@ -14,6 +17,8 @@ export interface StaffPermissionSet {
   // Group 2: Support & Top-Up Desk
   canViewTickets: boolean;
   canReplyTickets: boolean;
+  /** Open new tickets from their own account (legacy stored staff without the key inherit true) */
+  canCreateTickets: boolean;
   canManageGraceHolds: boolean;
   /** View receipt images only — NEVER grants QAR credit authority */
   canViewTopUpReceipts: boolean;
@@ -65,6 +70,7 @@ export const PERMISSION_GROUPS: { title: string; keys: { key: PermissionKey; lab
     keys: [
       { key: "canViewTickets", label: "View support tickets", help: "Support desk access" },
       { key: "canReplyTickets", label: "Reply to tickets", help: "Post replies and change ticket status" },
+      { key: "canCreateTickets", label: "Create tickets", help: "Open tickets from their own account (customers are unaffected)" },
       { key: "canManageGraceHolds", label: "Manage world backup holds", help: "Archive worlds for unpaid servers" },
       { key: "canViewTopUpReceipts", label: "View top-up receipts", help: "See receipt images, crediting wallets stays Admin-only" },
     ],
@@ -128,17 +134,40 @@ export const NO_PERMISSIONS: StaffPermissionSet = build([], "CUSTOM");
 export const ALL_PERMISSIONS: StaffPermissionSet = build(PERMISSION_KEYS, "CUSTOM");
 
 export const STAFF_PRESETS: Record<Exclude<StaffPresetKey, "CUSTOM">, { label: string; description: string; permissions: StaffPermissionSet }> = {
+  MAINTENANCE: {
+    label: "Maintenance",
+    description: "Inspects approved servers only: status, console (read-only), restart / stop. Tickets are read-only. No files or settings.",
+    permissions: build(["canViewAllServers", "canViewConsole", "canPowerServers", "canViewTickets"], "MAINTENANCE"),
+  },
+  SUPPORT: {
+    label: "Support",
+    description: "Answers and opens tickets, manages world backup holds, views top-up receipts and basic server status. No console or files.",
+    permissions: build(["canViewTickets", "canReplyTickets", "canCreateTickets", "canManageGraceHolds", "canViewTopUpReceipts", "canViewAllServers"], "SUPPORT"),
+  },
+  DEVELOPER: {
+    label: "Developer",
+    description: "Console, commands, files and plugins, server properties, backups and power on approved servers only. No tickets.",
+    permissions: build(
+      ["canViewAllServers", "canViewConsole", "canSendConsoleCommands", "canEditServerFiles", "canEditServerProperties", "canManageBackupsAndSchedules", "canPowerServers"],
+      "DEVELOPER",
+    ),
+  },
+  ADMIN: {
+    label: "Admin (full staff access)",
+    description: "Every staff permission switched on. The account role stays STAFF: wallet crediting, admin password resets, deleting or archiving servers, wipe / reinstall and port or subdomain edits remain impossible.",
+    permissions: build(PERMISSION_KEYS, "ADMIN"),
+  },
   TICKET_HELPER: {
     label: "Ticket helper",
     description: "Answers tickets and checks receipts. No customer emails, wallets or server controls.",
-    permissions: build(["canViewTickets", "canReplyTickets", "canManageGraceHolds", "canViewTopUpReceipts"], "TICKET_HELPER"),
+    permissions: build(["canViewTickets", "canReplyTickets", "canCreateTickets", "canManageGraceHolds", "canViewTopUpReceipts"], "TICKET_HELPER"),
   },
   SERVER_TECHNICIAN: {
     label: "Server technician",
     description: "Fixes assigned servers: power, console, settings, files, players, backups, templates, Crafty and ports. No emails or wallets.",
     permissions: build(
       [
-        "canViewAllServers", "canPowerServers", "canKillServer", "canViewConsole", "canSendConsoleCommands", "canEditServerProperties", "canEditServerFiles",
+        "canCreateTickets", "canViewAllServers", "canPowerServers", "canKillServer", "canViewConsole", "canSendConsoleCommands", "canEditServerProperties", "canEditServerFiles",
         "canManagePlayers", "canOpPlayers", "canInspectPlayerInventory", "canManageBackupsAndSchedules", "canCloneTemplates", "canViewCraftyMonitor", "canViewPortScanner",
       ],
       "SERVER_TECHNICIAN",
@@ -147,7 +176,7 @@ export const STAFF_PRESETS: Record<Exclude<StaffPresetKey, "CUSTOM">, { label: s
   NETWORK_MODERATOR: {
     label: "Network moderator",
     description: "Runs the public network showcase and maintenance broadcasts, helps in tickets.",
-    permissions: build(["canManageNetworkShowcase", "canBroadcastMaintenance", "canViewTickets", "canReplyTickets", "canViewAllServers", "canViewConsole", "canManagePlayers"], "NETWORK_MODERATOR"),
+    permissions: build(["canManageNetworkShowcase", "canBroadcastMaintenance", "canViewTickets", "canReplyTickets", "canCreateTickets", "canViewAllServers", "canViewConsole", "canManagePlayers"], "NETWORK_MODERATOR"),
   },
 };
 
@@ -168,11 +197,14 @@ export const SPLIT_FLAG_PARENT: Partial<Record<PermissionKey, PermissionKey>> = 
 
 export function normalizePermissions(raw: unknown): StaffPermissionSet {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  const preset = typeof src.presetName === "string" && ["TICKET_HELPER", "SERVER_TECHNICIAN", "NETWORK_MODERATOR", "CUSTOM"].includes(src.presetName) ? (src.presetName as StaffPresetKey) : "CUSTOM";
+  const isObject = !!raw && typeof raw === "object" && !Array.isArray(raw);
+  const preset = typeof src.presetName === "string" && (STAFF_PRESET_NAMES as readonly string[]).includes(src.presetName) ? (src.presetName as StaffPresetKey) : "CUSTOM";
   const set = { presetName: preset } as StaffPermissionSet;
   for (const k of PERMISSION_KEYS) {
     const parent = SPLIT_FLAG_PARENT[k];
-    set[k] = typeof src[k] === "boolean" ? src[k] === true : parent ? src[parent] === true : false;
+    // Stored staff that predate canCreateTickets keep the ability (nobody loses access); garbage input stays all-false.
+    const legacyDefault = k === "canCreateTickets" ? isObject : false;
+    set[k] = typeof src[k] === "boolean" ? src[k] === true : parent ? src[parent] === true : legacyDefault;
   }
   // Running commands needs a console to read.
   if (set.canSendConsoleCommands) set.canViewConsole = true;

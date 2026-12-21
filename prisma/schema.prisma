@@ -418,6 +418,8 @@ model Server {
   bedrockEnabled   Boolean         @default(false)
   /// Internal servers: never sold, never counted as a customer hosting spot
   staffOnly        Boolean         @default(false)
+  /// Opt-in: listed on the public /status page (name, version, players, MOTD and address only)
+  showOnStatus     Boolean         @default(false)
   /// Linked Crafty Controller server id (UUID)
   craftyId         String?         @unique
   /// Crafty Controller host/node label the dedicated server lives on

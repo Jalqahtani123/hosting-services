@@ -131,8 +131,8 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
         </DndContext>
       </div>
 
-      <PermissionMatrix value={perms} onChange={setPerms} />
-      <ServerAccessPicker value={access} onChange={setAccess} />
+      <PermissionMatrix value={perms} onChange={setPerms} showPresets={false} />
+      <ServerAccessPicker value={access} onChange={setAccess} presetLabel={perms.presetName === "CUSTOM" ? "Custom" : STAFF_PRESETS[perms.presetName].label} />
 
       <div className="flex justify-end gap-2 border-t border-line pt-4">
         <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>

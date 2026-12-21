@@ -131,9 +131,8 @@ test("3a. Customer servers are bought through checkout; a STAFF user is created 
   await page.getByTestId("perm-canPowerServers").check();
   await expect(page.getByTestId("perm-canKillServer")).not.toBeChecked();
   await expect(page.getByTestId("perm-canEditServerFiles")).not.toBeChecked();
-  await page.getByTestId("server-access-SELECTED").check();
-  await page.getByTestId(`server-access-pick-${allowedId}`).check();
-  await expect(page.getByTestId(`server-access-pick-${unassignedId}`)).not.toBeChecked();
+  await page.getByTestId(`server-access-pick-${allowedId}`).getByRole("switch").click();
+  await expect(page.getByTestId(`server-access-pick-${unassignedId}`).getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await page.getByTestId("staff-submit").click();
   await expect(page.getByTestId("staff-credentials")).toBeVisible();
   const u = await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } });

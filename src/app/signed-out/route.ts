@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
-import { getSessionUser, SESSION_COOKIE } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
+import { sessionCookieClears } from "@/lib/session-cookies";
 import { absoluteUrl } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
@@ -9,11 +10,9 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const session = await auth();
   if (session?.user?.id && !session.user.mfaPending && (await getSessionUser())) return NextResponse.redirect(absoluteUrl("/dashboard", req.headers));
-  const stale = req.cookies.getAll().filter((c) => SESSION_COOKIE.test(c.name));
+  const stale = sessionCookieClears(req.cookies.getAll().map((c) => c.name));
   const res = NextResponse.redirect(absoluteUrl(session?.user || stale.length ? "/login?error=revoked" : "/login", req.headers));
   // Expire every Auth.js session cookie (plain, __Secure- and chunked .0/.1 variants) on this host.
-  for (const c of stale) {
-    res.cookies.set(c.name, "", { path: "/", maxAge: 0, httpOnly: true, sameSite: "lax", secure: c.name.startsWith("__Secure-") });
-  }
+  for (const c of stale) res.cookies.set(c.name, c.value, c.options);
   return res;
 }

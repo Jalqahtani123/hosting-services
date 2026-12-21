@@ -364,3 +364,18 @@ export async function resyncDns(serverId: string): Promise<ActionResult> {
     return ok(undefined, res.status === "REMOVED" ? "No subdomain. DNS records removed" : "DNS records are live");
   });
 }
+
+/** Opt a server in or out of the public /status page (ADMIN only, audit-logged). Only name, version, players, MOTD and address are ever published. */
+export async function setShowOnStatus(serverId: string, showOnStatus: boolean): Promise<ActionResult> {
+  return safe(async () => {
+    const admin = await requireAdmin();
+    const server = await prisma.server.findUnique({ where: { id: serverId }, select: { id: true, subdomain: true } });
+    if (!server) return fail("Server not found");
+    if (showOnStatus && !server.subdomain) return fail("Give this server a subdomain first, the status page lists servers by address.");
+    await prisma.server.update({ where: { id: serverId }, data: { showOnStatus } });
+    await audit(admin.id, "server.show_on_status", { type: "server", id: serverId }, { showOnStatus });
+    refresh();
+    revalidatePath("/status");
+    return ok(undefined, showOnStatus ? "Now listed on the public status page" : "Removed from the public status page");
+  });
+}

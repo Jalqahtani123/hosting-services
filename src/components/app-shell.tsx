@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LogOut } from "lucide-react";
-import { logout } from "@/actions/auth";
+import { SignOutButton } from "./sign-out-button";
 import { Brand } from "./brand";
 import { NavLinks, type NavItem } from "./nav-links";
 import { GlobalChrome, PaletteButton } from "./global-chrome";
@@ -47,11 +46,7 @@ export function AppShell({
               <div className="truncate text-sm font-semibold text-white">{user.name ?? "Account"}</div>
               <div className="truncate text-xs text-zinc-400">{user.email}</div>
             </div>
-            <form action={logout}>
-              <button className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white" title="Sign out" aria-label="Sign out">
-                <LogOut className="h-4 w-4" />
-              </button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </aside>
@@ -72,6 +67,7 @@ export function AppShell({
         <nav aria-label="Sections" className="border-b border-line lg:hidden">
           <FadeScroller className="snap-tabs scroll-px-3 px-3 py-1.5">
             <NavLinks items={nav} horizontal />
+            <SignOutButton variant="tab" />
           </FadeScroller>
         </nav>
         <main className="flex-1 px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>

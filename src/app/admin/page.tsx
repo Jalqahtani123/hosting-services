@@ -12,6 +12,8 @@ import { hostGauges } from "@/lib/host-stats";
 import { runLifecycle } from "@/lib/lifecycle";
 import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
+import { DeployServerCard } from "@/components/admin/deploy-server-card";
+import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { CommandCenter, type Kpi } from "@/components/admin/command-center";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -40,6 +42,7 @@ export default async function AdminHome() {
     prisma.server.count({ where: { billingState: "GRACE_PERIOD", status: { not: "ARCHIVED" }, ...serverScope(user) } }),
   ]);
   const g = cap.global;
+  const [deployCfg, deployPackages] = user.role === "ADMIN" ? await Promise.all([getPlanConfig(), getPackages({ includeHidden: true })]) : [null, []];
   const activeCount = customerServers._count;
   const hidden = { hidden: walletHidden, sub: "Hidden by Admin" };
   const kpis: Record<string, Kpi> = {
@@ -72,6 +75,7 @@ export default async function AdminHome() {
         <HardDrive className="h-4 w-4" /> Host disk is getting low: {disk.freeGb} GB free (orders pause below {s.diskGuardMinGb} GB).
       </div>
     )}
+    {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     <CommandCenter
       isAdmin={user.role === "ADMIN"}
       capacity={{ ...g }}

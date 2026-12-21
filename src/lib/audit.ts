@@ -71,7 +71,9 @@ export type AuditAction =
   | "server.download"
   | "server.trial_create"
   | "server.trial_expire"
-  | "server.trial_convert";
+  | "server.trial_convert"
+  | "server.show_on_status"
+  | "server.admin_deploy";
 
 export async function audit(
   actorId: string | null | undefined,

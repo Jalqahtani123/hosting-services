@@ -47,7 +47,7 @@ export default async function AdminServersPage() {
         backupSlots: x.backupSlots, numericIp: maskIp(x.numericIp, perms), port: x.port, subdomain: x.subdomain, ownerId: x.ownerId, ownerLabel: x.owner.name ?? maskEmailForStaff(x.owner.email, perms),
         nodeId: x.nodeId, nodeLabel: x.node ? `${x.node.flag} ${x.node.name}` : null, provisioner: x.provisioner, isExternal: x.isExternal,
         countsTowardPool: x.countsTowardPool, monthlyPrice: x.monthlyPrice, expiresAt: x.expiresAt?.toISOString() ?? null, suspendedReason: x.suspendedReason,
-        billingState: x.billingState, graceEndsAt: x.graceEndsAt?.toISOString() ?? null, staffOnly: x.staffOnly,
+        billingState: x.billingState, graceEndsAt: x.graceEndsAt?.toISOString() ?? null, staffOnly: x.staffOnly, showOnStatus: x.showOnStatus,
         lastPlayers: x.lastPlayers, lastMaxPlayers: x.lastMaxPlayers, ghost: isGhostOrExternal(x),
         bedrockPort: x.bedrockPort, dnsStatus: x.dnsStatus, dnsError: x.dnsError,
         vcpu: vcpuStatus({ provisioner: x.provisioner, vcpuCount: x.vcpuCount, cpuCores: x.cpuCores, craftyCommand: x.craftyId ? commands?.get(x.craftyId) ?? null : null }),

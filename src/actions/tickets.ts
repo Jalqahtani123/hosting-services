@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireUser, isStaff } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
+import { permissionsFor } from "@/lib/rbac-types";
 import { notifyDiscord } from "@/lib/discord";
 import { audit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
@@ -22,6 +23,7 @@ const ticketSchema = z.object({
 export async function createTicket(input: z.input<typeof ticketSchema>): Promise<ActionResult<{ id: number }>> {
   return safe(async () => {
     const user = await requireUser();
+    if (user.role === "STAFF" && !permissionsFor(user).canCreateTickets) return fail("Your Admin has not allowed you to create tickets");
     const parsed = ticketSchema.safeParse(input);
     if (!parsed.success) return fail(parsed.error.issues[0].message);
     const d = parsed.data;

@@ -13,11 +13,12 @@ import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetai
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { PermissionMatrix } from "@/components/admin/permission-matrix";
 import { CreateStaffButton } from "@/components/admin/staff-create";
-import { normalizePermissions, type StaffPermissionSet } from "@/lib/rbac-types";
+import { normalizePermissions, STAFF_PRESETS, type StaffPermissionSet } from "@/lib/rbac-types";
 import { permissionsEqual } from "@/lib/staff-input";
 import { toMajor } from "@/lib/money";
 import { adminResetTwoFactor, adminRevokeSessions } from "@/actions/security";
 import { formatMoney } from "@/lib/money";
+import { StaffPreviewButton } from "@/components/admin/staff-preview-button";
 import { ServerAccessPicker } from "@/components/admin/server-access-picker";
 import { normalizeServerAccess, type StaffServerAccess } from "@/lib/staff-server-access";
 import { cn, dateTime, shortDate } from "@/lib/utils";
@@ -286,8 +287,9 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
                 </span>
               </div>
               <Field label="Title"><input className="input" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Support lead" aria-label="Staff title" /></Field>
-              <PermissionMatrix value={perms} onChange={setPerms} />
-              <ServerAccessPicker value={access} onChange={setAccess} />
+              <PermissionMatrix value={perms} onChange={setPerms} baseline={savedPerms} />
+              <ServerAccessPicker value={access} onChange={setAccess} presetLabel={perms.presetName === "CUSTOM" ? "Custom" : STAFF_PRESETS[perms.presetName].label} />
+              <StaffPreviewButton perms={perms} access={access} />
               {(!permissionsEqual(perms, savedPerms) || accessDirty || title !== (u.staffTitle ?? "")) && (
                 <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-between gap-2 rounded-b-2xl border-t border-line bg-zinc-950/95 px-4 py-3 backdrop-blur" data-testid="save-permissions-bar">
                   <span className="text-xs text-zinc-400">Unsaved changes</span>

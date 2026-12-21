@@ -16,9 +16,9 @@ import {
 } from "@/lib/rbac-types";
 
 describe("permission model", () => {
-  it("has exactly 24 flags (18 original + 6 split from coarser ones)", () => {
-    expect(PERMISSION_KEYS).toHaveLength(24);
-    expect(new Set(PERMISSION_KEYS).size).toBe(24);
+  it("has exactly 25 flags (18 original + 6 split from coarser ones + canCreateTickets)", () => {
+    expect(PERMISSION_KEYS).toHaveLength(25);
+    expect(new Set(PERMISSION_KEYS).size).toBe(25);
   });
   it("ADMIN gets everything, USER nothing, inactive nothing", () => {
     expect(permissionsFor({ role: "ADMIN" })).toEqual(ALL_PERMISSIONS);
@@ -31,7 +31,7 @@ describe("permission model", () => {
     expect(p.canViewTickets).toBe(true);
     expect(p.canPowerServers).toBe(false);
     expect(Object.keys(p)).not.toContain("canMintMoney");
-    expect(PERMISSION_KEYS.filter((k) => p[k])).toEqual(["canViewTickets"]);
+    expect(PERMISSION_KEYS.filter((k) => p[k])).toEqual(["canViewTickets", "canCreateTickets"]); // canCreateTickets: legacy rows inherit true
     expect(normalizePermissions("garbage")).toEqual(NO_PERMISSIONS);
   });
   it("presets match the spec", () => {

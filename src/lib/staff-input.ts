@@ -12,7 +12,7 @@ import { normalizeServerAccess, validateServerAccessInput, type StaffServerAcces
 
 /** Pure helpers for the staff-account forms (shared by the creator UI, server actions and unit tests). */
 
-export const STAFF_PRESET_KEYS = ["TICKET_HELPER", "SERVER_TECHNICIAN", "NETWORK_MODERATOR", "CUSTOM"] as const;
+export const STAFF_PRESET_KEYS = ["MAINTENANCE", "SUPPORT", "DEVELOPER", "ADMIN", "TICKET_HELPER", "SERVER_TECHNICIAN", "NETWORK_MODERATOR", "CUSTOM"] as const;
 
 export const MIN_STAFF_PASSWORD = 10;
 

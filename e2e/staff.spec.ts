@@ -28,7 +28,7 @@ test("admin creates a Ticket Helper staff login (role forced to STAFF, credentia
   await expect(page.getByTestId("perm-canViewCustomerEmail")).not.toBeChecked();
   await expect(page.getByTestId("perm-canPowerServers")).not.toBeChecked();
   await expect(page.getByTestId("perm-canKillServer")).not.toBeChecked();
-  await expect(page.getByTestId("server-access-NONE")).toBeChecked();
+  await expect(page.getByTestId("server-access-ALL").getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await page.getByTestId("staff-submit").click();
   const card = page.getByTestId("staff-credentials");
   await expect(card).toBeVisible();
@@ -84,7 +84,7 @@ test("admin grants Servers view; staff then sees servers with masked IPs and no 
   await openRoleTab(page, STAFF.email);
   await page.getByTestId("perm-canViewAllServers").check();
   // New staff default to server access NONE; the permission alone shows the page but no servers, so grant All.
-  await page.getByTestId("server-access-ALL").check();
+  await page.getByTestId("server-access-ALL").getByRole("switch").click();
   await page.getByTestId("save-permissions").click();
   await expect.poll(async () => ((await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } })).staffPermissions as Record<string, unknown>).canViewAllServers).toBe(true);
   await expect.poll(async () => (await prisma.user.findUniqueOrThrow({ where: { email: STAFF.email } })).serverAccessMode).toBe("ALL");
