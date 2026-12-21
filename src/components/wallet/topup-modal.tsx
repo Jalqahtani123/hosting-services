@@ -5,6 +5,10 @@ import { BankTopupCard } from "@/components/wallet/bank-topup-card";
 import { PolicyNotice } from "@/components/policy-page";
 import type { GatewayId } from "@/lib/gateways";
 
+/** True liquid glass for the Add funds modal: translucent backdrop and panel, no opaque wall. Merged after the shared Modal defaults. */
+export const TOPUP_MODAL_BACKDROP_CLASS = "bg-black/45 backdrop-blur-md";
+export const TOPUP_MODAL_PANEL_CLASS = "bg-[#0f0b1a]/75 backdrop-blur-xl border border-white/12";
+
 export const TOPUP_PRESETS = [10, 25, 50, 100, 250];
 
 export type TopUpConfig = {
@@ -37,7 +41,7 @@ export function TopUpModal({
   initialAmount?: number;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Add funds to your wallet" wide>
+    <Modal open={open} onClose={onClose} title="Add funds to your wallet" wide backdropClassName={TOPUP_MODAL_BACKDROP_CLASS} panelClassName={TOPUP_MODAL_PANEL_CLASS}>
       <div className="space-y-5" data-testid="topup-modal">
         <BankTopupCard
           embedded

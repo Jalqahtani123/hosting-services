@@ -352,7 +352,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
 }
 
 /* Slow or unsupported blur: crisp opaque fallbacks */
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-surface, .glass { background: rgb(20 20 24 / 0.92); }
   .glass-elevated, .glass-sheet, .glass-toast { background: rgb(18 18 22 / 0.97); }
   .glass-backdrop { background: rgba(0, 0, 0, 0.75); }
@@ -361,6 +361,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
   .glass-surface, .glass { background: rgb(20 20 24); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .glass-elevated, .glass-sheet, .glass-toast { background: rgb(18 18 22); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .glass-backdrop { background: rgba(0, 0, 0, 0.8); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Purple liquid-glass buttons: same accessibility fallbacks as the glass layers (unlayered, so they beat the translucent utilities) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-glass="purple"] { background: #6d28d9; }
+  [data-glass="purple-selected"] { background: #3b2a6b; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-glass="purple"] { background: #6d28d9; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  [data-glass="purple-selected"] { background: #3b2a6b; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* Reduced motion: no entrances, staggers or countdown motion */
