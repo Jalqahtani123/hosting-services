@@ -9,6 +9,8 @@ import { notifyDiscord } from "@/lib/discord";
 import { audit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notify";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
+import { toDeskMessage } from "@/components/tickets/load";
+import type { ThreadMessage as DeskMessage } from "@/lib/ticket-thread";
 
 const ticketSchema = z.object({
   subject: z.string().trim().min(3, "Subject is too short").max(120),
@@ -52,7 +54,11 @@ export async function createTicket(input: z.input<typeof ticketSchema>): Promise
   });
 }
 
-export async function replyTicket(ticketId: number, body: string): Promise<ActionResult> {
+/**
+ * Saves a reply and returns it right away. Notifications (Discord, in-app) are fire-and-forget, and nothing here revalidates
+ * pages: the desk shows the returned message instantly and syncs the rest in the background.
+ */
+export async function replyTicket(ticketId: number, body: string): Promise<ActionResult<DeskMessage>> {
   return safe(async () => {
     const user = await requireUser();
     const text = body.trim();
@@ -62,17 +68,15 @@ export async function replyTicket(ticketId: number, body: string): Promise<Actio
     if (staff && ticket && ticket.userId !== user.id) await requirePermission("canReplyTickets");
     if (!ticket || (!staff && ticket.userId !== user.id)) return fail("Ticket not found");
     if (ticket.status === "CLOSED" && !staff) return fail("This ticket is closed, open a new one");
-    await prisma.$transaction([
-      prisma.ticketMessage.create({ data: { ticketId, authorId: user.id, body: text, isStaff: staff } }),
+    const [saved] = await prisma.$transaction([
+      prisma.ticketMessage.create({ data: { ticketId, authorId: user.id, body: text, isStaff: staff }, include: { author: { select: { name: true, email: true } } } }),
       prisma.ticket.update({ where: { id: ticketId }, data: { status: staff ? "PENDING" : "OPEN" } }),
     ]);
     if (staff && ticket.userId !== user.id) {
       void notifyUser(ticket.userId, { title: `Support replied to ticket #${ticketId}`, body: `${text.slice(0, 200)}${text.length > 200 ? "…" : ""}\n\nOpen the ticket to reply.`, level: "info", link: `/dashboard/support?ticket=${ticketId}` }).catch((e) => console.error("[tickets] notify failed", e));
     }
-    if (!staff) void notifyDiscord("ticket", `💬 Reply on ticket #${ticketId}`, `**${user.name ?? user.email}**: ${text.slice(0, 500)}`);
-    revalidatePath("/dashboard/support");
-    revalidatePath("/admin/tickets");
-    return ok();
+    if (!staff) void Promise.resolve(notifyDiscord("ticket", `💬 Reply on ticket #${ticketId}`, `**${user.name ?? user.email}**: ${text.slice(0, 500)}`)).catch((e) => console.error("[tickets] discord notify failed", e));
+    return ok(toDeskMessage(saved));
   });
 }
 
