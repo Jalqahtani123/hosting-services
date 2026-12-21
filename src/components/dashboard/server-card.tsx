@@ -12,6 +12,7 @@ import { serverPower } from "@/actions/server";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cardAddress, quickActions } from "@/lib/dash-card";
 import { cn } from "@/lib/utils";
+import { TrialBadge, KeepTrialButton } from "./trial-keep";
 import type { DashServer } from "./types";
 
 const QUICK_BTN = "btn-ghost min-h-11 justify-center px-3 text-sm sm:min-h-9";
@@ -59,6 +60,7 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
                 <span className="rounded-md border border-line bg-surface2 px-1.5 py-0.5 text-zinc-300">{software} <span className="num">{server.version}</span></span>
                 {server.isExternal && <span className="rounded-md border border-line px-1.5 py-0.5 text-zinc-400">External</span>}
+                {server.isTrial && <TrialBadge trialEndsAt={server.trialEndsAt} />}
               </span>
             </Link>
             <span className="inline-flex shrink-0 items-center gap-2 pt-0.5 text-xs font-medium text-zinc-300" data-testid="server-status">
@@ -76,6 +78,8 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
               </span>
             </div>
           )}
+
+          {server.isTrial && server.isOwner && quick && <KeepTrialButton className="mt-3 w-full" serverId={server.id} serverName={server.name} price={server.renewMinor} />}
 
           {address.copyable ? (
             <button

@@ -1,3 +1,4 @@
+import { customerTrialFields } from "@/lib/trial";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { requireUser, isStaff } from "@/lib/session";
@@ -87,6 +88,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         listingBlurb: server.listingBlurb,
         listingBannerUrl: server.listingBannerUrl,
         presetId: server.presetId,
+        ...customerTrialFields(server),
       }}
       perms={access.perms}
       backups={backups.map((b) => ({ id: b.id, name: b.name, sizeBytes: Number(b.sizeBytes), locked: b.locked, status: b.status, createdAt: b.createdAt.toISOString() }))}

@@ -18,6 +18,11 @@ export type DashServer = {
   dnsStatus: string | null;
   /** false for servers shared with the viewer as a sub-user */
   isOwner: boolean;
+  /** Admin-granted free trial (the internal admin label is never part of this type) */
+  isTrial: boolean;
+  trialEndsAt: string | null;
+  /** Price taken when the owner keeps a trial server (minor units) */
+  renewMinor: number;
 };
 
 export type DashNotice = { id: string; title: string; body: string; level: string; link: string | null; createdAt: string; /** every notification id this card stands for (collapsed "N servers ready" notices) */ ids?: string[] };

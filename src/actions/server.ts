@@ -16,6 +16,7 @@ import { isValidCron } from "@/lib/cron";
 import { versionsFor, SOFTWARE_INFO } from "@/lib/minecraft";
 import { InsufficientFundsError } from "@/lib/wallet";
 import { renewFromWallet } from "@/lib/lifecycle";
+import { TRIAL_RENEW_MESSAGE } from "@/lib/trial";
 import { audit } from "@/lib/audit";
 import { BILLING_PERIOD_DAYS } from "@/lib/scheduler";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
@@ -320,6 +321,7 @@ export async function renewServer(serverId: string): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "billing");
+    if (server.isTrial) return fail(TRIAL_RENEW_MESSAGE);
     if (server.isExternal || server.monthlyPrice <= 0) return fail("This server has no billing period");
     try {
       await renewFromWallet(server, user.id);

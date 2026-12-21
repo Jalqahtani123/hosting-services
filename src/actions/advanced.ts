@@ -172,7 +172,8 @@ async function upgradeContext(serverId: string, ramGb: number) {
   const node = server.nodeId ? cap.nodes.find((n) => n.id === server.nodeId) : null;
   const freeRam = Math.min(cap.global.remainingRamGb, node ? node.remainingRamGb : Infinity);
   let reason: string | null = null;
-  if (server.isExternal || server.monthlyPrice <= 0) reason = "This server isn't billed through the wallet, ask support to change it.";
+  if (server.isTrial) reason = "Free trial servers can't be upgraded yet. Use Keep Server & Renew first, then upgrade.";
+  else if (server.isExternal || server.monthlyPrice <= 0) reason = "This server isn't billed through the wallet, ask support to change it.";
   else if (server.billingState !== "ACTIVE") reason = "Renew the server first.";
   else if (!Number.isFinite(ramGb) || ramGb < cfg.minRamGb || ramGb > cfg.maxRamGb) reason = `Choose between ${cfg.minRamGb} and ${cfg.maxRamGb} GB RAM.`;
   else if (extraRam > 0 && server.countsTowardPool && extraRam > freeRam) reason = `Only ${freeRam} GB more RAM is free on this host right now.`;

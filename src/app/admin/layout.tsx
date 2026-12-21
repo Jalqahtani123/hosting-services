@@ -30,6 +30,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     { href: "/admin/appearance", label: "Appearance", icon: "Palette", adminOnly: true },
     { href: "/admin/settings", label: "Promos & growth", icon: "SlidersHorizontal", adminOnly: true },
     { href: "/admin/operations", label: "Operations", icon: "Settings2", adminOnly: true },
+    { href: "/admin/topups", label: "Top-ups & card audit", icon: "Wallet", adminOnly: true },
     { href: "/admin/audit", label: "Audit log", icon: "ScrollText", adminOnly: true },
     { href: "/dashboard", label: "My dashboard", icon: "LayoutDashboard", exact: true },
   ];

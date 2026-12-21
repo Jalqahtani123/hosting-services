@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { assertServerPerm } from "@/lib/access";
 import { fileStore } from "@/lib/files";
+import { guardServerProperties, isServerPropertiesPath } from "@/lib/port-lock";
+import { ZipError, extractZipToStore } from "@/lib/zip-extract";
 import { downloadFromUrl } from "@/lib/url-import";
 import { sftpEnabled, sftpPublicInfo } from "@/lib/sftp-server";
 import { ptero } from "@/lib/provisioner/pterodactyl";
@@ -55,7 +57,18 @@ export async function importFromUrl(serverId: string, url: string, dir: string, 
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     const { name, data } = await downloadFromUrl(url);
-    await fileStore(server).upload(dir, name, data, extract && name.toLowerCase().endsWith(".zip"));
+    const store = fileStore(server);
+    if (extract && name.toLowerCase().endsWith(".zip")) {
+      // Same guarded path as the extract route: server.properties inside the archive can't unlock ports or the player cap.
+      try {
+        await extractZipToStore(store, dir, data, (rel, d) => (isServerPropertiesPath(`${dir === "/" ? "" : dir}/${rel}`) ? Buffer.from(guardServerProperties(d.toString("utf8"), server), "utf8") : d));
+      } catch (err) {
+        if (err instanceof ZipError) return fail(err.message);
+        throw err;
+      }
+    } else {
+      await store.upload(dir, name, isServerPropertiesPath(`${dir}/${name}`) ? Buffer.from(guardServerProperties(data.toString("utf8"), server), "utf8") : data, false);
+    }
     await logActivity(serverId, user.id, "files.import_url", `${name} (${Math.round(data.length / 1024)} KB) → ${dir}`);
     return ok(undefined, `Imported ${name}${extract && name.endsWith(".zip") ? " and extracted it" : ""}`);
   });

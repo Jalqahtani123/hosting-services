@@ -4,6 +4,8 @@ export type ResourcePackState = { url: string; sha1: string; required: boolean; 
 const PACK_KEYS = ["resource-pack", "resource-pack-sha1", "require-resource-pack", "resource-pack-prompt"] as const;
 export const RESOURCE_PACK_MAX_BYTES = 250 * 1024 * 1024; // the Minecraft client's own limit
 export const PROMPT_MAX = 120;
+/** Where dropped resource packs are stored; the panel serves them publicly from /api/packs/<server>/<file>. */
+export const PACK_DIR = "/resource-packs";
 
 /** Prompt text is stored as a JSON text component; quotes, backslashes and line breaks are removed so it can never break the file. */
 export function cleanPrompt(text: string): string {

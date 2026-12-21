@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent } from "@dnd-kit/core";
-import { Archive, Download, History, Lock, Plus, Trash2, Unlock, Loader2 } from "lucide-react";
+import { Archive, Download, History, Lock, Plus, Trash2, Unlock, Loader2, UploadCloud } from "lucide-react";
 import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
-import { EmptyState } from "@/components/ui/primitives";
+import { EmptyState, Modal } from "@/components/ui/primitives";
+import { useToast } from "@/components/ui/toast";
+import { RESTORE_CONFIRM_PHRASE, isRestorePhrase, restoreBlockReason } from "@/lib/dnd-helpers";
 import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { backupCreate, backupDelete, backupRestore, backupToggleLock } from "@/actions/server";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
@@ -32,6 +34,32 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
   const confirm = useConfirm();
   const prompt = usePrompt();
   const used = backups.length;
+  const toast = useToast();
+  const [zipOver, setZipOver] = useState(false);
+  const [pendingZip, setPendingZip] = useState<File | null>(null);
+  const [typed, setTyped] = useState("");
+  const [importing, setImporting] = useState(false);
+  const blocked = restoreBlockReason({ canBackups, billingState: server.billingState, suspendedReason: server.suspendedReason, status: server.status, isExternal: server.isExternal });
+
+  function onZipDrop(files: FileList) {
+    const file = Array.from(files).find((f) => f.name.toLowerCase().endsWith(".zip"));
+    if (blocked) return toast("error", blocked);
+    if (!file) return toast("error", "Drop a .zip file with your world or backup");
+    setTyped("");
+    setPendingZip(file);
+  }
+
+  async function importZip(file: File) {
+    setImporting(true);
+    const form = new FormData();
+    form.append("world", file);
+    form.append("confirmed", "true"); // set only after the customer typed the confirmation phrase
+    const res = await fetch(`/api/servers/${server.id}/world`, { method: "POST", body: form }).catch(() => null);
+    setImporting(false);
+    setPendingZip(null);
+    if (res?.ok) toast("success", `Restored the world from ${file.name}`);
+    else toast("error", ((await res?.json().catch(() => ({}))) as { error?: string } | undefined)?.error ?? "Restore failed");
+  }
 
   async function askRestore(b: CtrlBackup) {
     const yes = await confirm({
@@ -106,14 +134,53 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
               </div>
               {server.backupSlots === 0 && <p className="mt-3 text-sm text-zinc-400">This server has no backup slots. Contact support to have backup slots added.</p>}
             </div>
-            <Droppable id="restore-zone" className="rounded-2xl" activeClassName="ring-4 ring-red-500/60 bg-red-500/10">
-              <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-red-500/40 p-6 text-center">
-                <History className="h-10 w-10 text-red-400" />
-                <div className="mt-2 font-bold text-white">Restore Server</div>
-                <p className="mt-1 text-xs text-zinc-400">Drag a backup snapshot here to roll the server back to it. The server is stopped, files are replaced, then it restarts.</p>
-              </div>
-            </Droppable>
+            <div
+              data-testid="world-slot"
+              className={cn("rounded-2xl transition", zipOver && !blocked && "shadow-[0_0_28px_rgba(16,185,129,0.4)] ring-2 ring-emerald-400/70", zipOver && blocked && "ring-2 ring-red-500/60")}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("Files")) {
+                  e.preventDefault();
+                  setZipOver(true);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) setZipOver(false);
+              }}
+              onDrop={(e) => {
+                if (!e.dataTransfer.types.includes("Files")) return;
+                e.preventDefault();
+                setZipOver(false);
+                onZipDrop(e.dataTransfer.files);
+              }}
+            >
+              <Droppable id="restore-zone" className="rounded-2xl" activeClassName="ring-4 ring-red-500/60 bg-red-500/10">
+                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-red-500/40 p-6 text-center">
+                  <History className="h-10 w-10 text-red-400" />
+                  <div className="mt-2 font-bold text-white">Restore Server</div>
+                  <p className="mt-1 text-xs text-zinc-400">Drag a backup snapshot here to roll the server back to it. The server is stopped, files are replaced, then it restarts.</p>
+                  <p className="mt-3 flex items-center gap-1.5 text-xs text-zinc-300"><UploadCloud className="h-3.5 w-3.5 text-emerald-300" /> Or drop a world / backup .zip to replace the active world</p>
+                  {blocked && <p className="mt-2 text-xs text-amber-300" role="status" data-testid="restore-blocked">{blocked}</p>}
+                </div>
+              </Droppable>
+            </div>
           </div>
+          <Modal open={!!pendingZip} onClose={() => !importing && setPendingZip(null)} title="Replace the active world?">
+            <div className="space-y-4">
+              <p className="text-sm text-zinc-300">
+                This replaces the current world with <strong className="break-all text-white">{pendingZip?.name}</strong>. The server stops while the world is swapped. Download or back up the current world first if you want to keep it.
+              </p>
+              <label className="block text-xs text-zinc-400">
+                Type <span className="font-mono text-white">{RESTORE_CONFIRM_PHRASE}</span> to confirm
+                <input className="input mt-1" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" aria-label="Type RESTORE to confirm" data-testid="restore-confirm-input" />
+              </label>
+              <div className="flex justify-end gap-2">
+                <button className="btn-ghost" disabled={importing} onClick={() => setPendingZip(null)}>Cancel</button>
+                <button className="btn-danger" disabled={importing || !isRestorePhrase(typed)} onClick={() => pendingZip && void importZip(pendingZip)} data-testid="restore-confirm-btn">
+                  {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Replace world
+                </button>
+              </div>
+            </div>
+          </Modal>
           <DragOverlay>{dragId && backups.find((b) => b.id === dragId) ? <div className="card p-3 shadow-2xl"><BackupCard b={backups.find((b) => b.id === dragId)!} /></div> : null}</DragOverlay>
         </DndContext>
       )}

@@ -6,6 +6,7 @@ import { replaceWorldFromZip, zipWorld } from "@/lib/world";
 import { powerServer } from "@/lib/servers";
 import { audit } from "@/lib/audit";
 import { DESTRUCTIVE_STAFF_MESSAGE } from "@/lib/access";
+import { isRestoreConfirmed } from "@/lib/dnd-helpers";
 import { guard, errorJson } from "../guard";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!g.perms.destructive) return NextResponse.json({ error: DESTRUCTIVE_STAFF_MESSAGE }, { status: 403 });
   try {
     const form = await req.formData();
+    // Replacing the world is destructive: the browser must send an explicit confirmation after the customer agreed.
+    if (!isRestoreConfirmed(form.get("confirmed"))) return NextResponse.json({ error: "Confirm the restore before replacing the world" }, { status: 400 });
     const file = form.get("world");
     if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".zip")) return NextResponse.json({ error: "Upload a .zip file" }, { status: 400 });
     const wasRunning = g.server.status === "RUNNING" || g.server.status === "STARTING";

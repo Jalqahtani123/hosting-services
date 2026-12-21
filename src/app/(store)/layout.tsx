@@ -21,6 +21,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
           <nav className="hidden items-center gap-1 text-sm lg:flex">
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
+            <Link href="/demo" className="tab-pill text-ice" data-testid="nav-demo">{t(lang, "demo.try")}</Link>
             {s.discordInviteUrl && (
               <a href={s.discordInviteUrl} target="_blank" rel="noreferrer" className="tab-pill">{t(lang, "nav.discord")}</a>
             )}
@@ -45,6 +46,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         <div className="hidden border-t border-line sm:block lg:hidden">
           <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label="Storefront">
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
+            <Link href="/demo" className="tab-pill text-ice" data-testid="nav-demo">{t(lang, "demo.try")}</Link>
           </nav>
         </div>
       </header>
@@ -62,12 +64,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/configure" className="hover:text-white">{t(lang, "mode.custom")}</Link>
             <Link href="/servers" className="hover:text-white">{t(lang, "nav.servers")}</Link>
             <Link href="/status" className="hover:text-white">{t(lang, "nav.status")}</Link>
+            <Link href="/demo" className="hover:text-white">{t(lang, "demo.try")}</Link>
           </nav>
           <nav aria-label="Policies" className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "footer.legal")}</span>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
-            <Link href="/refunds" className="hover:text-white">Refunds</Link>
+            <Link href="/terms" className="hover:text-white">{t(lang, "footer.terms")}</Link>
+            <Link href="/privacy" className="hover:text-white">{t(lang, "footer.privacy")}</Link>
+            <Link href="/refunds" className="hover:text-white">{t(lang, "footer.refunds")}</Link>
           </nav>
         </div>
         <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-600">© {new Date().getFullYear()} {s.brandName}</div>

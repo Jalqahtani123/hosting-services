@@ -67,11 +67,15 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
               />
               <div className="flex items-center justify-between rounded-xl border border-line p-3 text-sm">
                 <span className="text-zinc-300">Wallet: <span className="font-mono text-white">{formatMoney(walletBalance, currency)}</span></span>
+                {server.isTrial ? (
+                  <span className="text-xs text-zinc-400">Free trial: use Keep Server &amp; Renew to continue.</span>
+                ) : (
                 <button className="btn-primary btn-sm" disabled={pending || walletBalance < server.monthlyPrice} onClick={async () => (await confirm({ title: `Renew for 30 days?`, body: `${formatMoney(server.monthlyPrice, currency)} is charged from your wallet.`, confirmLabel: "Renew now", danger: false })) && run(() => renewServer(server.id))}>
                   <RefreshCcw className="h-3.5 w-3.5" /> Renew 30 days
                 </button>
+                )}
               </div>
-              {walletBalance < server.monthlyPrice && <p className="text-xs text-amber-400">Top up your wallet to renew. Servers that can&apos;t be renewed are suspended (files are kept).</p>}
+              {!server.isTrial && walletBalance < server.monthlyPrice && <p className="text-xs text-amber-400">Top up your wallet to renew. Servers that can&apos;t be renewed are suspended (files are kept).</p>}
             </>
           )}
         </div>

@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { archivedDirMatchesSlug } from "./server-slug";
+import { TRIAL_EXPIRED_REASON } from "./trial";
 
 /* ───────────── Pure path building / validation (unit-tested) ───────────── */
 
@@ -67,30 +68,43 @@ export function archivedNamesForSlug(entries: Iterable<string>, slug: string): s
   return [...entries].filter((e) => archivedDirMatchesSlug(e, slug));
 }
 
+export const PAYMENT_OVERDUE_REASON = "Payment overdue, renew to bring the server back online";
 export type RestoreBillingChoice = "KEEP" | "ACTIVE";
-export type RestoreBillingPlan = { billingState: "ACTIVE" | "GRACE_PERIOD"; graceEndsAt: Date | null; suspend: boolean; warning: string | null };
+export type RestoreBillingPlan = { billingState: "ACTIVE" | "GRACE_PERIOD"; graceEndsAt: Date | null; suspend: boolean; suspendReason: string | null; warning: string | null };
 
 /**
  * Billing state for a restored server. KEEP preserves the previous state; a term that already expired (or a server that was
  * in grace) goes to GRACE_PERIOD with a fresh grace window, suspended until the owner renews. ACTIVE restores it as paid-up.
  */
 export function planRestoreBilling(
-  server: { billingState: string; expiresAt: Date | null; graceEndsAt: Date | null; monthlyPrice: number },
+  server: { billingState: string; expiresAt: Date | null; graceEndsAt: Date | null; monthlyPrice: number; isTrial?: boolean; trialEndsAt?: Date | null },
   choice: RestoreBillingChoice,
   now: Date,
   graceDays: number,
 ): RestoreBillingPlan {
-  if (choice === "ACTIVE") return { billingState: "ACTIVE", graceEndsAt: null, suspend: false, warning: null };
+  // A trial never enters the paid grace flow: an expired one comes back as a trial suspended for expiry, so Keep Server & Renew still works.
+  if (server.isTrial) {
+    const ended = !!server.trialEndsAt && server.trialEndsAt.getTime() <= now.getTime();
+    return {
+      billingState: "ACTIVE",
+      graceEndsAt: null,
+      suspend: ended,
+      suspendReason: ended ? TRIAL_EXPIRED_REASON : null,
+      warning: ended ? "The free trial had already ended, so the server was restored suspended. The owner can press Keep Server & Renew to bring it back." : null,
+    };
+  }
+  if (choice === "ACTIVE") return { billingState: "ACTIVE", graceEndsAt: null, suspend: false, suspendReason: null, warning: null };
   const expired = server.monthlyPrice > 0 && !!server.expiresAt && server.expiresAt.getTime() <= now.getTime();
   if (expired || server.billingState === "GRACE_PERIOD") {
     return {
       billingState: "GRACE_PERIOD",
       graceEndsAt: new Date(now.getTime() + graceDays * 86_400_000),
       suspend: true,
+      suspendReason: PAYMENT_OVERDUE_REASON,
       warning: `The paid term had already ended, so the server was restored in a ${graceDays}-day grace period and stays suspended until the owner renews.`,
     };
   }
-  return { billingState: "ACTIVE", graceEndsAt: null, suspend: false, warning: null };
+  return { billingState: "ACTIVE", graceEndsAt: null, suspend: false, suspendReason: null, warning: null };
 }
 
 /* ───────────── Thin filesystem wrappers ───────────── */

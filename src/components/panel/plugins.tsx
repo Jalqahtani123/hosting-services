@@ -2,18 +2,22 @@
 
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Loader2, Puzzle, Search, Trash2, Upload } from "lucide-react";
+import { Download, Loader2, Puzzle, Trash2, Upload } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/primitives";
-import { getAddonCards, installAddon, listAddons, searchAddons, toggleAddon, type AddonFile } from "@/actions/tools";
+import { installAddon, listAddons, toggleAddon, type AddonFile } from "@/actions/tools";
 import { checkAddonUpdates, updateAddon } from "@/actions/files-extra";
 import type { AddonUpdate } from "@/lib/updates-core";
 import { deleteFiles } from "@/actions/server";
-import { essentialsFor, findInstalledFile, loaderLabel, packsFor, type AddonPack, type AddonProject } from "@/lib/addon-catalog";
+import { findInstalledFile, loaderLabel, packsFor, type AddonPack } from "@/lib/addon-catalog";
+import { addonTabLabel, type SourceProject } from "@/lib/addon-sources";
+import { uploadWithProgress } from "@/lib/upload-client";
 import { formatBytes } from "@/lib/utils";
 import { AddonCard } from "./addon-cards";
+import { AddonGrid } from "./addon-grid";
+import { DropZone, ProgressBar } from "./drop-zone";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 export function PluginsTool({ serverId, software, version }: { serverId: string; software: string; version: string }) {
@@ -24,13 +28,11 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
   const word = modded ? "mod" : "plugin";
   const [data, setData] = useState<{ folder: string; files: AddonFile[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<AddonProject[] | null>(null);
-  const [popular, setPopular] = useState<AddonProject[] | null>(null);
   const [pack, setPack] = useState<{ id: string; step: number; total: number; label: string } | null>(null);
   const [packNotes, setPackNotes] = useState<string[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [view, setView] = useState<"presets" | "essentials" | "search">("presets");
+  const [view, setView] = useState<"presets" | "browse">("browse");
+  const [upload, setUpload] = useState<{ pct: number; label: string } | null>(null);
+  const [extractZip, setExtractZip] = useState(true);
   const [installing, setInstalling] = useState<string | null>(null);
   const [updates, setUpdates] = useState<{ addons: AddonUpdate[]; paper: { current: number; latest: number; version: string } | null } | null>(null);
   const [checking, setChecking] = useState(false);
@@ -42,14 +44,14 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
     void load();
   }, [load]);
 
-  async function install(slug: string, versionId?: string) {
-    setInstalling(slug);
-    const r = await run(() => installAddon(serverId, slug, versionId), { refresh: false });
+  async function install(p: SourceProject, versionId?: string) {
+    setInstalling(p.slug);
+    const r = await run(() => installAddon(serverId, p.ref, versionId, p.source, p.projectType), { refresh: false });
     setInstalling(null);
     if (r.ok) void load();
   }
 
-  async function uninstall(p: AddonProject) {
+  async function uninstall(p: SourceProject) {
     const file = findInstalledFile(p, data?.files ?? []);
     if (!file) return;
     if (!(await confirm({ title: `Uninstall ${p.title}?`, body: `This deletes ${file.name}. Its config folder is kept.`, confirmLabel: "Uninstall" }))) return;
@@ -81,38 +83,48 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
     void load();
   }
 
-  useEffect(() => {
-    if (view !== "essentials" || popular) return;
-    void getAddonCards(serverId, essentialsFor(modded, software).map((p) => p.slug)).then((r) => setPopular(r.ok ? (r.data ?? []) : []));
-  }, [view, popular, serverId, modded, software]);
-
-  async function uploadJars(files: File[]) {
-    if (!data || !files.length) return;
-    const form = new FormData();
-    form.append("dir", data.folder);
-    files.filter((f) => f.name.endsWith(".jar")).forEach((f) => form.append("files", f));
-    const res = await fetch(`/api/servers/${serverId}/files/upload`, { method: "POST", body: form });
-    if (res.ok) {
-      toast("success", `Uploaded, restart to load the ${word}(s)`);
-      void load();
-    } else toast("error", ((await res.json()) as { error?: string }).error ?? "Upload failed");
+  async function uploadFiles(files: File[]) {
+    if (!data || upload) return;
+    const ok = files.filter((f) => /\.(jar|zip)$/i.test(f.name));
+    if (!ok.length) return void toast("error", `Only .jar${extractZip ? " and .zip" : ""} files can be uploaded here`);
+    let failed = false;
+    for (const [i, f] of ok.entries()) {
+      const isZip = /\.zip$/i.test(f.name);
+      const form = new FormData();
+      form.append("dir", data.folder);
+      form.append("files", f);
+      if (isZip && extractZip) form.append("extract", "true");
+      const r = await uploadWithProgress(`/api/servers/${serverId}/files/upload`, form, (pct) => setUpload({ pct, label: `Uploading ${f.name} (${i + 1} of ${ok.length})` }));
+      if (!r.ok) {
+        failed = true;
+        toast("error", r.error ?? "Upload failed");
+        break;
+      }
+    }
+    setUpload(null);
+    if (!failed) toast("success", `Uploaded, restart to load the ${word}(s)`);
+    void load();
   }
 
-
-  const renderCard = (p: AddonProject) => (
-    <AddonCard
-      key={p.slug}
-      serverId={serverId}
-      project={p}
-      loader={loaderLabel(software)}
-      mcVersion={version}
-      kind={modded ? "mod" : "plugin"}
-      installed={!!findInstalledFile(p, data?.files ?? [])}
-      busy={installing === p.slug}
-      onInstall={(v) => void install(p.slug, v)}
-      onUninstall={() => void uninstall(p)}
-    />
-  );
+  const renderCard = (p: SourceProject) => {
+    const file = p.projectType === "modpack" ? undefined : findInstalledFile(p, data?.files ?? []);
+    return (
+      <AddonCard
+        key={`${p.source}:${p.ref}`}
+        serverId={serverId}
+        project={p}
+        loader={loaderLabel(software)}
+        mcVersion={version}
+        kind={modded ? "mod" : "plugin"}
+        installed={!!file}
+        installedFile={file}
+        onToggled={() => void load()}
+        busy={installing === p.slug}
+        onInstall={(v) => void install(p, v)}
+        onUninstall={() => void uninstall(p)}
+      />
+    );
+  };
 
   if (software === "VANILLA" || software === "BEDROCK")
     return (
@@ -123,28 +135,28 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
     );
 
   return (
+    <DropZone onFiles={(f) => void uploadFiles(f)} label={`Drop .jar or .zip files to add them to ${data?.folder ?? "the server"}`} disabled={!data || !!upload}>
     <div className="space-y-5">
-      <ToolHeader icon={<Puzzle className="h-5 w-5" />} title={modded ? "Mods" : "Plugins"}>
-        {modded ? "Mods change the game for everyone on the server." : "Plugins add features like ranks, homes, economies and minigames."} Install from the
-        library below, search thousands on Modrinth, or drop your own .jar files. Changes apply after a restart.
+      <ToolHeader icon={<Puzzle className="h-5 w-5" />} title={addonTabLabel(software)}>
+        {modded ? "Mods change the game for everyone on the server." : "Plugins add features like ranks, homes, economies and minigames."} Install in one click from
+        Modrinth and CurseForge, paste a project link, or drop your own .jar or .zip files anywhere on this page. Changes apply after a restart.
       </ToolHeader>
       {error && <p className="rounded-xl bg-ember/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
       <PanelCard
         className="space-y-3"
       >
-        <div
-          className="flex items-center justify-between"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            void uploadJars(Array.from(e.dataTransfer.files));
-          }}
-        >
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-white">Installed {word}s ({data?.files.length ?? 0})</h3>
-          <button className="btn-ghost btn-sm" onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar</button>
-          <input ref={input} type="file" accept=".jar" multiple hidden onChange={(e) => { void uploadJars(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400" title="A dropped .zip is unpacked straight into the folder">
+              <input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={extractZip} onChange={(e) => setExtractZip(e.target.checked)} data-testid="extract-zip" /> Auto-extract .zip
+            </label>
+            <button className="btn-ghost btn-sm" disabled={!!upload} onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar / .zip</button>
+          </div>
+          <input ref={input} type="file" accept=".jar,.zip" multiple hidden onChange={(e) => { void uploadFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
-        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-zinc-500">No {word}s yet, drag .jar files here or install one below.</p>}
+        {upload && <ProgressBar pct={upload.pct} label={upload.label} />}
+        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-zinc-500">No {word}s yet, drag .jar files anywhere on this page or install one below.</p>}
         <ul className="divide-y divide-white/5">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
@@ -214,7 +226,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-white">Find &amp; install</h3>
           <div className="inline-flex rounded-lg border border-line bg-black/20 p-0.5 text-xs" role="tablist" aria-label="Catalog view">
-            {(["presets", "essentials", "search"] as const).map((t) => (
+            {(["browse", "presets"] as const).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -223,14 +235,14 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 onClick={() => setView(t)}
                 className={`min-h-8 rounded-md px-3 py-1 font-medium transition ${view === t ? "bg-white/15 text-white" : "text-zinc-300 hover:text-white"}`}
               >
-                {t === "presets" ? "One-Click Presets" : t === "essentials" ? "Popular" : "Search Modrinth"}
+                {t === "presets" ? "One-Click Presets" : "Browse"}
               </button>
             ))}
           </div>
         </div>
         {view === "presets" && (
           <div className="space-y-3" data-testid="addon-presets">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
               {packsFor(software).map((pk) => {
                 const have = pk.slugs.filter((s) => findInstalledFile({ slug: s, title: s }, data?.files ?? [])).length;
                 const running = pack?.id === pk.id;
@@ -257,37 +269,17 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
             {packNotes.length > 0 && <ul className="rounded-xl bg-ember/10 px-4 py-2 text-xs text-amber-200">{packNotes.map((n) => <li key={n}>{n}</li>)}</ul>}
           </div>
         )}
-        {view === "essentials" && (
-          <div className="grid gap-3 md:grid-cols-2" data-testid="addon-essentials">
-            {popular === null && [0, 1, 2, 3].map((i) => <div key={i} className="h-44 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />)}
-            {popular?.length === 0 && <p className="text-sm text-zinc-500 md:col-span-2">Couldn&apos;t load the catalog right now. Try Search or upload a .jar.</p>}
-            {popular?.map((p) => renderCard(p))}
-          </div>
-        )}
-        {view === "search" && (
-          <>
-            <form
-              className="flex gap-2"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setSearching(true);
-                const r = await searchAddons(serverId, query);
-                setSearching(false);
-                if (r.ok) setHits(r.data ?? []);
-                else toast("error", r.error);
-              }}
-            >
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
-                <input className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${word}s, e.g. "homes" or "voice chat"`} aria-label="Search Modrinth" />
-              </div>
-              <button className="btn-primary" disabled={searching || pending}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}</button>
-            </form>
-            {hits && hits.length === 0 && <p className="text-sm text-zinc-500">No compatible results for this server version.</p>}
-            <div className="grid gap-3 md:grid-cols-2" data-testid="addon-results">{hits?.map((h) => renderCard(h))}</div>
-          </>
+        {view === "browse" && (
+          <AddonGrid
+            serverId={serverId}
+            projectType={modded ? "mod" : "plugin"}
+            modded={modded}
+            placeholder={`Search ${word}s or paste a Modrinth / CurseForge link`}
+            renderCard={renderCard}
+          />
         )}
       </PanelCard>
     </div>
+    </DropZone>
   );
 }

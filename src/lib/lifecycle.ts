@@ -5,6 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Server } from "@prisma/client";
 import { prisma } from "./prisma";
+import { TRIAL_EXPIRED_REASON, TRIAL_RENEW_MESSAGE } from "./trial";
 import { backupsRoot, hasLocalRoot, serverRoot } from "./paths";
 import { suspendServer, terminateServer } from "./servers";
 import { adjustWallet, InsufficientFundsError } from "./wallet";
@@ -47,8 +48,11 @@ async function enterGrace(server: Server, now = new Date()) {
   await audit(null, "server.grace", { type: "server", id: server.id }, { graceEndsAt: graceEndsAt.toISOString(), days: s.gracePeriodDays });
 }
 
+export class TrialRenewError extends Error {}
+
 /** Wallet renewal; also lifts a grace period. Throws InsufficientFundsError. */
 export async function renewFromWallet(server: Server, actorId: string | null, now = new Date()) {
+  if (server.isTrial) throw new TrialRenewError(TRIAL_RENEW_MESSAGE);
   await prisma.$transaction(async (tx) => {
     const walletTx = await adjustWallet(tx, { userId: server.ownerId, amount: -server.monthlyPrice, type: "RENEWAL", note: `${actorId ? "Renewal" : "Auto-renewal"}: ${server.name}`, serverId: server.id, actorId });
     await tx.walletTransaction.update({ where: { id: walletTx.id }, data: { details: [{ label: `Renewal, ${server.name} (${server.ramGb} GB, 30 days)`, amount: server.monthlyPrice }] } });
@@ -71,7 +75,7 @@ export async function renewFromWallet(server: Server, actorId: string | null, no
 /** Expired, still-active servers: auto-renew from the wallet or enter the grace period. */
 async function processRenewals(now = new Date()) {
   const due = await prisma.server.findMany({
-    where: { expiresAt: { lte: now }, billingState: "ACTIVE", status: { notIn: ["TERMINATED", "ARCHIVED"] }, isExternal: false, monthlyPrice: { gt: 0 } },
+    where: { expiresAt: { lte: now }, billingState: "ACTIVE", isTrial: false, status: { notIn: ["TERMINATED", "ARCHIVED"] }, isExternal: false, monthlyPrice: { gt: 0 } },
   });
   let renewed = 0;
   let graced = 0;
@@ -163,7 +167,7 @@ async function deleteForNonPayment(server: Server) {
 
 /** Grace reminders (24 h before) and deletions whose countdown has run out. */
 async function processGraceExpiry(now = new Date()) {
-  const inGrace = await prisma.server.findMany({ where: { billingState: "GRACE_PERIOD", graceEndsAt: { not: null }, status: { notIn: ["TERMINATED", "ARCHIVED"] } } });
+  const inGrace = await prisma.server.findMany({ where: { isTrial: false, billingState: "GRACE_PERIOD", graceEndsAt: { not: null }, status: { notIn: ["TERMINATED", "ARCHIVED"] } } });
   let deleted = 0;
   let reminded = 0;
   for (const server of inGrace) {
@@ -182,10 +186,35 @@ async function processGraceExpiry(now = new Date()) {
   return { deleted, reminded };
 }
 
+/* ───────────── Free trials ───────────── */
+
+/** Suspends trials whose time ran out: container stopped, world files, subdomain and ports untouched. Never deletes, never bills. Idempotent. */
+export async function expireTrials(now = new Date()): Promise<{ suspended: number }> {
+  const due = await prisma.server.findMany({
+    where: { isTrial: true, trialEndsAt: { not: null, lte: now }, status: { notIn: ["SUSPENDED", "TERMINATED", "ARCHIVED"] }, billingState: "ACTIVE" },
+  });
+  if (!due.length || shutdownsPaused(now.getTime())) return { suspended: 0 };
+  let suspended = 0;
+  for (const server of due) {
+    if (!(await suspendServer(server.id, TRIAL_EXPIRED_REASON, { onlyExpiredTrial: now }))) continue;
+    await notifyUser(server.ownerId, {
+      title: `${server.name}: free trial ended`,
+      body: "Your server is paused, nothing was deleted. Press Keep Server & Renew to bring it back online with the same address and world.",
+      level: "warning",
+      link: `/dashboard/servers/${server.id}`,
+      serverId: server.id,
+    }).catch(() => undefined);
+    await audit(null, "server.trial_expire", { type: "server", id: server.id }, { trialEndsAt: server.trialEndsAt?.toISOString() ?? null });
+    suspended++;
+  }
+  return { suspended };
+}
+
 export async function runLifecycle(now = new Date()) {
   const renewals = await processRenewals(now);
   const grace = await processGraceExpiry(now);
-  return { ...renewals, ...grace };
+  const trials = await expireTrials(now);
+  return { ...renewals, ...grace, trialsSuspended: trials.suspended };
 }
 
 /* ───────────── Waitlist ───────────── */

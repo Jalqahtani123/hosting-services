@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { assertServerPerm, DESTRUCTIVE_STAFF_MESSAGE, powerPermission } from "@/lib/access";
@@ -10,9 +11,11 @@ import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/pro
 import { toPropertiesMotd, stripMotd } from "@/lib/motd";
 import { resetWorld, worldInfo } from "@/lib/world";
 import { readPlayerLists, lookupUuid, editListOffline, type PlayerLists } from "@/lib/players";
-import { addonFolder, installModrinth, listAddonVersions, projectsBySlug, searchModrinth, type AddonVersion, type SearchHit } from "@/lib/modrinth";
+import { addonFolder, installModrinth, listAddonVersions, type AddonVersion } from "@/lib/modrinth";
 import { sha1OfRemoteZip } from "@/lib/url-import";
-import { CLEARED_PACK, RESOURCE_PACK_MAX_BYTES, checkPackUrl, cleanPrompt, directPackUrl, packProperties, readResourcePack, type ResourcePackState } from "@/lib/resource-pack";
+import { browseAddons, installProject, resolveResourcePack, type BrowseResult } from "@/lib/addon-install";
+import { safeFileName, effectiveType, type AddonCategory, type AddonSource, type ProjectType, type SourceFilter } from "@/lib/addon-sources";
+import { CLEARED_PACK, PACK_DIR, RESOURCE_PACK_MAX_BYTES, checkPackUrl, cleanPrompt, directPackUrl, packProperties, readResourcePack, type ResourcePackState } from "@/lib/resource-pack";
 import { powerServer, sendCommand } from "@/lib/servers";
 import { logActivity } from "@/lib/activity";
 import { JAVA_VERSIONS } from "@/lib/java";
@@ -20,6 +23,7 @@ import { audit } from "@/lib/audit";
 import { offlineUuid } from "@/lib/uuid";
 import { formatUuid, isValidMcName } from "@/lib/player-lookup";
 import { SAVE_SETTLE_MS, clampWarning, restartSteps, type RestartStep } from "@/lib/restart-plan";
+import { linkBase } from "@/lib/request-origin";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 const page = (id: string) => `/dashboard/servers/${id}`;
@@ -167,26 +171,23 @@ export async function toggleAddon(serverId: string, filePath: string, enabled: b
   });
 }
 
-export async function searchAddons(serverId: string, query: string): Promise<ActionResult<SearchHit[]>> {
+const TYPES: readonly ProjectType[] = ["plugin", "mod", "modpack", "resourcepack"];
+const CATS: readonly AddonCategory[] = ["popular", "performance", "admin", "world", "modpacks"];
+const SOURCES: readonly SourceFilter[] = ["all", "modrinth", "curseforge"];
+
+/** The unified grid: Modrinth + CurseForge for this server's version and loader, popular first. */
+export async function browseAddonsAction(serverId: string, input: { projectType: ProjectType; category: AddonCategory; source: SourceFilter; query: string }): Promise<ActionResult<BrowseResult>> {
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
-    if (query.trim().length < 2) return ok([]);
-    return ok(await searchModrinth(query.trim().slice(0, 60), server.software, server.version));
+    if (!TYPES.includes(input.projectType) || !CATS.includes(input.category) || !SOURCES.includes(input.source)) return fail("Invalid search");
+    if (server.software === "BEDROCK" || (server.software === "VANILLA" && input.projectType !== "resourcepack")) return fail("This server type can't install that");
+    const projectType = effectiveType(input.projectType, input.category, server.software);
+    return ok(await browseAddons({ ...input, projectType, query: String(input.query ?? ""), software: server.software, mcVersion: server.version }));
   });
 }
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
-
-/** Cards (icon, description, downloads, updated) for a curated list of slugs: the Popular tab and the packs. */
-export async function getAddonCards(serverId: string, slugs: string[]): Promise<ActionResult<SearchHit[]>> {
-  return safe(async () => {
-    const user = await requireUser();
-    await assertServerPerm(serverId, user, "files");
-    const clean = [...new Set(slugs)].filter((s) => SLUG_RE.test(s)).slice(0, 24);
-    return ok(await projectsBySlug(clean));
-  });
-}
 
 /** Versions of one project that fit this server (the dropdown on a card). */
 export async function listAddonVersionsAction(serverId: string, slug: string): Promise<ActionResult<AddonVersion[]>> {
@@ -198,12 +199,19 @@ export async function listAddonVersionsAction(serverId: string, slug: string): P
   });
 }
 
-export async function installAddon(serverId: string, slug: string, versionId?: string): Promise<ActionResult> {
+export async function installAddon(serverId: string, slug: string, versionId?: string, source?: AddonSource, projectType?: ProjectType): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     if (!SLUG_RE.test(slug)) return fail("Invalid project");
     if (versionId !== undefined && !/^[A-Za-z0-9]{6,16}$/.test(versionId)) return fail("Invalid version");
+    if ((source !== undefined && !["modrinth", "curseforge"].includes(source)) || (projectType !== undefined && !TYPES.includes(projectType))) return fail("Invalid project");
+    if (source === "curseforge" || projectType === "modpack") {
+      const done = await installProject(server, { source: source ?? "modrinth", projectType: projectType ?? "mod", ref: slug, versionId });
+      await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file: done.file, source, projectType });
+      revalidatePath(page(serverId));
+      return ok(undefined, `Installed ${done.file}${done.exact ? "" : " (no build for this exact Minecraft version, the closest one was used)"}, restart the server to load it`);
+    }
     const file = await installModrinth(server, slug, versionId);
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file, versionId });
     return ok(undefined, `Installed ${file}, restart the server to load it`);
@@ -258,6 +266,19 @@ export async function getResourcePack(serverId: string): Promise<ActionResult<Re
   });
 }
 
+type PackWriter = { user: Awaited<ReturnType<typeof requireUser>>; server: Awaited<ReturnType<typeof assertServerPerm>>["server"] };
+
+/** Writes resource-pack + resource-pack-sha1 (and the other pack keys) into server.properties; the server then needs a restart. */
+async function writePack({ user, server }: PackWriter, state: ResourcePackState, how: string): Promise<ActionResult<ResourcePackState>> {
+  const store = fileStore(server);
+  const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
+  await store.write("/server.properties", updateProperties(text, packProperties(state)));
+  await prisma.server.update({ where: { id: server.id }, data: { startupDirty: true } });
+  await audit(user.id, "server.tool", { type: "server", id: server.id }, { tool: "resourcepack.set", required: state.required, how });
+  revalidatePath(page(server.id));
+  return ok(state, "Resource pack saved, restart the server so players get it when they join");
+}
+
 /** Checks the link (public, https, a real zip, <= 250 MB), works out its SHA-1 and writes the four server.properties keys. */
 export async function saveResourcePack(serverId: string, input: { url: string; required: boolean; prompt: string }): Promise<ActionResult<ResourcePackState>> {
   return safe(async () => {
@@ -267,14 +288,41 @@ export async function saveResourcePack(serverId: string, input: { url: string; r
     const check = checkPackUrl(directPackUrl(input.url));
     if (!check.ok) return fail(check.reason);
     const { sha1 } = await sha1OfRemoteZip(check.url, RESOURCE_PACK_MAX_BYTES);
-    const state: ResourcePackState = { url: check.url, sha1, required: !!input.required, prompt: cleanPrompt(input.prompt ?? "") };
-    const store = fileStore(server);
-    const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
-    await store.write("/server.properties", updateProperties(text, packProperties(state)));
-    await prisma.server.update({ where: { id: serverId }, data: { startupDirty: true } });
-    await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "resourcepack.set", required: state.required });
-    revalidatePath(page(serverId));
-    return ok(state, "Resource pack saved, restart the server so players get it when they join");
+    return writePack({ user, server }, { url: check.url, sha1, required: !!input.required, prompt: cleanPrompt(input.prompt ?? "") }, "link");
+  });
+}
+
+/** 1-click resource pack from Modrinth / CurseForge: finds the .zip for this Minecraft version, verifies its SHA-1 and applies it. */
+export async function installResourcePack(serverId: string, input: { source: AddonSource; ref: string; required: boolean; prompt: string }): Promise<ActionResult<ResourcePackState>> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "properties");
+    if (server.edition === "BEDROCK") return fail("Resource packs from a link are for Java servers");
+    if (!SLUG_RE.test(input.ref ?? "") || !["modrinth", "curseforge"].includes(input.source)) return fail("Invalid project");
+    const pack = await resolveResourcePack(server, { source: input.source, projectType: "resourcepack", ref: input.ref });
+    const check = checkPackUrl(pack.url);
+    if (!check.ok) return fail(check.reason);
+    const done = await writePack({ user, server }, { url: check.url, sha1: pack.sha1, required: !!input.required, prompt: cleanPrompt(input.prompt ?? "") }, `${input.source}:${input.ref}`);
+    return done.ok && !pack.exact ? ok(done.data, "Resource pack saved. There is no build for this exact Minecraft version, the closest one was used. Restart the server to apply it") : done;
+  });
+}
+
+/** A .zip dropped into the Resource Pack tab (already uploaded to /resource-packs): fingerprints it and points server.properties at the panel's pack link. */
+export async function applyUploadedPack(serverId: string, fileName: string, input: { required: boolean; prompt: string }): Promise<ActionResult<ResourcePackState>> {
+  return safe(async () => {
+    const user = await requireUser();
+    const { server } = await assertServerPerm(serverId, user, "properties");
+    if (server.edition === "BEDROCK") return fail("Resource packs from a link are for Java servers");
+    const name = safeFileName(fileName, [".zip"]);
+    if (!name) return fail("Use a .zip file with a simple name");
+    const data = await fileStore(server).readBinary(`${PACK_DIR}/${name}`).catch(() => null);
+    if (!data) return fail("The upload was not found, try dropping it again");
+    if (data.length > RESOURCE_PACK_MAX_BYTES) return fail("The pack is larger than 250 MB, Minecraft won't load it");
+    if (data.length < 4 || data[0] !== 0x50 || data[1] !== 0x4b) return fail("That file is not a .zip");
+    const url = `${await linkBase()}/api/packs/${server.id}/${encodeURIComponent(name)}`;
+    const check = checkPackUrl(url);
+    if (!check.ok) return fail(check.reason);
+    return writePack({ user, server }, { url: check.url, sha1: createHash("sha1").update(data).digest("hex"), required: !!input.required, prompt: cleanPrompt(input.prompt ?? "") }, "upload");
   });
 }
 

@@ -33,6 +33,7 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
     if (!(await confirm({ title: `Replace the current world with ${file.name}?`, body: "The server stops while the world is swapped. Download a copy of the current world first if you want to keep it.", confirmLabel: "Replace world" }))) return;
     const form = new FormData();
     form.append("world", file);
+    form.append("confirmed", "true"); // the dialog above is the confirmation
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api/servers/${serverId}/world`);
     xhr.upload.onprogress = (e) => e.lengthComputable && setUpload(e.loaded / e.total);

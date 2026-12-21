@@ -1,3 +1,4 @@
+import { customerTrialFields } from "@/lib/trial";
 import { requireUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
@@ -28,6 +29,8 @@ function toDash(s: Server, ownerId: string): DashServer {
     graceEndsAt: s.graceEndsAt?.toISOString() ?? null,
     dnsStatus: s.dnsStatus,
     isOwner: s.ownerId === ownerId,
+    ...customerTrialFields(s),
+    renewMinor: s.monthlyPrice,
   };
 }
 

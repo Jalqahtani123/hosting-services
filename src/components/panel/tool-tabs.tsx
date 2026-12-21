@@ -4,12 +4,12 @@ import { useEffect } from "react";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FadeScroller } from "@/components/ui/fade-scroller";
-import { TOOLS, type ToolId } from "./tools";
+import { TOOLS, type ToolDef, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
 import { pillStyle, useSlidingPill } from "./sliding-pill";
 
 /** Mobile / tablet tool strip: a snapping row of pills that never clips, active tab scrolled into view, sliding fill with an underline. */
-export function ToolTabs({ tool, locks, onPick }: { tool: ToolId; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void }) {
+export function ToolTabs({ tool, locks, onPick, tools = TOOLS }: { tool: ToolId; locks: Record<ToolId, string | null>; onPick: (id: ToolId) => void; tools?: ToolDef[] }) {
   const { ref, box, animate } = useSlidingPill(tool);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export function ToolTabs({ tool, locks, onPick }: { tool: ToolId; locks: Record<
     <nav aria-label="Server tool tabs" className="border-b border-line lg:hidden" data-testid="tool-tabs">
       <FadeScroller innerRef={ref} className="snap-tabs relative scroll-px-4 px-3 py-1.5" role="tablist">
         {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-white/[0.08] shadow-[inset_0_-2px_0_var(--accent)]", animate && "pill-slide")} style={pillStyle(box)} />}
-        {TOOLS.map((t) => {
+        {tools.map((t) => {
           const Icon = TOOL_ICONS[t.icon];
           const lock = locks[t.id];
           const active = tool === t.id;

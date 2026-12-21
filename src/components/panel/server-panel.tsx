@@ -14,7 +14,7 @@ import { BillingPanel } from "../server/billing-panel";
 import { PlanCard } from "../server/plan-card";
 import { useTelemetry } from "../server/hooks";
 import type { CtrlProps } from "../server/types";
-import { TOOLS, TOOL_IDS, toolLock, type ToolId } from "./tools";
+import { TOOLS, TOOL_IDS, toolLock, toolsFor, type ToolId } from "./tools";
 import { LeftRail } from "./left-rail";
 import { ToolTabs } from "./tool-tabs";
 import { PanelHeader } from "./header";
@@ -57,6 +57,7 @@ function Panel(props: Props) {
   const status = server.status === "SUSPENDED" ? "SUSPENDED" : latest?.status ?? server.status;
   const live = { ...server, status };
 
+  const tools = useMemo(() => toolsFor(server.software), [server.software]);
   const locks = useMemo(() => Object.fromEntries(TOOLS.map((t) => [t.id, toolLock(t.id, live, perms)])) as Record<ToolId, string | null>, [live, perms]);
   const requested = params.get("tool") as ToolId | null;
   const fallback = TOOLS.find((t) => !locks[t.id])?.id ?? "billing";
@@ -114,6 +115,7 @@ function Panel(props: Props) {
       backHref={props.backHref}
       backLabel={props.backLabel}
       onClose={onClose}
+      tools={tools}
     />
   );
 
@@ -146,7 +148,7 @@ function Panel(props: Props) {
             onMenu={() => setRailOpen(true)}
             onTool={locks.bedrock ? undefined : pick}
           />
-          <ToolTabs tool={tool} locks={locks} onPick={pick} />
+          <ToolTabs tool={tool} locks={locks} onPick={pick} tools={tools} />
           <div className="space-y-4 p-3 sm:p-4 lg:p-6">
             {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
               <GraceBanner
@@ -200,8 +202,8 @@ function Panel(props: Props) {
                 )}
                 {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
                 {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
-                {tool === "icon" && <ServerIconTool serverId={server.id} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
-                {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} />}
+                {tool === "icon" && <ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
+                {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} />}
                 {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} version={server.version} />}
                 {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
                 {tool === "backups" && (
@@ -240,7 +242,7 @@ function Panel(props: Props) {
         </div>
       </div>
       <GlobalChrome canAdmin={perms.staff} palette={false} />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} tools={tools} />
     </div>
   );
 }

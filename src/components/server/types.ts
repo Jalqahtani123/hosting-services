@@ -43,6 +43,8 @@ export type CtrlServer = {
   listingBlurb: string | null;
   listingBannerUrl: string | null;
   presetId: string | null;
+  isTrial: boolean;
+  trialEndsAt: string | null;
 };
 
 export type CtrlBackup = { id: string; name: string; sizeBytes: number; locked: boolean; status: string; createdAt: string };

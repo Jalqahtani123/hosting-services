@@ -8,6 +8,7 @@ import { isGhostOrExternal } from "@/lib/server-record";
 import { serverScope } from "@/lib/staff-scope";
 import { listCraftyCommands } from "@/lib/crafty";
 import { vcpuStatus } from "@/lib/vcpu-status";
+import Link from "next/link";
 import { ServerBoard } from "@/components/admin/server-board";
 
 export const metadata: Metadata = { title: "Servers & nodes" };
@@ -26,6 +27,12 @@ export default async function AdminServersPage() {
   ]);
   const commands = servers.some((x) => x.provisioner === "CRAFTY" && x.craftyId) ? await listCraftyCommands() : null;
   return (
+    <>
+    {isAdmin && (
+      <div className="mb-3 flex justify-end">
+        <Link href="/admin/servers/new-trial" className="btn-ghost btn-sm" data-testid="new-trial-link">Create custom / free trial server</Link>
+      </div>
+    )}
     <ServerBoard
       isAdmin={isAdmin}
       archived={archivedRows.map((x) => ({
@@ -49,5 +56,6 @@ export default async function AdminServersPage() {
       portPool={portPoolView(nodes)}
       nodes={nodes.map((n) => ({ id: n.id, name: n.name, flag: n.flag, region: n.region, status: n.status, maxSlots: n.maxSlots, maxRamGb: n.maxRamGb, provisioner: n.provisioner }))}
     />
+    </>
   );
 }

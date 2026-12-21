@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DndContext, DragOverlay, pointerWithin, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
-import { Camera, ChevronRight, Download, File, FilePlus, Folder, FolderPlus, Home, Loader2, Pencil, RefreshCw, Save, Star, Trash2, Upload, UploadCloud, X } from "lucide-react";
-import { useDndSensors, Draggable, Droppable } from "@/components/dnd";
+import { SortableContext, horizontalListSortingStrategy } from "@dnd-kit/sortable";
+import { Camera, ChevronRight, Download, File, FilePlus, Folder, FolderPlus, FolderOpen, Home, Loader2, Pencil, RefreshCw, Save, Star, Trash2, Upload, UploadCloud, X } from "lucide-react";
+import { useDndSensors, Draggable, Droppable, DragHandle, MoveButtons, SortableItem } from "@/components/dnd";
 import { useToast } from "@/components/ui/toast";
 import { Modal, Toggle } from "@/components/ui/primitives";
 import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
@@ -11,6 +12,8 @@ import { CodeEditor } from "./code-editor";
 import { backupCreate, createFolder, deleteFiles, listFiles, readFile, renameFile, writeFile } from "@/actions/server";
 import { MAX_PINS, defaultPins, isPinned, parseStoredPins, pinsKey, togglePin } from "@/lib/pins";
 import { snapshotName } from "@/lib/snapshot-name";
+import { collectDroppedFiles, type DroppedFile } from "@/lib/drop-entries";
+import { moveByOffset, reorder } from "@/lib/dnd-helpers";
 import type { FileEntry } from "@/lib/files";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
 
@@ -34,7 +37,11 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dragOver, setDragOver] = useState(false);
-  const [uploads, setUploads] = useState<{ name: string; progress: number }[]>([]);
+  const [uploads, setUploads] = useState<{ id: number; name: string; progress: number }[]>([]);
+  const uploadId = useRef(0);
+  /** .zip files that were uploaded without auto-extract: one click unpacks them */
+  const [extractable, setExtractable] = useState<string[]>([]);
+  const [extracting, setExtracting] = useState<string | null>(null);
   const [extract, setExtract] = useState(true);
   const [editor, setEditor] = useState<{ path: string; content: string; original: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -102,29 +109,55 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
     else toast("error", res.error);
   }
 
-  function uploadFiles(files: File[]) {
-    if (!files.length) return;
+  function uploadFiles(items: DroppedFile[]) {
+    if (!items.length) return;
     const form = new FormData();
     form.append("dir", dir);
     form.append("extract", String(extract));
-    files.forEach((f) => form.append("files", f));
-    const label = files.length === 1 ? files[0].name : `${files.length} files`;
-    setUploads((u) => [...u, { name: label, progress: 0 }]);
+    for (const it of items) {
+      form.append("files", it.file);
+      form.append("paths", it.path ?? "");
+    }
+    const first = items[0].path?.split("/")[0] ?? items[0].file.name;
+    const label = items.length === 1 ? first : items.some((i) => i.path) ? `${first} (${items.length} files)` : `${items.length} files`;
+    const id = ++uploadId.current;
+    const zips = extract ? [] : items.filter((i) => i.file.name.toLowerCase().endsWith(".zip")).map((i) => join(dir, i.path ?? i.file.name));
+    setUploads((u) => [...u, { id, name: label, progress: 0 }]);
+    const done = () => setUploads((u) => u.filter((x) => x.id !== id));
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api/servers/${serverId}/files/upload`);
-    xhr.upload.onprogress = (e) => e.lengthComputable && setUploads((u) => u.map((x) => (x.name === label ? { ...x, progress: e.loaded / e.total } : x)));
+    xhr.upload.onprogress = (e) => e.lengthComputable && setUploads((u) => u.map((x) => (x.id === id ? { ...x, progress: e.loaded / e.total } : x)));
     xhr.onload = () => {
-      setUploads((u) => u.filter((x) => x.name !== label));
+      done();
       if (xhr.status < 300) {
         toast("success", `Uploaded ${label}`);
+        if (zips.length) setExtractable((z) => [...new Set([...z, ...zips])]);
         void load();
       } else toast("error", (JSON.parse(xhr.responseText || "{}") as { error?: string }).error ?? "Upload failed");
     };
     xhr.onerror = () => {
-      setUploads((u) => u.filter((x) => x.name !== label));
+      done();
       toast("error", "Upload failed");
     };
     xhr.send(form);
+  }
+
+  async function dropped(dt: DataTransfer) {
+    const { files, truncated } = await collectDroppedFiles(dt);
+    if (truncated) toast("error", "That is a lot of files, only the first 5000 were uploaded");
+    uploadFiles(files);
+  }
+
+  async function extractZip(file: string) {
+    setExtracting(file);
+    const res = await fetch(`/api/servers/${serverId}/files/extract`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: file, deleteZip: true }) }).catch(() => null);
+    setExtracting(null);
+    const body = res ? ((await res.json().catch(() => ({}))) as { error?: string; count?: number }) : {};
+    if (res?.ok) {
+      toast("success", `Extracted ${body.count ?? 0} files from ${file.slice(file.lastIndexOf("/") + 1)}`);
+      setExtractable((z) => z.filter((x) => x !== file));
+      void load();
+    } else toast("error", body.error ?? "Could not extract that .zip");
   }
 
   async function open(entry: FileEntry) {
@@ -161,6 +194,11 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   async function onDragEnd(e: DragEndEvent) {
     setDragging(null);
     if (!e.over) return;
+    if (String(e.active.id).startsWith("pin:")) {
+      if (String(e.over.id).startsWith("pin:")) savePins(reorder(pins, pins.indexOf(String(e.active.id).slice(4)), pins.indexOf(String(e.over.id).slice(4))));
+      return;
+    }
+    if (!String(e.active.id).startsWith("item:")) return;
     const from = String(e.active.id).slice(5);
     const target = String(e.over.id).slice(4);
     if (target === from || target === parent(from) || target.startsWith(from + "/")) return;
@@ -174,7 +212,8 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div
-        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-ice")}
+        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-emerald-400/70")}
+        data-testid="file-dropzone"
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("Files")) {
             e.preventDefault();
@@ -185,16 +224,19 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
           if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(false);
         }}
         onDrop={(e) => {
-          if (!e.dataTransfer.files.length) return;
+          if (!e.dataTransfer.types.includes("Files")) return;
           e.preventDefault();
           setDragOver(false);
-          uploadFiles(Array.from(e.dataTransfer.files));
+          void dropped(e.dataTransfer);
         }}
       >
         {dragOver && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-canvas text-ice">
-            <UploadCloud className="h-12 w-12" />
-            <div className="mt-2 font-semibold">Drop .jar plugins/mods or .zip worlds into {dir}</div>
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-canvas/95 text-emerald-300 shadow-[inset_0_0_60px_rgba(16,185,129,0.35)]" role="status" data-testid="file-drop-overlay">
+            <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-400/70 bg-emerald-400/5 shadow-[0_0_32px_rgba(16,185,129,0.4)] motion-safe:animate-pulse">
+              <UploadCloud className="h-12 w-12" />
+              <div className="mt-2 px-3 text-center font-semibold">Drop files or whole folders into {dir}</div>
+              <div className="mt-1 px-3 text-center text-xs text-emerald-200/70">.jar plugins and mods, .zip worlds, folders keep their structure</div>
+            </div>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
@@ -219,7 +261,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New folder", label: "Folder name", confirmLabel: "Create folder" }); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> Folder</button>
             <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New file", label: "File name", placeholder: "config.yml", confirmLabel: "Create file" }); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> File</button>
             <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</button>
-            <input ref={fileInput} type="file" multiple hidden onChange={(e) => { uploadFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+            <input ref={fileInput} type="file" multiple hidden onChange={(e) => { uploadFiles(Array.from(e.target.files ?? []).map((file) => ({ file, path: null }))); e.target.value = ""; }} />
             {selected.size > 0 && (
               <button className="btn-danger btn-sm" onClick={async () => (await confirm({ title: `Delete ${selected.size} item(s)?`, body: "Deleted files cannot be recovered unless you have a backup.", confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [...selected]))}>
                 <Trash2 className="h-3.5 w-3.5" /> Delete ({selected.size})
@@ -238,19 +280,37 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? "Pinned" : "Pin folder"}
           </button>
           {pins.length === 0 && <span className="text-zinc-500">Pinned folders show up here</span>}
-          {pins.map((p) => (
-            <span key={p} className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-white/[0.08] text-ice" : "bg-white/5 text-zinc-300")}>
-              <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-l-md px-2.5 py-1 font-mono hover:bg-white/10" title={p}>{p}</button>
-              <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-r-md px-2 py-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
-            </span>
-          ))}
+          <SortableContext items={pins.map((p) => `pin:${p}`)} strategy={horizontalListSortingStrategy}>
+            {pins.map((p) => (
+              <SortableItem key={p} id={`pin:${p}`} className="inline-flex">
+                {(h) => (
+                  <span className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-white/[0.08] text-ice" : "bg-white/5 text-zinc-300")}>
+                    <DragHandle {...h} className="hidden sm:block" />
+                    <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-l-md px-2.5 py-1 font-mono hover:bg-white/10" title={p}>{p}</button>
+                    <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-r-md px-2 py-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
+                    <MoveButtons axis="horizontal" label={p} canBack={pins.indexOf(p) > 0} canForward={pins.indexOf(p) < pins.length - 1} onBack={() => savePins(moveByOffset(pins, p, -1))} onForward={() => savePins(moveByOffset(pins, p, 1))} className="ms-1" />
+                  </span>
+                )}
+              </SortableItem>
+            ))}
+          </SortableContext>
           <span className="ml-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
         </div>
         {uploads.map((u) => (
-          <div key={u.name} className="flex items-center gap-3 border-b border-line px-4 py-2 text-xs">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-ice" /> Uploading {u.name}
-            <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-ice" style={{ width: `${u.progress * 100}%` }} /></div>
-            {Math.round(u.progress * 100)}%
+          <div key={u.id} className="flex items-center gap-3 border-b border-line px-4 py-2 text-xs" role="progressbar" aria-label={`Uploading ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)}>
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-300 motion-reduce:animate-none" /> <span className="truncate">Uploading {u.name}</span>
+            <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${u.progress * 100}%` }} /></div>
+            <span className="num w-9 text-end">{Math.round(u.progress * 100)}%</span>
+          </div>
+        ))}
+        {extractable.map((z) => (
+          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-line bg-emerald-400/5 px-4 py-2 text-xs" data-testid="extract-offer">
+            <FolderOpen className="h-3.5 w-3.5 text-emerald-300" />
+            <span className="min-w-0 flex-1 truncate">Uploaded <span className="font-mono">{z}</span>, unpack it here?</span>
+            <button className="btn-primary btn-sm min-h-11 sm:min-h-0" disabled={extracting === z} onClick={() => void extractZip(z)}>
+              {extracting === z ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Extract .zip
+            </button>
+            <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setExtractable((x) => x.filter((y) => y !== z))} aria-label={`Dismiss ${z}`}>Dismiss</button>
           </div>
         ))}
         <div className="table-scroll">

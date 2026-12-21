@@ -215,14 +215,27 @@ export async function sendCommand(serverId: string, command: string) {
   if (/^\/?(stop|end)\s*$/i.test(command.trim())) await prisma.server.update({ where: { id: serverId }, data: { desiredRunning: false } });
 }
 
-export async function suspendServer(serverId: string, reason: string) {
+/**
+ * Suspends a server and stops its runtime. With `onlyExpiredTrial` the suspension is a conditional claim (still a trial, trial
+ * time up, not already suspended), so a Keep Server conversion that wins the race is never suspended. Returns false when the
+ * claim lost; the provisioner is then not touched.
+ */
+export async function suspendServer(serverId: string, reason: string, opts: { onlyExpiredTrial?: Date } = {}): Promise<boolean> {
   const server = await loadServer(serverId);
+  if (opts.onlyExpiredTrial) {
+    const claimed = await prisma.server.updateMany({
+      where: { id: serverId, isTrial: true, status: { notIn: ["SUSPENDED", "TERMINATED", "ARCHIVED"] }, trialEndsAt: { not: null, lte: opts.onlyExpiredTrial } },
+      data: { status: "SUSPENDED", suspendedReason: reason, desiredRunning: false },
+    });
+    if (claimed.count !== 1) return false;
+  }
   try {
     if (server.status === "RUNNING" || server.status === "STARTING") await getProvisioner(server.provisioner).power(server, "stop");
   } catch (err) {
     console.error("[suspend] stop failed", err);
   }
-  await prisma.server.update({ where: { id: serverId }, data: { status: "SUSPENDED", suspendedReason: reason, desiredRunning: false } });
+  if (!opts.onlyExpiredTrial) await prisma.server.update({ where: { id: serverId }, data: { status: "SUSPENDED", suspendedReason: reason, desiredRunning: false } });
+  return true;
 }
 
 export async function unsuspendServer(serverId: string) {

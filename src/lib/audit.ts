@@ -14,6 +14,8 @@ export type AuditAction =
   | "wallet.credit"
   | "wallet.debit"
   | "wallet.topup_ticket_credit"
+  | "wallet.topup_audit_credit"
+  | "wallet.topup_manual"
   | "server.create"
   | "server.import"
   | "server.reassign"
@@ -66,7 +68,10 @@ export type AuditAction =
   | "server.archive"
   | "server.restore"
   | "server.purge"
-  | "server.download";
+  | "server.download"
+  | "server.trial_create"
+  | "server.trial_expire"
+  | "server.trial_convert";
 
 export async function audit(
   actorId: string | null | undefined,

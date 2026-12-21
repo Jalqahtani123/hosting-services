@@ -5,7 +5,7 @@ import { PlansStrip } from "./plans-strip";
 import { PingChip } from "./ping-chip";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ChevronDown, HardDrive, MapPin, MessageCircle, ShieldCheck, Info, AlertTriangle, PartyPopper, Zap } from "lucide-react";
+import { ChevronDown, HardDrive, LayoutDashboard, Gauge, MessageCircle, Info, AlertTriangle, PartyPopper, Zap, PlayCircle } from "lucide-react";
 import { HOME_HIDDEN_TYPES, type HomepageSection } from "@/lib/sections";
 import type { StoreData } from "@/lib/store-types";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
@@ -45,9 +45,9 @@ function SectionTitle({ title, subtitle }: { title?: string; subtitle?: string }
 /** Plain hardware facts the site already states elsewhere; no figures are invented here. */
 const TRUST_BADGES = [
   { icon: HardDrive, key: "trust.nvme" },
-  { icon: ShieldCheck, key: "trust.ddos" },
+  { icon: Gauge, key: "trust.edge" },
   { icon: Zap, key: "trust.instant" },
-  { icon: MapPin, key: "trust.latency" },
+  { icon: LayoutDashboard, key: "trust.panel" },
 ] as const;
 
 /** Clearly illustrative panel preview (static sample numbers); nothing here is live data. */
@@ -116,6 +116,9 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
                 {p.secondaryText}
               </Cta>
             )}
+            <Cta preview={ctx.preview} href="/demo" className="btn-ghost min-h-12 gap-2 border-ice/40 px-6 text-base text-ice">
+              <PlayCircle className="h-5 w-5" /> {tr(ctx, "demo.try")}
+            </Cta>
           </div>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-2">

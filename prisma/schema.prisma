@@ -41,6 +41,19 @@ enum PaymentStatus {
   FAILED
 }
 
+/// Whether money the gateway reports as paid actually reached the customer's wallet (card audit).
+enum PaymentCreditStatus {
+  PAID_CREDITED
+  PAID_UNCREDITED
+  PENDING
+  FAILED
+}
+
+enum PaymentSource {
+  GATEWAY
+  MANUAL
+}
+
 enum CrashKind {
   CRASH
   OOM
@@ -422,6 +435,12 @@ model Server {
   autoRenew        Boolean         @default(true)
   expiresAt        DateTime?
   suspendedReason  String?
+  /// Admin-granted free trial / complimentary server: never wallet-billed, suspended (never deleted) when trialEndsAt passes
+  isTrial          Boolean         @default(false)
+  /// Internal admin note, e.g. "7-Day Discord Trial". Never sent to customers.
+  trialLabel       String?
+  trialEndsAt      DateTime?
+  trialConvertedAt DateTime?
   lastStartedAt    DateTime?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
@@ -443,6 +462,7 @@ model Server {
   @@index([ownerId])
   @@index([nodeId])
   @@index([billingState, graceEndsAt])
+  @@index([isTrial, trialEndsAt])
 }
 
 // ─────────────────────────────── Catalog ───────────────────────────────
@@ -782,10 +802,22 @@ model Payment {
   walletTxId  String?
   createdAt   DateTime      @default(now())
   paidAt      DateTime?
+  /// Card audit. PCI: ONLY the last 4 digits and the brand are ever stored, never a full PAN or CVV.
+  cardLast4         String?
+  cardBrand         String?
+  creditStatus      PaymentCreditStatus @default(PENDING)
+  source            PaymentSource       @default(GATEWAY)
+  adminNote         String?
+  creditedByAdminId String?
+  creditedAt        DateTime?
+  /// Amount (minor units) the gateway reported when it differed from `amount`; a manual credit never exceeds it.
+  reportedAmount    Int?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([cardLast4])
+  @@index([creditStatus])
 }
 
 model TicketAttachment {

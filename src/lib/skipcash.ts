@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cardFromSkipCash, type CardInfo } from "./topup-audit";
 
 /**
  * SkipCash (Qatar) hosted payment page — https://dev.skipcash.app
@@ -165,15 +166,15 @@ export async function createSkipCashPayment(input: Omit<SkipCashCreateInput, "ke
 }
 
 /** Server-to-server status lookup (Authorization = client id). Null when SkipCash can't be reached or answers oddly. */
-export async function fetchSkipCashPayment(paymentId: string, env: Record<string, string | undefined> = process.env): Promise<{ statusId: number; amount: number | null } | null> {
+export async function fetchSkipCashPayment(paymentId: string, env: Record<string, string | undefined> = process.env): Promise<{ statusId: number; amount: number | null; card: CardInfo } | null> {
   const cfg = skipCashConfig(env);
   try {
     const res = await fetch(`${cfg.baseUrl}/api/v1/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: cfg.clientId }, signal: AbortSignal.timeout(15_000) });
     if (!res.ok) return null;
-    const json = (await res.json()) as { resultObj?: { statusId?: number; amount?: string | number } };
+    const json = (await res.json()) as { resultObj?: { statusId?: number; amount?: string | number } & Record<string, unknown> };
     const statusId = Number(json.resultObj?.statusId);
     if (!Number.isInteger(statusId)) return null;
-    return { statusId, amount: decimalToMinor(json.resultObj?.amount) };
+    return { statusId, amount: decimalToMinor(json.resultObj?.amount), card: cardFromSkipCash(json.resultObj) };
   } catch {
     return null;
   }

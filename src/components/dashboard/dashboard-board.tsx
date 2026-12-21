@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { DndContext, DragOverlay, closestCorners, type CollisionDetection, type DragEndEvent, type DragOverEvent, type DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
 import { ChevronDown, FolderPlus, Pencil, Plus, Rocket, Trash2, Wallet, Ticket, Terminal, Gauge, Send, Users } from "lucide-react";
-import { useDndSensors, SortableItem, DragHandle, Droppable, findContainer, moveBetween, type Columns } from "@/components/dnd";
+import { useDndSensors, SortableItem, DragHandle, MoveButtons, Droppable, findContainer, moveBetween, type Columns } from "@/components/dnd";
 import { useAction } from "@/components/ui/use-action";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/ui/primitives";
@@ -18,6 +18,7 @@ import { useConsole, LEVEL_CLASS } from "@/components/server/hooks";
 import { createGroup, deleteGroup, saveDashboardLayout, saveServerBoard, updateGroup } from "@/actions/dashboard";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
+import { moveByOffset } from "@/lib/dnd-helpers";
 import { ServerCard } from "./server-card";
 import type { DashGroup, DashNotice, DashServer, DashTicket, DashTx } from "./types";
 import { NoticeList } from "./notices";
@@ -117,6 +118,13 @@ export function DashboardBoard(props: Props) {
     persist(next);
   }
 
+  /** Up/down buttons for touch screens: same result (and same saved order) as dragging the card. */
+  function moveServer(container: string, id: string, delta: -1 | 1) {
+    const next = { ...cols, [container]: moveByOffset(cols[container] ?? [], id, delta) };
+    setCols(next);
+    persist(next);
+  }
+
   async function addGroup() {
     const name = await prompt({ title: "New group", label: "Group name", defaultValue: "New group", confirmLabel: "Create group" });
     if (!name) return;
@@ -188,7 +196,18 @@ export function DashboardBoard(props: Props) {
                 {ids.map((sid) =>
                   byId[sid] ? (
                     <SortableItem key={sid} id={`srv:${sid}`}>
-                      {(h) => <ServerCard server={byId[sid]} domainSuffix={settings.domainSuffix} handle={<DragHandle {...h} className="mt-0.5" />} />}
+                      {(h) => (
+                        <ServerCard
+                          server={byId[sid]}
+                          domainSuffix={settings.domainSuffix}
+                          handle={
+                            <span className="flex flex-col items-center gap-1">
+                              <DragHandle {...h} className="mt-0.5" />
+                              <MoveButtons label={byId[sid].name} canBack={ids.indexOf(sid) > 0} canForward={ids.indexOf(sid) < ids.length - 1} onBack={() => moveServer(id, sid, -1)} onForward={() => moveServer(id, sid, 1)} />
+                            </span>
+                          }
+                        />
+                      )}
                     </SortableItem>
                   ) : null,
                 )}

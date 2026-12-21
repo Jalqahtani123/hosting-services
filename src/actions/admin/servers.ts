@@ -19,6 +19,7 @@ import { getProvisioner, type PowerAction } from "@/lib/provisioner";
 import { parseCsv } from "@/lib/csv";
 import { notifyWaitlist } from "@/lib/lifecycle";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
+import { TRIAL_UNSUSPEND_EXTENSION_DAYS } from "@/lib/trial";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 function refresh() {
@@ -106,12 +107,17 @@ export async function adminSuspend(serverId: string, reason: string): Promise<Ac
 export async function adminUnsuspend(serverId: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
+    const server = await prisma.server.findUniqueOrThrow({ where: { id: serverId }, select: { isTrial: true, trialEndsAt: true } });
+    const now = new Date();
+    // An expired trial that is simply unsuspended would be suspended again on the next lifecycle tick: give it more time first.
+    const extendTo = server.isTrial && server.trialEndsAt && server.trialEndsAt <= now ? new Date(now.getTime() + TRIAL_UNSUSPEND_EXTENSION_DAYS * 86_400_000) : null;
+    // The new trial end is written while the server is still suspended, so no lifecycle tick can re-suspend it in between.
+    // Lifting a suspension also ends an unpaid grace period (e.g. paid in cash).
+    await prisma.server.update({ where: { id: serverId }, data: { billingState: "ACTIVE", graceEndsAt: null, graceNotifiedAt: null, ...(extendTo ? { trialEndsAt: extendTo } : {}) } });
     await unsuspendServer(serverId);
-    // lifting a suspension also ends an unpaid grace period (e.g. paid in cash)
-    await prisma.server.update({ where: { id: serverId }, data: { billingState: "ACTIVE", graceEndsAt: null, graceNotifiedAt: null } });
-    await audit(admin.id, "server.unsuspend", { type: "server", id: serverId });
+    await audit(admin.id, "server.unsuspend", { type: "server", id: serverId }, extendTo ? { trialEndsAt: extendTo.toISOString() } : undefined);
     refresh();
-    return ok(undefined, "Server unsuspended");
+    return ok(undefined, extendTo ? `Server unsuspended. Its free trial had ended, so the trial was extended by ${TRIAL_UNSUSPEND_EXTENSION_DAYS} days.` : "Server unsuspended");
   });
 }
 

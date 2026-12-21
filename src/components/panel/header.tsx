@@ -14,6 +14,7 @@ import type { CtrlServer } from "../server/types";
 import { useImageOk } from "./use-image-ok";
 import { DnsBadge } from "./dns-badge";
 import { HowToJoin } from "./how-to-join";
+import { TrialBadge, KeepTrialButton } from "@/components/dashboard/trial-keep";
 import { connectAddresses } from "@/lib/connect-address";
 import { AddressPill, ServerSummary } from "./header-summary";
 import type { ToolId } from "./tools";
@@ -172,6 +173,7 @@ export function PanelHeader({
           </div>
         </div>
         <div className="flex items-center gap-1 lg:order-last">
+          {server.isTrial && <TrialBadge trialEndsAt={server.trialEndsAt} className="max-w-[9.5rem] truncate" />}
           {attention.map((a) => (
             <span key={a.key} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface2 px-2 py-1 text-[11px] font-semibold text-zinc-200 sm:hidden" title={a.title} data-testid={`header-attention-${a.key}`}>
               <span className={cn("h-1.5 w-1.5 rounded-full", a.dot)} aria-hidden /> {a.label}
@@ -187,6 +189,11 @@ export function PanelHeader({
                   <div>Node: <span className="text-zinc-200">{nodeLabel}</span></div>
                   <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
                 </div>
+                {server.isTrial && isOwner && (
+                  <div className="px-1.5 pb-1.5 pt-1">
+                    <KeepTrialButton className="w-full" serverId={server.id} serverName={server.name} price={server.monthlyPrice} />
+                  </div>
+                )}
                 <div role="menu" aria-label="Server actions" className="pt-1">
                   <button role="menuitem" type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-zinc-200 hover:bg-white/5" onClick={() => { closeMenu(false); setJoinOpen(true); }} title="Step-by-step: how players connect">
                     <HelpCircle className="h-4 w-4 text-zinc-400" /> How to join

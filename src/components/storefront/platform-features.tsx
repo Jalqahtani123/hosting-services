@@ -209,8 +209,8 @@ export function PlatformFeatures({ title = "Everything you need to manage your s
             <li key={f.id} className="flex min-w-0 items-start gap-3 bg-surface p-4" data-testid={`feature-${f.id}`}>
               <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-zinc-400" />
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white">{f.title}</h3>
-                <p className="mt-0.5 text-xs leading-snug text-zinc-500">{f.description}</p>
+                <h3 className="text-sm font-semibold text-white">{tr(`pf.${f.id}.t`)}</h3>
+                <p className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`pf.${f.id}.d`)}</p>
               </div>
             </li>
           );

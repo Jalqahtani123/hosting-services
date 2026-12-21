@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { TOOLS, type ToolId } from "./tools";
+import { TOOLS, type ToolDef, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
 
-export function CommandPalette({ open, onClose, onPick, locks }: { open: boolean; onClose: () => void; onPick: (id: ToolId) => void; locks: Record<ToolId, string | null> }) {
+export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: { open: boolean; onClose: () => void; onPick: (id: ToolId) => void; locks: Record<ToolId, string | null>; tools?: ToolDef[] }) {
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return TOOLS.filter((t) => !s || t.label.toLowerCase().includes(s) || t.keywords.includes(s));
-  }, [q]);
+    return tools.filter((t) => !s || t.label.toLowerCase().includes(s) || t.keywords.includes(s));
+  }, [q, tools]);
   useEffect(() => {
     if (open) {
       setQ("");

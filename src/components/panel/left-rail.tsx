@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronDown, Lock, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
-import { TOOLS, type ToolId } from "./tools";
+import { TOOLS, type ToolDef, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
 import { useImageOk } from "./use-image-ok";
 import { pillStyle, useSlidingPill } from "./sliding-pill";
@@ -24,6 +24,7 @@ export function LeftRail({
   backHref,
   backLabel,
   onClose,
+  tools = TOOLS,
 }: {
   serverId: string;
   serverName: string;
@@ -37,6 +38,7 @@ export function LeftRail({
   backHref: string;
   backLabel: string;
   onClose?: () => void;
+  tools?: ToolDef[];
 }) {
   const [switcher, setSwitcher] = useState(false);
   const icon = useImageOk(iconUrl);
@@ -87,7 +89,7 @@ export function LeftRail({
         {(["SERVER", "MANAGEMENT"] as const).map((group) => (
           <div key={group} className="mb-3">
             <div className="eyebrow mb-1 px-2 text-[10px]">{group}</div>
-            {TOOLS.filter((t) => t.group === group).map((t) => {
+            {tools.filter((t) => t.group === group).map((t) => {
               const Icon = TOOL_ICONS[t.icon];
               const lock = locks[t.id];
               const active = tool === t.id;

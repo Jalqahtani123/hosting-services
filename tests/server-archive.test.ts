@@ -1,3 +1,4 @@
+import { TRIAL_EXPIRED_REASON } from "@/lib/trial";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
@@ -63,6 +64,25 @@ describe("restore billing plan", () => {
   it("lets the admin force ACTIVE and ignores free servers' expiry", () => {
     expect(planRestoreBilling({ ...base, expiresAt: new Date("2026-12-01T00:00:00Z") }, "ACTIVE", now, 7).billingState).toBe("ACTIVE");
     expect(planRestoreBilling({ ...base, monthlyPrice: 0, expiresAt: new Date("2026-12-01T00:00:00Z") }, "KEEP", now, 7).billingState).toBe("ACTIVE");
+  });
+});
+
+describe("restore billing plan for trials", () => {
+  const now = new Date("2026-12-20T00:00:00Z");
+  const trial = { billingState: "ACTIVE", expiresAt: new Date("2026-12-10T00:00:00Z"), graceEndsAt: null, monthlyPrice: 500, isTrial: true };
+  it("restores an expired trial as a trial suspended for expiry, never into paid grace", () => {
+    for (const choice of ["KEEP", "ACTIVE"] as const) {
+      const r = planRestoreBilling({ ...trial, trialEndsAt: new Date("2026-12-10T00:00:00Z") }, choice, now, 7);
+      expect(r).toMatchObject({ billingState: "ACTIVE", graceEndsAt: null, suspend: true, suspendReason: TRIAL_EXPIRED_REASON });
+      expect(r.warning).toMatch(/Keep Server/);
+    }
+  });
+  it("leaves a trial with time left running", () => {
+    expect(planRestoreBilling({ ...trial, trialEndsAt: new Date("2027-01-10T00:00:00Z") }, "KEEP", now, 7)).toMatchObject({ suspend: false, suspendReason: null, warning: null });
+  });
+  it("paid servers keep the payment-overdue reason", () => {
+    const r = planRestoreBilling({ billingState: "ACTIVE", expiresAt: new Date("2026-12-01T00:00:00Z"), graceEndsAt: null, monthlyPrice: 500 }, "KEEP", now, 7);
+    expect(r.suspendReason).toMatch(/Payment overdue/);
   });
 });
 

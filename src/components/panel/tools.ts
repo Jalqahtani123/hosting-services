@@ -1,5 +1,6 @@
 import type { ServerPerms } from "@/lib/access";
 import type { CtrlServer } from "../server/types";
+import { addonTabLabel } from "@/lib/addon-sources";
 
 export const TOOL_IDS = [
   "console", "files", "versions", "presets", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler", "mctools",
@@ -20,7 +21,7 @@ export const TOOLS: ToolDef[] = [
   { id: "players", label: "Player Manager", icon: "Users", group: "SERVER", keywords: "players whitelist op ban kick" },
   { id: "icon", label: "Server Icon", icon: "ImageIcon", group: "SERVER", keywords: "icon picture logo" },
   { id: "resourcepack", label: "Resource Pack", icon: "Package", group: "SERVER", keywords: "resource pack texture pack textures download players join" },
-  { id: "plugins", label: "Plugins", icon: "Puzzle", group: "SERVER", keywords: "plugins mods modrinth install jar" },
+  { id: "plugins", label: "Plugins", icon: "Puzzle", group: "SERVER", keywords: "plugins mods modpacks modrinth curseforge install jar" },
   { id: "bedrock", label: "Enable Bedrock / PE", icon: "Smartphone", group: "SERVER", keywords: "bedrock pocket edition mobile geyser floodgate console xbox" },
   { id: "backups", label: "Backups", icon: "Archive", group: "SERVER", keywords: "backup restore snapshot" },
   { id: "java", label: "Java Runtime", icon: "Coffee", group: "SERVER", keywords: "java runtime jvm flags aikar zgc" },
@@ -31,6 +32,12 @@ export const TOOLS: ToolDef[] = [
   { id: "activity", label: "Activity", icon: "History", group: "MANAGEMENT", keywords: "activity log history audit who did" },
   { id: "billing", label: "Billing & Domain", icon: "CreditCard", group: "MANAGEMENT", keywords: "billing renew wallet domain subdomain rename custom address" },
 ];
+
+/** The tool list with the add-ons tab named for what this server runs: Plugins, Mods & Modpacks or Plugins & Mods. */
+export function toolsFor(software: string): ToolDef[] {
+  const label = addonTabLabel(software);
+  return TOOLS.map((t) => (t.id === "plugins" ? { ...t, label } : t));
+}
 
 /** Returns null when the tool is usable, or a plain-English reason why it's locked. */
 export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): string | null {

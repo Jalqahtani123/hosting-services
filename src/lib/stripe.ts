@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { settleOnlinePayment, type SettleResult } from "./payments";
 import { stripeKeysPresent, GATEWAY_CURRENCY } from "./gateways";
 import { requestOrigin } from "./request-origin";
+import { cardFromStripeCharge, type CardInfo } from "./topup-audit";
 
 /**
  * Online top-ups through Stripe Checkout (Apple Pay / Google Pay / cards are shown on Stripe's own
@@ -46,9 +47,27 @@ export async function createCheckoutSession(user: { id: string; email: string },
   return json.url;
 }
 
-type Session = { id: string; payment_status: string; amount_total: number | null; currency: string | null };
+type Session = { id: string; payment_status: string; amount_total: number | null; currency: string | null; payment_intent?: string | null };
+
+/** Card audit: asks Stripe for the PaymentIntent's latest charge and keeps ONLY card brand + last 4. Never throws; a missing card never blocks a credit. */
+export async function fetchStripeCard(paymentIntentId: string | null | undefined): Promise<CardInfo> {
+  if (!paymentIntentId || !/^pi_[A-Za-z0-9_]+$/.test(paymentIntentId)) return { last4: null, brand: null };
+  try {
+    const res = await fetch(`${process.env.STRIPE_API_BASE || "https://api.stripe.com"}/v1/payment_intents/${paymentIntentId}?expand[]=latest_charge`, {
+      headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return { last4: null, brand: null };
+    const pi = (await res.json()) as { latest_charge?: unknown };
+    return cardFromStripeCharge(pi.latest_charge);
+  } catch {
+    return { last4: null, brand: null };
+  }
+}
 
 /** Credits the wallet exactly once per Checkout Session (see settleOnlinePayment). */
 export async function creditStripeSession(session: Session): Promise<SettleResult> {
-  return settleOnlinePayment({ provider: "STRIPE", providerRef: session.id, paid: session.payment_status === "paid", amount: session.amount_total, currency: session.currency });
+  const paid = session.payment_status === "paid";
+  const card = paid ? await fetchStripeCard(session.payment_intent) : undefined;
+  return settleOnlinePayment({ provider: "STRIPE", providerRef: session.id, paid, amount: session.amount_total, currency: session.currency, card });
 }

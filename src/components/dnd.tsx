@@ -12,7 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Pointer (with 5px activation so clicks still work) + keyboard sensors for accessible dragging. */
@@ -144,4 +144,42 @@ export function moveBetween(cols: Columns, activeId: string, overId: string): Co
     [from]: cols[from].filter((x) => x !== activeId),
     [to]: [...toItems.slice(0, index), activeId, ...toItems.slice(index)],
   };
+}
+
+/**
+ * Touch-friendly move controls for sortable lists: two 44px buttons that do what dragging does.
+ * Shown below the `sm` breakpoint only, where dragging with a thumb is fiddly; desktop keeps the grip + keyboard sensor.
+ */
+export function MoveButtons({
+  label,
+  onBack,
+  onForward,
+  canBack,
+  canForward,
+  axis = "vertical",
+  className,
+}: {
+  /** what is being moved, used in the aria labels ("Survival", "/plugins") */
+  label: string;
+  onBack: () => void;
+  onForward: () => void;
+  canBack: boolean;
+  canForward: boolean;
+  axis?: "vertical" | "horizontal";
+  className?: string;
+}) {
+  const vertical = axis === "vertical";
+  const Back = vertical ? ChevronUp : ChevronLeft;
+  const Forward = vertical ? ChevronDown : ChevronRight;
+  const btn = "flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line text-zinc-300 hover:bg-white/10 disabled:opacity-30";
+  return (
+    <span className={cn("inline-flex gap-1 sm:hidden", vertical && "flex-col", className)} data-testid="move-buttons">
+      <button type="button" className={btn} disabled={!canBack} onClick={onBack} aria-label={`Move ${label} ${vertical ? "up" : "left"}`}>
+        <Back className="h-4 w-4" />
+      </button>
+      <button type="button" className={btn} disabled={!canForward} onClick={onForward} aria-label={`Move ${label} ${vertical ? "down" : "right"}`}>
+        <Forward className="h-4 w-4" />
+      </button>
+    </span>
+  );
 }

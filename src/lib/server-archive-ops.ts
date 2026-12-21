@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "./prisma";
 import { serversRoot } from "./paths";
 import { serverFolderName } from "./server-paths";
-import { moveFolderToArchive, planRestoreBilling, purgeArchivedFolder, restoreFolderFromArchive, type RestoreBillingChoice } from "./server-archive";
+import { PAYMENT_OVERDUE_REASON, moveFolderToArchive, planRestoreBilling, purgeArchivedFolder, restoreFolderFromArchive, type RestoreBillingChoice } from "./server-archive";
 import { allocatePorts, loadServer, powerServer, provisionServer, suspendServer } from "./servers";
 import { getProvisioner, usesLocalFiles } from "./provisioner";
 import { markDnsPending, removeServerDns, syncDnsBounded } from "./dns";
@@ -127,7 +127,7 @@ export async function restoreServer(serverId: string, opts: RestoreOptions): Pro
     await markDnsPending(serverId);
     await syncDnsBounded(serverId);
   }
-  if (plan.suspend) await suspendServer(serverId, "Payment overdue, renew to bring the server back online");
+  if (plan.suspend) await suspendServer(serverId, plan.suspendReason ?? PAYMENT_OVERDUE_REASON);
   else if (opts.start) await powerServer(serverId, "start");
   return { warnings, subdomain, port: ports.port };
 }

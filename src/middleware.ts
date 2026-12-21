@@ -5,7 +5,7 @@ import { getRequestOrigin } from "./lib/origin";
 
 const { auth } = NextAuth(authConfig);
 
-const ADMIN_ONLY = ["/admin/appearance", "/admin/plans", "/admin/presets", "/admin/operations", "/admin/audit"];
+const ADMIN_ONLY = ["/admin/appearance", "/admin/plans", "/admin/presets", "/admin/operations", "/admin/audit", "/admin/topups"];
 
 export default auth((req) => {
   const { pathname, search } = req.nextUrl;

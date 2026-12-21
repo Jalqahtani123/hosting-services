@@ -1,44 +1,84 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageIcon, Trash2, Upload } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { deleteFiles } from "@/actions/server";
-import { PanelCard, ToolHeader } from "./tool-header";
+import { containFit } from "@/lib/dnd-helpers";
+import { cn } from "@/lib/utils";
+import { ToolHeader } from "./tool-header";
 import { useImageOk } from "./use-image-ok";
 
-/** Resizes any image to the 64×64 PNG Minecraft requires, in the browser. */
+/** Resizes any image to the 64×64 PNG Minecraft requires, in the browser (whole image visible, transparent padding). */
 async function toServerIcon(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
+  const fit = containFit(bitmap.width, bitmap.height, 64);
+  if (!fit) throw new Error("That image is too large or empty");
   const canvas = document.createElement("canvas");
   canvas.width = 64;
   canvas.height = 64;
   const ctx = canvas.getContext("2d")!;
-  const side = Math.min(bitmap.width, bitmap.height);
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 64, 64);
+  ctx.drawImage(bitmap, fit.dx, fit.dy, fit.dw, fit.dh);
+  bitmap.close();
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not convert image"))), "image/png"));
 }
 
-export function ServerIconTool({ serverId, iconUrl, onChanged }: { serverId: string; iconUrl: string; onChanged: () => void }) {
+/** One row of the Minecraft multiplayer list, so the customer sees what the icon will look like. */
+function ListRow({ label, name, motd, src }: { label: string; name: string; motd: string; src: string | null }) {
+  return (
+    <div>
+      <div className="eyebrow mb-1.5">{label}</div>
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-black/50 p-2" data-testid="icon-list-preview">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-zinc-800">
+          {src ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={src} alt="" className="h-16 w-16 [image-rendering:pixelated]" />
+          ) : (
+            <span className="text-[10px] text-zinc-500">No icon</span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 font-mono text-sm leading-snug">
+          <div className="truncate text-white">{name}</div>
+          <div className="truncate text-zinc-400">{motd}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My Server", motd = "A Minecraft Server" }: { serverId: string; iconUrl: string; onChanged: () => void; serverName?: string; motd?: string }) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const icon = useImageOk(iconUrl);
   const [removed, setRemoved] = useState(false);
+  const [over, setOver] = useState(false);
+  const [pending, setPending] = useState<{ blob: Blob; url: string } | null>(null);
   const missing = removed || !icon.ok;
-  const setMissing = setRemoved;
 
-  async function upload(file: File) {
+  useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.url); }, [pending]);
+
+  async function prepare(file: File) {
+    if (!file.type.startsWith("image/")) return toast("error", "Drop an image file (PNG, JPG, GIF or WebP)");
+    try {
+      const blob = await toServerIcon(file);
+      setPending({ blob, url: URL.createObjectURL(blob) });
+    } catch (err) {
+      toast("error", err instanceof Error ? err.message : "Could not read that image");
+    }
+  }
+
+  async function apply() {
+    if (!pending) return;
     setBusy(true);
     try {
-      const png = await toServerIcon(file);
       const form = new FormData();
-      form.append("dir", "/");
-      form.append("files", new File([png], "server-icon.png", { type: "image/png" }));
-      const res = await fetch(`/api/servers/${serverId}/files/upload`, { method: "POST", body: form });
-      if (!res.ok) throw new Error(((await res.json()) as { error?: string }).error ?? "Upload failed");
-      setMissing(false);
+      form.append("icon", new File([pending.blob], "server-icon.png", { type: "image/png" }));
+      const res = await fetch(`/api/servers/${serverId}/icon`, { method: "POST", body: form });
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Upload failed");
+      setRemoved(false);
+      setPending(null);
       toast("success", "Server icon updated, restart to show it in the server list");
       onChanged();
     } catch (err) {
@@ -51,40 +91,72 @@ export function ServerIconTool({ serverId, iconUrl, onChanged }: { serverId: str
   return (
     <div className="space-y-5">
       <ToolHeader icon={<ImageIcon className="h-5 w-5" />} title="Server Icon">
-        The little picture next to your server in the multiplayer list. Upload any image, we crop and resize it to the 64×64 PNG Minecraft needs.
+        The little picture next to your server in the multiplayer list. Drop any image here, we resize it to the 64×64 PNG Minecraft needs and show you a preview first.
       </ToolHeader>
-      <PanelCard className="flex flex-wrap items-center gap-6">
-        <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-line bg-black/40">
-          {missing ? (
-            <span className="text-xs text-zinc-500">No icon yet</span>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img ref={icon.ref} src={iconUrl} alt="Server icon" className="h-32 w-32 rounded-2xl [image-rendering:pixelated]" onError={icon.onError} />
-          )}
-        </div>
-        <div className="space-y-2">
-          <button className="btn-primary" disabled={busy} onClick={() => input.current?.click()}>
-            <Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Upload image"}
-          </button>
-          <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
-          {!missing && (
-            <button
-              className="btn-ghost block"
-              onClick={async () => {
-                const r = await deleteFiles(serverId, ["/server-icon.png"]);
-                if (r.ok) {
-                  setMissing(true);
-                  onChanged();
-                  toast("success", "Icon removed");
-                } else toast("error", r.error);
-              }}
-            >
-              <Trash2 className="h-4 w-4" /> Remove icon
+      <div
+        className={cn("card space-y-5 p-4 transition sm:p-5", over && "ring-2 ring-emerald-400/70 shadow-[0_0_28px_rgba(16,185,129,0.35)]")}
+        data-testid="icon-dropzone"
+        onDragOver={(e: React.DragEvent) => {
+          if (e.dataTransfer.types.includes("Files")) {
+            e.preventDefault();
+            setOver(true);
+          }
+        }}
+        onDragLeave={(e: React.DragEvent) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
+        }}
+        onDrop={(e: React.DragEvent) => {
+          e.preventDefault();
+          setOver(false);
+          const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/")) ?? e.dataTransfer.files[0];
+          if (f) void prepare(f);
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-line bg-black/40">
+            {missing ? (
+              <span className="px-2 text-center text-xs text-zinc-500">No icon yet</span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img ref={icon.ref} src={iconUrl} alt="Server icon" className="h-32 w-32 rounded-2xl [image-rendering:pixelated]" onError={icon.onError} />
+            )}
+          </div>
+          <div className="space-y-2">
+            <button className="btn-primary" disabled={busy} onClick={() => input.current?.click()}>
+              <Upload className="h-4 w-4" /> Choose image
             </button>
-          )}
-          <p className="text-xs text-zinc-500">PNG, JPG or GIF. Square images look best.</p>
+            <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void prepare(f); e.target.value = ""; }} />
+            {!missing && (
+              <button
+                className="btn-ghost block"
+                onClick={async () => {
+                  const r = await deleteFiles(serverId, ["/server-icon.png"]);
+                  if (r.ok) {
+                    setRemoved(true);
+                    onChanged();
+                    toast("success", "Icon removed");
+                  } else toast("error", r.error);
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Remove icon
+              </button>
+            )}
+            <p className="text-xs text-zinc-500">Drag an image anywhere on this card. PNG, JPG, GIF or WebP; the whole picture is kept, square images look best.</p>
+          </div>
         </div>
-      </PanelCard>
+        <div className={cn("grid gap-3", pending && "md:grid-cols-2")}>
+          <ListRow label={pending ? "Now" : "How it looks in the server list"} name={serverName} motd={motd} src={missing ? null : iconUrl} />
+          {pending && (
+            <div className="space-y-2">
+              <ListRow label="New (not applied yet)" name={serverName} motd={motd} src={pending.url} />
+              <div className="flex gap-2">
+                <button className="btn-primary btn-sm" disabled={busy} onClick={() => void apply()}>{busy ? "Applying…" : "Apply icon"}</button>
+                <button className="btn-ghost btn-sm" disabled={busy} onClick={() => setPending(null)}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

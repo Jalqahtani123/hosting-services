@@ -1,18 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Package, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, Package, RotateCw, Trash2 } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Toggle } from "@/components/ui/primitives";
-import { getResourcePack, removeResourcePack, saveResourcePack } from "@/actions/tools";
-import { PROMPT_MAX, type ResourcePackState } from "@/lib/resource-pack";
+import { applyUploadedPack, getResourcePack, installResourcePack, removeResourcePack, saveResourcePack } from "@/actions/tools";
+import { serverPower } from "@/actions/server";
+import { useToast } from "@/components/ui/toast";
+import { uploadWithProgress } from "@/lib/upload-client";
+import type { SourceProject } from "@/lib/addon-sources";
+import { PACK_DIR, PROMPT_MAX, type ResourcePackState } from "@/lib/resource-pack";
 import { PanelCard, ToolHeader } from "./tool-header";
+import { AddonCard } from "./addon-cards";
+import { AddonGrid } from "./addon-grid";
+import { DropZone, ProgressBar } from "./drop-zone";
 
 /** Resource Pack: a link to a .zip that every player downloads automatically when they join. */
-export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canEdit: boolean }) {
+export function ResourcePackTool({ serverId, canEdit, mcVersion = "" }: { serverId: string; canEdit: boolean; mcVersion?: string }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
+  const toast = useToast();
+  const [upload, setUpload] = useState<{ pct: number; label: string } | null>(null);
+  const [installing, setInstalling] = useState<string | null>(null);
+  const [needsRestart, setNeedsRestart] = useState(false);
   const [current, setCurrent] = useState<ResourcePackState | null | undefined>(undefined);
   const [url, setUrl] = useState("");
   const [required, setRequired] = useState(false);
@@ -35,7 +46,39 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
     if (r.ok && r.data) {
       setCurrent(r.data);
       setUrl(r.data.url);
+      setNeedsRestart(true);
     }
+  }
+
+  function applied(state: ResourcePackState) {
+    setCurrent(state);
+    setUrl(state.url);
+    setNeedsRestart(true);
+  }
+
+  async function installFromSource(p: SourceProject) {
+    setInstalling(p.slug);
+    const r = await run(() => installResourcePack(serverId, { source: p.source, ref: p.ref, required, prompt }), { refresh: false });
+    setInstalling(null);
+    if (r.ok && r.data) applied(r.data);
+  }
+
+  /** A dropped .zip: upload it, then fingerprint it and point server.properties at it. */
+  async function dropped(files: File[]) {
+    const f = files.find((x) => /\.zip$/i.test(x.name));
+    if (!f || upload || !canEdit) return void (!f && toast("error", "Drop a resource pack .zip file"));
+    const form = new FormData();
+    form.append("dir", PACK_DIR);
+    form.append("files", f);
+    const up = await uploadWithProgress(`/api/servers/${serverId}/files/upload`, form, (pct) => setUpload({ pct, label: `Uploading ${f.name}` }));
+    if (!up.ok) {
+      setUpload(null);
+      return void toast("error", up.error ?? "Upload failed");
+    }
+    setUpload({ pct: 100, label: "Fingerprinting and applying…" });
+    const r = await run(() => applyUploadedPack(serverId, f.name, { required, prompt }), { refresh: false });
+    setUpload(null);
+    if (r.ok && r.data) applied(r.data);
   }
 
   async function remove() {
@@ -50,14 +93,48 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
   }
 
   return (
+    <DropZone onFiles={(f) => void dropped(f)} label="Drop a resource pack .zip to upload and apply it" disabled={!canEdit || !!upload}>
     <div className="space-y-5">
       <ToolHeader icon={<Package className="h-5 w-5" />} title="Resource Pack">
-        A resource pack changes how the game looks and sounds. Give us a link to your .zip and every player gets it automatically when they join, nothing to install by hand.
+        A resource pack changes how the game looks and sounds. Pick one from Modrinth or CurseForge, drop your own .zip anywhere on this page, or paste a link, and every player gets it automatically when they join.
       </ToolHeader>
       {current === undefined ? (
         <div className="h-40 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />
       ) : (
         <>
+          {needsRestart && (
+            <PanelCard className="flex flex-wrap items-center justify-between gap-3 border-amber-400/30" >
+              <div className="text-sm text-amber-200" data-testid="pack-restart">Resource pack saved. Restart the server so players get it when they join.</div>
+              <button className="btn-primary btn-sm" disabled={!canEdit} onClick={async () => { const r = await run(() => serverPower(serverId, "restart"), { refresh: false }); if (r.ok) setNeedsRestart(false); }}><RotateCw className="h-3.5 w-3.5" /> Restart now</button>
+            </PanelCard>
+          )}
+          {upload && <PanelCard><ProgressBar pct={upload.pct} label={upload.label} /></PanelCard>}
+          {canEdit && (
+            <PanelCard className="space-y-3">
+              <h3 className="font-semibold text-white">Browse Modrinth &amp; CurseForge Resource Packs</h3>
+              <AddonGrid
+                serverId={serverId}
+                projectType="resourcepack"
+                modded={false}
+                showCategories={false}
+                placeholder="Search resource packs or paste a project link"
+                renderCard={(p) => (
+                  <AddonCard
+                    key={`${p.source}:${p.ref}`}
+                    serverId={serverId}
+                    project={p}
+                    loader="Java"
+                    mcVersion={mcVersion || "your version"}
+                    kind="mod"
+                    installed={false}
+                    busy={installing === p.slug}
+                    installLabel="Use pack"
+                    onInstall={() => void installFromSource(p)}
+                  />
+                )}
+              />
+            </PanelCard>
+          )}
           {current && (
             <PanelCard className="flex flex-wrap items-start justify-between gap-3" >
               <div className="min-w-0 space-y-1" data-testid="pack-current">
@@ -73,7 +150,7 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
             </PanelCard>
           )}
           <PanelCard className="space-y-4">
-            <h3 className="font-semibold text-white">{current ? "Change the pack" : "Add a resource pack"}</h3>
+            <h3 className="font-semibold text-white">{current ? "Change the pack" : "Add a resource pack by link"}</h3>
             <label className="block">
               <span className="label">Link to the .zip file</span>
               <input className="input font-mono text-sm" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/my-pack.zip" disabled={!canEdit || pending} data-testid="pack-url" inputMode="url" autoComplete="off" spellCheck={false} />
@@ -109,5 +186,6 @@ export function ResourcePackTool({ serverId, canEdit }: { serverId: string; canE
         </>
       )}
     </div>
+    </DropZone>
   );
 }
