@@ -5,8 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { formatMoney } from "@/lib/money";
 import { dateTime, cn } from "@/lib/utils";
 import { WalletTopUpButton } from "@/components/wallet/topup-button";
-import { GatewayNotice } from "@/components/wallet/topup-modal";
-import { GATEWAY_INFO, availableGateways, skipCashKeysPresent } from "@/lib/gateways";
+import { skipCashKeysPresent } from "@/lib/gateways";
 import { topUpConfig } from "@/lib/topup";
 import { Receipt } from "lucide-react";
 import { EmptyState } from "@/components/ui/primitives";
@@ -43,7 +42,6 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     referralStats(user.id),
     prisma.walletTopupRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
-  const gateways = availableGateways(process.env);
   const deposits = txs.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
   const spent = txs.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
   return (
@@ -69,14 +67,11 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         </div>
         <div className="card card-pad">
           <h2 className="eyebrow mb-3">Payment methods</h2>
-          {gateways.length === 0 ? (
-            <GatewayNotice />
-          ) : (
-            <ul className="space-y-2 text-sm text-zinc-300" data-testid="wallet-methods">
-              {gateways.map((g) => <li key={g}><b className="text-white">{GATEWAY_INFO[g].label}</b>, {GATEWAY_INFO[g].methods}</li>)}
-            </ul>
-          )}
-          <p className="mt-4 text-xs text-zinc-500">Top-ups are automatic. Once the payment is confirmed your balance updates and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>
+          <ul className="space-y-2 text-sm text-zinc-300" data-testid="wallet-methods">
+            <li><b className="text-white">Bank transfer</b>, send a request and pay by transfer</li>
+            <li><b className="text-white">Discord ticket</b>, agree the amount and payment with our team</li>
+          </ul>
+          <p className="mt-4 text-xs text-zinc-500">Your wallet is credited once we confirm your payment, and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>
           <p className="mt-3 border-t border-line pt-3 text-sm text-zinc-400" data-testid="missing-credit-help">
             Paid but your balance did not change? <Link href="/dashboard/support" className="font-semibold text-white underline-offset-2 hover:underline">Open a support ticket</Link> and we will credit you.
           </p>

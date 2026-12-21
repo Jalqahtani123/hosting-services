@@ -17,17 +17,10 @@ test.afterAll(() => prisma.$disconnect());
 
 const PLAYER = { name: "QA Player", email: `qa.player.${Date.now().toString(36)}@driftpvp.test`, password: "QaPlayer-2026!" };
 const SLUG = "brother";
-const FORBIDDEN_TEXT = /fawran|iban|bank transfer|manual transfer|upload (a |your )?receipt|payment receipt upload/i;
 
 async function money(page: Page): Promise<string> {
   await page.goto(`${BASE}/dashboard/wallet`);
   return (await page.getByText("Account balance").locator("xpath=following-sibling::div[1]").innerText()).trim();
-}
-
-async function noManualPayment(page: Page) {
-  const text = await page.locator("main").innerText();
-  expect(text).not.toMatch(FORBIDDEN_TEXT);
-  await expect(page.locator('main input[type="file"]')).toHaveCount(0);
 }
 
 test.beforeAll(async () => {
@@ -53,17 +46,18 @@ test("register a new player through the UI", async ({ page }) => {
   expect(await money(page)).toMatch(/^0 QAR$/);
 });
 
-test("wallet and Add Funds modal: Stripe + SkipCash only, no manual-transfer text or inputs", async ({ page }) => {
+test("Add Funds modal: bank transfer / Discord ticket only, no Stripe sandbox checkout", async ({ page }) => {
   await loginPlayer(page);
   await page.goto(`${BASE}/dashboard/wallet`);
-  await noManualPayment(page);
   await page.getByRole("button", { name: /Add Funds/ }).click();
   const modal = page.getByTestId("topup-modal");
   await expect(modal).toBeVisible();
-  await expect(modal.getByTestId("gateway-stripe")).toBeVisible();
-  await expect(modal.getByTestId("gateway-skipcash")).toBeVisible();
-  await expect(modal.getByTestId("gateway-notice")).toHaveCount(0);
-  expect(await modal.innerText()).not.toMatch(FORBIDDEN_TEXT);
+  await expect(modal.getByTestId("bank-topup")).toBeVisible();
+  await expect(modal.getByTestId("topup-method-BANK_TRANSFER")).toBeVisible();
+  await expect(modal.getByTestId("topup-method-DISCORD_TICKET")).toBeVisible();
+  await expect(modal.getByTestId("pay-stripe")).toHaveCount(0);
+  await expect(modal.getByTestId("pay-skipcash")).toHaveCount(0);
+  await expect(modal.getByTestId("sandbox-badge")).toHaveCount(0);
   await expect(modal.locator('input[type="file"]')).toHaveCount(0);
 });
 
@@ -77,13 +71,13 @@ async function loginPlayer(page: Page) {
   }
 }
 
-/** Opens the modal, picks `amount`, pays through `gateway`, returns once the (stubbed) hosted checkout page was requested. */
+/** The customer UI no longer links to online checkout; the server routes and webhooks stay, so start the checkout through the API and open the (stubbed) hosted page. */
 async function startCheckout(page: Page, gateway: "stripe" | "skipcash", amount: number) {
   await page.route(/^https:\/\/(checkout\.stripe\.test|pay\.skipcash\.test)\//, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html><body>hosted checkout (stub)</body></html>" }));
   await page.goto(`${BASE}/dashboard/wallet`);
-  await page.getByRole("button", { name: /Add Funds/ }).click();
-  await page.getByTestId("topup-amount").fill(String(amount));
-  await page.getByTestId(`pay-${gateway}`).click();
+  const res = await page.request.post(`${BASE}/api/payments/${gateway}/checkout`, { data: { amount } });
+  expect(res.ok()).toBe(true);
+  await page.goto(((await res.json()) as { url: string }).url);
   await page.waitForURL(/checkout\.stripe\.test|pay\.skipcash\.test/);
 }
 

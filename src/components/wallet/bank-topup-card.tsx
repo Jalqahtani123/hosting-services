@@ -18,10 +18,27 @@ const STATUS_STYLE = {
 } as const;
 
 /** Manual top-up: bank transfer or a Discord ticket. Creating a request never adds money by itself. */
-export function BankTopupCard({ currency, minTopUp, recent }: { currency: string; minTopUp: number; recent: RecentTopup[] }) {
+export function BankTopupCard({
+  currency,
+  minTopUp,
+  recent,
+  embedded = false,
+  presets = [],
+  initialAmount,
+}: {
+  currency: string;
+  minTopUp: number;
+  recent: RecentTopup[];
+  /** Rendered inside a modal: no outer panel or heading (the modal supplies the title). */
+  embedded?: boolean;
+  /** Quick-pick amounts in whole major units. */
+  presets?: number[];
+  /** Pre-fills the amount (whole major units). */
+  initialAmount?: number;
+}) {
   const { run, pending } = useAction();
   const [method, setMethod] = useState<TopupMethodKey>("BANK_TRANSFER");
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(initialAmount !== undefined && initialAmount > 0 ? String(initialAmount) : "");
   const [ask, setAsk] = useState(false);
   const [created, setCreated] = useState<CreatedTopupRequest | null>(null);
   const [copied, setCopied] = useState(false);
@@ -48,12 +65,17 @@ export function BankTopupCard({ currency, minTopUp, recent }: { currency: string
     setTimeout(() => setCopied(false), 2000);
   }
 
+  const Wrapper = embedded ? "div" : "section";
   return (
-    <section className="glass-panel card-pad space-y-4" data-testid="bank-topup" aria-labelledby="bank-topup-title">
-      <div>
-        <h2 id="bank-topup-title" className="flex items-center gap-2 font-semibold text-white"><Landmark className="h-4 w-4 text-ice" /> Bank transfer / Discord ticket</h2>
-        <p className="mt-1 text-sm text-zinc-400">Prefer to pay manually? Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
-      </div>
+    <Wrapper className={embedded ? "space-y-4" : "glass-panel card-pad space-y-4"} data-testid="bank-topup" {...(embedded ? {} : { "aria-labelledby": "bank-topup-title" })}>
+      {embedded ? (
+        <p className="text-sm text-zinc-400">Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
+      ) : (
+        <div>
+          <h2 id="bank-topup-title" className="flex items-center gap-2 font-semibold text-white"><Landmark className="h-4 w-4 text-ice" /> Bank transfer / Discord ticket</h2>
+          <p className="mt-1 text-sm text-zinc-400">Prefer to pay manually? Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
+        </div>
+      )}
 
       {created ? (
         <div className="glass-panel space-y-3 border-emerald-500/30 p-4" data-testid="topup-confirmation" role="status">
@@ -89,14 +111,28 @@ export function BankTopupCard({ currency, minTopUp, recent }: { currency: string
               </button>
             ))}
           </div>
+          {presets.length > 0 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts" data-testid="topup-presets">
+              {presets.map((p) => (
+                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition", !ask && Number(amount) === p ? "border-ice bg-ice/10 text-ice" : "border-line text-zinc-200 hover:border-white/30")}>
+                  {p} {currency}
+                </button>
+              ))}
+              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition", ask ? "border-ice bg-ice/10 text-ice" : "border-line text-zinc-200 hover:border-white/30")}>
+                Ask in ticket
+              </button>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block">
               <span className="label">Amount ({currency})</span>
               <input className="input num" inputMode="decimal" value={amount} disabled={ask} onChange={(e) => setAmount(e.target.value)} placeholder={ask ? "We will agree it in the ticket" : `Minimum ${formatMoney(minTopUp, currency)}`} data-testid="topup-amount-input" aria-describedby="topup-hint" />
             </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-300">
-              <input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={ask} onChange={(e) => setAsk(e.target.checked)} data-testid="topup-ask" /> Ask in ticket
-            </label>
+            {presets.length === 0 && (
+              <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-300">
+                <input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={ask} onChange={(e) => setAsk(e.target.checked)} data-testid="topup-ask" /> Ask in ticket
+              </label>
+            )}
           </div>
           <p id="topup-hint" className="text-xs text-zinc-500">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us on Discord.</p>
           <button className="btn-primary min-h-11 w-full sm:w-auto" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
@@ -120,6 +156,6 @@ export function BankTopupCard({ currency, minTopUp, recent }: { currency: string
           </ul>
         </div>
       )}
-    </section>
+    </Wrapper>
   );
 }
