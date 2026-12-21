@@ -15,6 +15,8 @@ import { reconcilePendingSkipCash } from "@/lib/payments";
 import { referralStats } from "@/lib/referrals";
 import { ReferralCard } from "@/components/wallet/referral-card";
 import { BankTopupCard } from "@/components/wallet/bank-topup-card";
+import { TransferCard } from "@/components/wallet/transfer-card";
+import { listSavedRecipients } from "@/lib/wallet-recipients";
 
 export const metadata: Metadata = { title: "Wallet" };
 
@@ -26,6 +28,8 @@ const TYPE_LABEL: Record<string, string> = {
   ADMIN_ADJUSTMENT: "Adjustment",
   UPGRADE: "Plan change",
   REFERRAL_BONUS: "Referral bonus",
+  TRANSFER_OUT: "Transfer sent",
+  TRANSFER_IN: "Transfer received",
 };
 
 export default async function WalletPage({ searchParams }: { searchParams: Promise<{ paid?: string; cancelled?: string }> }) {
@@ -36,14 +40,17 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     const credited = await reconcilePendingSkipCash(user.id).catch((e) => (console.error("[wallet] skipcash reconcile", e), 0));
     if (credited) user = (await prisma.user.findUnique({ where: { id: user.id } })) ?? user;
   }
-  const [s, txs, referral, recentTopups] = await Promise.all([
+  const [s, txs, referral, recentTopups, savedRecipients] = await Promise.all([
     getSettings(),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
     referralStats(user.id),
     prisma.walletTopupRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
+    listSavedRecipients(user.id),
   ]);
-  const deposits = txs.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
-  const spent = txs.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
+  // Transfers between customers move money around; they are neither money added nor money spent.
+  const counted = txs.filter((t) => t.type !== "TRANSFER_IN" && t.type !== "TRANSFER_OUT");
+  const deposits = counted.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
+  const spent = counted.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
   return (
     <div className="space-y-6">
       <h1 className="display text-2xl">Wallet</h1>
@@ -82,6 +89,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         minTopUp={s.minTopUp}
         recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString() }))}
       />
+      <TransferCard currency={s.currency} balance={user.walletBalance} recipients={savedRecipients} />
       <ReferralCard {...referral} origin={await linkBase()} />
       <div className="overflow-hidden border-t border-white/[0.08]">
         <div className="py-3 text-sm font-medium tracking-tight text-white">Transaction ledger</div>

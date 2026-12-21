@@ -80,7 +80,10 @@ export type AuditAction =
   | "account.deletion_cancelled"
   | "wallet.topup_requested"
   | "wallet.topup_approved"
-  | "wallet.topup_rejected";
+  | "wallet.topup_rejected"
+  | "wallet.admin_credit"
+  | "wallet.admin_debit"
+  | "wallet.transfer";
 
 export async function audit(
   actorId: string | null | undefined,

@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import { Send, X } from "lucide-react";
+import { removeSavedRecipientAction, transferWalletAction } from "@/actions/wallet-transfers";
+import { useAction } from "@/components/ui/use-action";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { formatMoney } from "@/lib/money";
+import type { SavedRecipient } from "@/lib/wallet-recipients";
+
+/** Send wallet balance to another account by email. Previous recipients are saved for one-click reuse. */
+export function TransferCard({ currency, balance, recipients }: { currency: string; balance: number; recipients: SavedRecipient[] }) {
+  const { run, pending } = useAction();
+  const confirm = useConfirm();
+  const [email, setEmail] = useState("");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const q = email.trim().toLowerCase();
+  const matches = recipients.filter((r) => !q || r.email.toLowerCase().includes(q) || (r.name ?? "").toLowerCase().includes(q)).slice(0, 6);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!(await confirm({ title: `Send ${amount} ${currency} to ${email.trim()}?`, body: "The amount leaves your wallet now. Transfers can't be undone by you, so check the email first.", confirmLabel: "Send" }))) return;
+    const r = await run(() => transferWalletAction({ email, amountMajor: amount, note }), { refresh: true });
+    if (r.ok) {
+      setAmount("");
+      setNote("");
+    }
+  }
+
+  return (
+    <section className="space-y-3 border-t border-white/[0.08] pt-4" data-testid="wallet-transfer" aria-labelledby="wallet-transfer-title">
+      <div>
+        <h2 id="wallet-transfer-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-white"><Send className="h-4 w-4 text-zinc-400" /> Send to another account</h2>
+        <p className="mt-1 text-xs text-white/58">Available <span className="num">{formatMoney(balance, currency)}</span>. The recipient needs an account on this site.</p>
+      </div>
+      {recipients.length > 0 && (
+        <div className="space-y-1.5" data-testid="transfer-recipients">
+          <div className="eyebrow">Saved recipients</div>
+          <ul className="flex flex-wrap gap-2">
+            {matches.map((r) => (
+              <li key={r.id} className="inline-flex items-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-sm">
+                <button type="button" className="min-h-9 px-3 text-zinc-200 hover:text-white" onClick={() => setEmail(r.email)} data-testid="transfer-recipient">
+                  {r.name ? <>{r.name} <span className="text-white/58">· {r.email}</span></> : r.email}
+                </button>
+                <button type="button" aria-label={`Remove ${r.email}`} className="min-h-9 px-2 text-white/58 hover:text-white" onClick={() => void run(() => removeSavedRecipientAction(r.id), { refresh: true })} data-testid="transfer-recipient-remove">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+            {matches.length === 0 && <li className="text-xs text-white/58">No saved recipient matches.</li>}
+          </ul>
+        </div>
+      )}
+      <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-[2fr_1fr]" data-testid="transfer-form">
+        <label className="block">
+          <span className="label">Recipient email</span>
+          <input className="input" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="friend@example.com" data-testid="transfer-email" />
+        </label>
+        <label className="block">
+          <span className="label">Amount ({currency})</span>
+          <input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="transfer-amount" />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="label">Note (optional)</span>
+          <input className="input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} data-testid="transfer-note" />
+        </label>
+        <div className="sm:col-span-2">
+          <button className="btn-primary min-h-11 w-full sm:w-auto" disabled={pending || !email.trim() || !amount.trim()} data-testid="transfer-submit">Send</button>
+        </div>
+      </form>
+    </section>
+  );
+}

@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
 import { DeployServerCard } from "@/components/admin/deploy-server-card";
 import { TopupRequestsCard } from "@/components/admin/topup-requests-card";
+import { WalletCreditCard } from "@/components/admin/wallet-credit-card";
 import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { CommandCenter, type Kpi } from "@/components/admin/command-center";
 
@@ -86,6 +87,7 @@ export default async function AdminHome() {
         requests={pendingTopups.map((t) => ({ id: t.id, code: t.code, name: t.user.name, email: t.user.email, amount: t.amount, method: t.method, createdAt: t.createdAt.toISOString() }))}
       />
     )}
+    {user.role === "ADMIN" && <WalletCreditCard currency={s.currency} />}
     {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     <CommandCenter
       isAdmin={user.role === "ADMIN"}
