@@ -34,7 +34,7 @@ export const isModded = (software: string): boolean => MODDED.has(software);
 
 /** Tab label: "Plugins" (Paper/Purpur/Spigot), "Mods & Modpacks" (Fabric/Forge/NeoForge), "Plugins & Mods" for hybrid/proxy/vanilla. */
 export function addonTabLabel(software: string): string {
-  if (software === "PAPER" || software === "PURPUR" || software === "SPIGOT") return "Plugins";
+  if (software === "PAPER" || software === "PURPUR" || software === "SPIGOT" || software === "VELOCITY" || software === "BUNGEECORD") return "Plugins";
   if (MODDED.has(software)) return "Mods & Modpacks";
   return "Plugins & Mods";
 }

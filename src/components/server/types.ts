@@ -64,5 +64,4 @@ export type CtrlProps = {
   servers: { id: string; name: string; status: string }[];
   holdTicketId: number | null;
   crash: { kind: "CRASH" | "OOM"; restarted: boolean; createdAt: string; detail: string | null } | null;
-  presets: import("../panel/preset-store").StorePresetLite[];
 };

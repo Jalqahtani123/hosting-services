@@ -20,7 +20,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
   const user = await requireUser();
   const access = await getServerAccess(id, user);
   if (!access) notFound();
-  const [server, settings, backups, tasks, subUsers, mine, hold, crash, presets] = await Promise.all([
+  const [server, settings, backups, tasks, subUsers, mine, hold, crash] =await Promise.all([
     prisma.server.findUniqueOrThrow({ where: { id }, include: { node: true, owner: { select: { email: true, walletBalance: true } } } }),
     getSettings(),
     prisma.backup.findMany({ where: { serverId: id }, orderBy: { createdAt: "asc" } }),
@@ -37,7 +37,6 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
     }),
     openHoldTicket(id),
     prisma.crashEvent.findFirst({ where: { serverId: id, createdAt: { gte: new Date(Date.now() - 86_400_000) } }, orderBy: { createdAt: "desc" } }),
-    prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const staffView = access.perms.staff && !access.perms.owner;
   const viewerPerms = getEffectivePermissions(user);
@@ -110,10 +109,6 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
       walletBalance={access.perms.owner || user.role === "ADMIN" || (staffView && viewerPerms.canViewWalletBalances) ? server.owner.walletBalance : 0}
       servers={mine.map((s) => ({ id: s.id, name: s.name, status: s.status }))}
       holdTicketId={hold?.id ?? null}
-      presets={presets.map((p) => ({
-        id: p.id, name: p.name, icon: p.icon, description: p.description, software: p.software, version: p.version, javaVersion: p.javaVersion,
-        recommendedRamGb: p.recommendedRamGb, itemCount: Array.isArray(p.items) ? p.items.length : 0, edition: p.edition,
-      }))}
       crash={crash ? { kind: crash.kind, restarted: crash.restarted, createdAt: crash.createdAt.toISOString(), detail: crash.detail } : null}
     />
   );

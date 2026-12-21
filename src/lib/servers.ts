@@ -11,6 +11,7 @@ import { dockerPing, rconPassword } from "./provisioner/docker";
 import { isProxy } from "./minecraft";
 import { generateForwardingSecret } from "./proxy-secret";
 import { BUNGEECORD_CONFIG_FILE, VELOCITY_CONFIG_FILE, VELOCITY_SECRET_FILE, planProxyFiles } from "./proxy-config";
+import { readIfExists, writeProxyFiles } from "./proxy-fs";
 import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
@@ -119,10 +120,11 @@ async function prepareProxyFiles(server: ServerWithNode, dir: string) {
   await fs.mkdir(path.join(dir, "plugins"), { recursive: true });
   const names = software === "VELOCITY" ? [VELOCITY_CONFIG_FILE, VELOCITY_SECRET_FILE] : [BUNGEECORD_CONFIG_FILE];
   const existing: Record<string, string | null> = {};
-  for (const n of names) existing[n] = await fs.readFile(path.join(dir, n), "utf8").catch(() => null);
-  for (const f of planProxyFiles(software, existing, { maxPlayers: server.maxPlayers ?? undefined, secret: generateForwardingSecret() })) {
-    await fs.writeFile(path.join(dir, f.path), f.content, { mode: f.path === VELOCITY_SECRET_FILE ? 0o600 : 0o644 });
-  }
+  // Only ENOENT means "missing"; EACCES / EIO fail loudly instead of regenerating over a file we couldn't read.
+  for (const n of names) existing[n] = await readIfExists(path.join(dir, n));
+  const planned = planProxyFiles(software, existing, { maxPlayers: server.maxPlayers ?? undefined, secret: generateForwardingSecret() });
+  // The secret is written with flag "wx": an existing forwarding.secret is never overwritten.
+  await writeProxyFiles(dir, planned);
 }
 
 /**

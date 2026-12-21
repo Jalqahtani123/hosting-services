@@ -361,13 +361,13 @@ describe("add-on UI and actions: structure", () => {
     expect(src).toMatch(/Installed/);
     expect(src).toMatch(/data-testid="[^"]*(icon|fallback)[^"]*"/);
   });
-  it("plugins page uses AddonCard, the presets section, installs packs sequentially and uses a two-column grid", () => {
+  it("plugins page uses AddonCard with a preview sheet, and no longer offers customer presets", () => {
     const src = read("src/components/panel/plugins.tsx");
     expect(src).toContain("AddonCard");
-    expect(src).toContain("One-Click Presets");
-    expect(src).toContain("Install Pack");
-    expect(src).toContain("for (let i = 0; i < pk.slugs.length");
-    expect(src).toContain("md:grid-cols-2");
+    expect(src).not.toContain("One-Click Presets");
+    expect(src).not.toContain("Install Pack");
+    expect(read("src/components/panel/addon-cards.tsx")).toContain("addon-preview");
+    expect(read("src/components/panel/addon-grid.tsx")).toContain("md:grid-cols-2");
   });
   it("modrinth search maps hits through mapProject and exposes listAddonVersions", () => {
     const src = read("src/lib/modrinth.ts");

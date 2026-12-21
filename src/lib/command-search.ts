@@ -131,7 +131,7 @@ const SEGMENT_LABEL: Record<string, string> = {
   reports: "Reports", monthly: "Monthly report", view: "Inspect",
 };
 export const TOOL_CRUMB: Record<string, string> = {
-  console: "Console", files: "Files", versions: "Versions", presets: "Presets", world: "World", properties: "Properties", motd: "MOTD", players: "Players",
+  console: "Console", files: "Files", versions: "Versions", world: "World", properties: "Properties", motd: "MOTD", players: "Players",
   icon: "Icon", plugins: "Plugins", bedrock: "Bedrock", backups: "Backups", java: "Java", schedules: "Schedules", profiler: "Profiler", activity: "Activity", users: "Sub-users", billing: "Billing",
 };
 export type Crumb = { label: string; href?: string };

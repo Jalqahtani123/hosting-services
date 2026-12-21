@@ -148,6 +148,14 @@ export function VersionPicker({
           )}
         </div>
       )}
+      <p className="text-xs" data-testid="catalog-state">
+        <span
+          className={`badge border border-line ${remote?.state === "live" ? "bg-emerald-500/10 text-emerald-300" : remote?.state === "cache" ? "bg-sky-500/10 text-sky-200" : "bg-white/[0.06] text-zinc-300"}`}
+          title={remote?.state === "live" ? "Fetched from the official source just now" : remote?.state === "cache" ? "Recently fetched list, refreshed regularly" : "Built-in list, shown while the live list loads or is unreachable"}
+        >
+          {remote?.state === "live" ? "Live catalog" : remote?.state === "cache" ? "Cached catalog" : "Built-in catalog"}
+        </span>
+      </p>
       {latestStable && (
         <p className="text-xs text-zinc-500" data-testid="build-line">
           Build: the newest stable build (#{latestStable.id}) is installed automatically.
