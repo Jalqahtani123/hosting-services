@@ -16,28 +16,100 @@ function atLeast(v: string, min: string): boolean {
   return true;
 }
 
+/**
+ * Minimum Java per Minecraft line, matching Mojang's own `javaVersion.majorVersion` in each version's package JSON
+ * (verified live: 1.12.2 / 1.16.5 -> 8, 1.17.1 -> 16, 1.20.4 -> 17, 1.21.11 -> 21, 26.4.1 -> 25).
+ * The itzg images only ship java8 / java17 / java21 / java25 tags, so Java 16 (1.17.x) runs on the java17 tag.
+ */
+type McKind = { kind: "release"; nums: number[] } | { kind: "weekly"; yy: number; ww: number } | { kind: "legacy" } | { kind: "unknown" };
+
+function classifyMc(v: string): McKind {
+  const weekly = /^(\d{2})w(\d{2})[a-z]$/.exec(v);
+  if (weekly) return { kind: "weekly", yy: Number(weekly[1]), ww: Number(weekly[2]) };
+  // old_alpha / old_beta ("a1.2.3", "b1.7.3", "c0.30_01c", "rd-132211", "inf-20100618"): Mojang's Java 8 era
+  if (/^(a|b|c|rd-|inf-|in-)/i.test(v) && !/^\d/.test(v)) return { kind: "legacy" };
+  // release / pre-release / rc: "1.21.11", "1.21.11-pre5", "26.4-rc-2", "1.14 Pre-Release 1"
+  const m = /^(\d+(?:\.\d+)+)/.exec(v);
+  if (m) return { kind: "release", nums: m[1].split(".").map(Number) };
+  return { kind: "unknown" };
+}
+
+function releaseAtLeast(nums: number[], min: number[]): boolean {
+  for (let i = 0; i < Math.max(nums.length, min.length); i++) {
+    if ((nums[i] ?? 0) !== (min[i] ?? 0)) return (nums[i] ?? 0) > (min[i] ?? 0);
+  }
+  return true;
+}
+
+/** Java the game needs, from the version alone (static fallback when Mojang's package JSON is unavailable). */
+export function minecraftJava(mcVersion: string): JavaVersion {
+  const c = classifyMc(mcVersion);
+  if (c.kind === "legacy") return 8;
+  if (c.kind === "weekly") {
+    if (c.yy >= 26) return 25;
+    if (c.yy > 24 || (c.yy === 24 && c.ww >= 14)) return 21;
+    if (c.yy > 21 || (c.yy === 21 && c.ww >= 19)) return 17; // 21w19a - 21w43a run on Java 16, the java17 image runs them
+    return 8;
+  }
+  if (c.kind === "unknown") return 21;
+  if (c.nums[0] >= 26) return 25;
+  if (releaseAtLeast(c.nums, [1, 20, 5])) return 21;
+  if (releaseAtLeast(c.nums, [1, 17])) return 17;
+  return 8;
+}
+
+/** Oldest Java a proxy build runs on. Velocity 3.x needs 17+; BungeeCord runs on Java 8+. */
+export function proxyMinJava(software: string): JavaVersion | null {
+  if (software === "VELOCITY") return 17;
+  if (software === "BUNGEECORD") return 8;
+  return null;
+}
+
 /** The Java version a Minecraft version needs (what "Automatic" picks). */
 export function recommendedJava(mcVersion: string, software?: string): JavaVersion {
-  if (software === "VELOCITY") return 21;
-  if (!/^\d+\.\d+/.test(mcVersion)) return 21;
-  if (atLeast(mcVersion, "1.20.5")) return 21;
-  if (atLeast(mcVersion, "1.18")) return 17;
-  if (atLeast(mcVersion, "1.17")) return 17;
-  return 8;
+  if (software === "VELOCITY" || software === "BUNGEECORD") return 21;
+  return minecraftJava(mcVersion);
+}
+
+/** java/image tag the server container uses when Automatic is picked: null = the image's :latest (Java 21). */
+export function autoJavaVersion(mcVersion: string, software?: string): JavaVersion | null {
+  const j = recommendedJava(mcVersion, software);
+  return j === 21 ? null : j;
+}
+
+export type JavaCheck = { level: "ok" | "warn" | "block"; message: string };
+
+/** Three-level check used before creation (block = will not start) and under the Java selector (warn = risky). */
+export function checkJava(java: number, mcVersion: string, software?: string): JavaCheck {
+  const proxyMin = software ? proxyMinJava(software) : null;
+  if (proxyMin !== null) {
+    if (java < proxyMin) return { level: "block", message: `${software === "VELOCITY" ? "Velocity" : "BungeeCord"} needs at least Java ${proxyMin}. Java ${java} will not start this proxy.` };
+    return { level: "ok", message: `Java ${java} works for this proxy (Java 21 is recommended).` };
+  }
+  const need = minecraftJava(mcVersion);
+  if (java === need) return { level: "ok", message: `Perfect match. Minecraft ${mcVersion} is built for Java ${need}.` };
+  if (java < need) return { level: "block", message: `Minecraft ${mcVersion} needs at least Java ${need}. Java ${java} will not start this server.` };
+  if (need === 8) return { level: "warn", message: `Minecraft ${mcVersion} is old and usually only starts on Java 8. Newer Java may crash on startup.` };
+  return { level: "ok", message: `Java ${java} is newer than needed (Java ${need}), usually fine, and sometimes faster.` };
 }
 
 /** Plain-English compatibility check shown under the Java Runtime selector. */
 export function javaCompatibility(java: number, mcVersion: string, software?: string): { ok: boolean; message: string } {
-  const need = recommendedJava(mcVersion, software);
-  if (java === need) return { ok: true, message: `Perfect match. Minecraft ${mcVersion} is built for Java ${need}.` };
-  if (need === 8 && java > 8) return { ok: false, message: `Minecraft ${mcVersion} is old and usually only starts on Java 8. Newer Java may crash on startup.` };
-  if (java < need) return { ok: false, message: `Minecraft ${mcVersion} needs at least Java ${need}. Java ${java} will not start this server.` };
-  return { ok: true, message: `Java ${java} is newer than needed (Java ${need}), usually fine, and sometimes faster.` };
+  const c = checkJava(java, mcVersion, software);
+  return { ok: c.level === "ok", message: c.message };
 }
 
 export const JAVA_INFO: Record<JavaVersion, string> = {
-  25: "Newest Java, best performance for the latest 1.21.x servers.",
-  21: "Required for Minecraft 1.20.5 and newer. The safe choice for modern servers.",
+  25: "Newest Java. Required for Minecraft 26.1 and newer, optional (and often faster) on 1.21.x.",
+  21: "Required for Minecraft 1.20.5 and newer (up to 1.21.x). The safe choice for modern servers.",
   17: "For Minecraft 1.17 – 1.20.4.",
   8: "For old versions like 1.8.9 – 1.16.5 (classic PvP servers).",
 };
+
+/** Docker image tag (java8 / java17 / java21 / java25) that runs a given Java requirement; Mojang's Java 16 (1.17.x) runs on java17. */
+export function imageJava(major: number): JavaVersion {
+  if (major <= 8) return 8;
+  if (major <= 17) return 17;
+  if (major <= 21) return 21;
+  return 25;
+}

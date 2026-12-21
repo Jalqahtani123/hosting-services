@@ -8,6 +8,9 @@ import { DEFAULT_PROPERTIES, clampMaxPlayers, parseProperties, updateProperties 
 import { parsePresetItems } from "./catalog";
 import { applyPortLock, lockedPortProperties } from "./port-lock";
 import { dockerPing, rconPassword } from "./provisioner/docker";
+import { isProxy } from "./minecraft";
+import { generateForwardingSecret } from "./proxy-secret";
+import { BUNGEECORD_CONFIG_FILE, VELOCITY_CONFIG_FILE, VELOCITY_SECRET_FILE, planProxyFiles } from "./proxy-config";
 import { adoptReportedPort, customerRangeForNode, pickCustomerPortPair, portPoolConfig } from "./ports";
 import { syncDiscordRole } from "./discord-roles";
 import { removeServerDns } from "./dns";
@@ -59,6 +62,7 @@ export async function subdomainAvailable(name: string, excludeServerId?: string,
 export async function prepareLocalFiles(server: ServerWithNode) {
   const dir = serverDataDir(server);
   if (server.software === "BEDROCK") return prepareBedrockFiles(server, dir);
+  if (isProxy(server.software)) return prepareProxyFiles(server, dir);
   await fs.mkdir(path.join(dir, server.software === "FORGE" || server.software === "FABRIC" || server.software === "NEOFORGE" ? "mods" : "plugins"), { recursive: true });
   await fs.writeFile(path.join(dir, "eula.txt"), "# Accepted via hosting panel\neula=true\n");
 
@@ -106,6 +110,22 @@ export async function prepareLocalFiles(server: ServerWithNode) {
 }
 
 /**
+ * Proxies (Velocity / BungeeCord) have no eula.txt, server.properties, world or mods. A missing config is generated once
+ * (with a server-side forwarding secret for Velocity); an existing one only gets its bind / host line re-patched, so
+ * customer edits survive. The secret is never logged.
+ */
+async function prepareProxyFiles(server: ServerWithNode, dir: string) {
+  const software = server.software as "VELOCITY" | "BUNGEECORD";
+  await fs.mkdir(path.join(dir, "plugins"), { recursive: true });
+  const names = software === "VELOCITY" ? [VELOCITY_CONFIG_FILE, VELOCITY_SECRET_FILE] : [BUNGEECORD_CONFIG_FILE];
+  const existing: Record<string, string | null> = {};
+  for (const n of names) existing[n] = await fs.readFile(path.join(dir, n), "utf8").catch(() => null);
+  for (const f of planProxyFiles(software, existing, { maxPlayers: server.maxPlayers ?? undefined, secret: generateForwardingSecret() })) {
+    await fs.writeFile(path.join(dir, f.path), f.content, { mode: f.path === VELOCITY_SECRET_FILE ? 0o600 : 0o644 });
+  }
+}
+
+/**
  * Bedrock Dedicated Server (itzg/minecraft-bedrock-server): server.properties uses `server-name` instead of a Java MOTD, the
  * container publishes UDP only and the image regenerates SERVER_NAME / MAX_PLAYERS from env on every boot. max-players can
  * only go lower than the purchased value, same as Java.
@@ -126,6 +146,7 @@ async function prepareBedrockFiles(server: ServerWithNode, dir: string) {
 /** Puts the assigned port back in server.properties before every start / restart, whatever the customer edited. Never blocks a start. */
 async function enforcePortLockOnDisk(server: ServerWithNode) {
   try {
+    if (isProxy(server.software)) return prepareProxyFiles(server, serverDataDir(server));
     const file = path.join(serverDataDir(server), "server.properties");
     const text = await fs.readFile(file, "utf8").catch(() => null);
     if (text === null) return;

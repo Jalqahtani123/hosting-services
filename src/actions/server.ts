@@ -13,7 +13,10 @@ import { fileStore, type FileEntry } from "@/lib/files";
 import { parseProperties, updateProperties, capMaxPlayers, DEFAULT_PROPERTIES } from "@/lib/properties";
 import { createBackup, deleteBackup, restoreBackup } from "@/lib/backups";
 import { isValidCron } from "@/lib/cron";
-import { versionsFor, SOFTWARE_INFO } from "@/lib/minecraft";
+import { versionsFor, SOFTWARE_INFO, isProxy } from "@/lib/minecraft";
+import { isVersionAllowed } from "@/lib/version-catalog";
+import { describeVersionChange } from "@/lib/version-catalog-core";
+import { autoJavaVersion, checkJava } from "@/lib/java";
 import { InsufficientFundsError } from "@/lib/wallet";
 import { renewFromWallet } from "@/lib/lifecycle";
 import { TRIAL_RENEW_MESSAGE } from "@/lib/trial";
@@ -101,15 +104,26 @@ export async function saveStartup(serverId: string, input: z.input<typeof startu
     const software = (data.software ?? server.software) as Software;
     if (!(software in SOFTWARE_INFO) || SOFTWARE_INFO[software].edition !== server.edition) return fail("Invalid software for this edition");
     const version = data.version ?? server.version;
-    if (!versionsFor(software).includes(version) && !server.isExternal) return fail("Unsupported version");
+    if (isProxy(software) !== isProxy(server.software)) return fail("A proxy can't be switched to a game server (or the other way round). Create a new server instead.");
+    const changed = software !== server.software || version !== server.version;
+    // an unchanged version is never re-checked (older servers keep versions the live list may no longer show)
+    if (changed && !server.isExternal && !versionsFor(software).includes(version) && !(await isVersionAllowed(software, version))) return fail("Unsupported version");
+    // The Java runtime must still be able to run the new version: reset an explicit runtime that can't, and move "automatic"
+    // servers onto the image tag the new version needs. Worlds and files are never touched.
+    let javaVersion = server.javaVersion;
+    if (changed && software !== "BEDROCK") {
+      if (javaVersion === null || checkJava(javaVersion, version, software).level === "block") javaVersion = autoJavaVersion(version, software);
+    }
     await prisma.server.update({
       where: { id: serverId },
-      data: { jvmPreset: data.jvmPreset as JvmPreset, customJvmArgs: stripHeapFlags(data.customJvmArgs) || null, software, version, startupDirty: true },
+      data: { jvmPreset: data.jvmPreset as JvmPreset, customJvmArgs: stripHeapFlags(data.customJvmArgs) || null, software, version, javaVersion, startupDirty: true },
     });
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "startup.save", undefined);
     const dropped = stripHeapFlags(data.customJvmArgs) !== (data.customJvmArgs ?? "").split(/\s+/).filter(Boolean).join(" ");
-    return ok(undefined, dropped ? "Startup saved. Memory flags (-Xmx / -Xms) were removed, your plan's RAM is used. Applied on next start/restart" : "Startup saved, applied on next start/restart");
+    const risk = describeVersionChange(server.version, version).message;
+    const base = dropped ? "Startup saved. Memory flags (-Xmx / -Xms) were removed, your plan's RAM is used. Applied on next start/restart" : "Startup saved, applied on next start/restart";
+    return ok(undefined, risk ? `${base}. ${risk}` : base);
   });
 }
 

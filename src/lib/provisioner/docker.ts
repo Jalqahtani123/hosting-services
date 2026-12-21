@@ -1,7 +1,8 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import type { ServerStatus } from "@prisma/client";
-import { SOFTWARE_INFO, parseListOutput } from "../minecraft";
+import { SOFTWARE_INFO, isProxy, parseListOutput } from "../minecraft";
+import { PROXY_CONTAINER_PORT } from "../proxy-config";
 import { isRconNoise } from "../console-filter";
 import { workingSetMb, type DockerMemoryStats } from "../mem-stats";
 import { folderSizeMb } from "../disk";
@@ -79,7 +80,11 @@ export function demuxDockerStream(buf: Buffer): string {
 
 function imageFor(server: ServerWithNode): string {
   if (server.software === "BEDROCK") return process.env.DOCKER_BEDROCK_IMAGE ?? "itzg/minecraft-bedrock-server:latest";
-  if (server.software === "VELOCITY") return process.env.DOCKER_PROXY_IMAGE ?? "itzg/mc-proxy:latest";
+  if (isProxy(server.software)) {
+    const base = process.env.DOCKER_PROXY_IMAGE ?? "itzg/mc-proxy:latest";
+    // itzg/mc-proxy publishes java8 / java17 / java21 / java25 tags like the server image
+    return server.javaVersion ? `${base.split(":")[0]}:java${server.javaVersion}` : base;
+  }
   // Java runtime picker → itzg image tag (java25 / java21 / java17 / java8). Automatic = :latest.
   if (server.javaVersion) return `${(process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server").split(":")[0]}:java${server.javaVersion}`;
   return process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server:latest";
@@ -87,7 +92,7 @@ function imageFor(server: ServerWithNode): string {
 
 function containerPort(server: ServerWithNode): string {
   if (server.software === "BEDROCK") return "19132/udp";
-  if (server.software === "VELOCITY") return "25577/tcp";
+  if (isProxy(server.software)) return `${PROXY_CONTAINER_PORT}/tcp`;
   return "25565/tcp";
 }
 
@@ -136,13 +141,14 @@ export function buildContainerSpec(server: ServerWithNode) {
   const urls = items.filter((i) => i.kind === "PLUGIN" && i.url).map((i) => i.url!);
   const modUrls = items.filter((i) => i.kind === "MOD" && i.url).map((i) => i.url!);
 
-  const env: string[] = ["EULA=TRUE", `TZ=${process.env.SERVER_TZ ?? "Asia/Qatar"}`];
+  const env: string[] = [...(info.kind === "proxy" ? [] : ["EULA=TRUE"]), `TZ=${process.env.SERVER_TZ ?? "Asia/Qatar"}`];
   if (info.kind === "bedrock") {
     // itzg/minecraft-bedrock-server: server.properties is derived from these on every boot.
     env.push(`VERSION=${server.version}`, `SERVER_NAME=${server.name.replace(/[\r\n;]/g, " ")}`);
     if (server.maxPlayers) env.push(`MAX_PLAYERS=${server.maxPlayers}`);
   } else if (info.kind === "proxy") {
-    env.push("TYPE=VELOCITY", `MEMORY=${server.ramGb * 1024}m`);
+    // itzg/mc-proxy TYPE values (README): BUNGEECORD | WATERFALL | VELOCITY | CUSTOM. No EULA, RCON or server.properties here.
+    env.push(`TYPE=${info.dockerType}`, `MEMORY=${server.ramGb * 1024}m`);
   } else {
     env.push(
       `TYPE=${info.dockerType}`,
@@ -186,7 +192,8 @@ export function buildContainerSpec(server: ServerWithNode) {
     Labels: { "mc-hosting.server-id": server.id, "mc-hosting.owner": server.ownerId, ...(server.slug ? { "mc-hosting.slug": server.slug } : {}) },
     ExposedPorts: exposed,
     HostConfig: {
-      Binds: [`${resolveServerPaths(server).hostDataDir}:/data`],
+      // itzg/mc-proxy keeps its config and working directory in /server; the game-server images use /data.
+      Binds: [`${resolveServerPaths(server).hostDataDir}:${info.kind === "proxy" ? "/server" : "/data"}`],
       PortBindings: bindings,
       // Plain bridge networking with explicit public resolvers: online-mode servers must reach sessionserver.mojang.com
       // immediately, even when the host's own resolver is a LAN router or a stub that containers cannot use.
@@ -334,7 +341,7 @@ export const dockerAdapter: ProvisionerAdapter = {
     }
     // Player list + TPS over RCON (itzg images ship rcon-cli). Every rcon-cli call opens a connection that the server
     // logs, so results are cached per server and re-polled at most every RCON_POLL_MS. Fails quietly while the server boots.
-    if (server.software !== "BEDROCK" && server.software !== "VELOCITY") {
+    if (server.software !== "BEDROCK" && !isProxy(server.software)) {
       const cached = rconCache.get(server.id);
       if (cached && Date.now() - cached.at < RCON_POLL_MS) {
         Object.assign(base, cached.data);
@@ -385,7 +392,7 @@ export const dockerAdapter: ProvisionerAdapter = {
   async command(server, command) {
     const id = idOf(server);
     const cmd = command.replace(/^\//, "").trim();
-    if (server.software === "VELOCITY") throw new ProvisionerError("Velocity proxies do not accept remote console commands.");
+    if (isProxy(server.software)) throw new ProvisionerError("Proxies do not accept remote console commands.");
     if (server.software === "BEDROCK") {
       await exec(id, ["send-command", cmd]);
       return;

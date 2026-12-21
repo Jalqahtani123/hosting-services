@@ -42,7 +42,7 @@ export function addonTabLabel(software: string): string {
 /** Project types a server of this software can install from the add-on grid. */
 export function projectTypesFor(software: string): ProjectType[] {
   if (MODDED.has(software)) return ["mod", "modpack"];
-  if (software === "PAPER" || software === "PURPUR" || software === "SPIGOT" || software === "VELOCITY") return ["plugin"];
+  if (software === "PAPER" || software === "PURPUR" || software === "SPIGOT" || software === "VELOCITY" || software === "BUNGEECORD") return ["plugin"];
   return [];
 }
 
@@ -55,6 +55,7 @@ export function modrinthLoaders(software: string): string[] {
     case "FORGE": return ["forge"];
     case "NEOFORGE": return ["neoforge"];
     case "VELOCITY": return ["velocity"];
+    case "BUNGEECORD": return ["bungeecord"];
     default: return [];
   }
 }

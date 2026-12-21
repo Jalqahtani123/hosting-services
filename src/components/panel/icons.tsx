@@ -1,8 +1,8 @@
 import {
-  Archive, Calculator, CalendarClock, Coffee, CreditCard, Folder, Gauge, GitBranch, History, ImageIcon, Map, Package, Palette, Puzzle, SlidersHorizontal, Smartphone, Store, Terminal,
+  Archive, Calculator, CalendarClock, Coffee, CreditCard, Folder, Gauge, GitBranch, History, ImageIcon, Map, Network, Package, Palette, Puzzle, SlidersHorizontal, Smartphone, Store, Terminal,
   UserPlus, Users, type LucideIcon,
 } from "lucide-react";
 
 export const TOOL_ICONS: Record<string, LucideIcon> = {
-  Terminal, Folder, GitBranch, Map, Package, SlidersHorizontal, Palette, Users, ImageIcon, Puzzle, Smartphone, Archive, Coffee, CalendarClock, UserPlus, CreditCard, Store, Gauge, History, Calculator,
+  Terminal, Folder, GitBranch, Map, Package, SlidersHorizontal, Palette, Users, ImageIcon, Puzzle, Smartphone, Archive, Coffee, CalendarClock, UserPlus, CreditCard, Store, Gauge, History, Calculator, Network,
 };

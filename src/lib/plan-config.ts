@@ -2,8 +2,12 @@
 import { z } from "zod";
 import { formatMoney } from "./money";
 
-export const SOFTWARE_KEYS = ["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE", "BEDROCK_GEYSER", "BEDROCK"] as const;
+export const SOFTWARE_KEYS = ["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE", "BEDROCK_GEYSER", "BEDROCK", "VELOCITY", "BUNGEECORD"] as const;
 export type SoftwareKey = (typeof SOFTWARE_KEYS)[number];
+
+/** Proxies route players to backend servers and run no world, so they are opt-in: never part of a default / fallback allow-list. */
+export const PROXY_SOFTWARE_KEYS: readonly SoftwareKey[] = ["VELOCITY", "BUNGEECORD"];
+export const DEFAULT_ALLOWED_SOFTWARE: SoftwareKey[] = SOFTWARE_KEYS.filter((k) => !PROXY_SOFTWARE_KEYS.includes(k));
 
 export type VcpuTier = { maxRam: number; vcpu: number };
 export type WorkloadChip = { label: string; labelAr: string; ramGb: number };
@@ -80,7 +84,7 @@ export const DEFAULT_PLAN_CONFIG: PlanConfig = {
   customSubdomainPriceQar: 0,
   dedicatedPortIncluded: true,
   vcpuTiers: DEFAULT_VCPU_TIERS,
-  allowedSoftware: [...SOFTWARE_KEYS],
+  allowedSoftware: [...DEFAULT_ALLOWED_SOFTWARE],
   workloadChips: DEFAULT_WORKLOAD_CHIPS,
   extraVcpuPriceQar: 0,
   extraVcpuMax: 0,
@@ -117,10 +121,10 @@ export function parseTiers(json: unknown): VcpuTier[] {
 
 export function parseSoftware(json: unknown): SoftwareKey[] {
   const r = z.array(z.enum(SOFTWARE_KEYS)).safeParse(json);
-  if (!r.success) return [...SOFTWARE_KEYS];
+  if (!r.success) return [...DEFAULT_ALLOWED_SOFTWARE];
   const set = new Set(r.data);
   const list = SOFTWARE_KEYS.filter((k) => set.has(k));
-  return list.length ? list : [...SOFTWARE_KEYS];
+  return list.length ? list : [...DEFAULT_ALLOWED_SOFTWARE];
 }
 
 export function parseChips(json: unknown): WorkloadChip[] {

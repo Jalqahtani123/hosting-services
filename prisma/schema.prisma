@@ -87,6 +87,7 @@ enum Software {
   PAPER
   PURPUR
   VELOCITY
+  BUNGEECORD
   FORGE
   FABRIC
   NEOFORGE
@@ -988,4 +989,14 @@ model NetworkShowcaseServer {
   updatedAt           DateTime  @updatedAt
 
   @@index([isVisible, sortOrder])
+}
+
+/// Cached upstream version manifests (Mojang, PaperMC, Purpur, Fabric, ...), refreshed stale-while-revalidate.
+model VersionManifestCache {
+  key         String   @id
+  payloadJson Json
+  fetchedAt   DateTime @default(now())
+  source      String
+  /// true when the last refresh attempt failed and payloadJson is older data
+  stale       Boolean  @default(false)
 }

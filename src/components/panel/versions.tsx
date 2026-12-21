@@ -5,7 +5,9 @@ import { Layers, Save } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { saveStartup } from "@/actions/server";
-import { BEDROCK_SOFTWARE, JAVA_SOFTWARE, SOFTWARE_INFO, versionsFor } from "@/lib/minecraft";
+import { BEDROCK_SOFTWARE, JAVA_SOFTWARE, SOFTWARE_INFO, isProxy, versionsFor } from "@/lib/minecraft";
+import { describeVersionChange } from "@/lib/version-catalog-core";
+import { VersionPicker } from "@/components/version-picker";
 import { cn } from "@/lib/utils";
 import type { Software } from "@prisma/client";
 import type { CtrlServer } from "../server/types";
@@ -16,7 +18,11 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
   const confirm = useConfirm();
   const [software, setSoftware] = useState(server.software as Software);
   const [version, setVersion] = useState(server.version);
-  const list = server.edition === "JAVA" ? JAVA_SOFTWARE : BEDROCK_SOFTWARE;
+  const proxy = isProxy(server.software);
+  // a proxy and a game server are different products: the switcher only offers software of the same kind
+  const list = (server.edition === "JAVA" ? JAVA_SOFTWARE : BEDROCK_SOFTWARE).filter((sw) => isProxy(sw) === proxy);
+  const bedrock = server.edition === "BEDROCK";
+  const change = describeVersionChange(server.version, version);
   const changed = software !== server.software || version !== server.version;
   return (
     <div>
@@ -40,20 +46,29 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
             </button>
           ))}
         </div>
-        <label className="block max-w-xs">
-          <span className="label">Minecraft version</span>
-          <select className="input" value={version} onChange={(e) => setVersion(e.target.value)}>
-            {versionsFor(software).map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-          </select>
-        </label>
+        {proxy ? (
+          <p className="text-sm text-zinc-400">Proxies always run the newest stable build of their software, so there is no Minecraft version to pick.</p>
+        ) : bedrock ? (
+          <label className="block max-w-xs">
+            <span className="label">Minecraft version</span>
+            <select className="input" value={version} onChange={(e) => setVersion(e.target.value)}>
+              {versionsFor(software).map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <VersionPicker software={software} value={version} onChange={setVersion} label="Minecraft version" />
+        )}
+        {change.message && (
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" data-testid="version-change-warning">{change.message}</p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <button
             className="btn-primary"
             disabled={!changed || pending}
             onClick={async () =>
-              (await confirm({ title: `Switch to ${SOFTWARE_INFO[software].label} ${version}?`, body: "The change is applied the next time the server starts.", confirmLabel: "Apply version", danger: false })) &&
+              (await confirm({ title: `Switch to ${SOFTWARE_INFO[software].label} ${version}?`, body: change.message ? `${change.message} The change is applied the next time the server starts.` : "The change is applied the next time the server starts. Your worlds and files are kept.", confirmLabel: "Apply version", danger: false })) &&
               run(() => saveStartup(server.id, { jvmPreset: server.jvmPreset, customJvmArgs: server.customJvmArgs ?? "", software, version }))
             }
           >

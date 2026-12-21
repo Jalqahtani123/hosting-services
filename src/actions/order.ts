@@ -20,7 +20,10 @@ import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { SOFTWARE_KEYS } from "@/lib/plan-config";
 import { resolveOrderSpec, sliderEnabled } from "@/lib/packages";
 import { quoteBuilder } from "@/lib/builder-limits";
-import { SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
+import { SOFTWARE_CARDS } from "@/lib/plan-software";
+import { orderVersionProblem } from "@/lib/order-version";
+import { isVersionAllowed } from "@/lib/version-catalog";
+import { autoJavaVersion } from "@/lib/java";
 import { syncDnsBounded } from "@/lib/dns";
 import { notifyReferral, rewardReferralInTx } from "@/lib/referrals";
 import { syncDiscordRole } from "@/lib/discord-roles";
@@ -165,7 +168,6 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     // Software / version validation (allowed list comes from the admin-managed config)
     if (!cfg.allowedSoftware.includes(o.software)) return fail("That software isn't available right now");
     const card = SOFTWARE_CARDS[o.software];
-    if (!versionsForKey(o.software).includes(o.version)) return fail("Unsupported version for this software");
     const software: Software = card.software;
     const edition: Edition = SOFTWARE_INFO[software].edition;
 
@@ -221,6 +223,8 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
     const preset = o.presetId ? await prisma.serverPreset.findUnique({ where: { id: o.presetId } }) : null;
     if (o.presetId && (!preset || !preset.active)) return fail("That preset is no longer available");
     if (preset && preset.software !== software) return fail("That preset needs different software, pick the matching software card");
+    const versionProblem = await orderVersionProblem(o.software, o.version, isVersionAllowed, preset?.javaVersion);
+    if (versionProblem) return fail(versionProblem);
 
     // Pre-flight (outside the transaction): choose the node, make sure we can really provision there, and
     // collect ports that are bound live outside the database so the allocator never hands them out.
@@ -277,7 +281,7 @@ export async function placeOrder(input: OrderInput): Promise<ActionResult<{ serv
               port,
               bedrockPort,
               subdomain,
-              javaVersion: preset?.javaVersion ?? null,
+              javaVersion: preset?.javaVersion ?? autoJavaVersion(o.version, software),
               desiredRunning: true,
               provisioner: node.provisioner,
               monthlyPrice: monthly,

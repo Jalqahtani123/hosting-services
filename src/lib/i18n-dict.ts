@@ -209,6 +209,13 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "sw.BEDROCK_GEYSER": { en: "Bedrock / Geyser crossplay", ar: "Bedrock / Geyser لعب مشترك" },
   "sw.BEDROCK": { en: "Bedrock edition", ar: "نسخة Bedrock" },
   "sw.BEDROCK.d": { en: "Native Bedrock server for phones, consoles and Windows 10/11", ar: "خادم Bedrock أصلي للجوال والكونسول وويندوز 10/11" },
+  "sw.VELOCITY": { en: "Velocity", ar: "Velocity" },
+  "sw.VELOCITY.d": { en: "Modern proxy that connects players to your other servers. Requires backend servers.", ar: "وسيط حديث يوصل اللاعبين بسيرفراتك الأخرى. يحتاج سيرفرات خلفية." },
+  "sw.BUNGEECORD": { en: "BungeeCord", ar: "BungeeCord" },
+  "sw.BUNGEECORD.d": { en: "Older proxy for existing networks. Requires backend servers.", ar: "وسيط أقدم للشبكات الحالية. يحتاج سيرفرات خلفية." },
+  "cfg.groupGames": { en: "Game servers", ar: "سيرفرات اللعب" },
+  "cfg.groupProxies": { en: "Proxies", ar: "الوسطاء (Proxy)" },
+  "cfg.proxyWarn": { en: "A proxy sends players to your other (backend) servers. It does not run a world players can play on, so you need at least one backend server to use it.", ar: "الوسيط يرسل اللاعبين إلى سيرفراتك الأخرى (الخلفية). لا يشغّل عالمًا للعب، لذلك تحتاج سيرفرًا خلفيًا واحدًا على الأقل." },
   "sw.BEDROCK_GEYSER.d": { en: "Paper + Geyser & Floodgate, phones and consoles can join", ar: "Paper مع Geyser وFloodgate, يدخل أصحاب الجوال والكونسول" },
 };
 

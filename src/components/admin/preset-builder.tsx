@@ -147,7 +147,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               </Field>
               <Field label="Software">
                 <select className="input" value={draft.software} onChange={(e) => { const s = e.target.value as Software; setDraft({ ...draft, software: s, version: versionsFor(s).includes(draft.version) ? draft.version : versionsFor(s)[0] }); }}>
-                  {sw.map((s) => <option key={s} value={s}>{SOFTWARE_INFO[s].label}</option>)}
+                  {sw.map((s) => <option key={s} value={s}>{SOFTWARE_INFO[s].label}{SOFTWARE_INFO[s].kind === "proxy" ? " (proxy, requires backend servers)" : ""}</option>)}
                 </select>
               </Field>
               <Field label="Version">

@@ -1,0 +1,78 @@
+[
+ {
+  "id": 133,
+  "time": "2026-12-12T19:24:53Z",
+  "channel": "STABLE",
+  "commits": [
+   {
+    "sha": "55000b168182ade302b22cdcd118e8d11547fb89",
+    "time": "2026-12-12T19:08:21Z",
+    "message": "Check target container in transport behavior\n"
+   },
+   {
+    "sha": "eca2f06b78d5a776cdf18f50a03384b66ab18d32",
+    "time": "2026-12-12T19:07:56Z",
+    "message": "Don't leak drops of reverted block changes\n"
+   },
+   {
+    "sha": "e3530bb1ee2dda4da2d2d92a4aeaac8cad32ac54",
+    "time": "2026-12-12T19:03:41Z",
+    "message": "[ci skip] Port publishing changes\n"
+   }
+  ],
+  "downloads": {
+   "server:default": {
+    "name": "paper-1.21.11-133.jar",
+    "checksums": {
+     "sha256": "2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1"
+    },
+    "size": 54844192,
+    "url": "https://fill-data.papermc.io/v1/objects/2b1e11c038d4ea44d7932c3bbd00c41b120f7e5b7824dd008fdc4dd18e5e8db1/paper-1.21.11-133.jar"
+   }
+  }
+ },
+ {
+  "id": 132,
+  "time": "2026-05-11T11:43:09Z",
+  "channel": "STABLE",
+  "commits": [
+   {
+    "sha": "c5eb0790f199da6c38d0a650e1e5cd5415b28185",
+    "time": "2026-05-11T11:41:08Z",
+    "message": "Fork friendly byte buf correctly\n"
+   }
+  ],
+  "downloads": {
+   "server:default": {
+    "name": "paper-1.21.11-132.jar",
+    "checksums": {
+     "sha256": "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba"
+    },
+    "size": 54846016,
+    "url": "https://fill-data.papermc.io/v1/objects/5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba/paper-1.21.11-132.jar"
+   }
+  }
+ },
+ {
+  "id": 131,
+  "time": "2026-05-03T16:08:07Z",
+  "channel": "STABLE",
+  "commits": [
+   {
+    "sha": "6d5b910ff0b3c9a9d164f3d90d60a4f2467b510f",
+    "time": "2026-05-03T16:07:01Z",
+    "message": "Fix spear jab attack not connecting after charge attack (#13843)"
+   }
+  ],
+  "downloads": {
+   "server:default": {
+    "name": "paper-1.21.11-131.jar",
+    "checksums": {
+     "sha256": "6c099540fccd27e10750d1adcb382f1552fb5aa2816aeaf2cc1efb23ddd9e3df"
+    },
+    "size": 54836919,
+    "url": "https://fill-data.papermc.io/v1/objects/6c099540fccd27e10750d1adcb382f1552fb5aa2816aeaf2cc1efb23ddd9e3df/paper-1.21.11-131.jar"
+   }
+  }
+ }
+]

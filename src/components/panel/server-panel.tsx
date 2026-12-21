@@ -23,6 +23,7 @@ import { GraceBanner } from "./grace-banner";
 import { ConsolePro } from "./console-pro";
 import { LiveResources } from "./resources";
 import { VersionsTool } from "./versions";
+import { ProxySetupTool } from "./proxy-setup";
 import { JavaRuntimeTool } from "./java-runtime";
 import { WorldManagerTool } from "./world-manager";
 import { MotdStudioTool } from "./motd-studio";
@@ -190,6 +191,7 @@ function Panel(props: Props) {
                   </>
                 )}
                 {tool === "versions" && <VersionsTool server={server} />}
+                {tool === "proxy" && <ProxySetupTool server={server} isOwner={perms.owner} />}
                 {tool === "presets" && (
                   <PresetStoreTool serverId={server.id} presets={props.presets} edition={server.edition} ramGb={server.ramGb} running={status === "RUNNING" || status === "STARTING"} currentPresetId={server.presetId} />
                 )}

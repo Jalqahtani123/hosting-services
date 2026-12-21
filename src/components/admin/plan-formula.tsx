@@ -11,7 +11,7 @@ import { PACKAGE_MODES, SOFTWARE_KEYS, clampRam, normalizeTiers, validatePlanCon
 import { PageHeader } from "./kit";
 import { translate } from "@/lib/i18n-dict";
 
-const SW_LABEL: Record<SoftwareKey, string> = { PAPER: "Paper", PURPUR: "Purpur", VANILLA: "Vanilla", FABRIC: "Fabric", FORGE: "Forge", BEDROCK_GEYSER: "Bedrock / Geyser", BEDROCK: "Bedrock edition" };
+const SW_LABEL: Record<SoftwareKey, string> = { PAPER: "Paper", PURPUR: "Purpur", VANILLA: "Vanilla", FABRIC: "Fabric", FORGE: "Forge", BEDROCK_GEYSER: "Bedrock / Geyser", BEDROCK: "Bedrock edition", VELOCITY: "Velocity proxy (requires backend servers)", BUNGEECORD: "BungeeCord proxy (requires backend servers)" };
 
 const MODE_INFO: Record<PackageMode, { title: string; body: string }> = {
   SLIDER_ONLY: { title: "Slider only", body: "Customers build their own server with the RAM slider." },
@@ -168,6 +168,9 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
                 />
               ))}
             </div>
+            <p className="mt-3 text-xs text-zinc-500" data-testid="proxy-software-note">
+              Velocity and BungeeCord are proxies: they route players to backend servers and do not run a playable world. They are off by default and stay hidden from customers until you tick them here.
+            </p>
           </div>
 
           <div className="card card-pad">

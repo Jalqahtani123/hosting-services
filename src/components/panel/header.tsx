@@ -17,6 +17,7 @@ import { HowToJoin } from "./how-to-join";
 import { TrialBadge, KeepTrialButton } from "@/components/dashboard/trial-keep";
 import { connectAddresses } from "@/lib/connect-address";
 import { AddressPill, ServerSummary } from "./header-summary";
+import { isProxy } from "@/lib/minecraft";
 import type { ToolId } from "./tools";
 
 /** Emerald only when the server is really up; everything else stays neutral, warm or cold. */
@@ -234,6 +235,7 @@ export function PanelHeader({
         running={running}
         latest={latest}
         limits={{ cpuCores: server.cpuCores, ramGb: server.ramGb, storageGb: server.storageGb }}
+        showTps={!isProxy(server.software)}
       />
       <HowToJoin
         open={joinOpen}

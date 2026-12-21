@@ -8,13 +8,19 @@ export const SOFTWARE_INFO: Record<
   PAPER: { label: "Paper", edition: "JAVA", description: "High-performance Bukkit/Spigot fork", dockerType: "PAPER", kind: "server" },
   PURPUR: { label: "Purpur", edition: "JAVA", description: "Paper fork with extra gameplay config", dockerType: "PURPUR", kind: "server" },
   VELOCITY: { label: "Velocity", edition: "JAVA", description: "Modern high-performance proxy", dockerType: "VELOCITY", kind: "proxy" },
+  BUNGEECORD: { label: "BungeeCord", edition: "JAVA", description: "Legacy proxy for older networks", dockerType: "BUNGEECORD", kind: "proxy" },
   FORGE: { label: "Forge", edition: "JAVA", description: "Classic mod loader", dockerType: "FORGE", kind: "server" },
   FABRIC: { label: "Fabric", edition: "JAVA", description: "Lightweight mod loader", dockerType: "FABRIC", kind: "server" },
   NEOFORGE: { label: "NeoForge", edition: "JAVA", description: "Community fork of Forge", dockerType: "NEOFORGE", kind: "server" },
   BEDROCK: { label: "Bedrock Dedicated", edition: "BEDROCK", description: "Official Bedrock Dedicated Server", dockerType: "BEDROCK", kind: "bedrock" },
 };
 
-export const JAVA_SOFTWARE: Software[] = ["VANILLA", "PAPER", "PURPUR", "VELOCITY", "FORGE", "FABRIC", "NEOFORGE"];
+export const JAVA_SOFTWARE: Software[] = ["VANILLA", "PAPER", "PURPUR", "VELOCITY", "BUNGEECORD", "FORGE", "FABRIC", "NEOFORGE"];
+
+/** Proxies route players to backend servers; they have no world, server.properties, eula.txt, TPS or plugin/mod loaders of a game server. */
+export function isProxy(software: string | null | undefined): boolean {
+  return software === "VELOCITY" || software === "BUNGEECORD";
+}
 export const BEDROCK_SOFTWARE: Software[] = ["BEDROCK"];
 
 /** Every supported Java release, newest first (1.8.9 → 1.21.11). */
@@ -36,6 +42,8 @@ export const JAVA_VERSIONS: string[] = [
 ];
 
 export const VELOCITY_VERSIONS = ["3.4.0", "3.3.0"];
+/** BungeeCord has one rolling build line; the image always downloads the newest build. */
+export const BUNGEECORD_VERSIONS = ["latest"];
 export const BEDROCK_VERSIONS = ["LATEST", "1.21.120", "1.21.100", "1.21.80", "1.21.50"];
 
 function compareMc(a: string, b: string): number {
@@ -53,6 +61,8 @@ export function versionsFor(software: Software): string[] {
   switch (software) {
     case "VELOCITY":
       return VELOCITY_VERSIONS;
+    case "BUNGEECORD":
+      return BUNGEECORD_VERSIONS;
     case "BEDROCK":
       return BEDROCK_VERSIONS;
     case "FABRIC":
@@ -70,7 +80,7 @@ export function versionsFor(software: Software): string[] {
 
 export function defaultPort(software: Software): number {
   if (software === "BEDROCK") return 19132;
-  if (software === "VELOCITY") return 25577;
+  if (isProxy(software)) return 25577;
   return 25565;
 }
 

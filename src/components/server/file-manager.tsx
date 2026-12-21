@@ -14,6 +14,8 @@ import { MAX_PINS, defaultPins, isPinned, parseStoredPins, pinsKey, togglePin } 
 import { snapshotName } from "@/lib/snapshot-name";
 import { collectDroppedFiles, type DroppedFile } from "@/lib/drop-entries";
 import { moveByOffset, reorder } from "@/lib/dnd-helpers";
+import { BATCH_MAX_BYTES, CHUNK_THRESHOLD_BYTES } from "@/lib/upload-rules";
+import { uploadChunked, uploadWithProgress } from "@/lib/upload-client";
 import type { FileEntry } from "@/lib/files";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
 
@@ -37,7 +39,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [dragOver, setDragOver] = useState(false);
-  const [uploads, setUploads] = useState<{ id: number; name: string; progress: number }[]>([]);
+  const [uploads, setUploads] = useState<{ id: number; name: string; progress: number; error?: string }[]>([]);
   const uploadId = useRef(0);
   /** .zip files that were uploaded without auto-extract: one click unpacks them */
   const [extractable, setExtractable] = useState<string[]>([]);
@@ -109,43 +111,72 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
     else toast("error", res.error);
   }
 
-  function uploadFiles(items: DroppedFile[]) {
+  async function uploadFiles(items: DroppedFile[]) {
     if (!items.length) return;
-    const form = new FormData();
-    form.append("dir", dir);
-    form.append("extract", String(extract));
-    for (const it of items) {
-      form.append("files", it.file);
-      form.append("paths", it.path ?? "");
-    }
+    const base = `/api/servers/${serverId}/files/upload`;
     const first = items[0].path?.split("/")[0] ?? items[0].file.name;
     const label = items.length === 1 ? first : items.some((i) => i.path) ? `${first} (${items.length} files)` : `${items.length} files`;
     const id = ++uploadId.current;
     const zips = extract ? [] : items.filter((i) => i.file.name.toLowerCase().endsWith(".zip")).map((i) => join(dir, i.path ?? i.file.name));
+    const totalBytes = Math.max(1, items.reduce((n, i) => n + i.file.size, 0));
+    let doneBytes = 0;
+    const setProgress = (sent: number) => setUploads((u) => u.map((x) => (x.id === id ? { ...x, progress: Math.min(1, (doneBytes + sent) / totalBytes) } : x)));
     setUploads((u) => [...u, { id, name: label, progress: 0 }]);
-    const done = () => setUploads((u) => u.filter((x) => x.id !== id));
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/servers/${serverId}/files/upload`);
-    xhr.upload.onprogress = (e) => e.lengthComputable && setUploads((u) => u.map((x) => (x.id === id ? { ...x, progress: e.loaded / e.total } : x)));
-    xhr.onload = () => {
-      done();
-      if (xhr.status < 300) {
-        toast("success", `Uploaded ${label}`);
-        if (zips.length) setExtractable((z) => [...new Set([...z, ...zips])]);
-        void load();
-      } else toast("error", (JSON.parse(xhr.responseText || "{}") as { error?: string }).error ?? "Upload failed");
+    const replaced: string[] = [];
+    const fail = (error: string) => {
+      setUploads((u) => u.map((x) => (x.id === id ? { ...x, error } : x)));
+      toast("error", `${label}: ${error}`);
+      void load();
     };
-    xhr.onerror = () => {
-      done();
-      toast("error", "Upload failed");
-    };
-    xhr.send(form);
+
+    // Big files go in 8 MB pieces (a proxy rejects one huge request); small ones share a request.
+    const big = items.filter((i) => i.file.size > CHUNK_THRESHOLD_BYTES);
+    const batches: DroppedFile[][] = [];
+    let cur: DroppedFile[] = [];
+    let curBytes = 0;
+    for (const it of items.filter((i) => i.file.size <= CHUNK_THRESHOLD_BYTES)) {
+      if (cur.length && curBytes + it.file.size > BATCH_MAX_BYTES) {
+        batches.push(cur);
+        cur = [];
+        curBytes = 0;
+      }
+      cur.push(it);
+      curBytes += it.file.size;
+    }
+    if (cur.length) batches.push(cur);
+
+    for (const batch of batches) {
+      const form = new FormData();
+      form.append("dir", dir);
+      form.append("extract", String(extract));
+      for (const it of batch) {
+        form.append("files", it.file);
+        form.append("paths", it.path ?? "");
+      }
+      const bytes = batch.reduce((n, i) => n + i.file.size, 0);
+      const r = await uploadWithProgress(`${base}`, form, (pct) => setProgress((pct / 100) * bytes));
+      if (!r.ok) return fail(r.error ?? "Upload failed");
+      replaced.push(...(r.overwritten ?? []));
+      doneBytes += bytes;
+      setProgress(0);
+    }
+    for (const it of big) {
+      const r = await uploadChunked(base, it.file, { dir, extract, path: it.path ?? undefined }, (f) => setProgress(f * it.file.size));
+      if (!r.ok) return fail(r.error ?? "Upload failed");
+      replaced.push(...(r.overwritten ?? []));
+      doneBytes += it.file.size;
+      setProgress(0);
+    }
+    setUploads((u) => u.filter((x) => x.id !== id));
+    toast("success", replaced.length ? `Uploaded ${label}. Replaced ${replaced.map((p) => p.split("/").pop()).join(", ")}` : `Uploaded ${label}`);
+    if (zips.length) setExtractable((z) => [...new Set([...z, ...zips])]);
+    void load();
   }
 
   async function dropped(dt: DataTransfer) {
     const { files, truncated } = await collectDroppedFiles(dt);
     if (truncated) toast("error", "That is a lot of files, only the first 5000 were uploaded");
-    uploadFiles(files);
+    void uploadFiles(files);
   }
 
   async function extractZip(file: string) {
@@ -261,7 +292,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New folder", label: "Folder name", confirmLabel: "Create folder" }); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> Folder</button>
             <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New file", label: "File name", placeholder: "config.yml", confirmLabel: "Create file" }); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> File</button>
             <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</button>
-            <input ref={fileInput} type="file" multiple hidden onChange={(e) => { uploadFiles(Array.from(e.target.files ?? []).map((file) => ({ file, path: null }))); e.target.value = ""; }} />
+            <input ref={fileInput} type="file" multiple hidden onChange={(e) => { void uploadFiles(Array.from(e.target.files ?? []).map((file) => ({ file, path: null }))); e.target.value = ""; }} />
             {selected.size > 0 && (
               <button className="btn-danger btn-sm" onClick={async () => (await confirm({ title: `Delete ${selected.size} item(s)?`, body: "Deleted files cannot be recovered unless you have a backup.", confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [...selected]))}>
                 <Trash2 className="h-3.5 w-3.5" /> Delete ({selected.size})
@@ -297,10 +328,20 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
           <span className="ml-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
         </div>
         {uploads.map((u) => (
-          <div key={u.id} className="flex items-center gap-3 border-b border-line px-4 py-2 text-xs" role="progressbar" aria-label={`Uploading ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)}>
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-300 motion-reduce:animate-none" /> <span className="truncate">Uploading {u.name}</span>
-            <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${u.progress * 100}%` }} /></div>
-            <span className="num w-9 text-end">{Math.round(u.progress * 100)}%</span>
+          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs", u.error && "bg-red-400/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
+            {u.error ? <X className="h-3.5 w-3.5 text-red-300" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-300 motion-reduce:animate-none" />}
+            <span className="min-w-0 flex-1 truncate sm:flex-none sm:max-w-[40%]">{u.error ? "Failed" : "Uploading"} {u.name}</span>
+            {u.error ? (
+              <>
+                <span className="min-w-0 flex-1 text-red-300">{u.error}</span>
+                <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setUploads((x) => x.filter((y) => y.id !== u.id))} aria-label={`Dismiss ${u.name}`}>Dismiss</button>
+              </>
+            ) : (
+              <>
+                <div className="h-1.5 min-w-24 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${u.progress * 100}%` }} /></div>
+                <span className="num w-9 text-end">{Math.round(u.progress * 100)}%</span>
+              </>
+            )}
           </div>
         ))}
         {extractable.map((z) => (

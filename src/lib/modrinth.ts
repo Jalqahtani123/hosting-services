@@ -4,6 +4,7 @@ import { fileStore } from "./files";
 import { cleanHits, mapProject, type AddonProject } from "./addon-catalog";
 import { DOWNLOAD_LIMITS, MODRINTH_CATEGORY_FACETS, modrinthLoaders, type AddonCategory, type ProjectType, type SourceProject } from "./addon-sources";
 import { guardedDownload, UA } from "./addon-download";
+import { isProxy } from "./minecraft";
 
 /** Installs plugins/mods straight from Modrinth (https://docs.modrinth.com/api/). */
 
@@ -35,7 +36,7 @@ export async function resolveModrinthFile(slug: string, software: Software, mcVe
   const q = (withGame: boolean) => {
     const parts: string[] = [];
     if (loaders.length) parts.push(`loaders=${encodeURIComponent(JSON.stringify(loaders))}`);
-    if (withGame && software !== "VELOCITY") parts.push(`game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`);
+    if (withGame && !isProxy(software)) parts.push(`game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}`);
     return `/project/${encodeURIComponent(slug)}/version${parts.length ? `?${parts.join("&")}` : ""}`;
   };
   let versions = await api<Version[]>(q(true));
@@ -61,7 +62,7 @@ export async function searchModrinth(query: string, software: Software, mcVersio
   const facets = [
     loaders.map((l) => `categories:${l}`),
     ["server_side:required", "server_side:optional"],
-    ...(software !== "VELOCITY" ? [[`versions:${mcVersion}`]] : []),
+    ...(!isProxy(software) ? [[`versions:${mcVersion}`]] : []),
   ];
   const res = await api<{ hits: RawHit[] }>(`/search?limit=30&query=${encodeURIComponent(query)}&facets=${encodeURIComponent(JSON.stringify(facets))}`);
   const raw = new Map(res.hits.map((h) => [h.slug, h]));
@@ -84,7 +85,7 @@ export async function listAddonVersions(slug: string, software: Software, mcVers
   if (!loaders.length) return [];
   type V = { id: string; version_number: string; name?: string; date_published: string; game_versions: string[] };
   const q = (withGame: boolean) =>
-    `/project/${encodeURIComponent(slug)}/version?loaders=${encodeURIComponent(JSON.stringify(loaders))}${withGame && software !== "VELOCITY" ? `&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}` : ""}`;
+    `/project/${encodeURIComponent(slug)}/version?loaders=${encodeURIComponent(JSON.stringify(loaders))}${withGame && !isProxy(software) ? `&game_versions=${encodeURIComponent(JSON.stringify([mcVersion]))}` : ""}`;
   let versions = await api<V[]>(q(true));
   if (!versions.length) versions = await api<V[]>(q(false));
   return versions.slice(0, 15).map((v) => ({ id: v.id, label: v.version_number, published: v.date_published, gameVersions: v.game_versions }));
@@ -119,7 +120,7 @@ export async function browseModrinth(f: ModrinthBrowse): Promise<SourceProject[]
   if (f.projectType === "modpack" || f.projectType === "resourcepack") facets.push([`project_type:${f.projectType}`]);
   if (loaders.length) facets.push(loaders.map((l) => `categories:${l}`));
   if (f.projectType === "plugin" || f.projectType === "mod") facets.push(["server_side:required", "server_side:optional"]);
-  if (f.software !== "VELOCITY") facets.push([`versions:${f.mcVersion}`]);
+  if (!isProxy(f.software)) facets.push([`versions:${f.mcVersion}`]);
   const cats = f.projectType === "modpack" ? [] : MODRINTH_CATEGORY_FACETS[f.category];
   if (cats.length) facets.push(cats.map((c) => `categories:${c}`));
   const res = await api<{ hits: BrowseHit[] }>(`/search?limit=30&index=downloads&query=${encodeURIComponent(f.query)}&facets=${encodeURIComponent(JSON.stringify(facets))}`);

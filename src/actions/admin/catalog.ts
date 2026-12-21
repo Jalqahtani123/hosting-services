@@ -38,7 +38,7 @@ const presetSchema = z.object({
   description: z.string().trim().max(300).nullable().optional(),
   icon: z.string().trim().max(8),
   edition: z.enum(["JAVA", "BEDROCK"]),
-  software: z.enum(["VANILLA", "PAPER", "PURPUR", "VELOCITY", "FORGE", "FABRIC", "NEOFORGE", "BEDROCK"]),
+  software: z.enum(["VANILLA", "PAPER", "PURPUR", "VELOCITY", "BUNGEECORD", "FORGE", "FABRIC", "NEOFORGE", "BEDROCK"]),
   version: z.string().min(1).max(20),
   recommendedRamGb: z.number().int().min(1).max(128),
   javaVersion: z

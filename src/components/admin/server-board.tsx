@@ -513,7 +513,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           <Field label="Storage (GB)"><input className="input" type="number" min={1} value={f.storageGb} onChange={(e) => set("storageGb", Number(e.target.value))} /></Field>
           <Field label="Software">
             <select className="input" value={f.software} onChange={(e) => set("software", e.target.value)}>
-              {Object.entries(SOFTWARE_INFO).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+              {Object.entries(SOFTWARE_INFO).map(([k, v]) => <option key={k} value={k}>{v.label}{v.kind === "proxy" ? " (proxy, requires backend servers)" : ""}</option>)}
             </select>
           </Field>
           <Field label="Version"><input className="input" list="mc-versions" value={f.version} onChange={(e) => set("version", e.target.value)} /></Field>

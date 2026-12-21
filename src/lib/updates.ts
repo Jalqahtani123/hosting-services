@@ -6,6 +6,8 @@ import { fileStore } from "./files";
 import { addonFolder, loadersFor } from "./modrinth";
 import { checkModrinthUpdates, parsePaperJar, type AddonUpdate, type FetchLike } from "./updates-core";
 import { createBackup } from "./backups";
+import { isProxy } from "./minecraft";
+import { parseFillBuilds } from "./version-catalog-core";
 
 const realFetch: FetchLike = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
 
@@ -18,17 +20,18 @@ export async function checkUpdates(server: Server): Promise<{ addons: AddonUpdat
     const data = await store.readBinary(e.path);
     files.push({ file: e.path, sha1: crypto.createHash("sha1").update(data).digest("hex") });
   }
-  const addons = await checkModrinthUpdates(files, loadersFor(server.software), server.software === "VELOCITY" ? null : server.version, realFetch);
+  const addons = await checkModrinthUpdates(files, loadersFor(server.software), isProxy(server.software) ? null : server.version, realFetch);
 
   let paper = null;
   if (server.software === "PAPER") {
     const jar = (await store.list("/").catch(() => [])).map((e) => parsePaperJar(e.name)).find(Boolean);
     if (jar) {
-      const res = await fetch(`https://api.papermc.io/v2/projects/paper/versions/${jar.version}/builds`, { signal: AbortSignal.timeout(15_000) });
+      // api.papermc.io/v2 is retired (410 Gone); fill v3 returns the builds of a version, newest first
+      const res = await fetch(`https://fill.papermc.io/v3/projects/paper/versions/${encodeURIComponent(jar.version)}/builds`, { signal: AbortSignal.timeout(15_000) });
       if (res.ok) {
-        const j = (await res.json()) as { builds: { build: number }[] };
-        const latest = Math.max(...j.builds.map((b) => b.build));
-        paper = { current: jar.build, latest, version: jar.version };
+        const builds = parseFillBuilds(await res.json());
+        const nums = builds.filter((b) => b.channel === "stable").map((b) => Number(b.id)).filter(Number.isFinite);
+        if (nums.length) paper = { current: jar.build, latest: Math.max(...nums), version: jar.version };
       }
     }
   }

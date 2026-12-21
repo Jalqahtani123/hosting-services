@@ -57,11 +57,14 @@ export function ServerSummary({
   running,
   latest,
   limits,
+  showTps = true,
 }: {
   uptimeLabel: string;
   running: boolean;
   latest: Telemetry | null;
   limits: { cpuCores: number; ramGb: number; storageGb: number };
+  /** false for proxies: they run no game loop, so there is no TPS to show */
+  showTps?: boolean;
 }) {
   const live = running && latest;
   const cpuMax = limits.cpuCores * 100;
@@ -69,18 +72,20 @@ export function ServerSummary({
   const diskMax = limits.storageGb * 1024;
   const tps = live && latest.tps != null ? latest.tps : null;
   return (
-    <div data-testid="server-summary" className="snap-tabs scroll-px-3 border-b border-line px-3 py-2 lg:grid lg:grid-cols-6 lg:gap-2 lg:overflow-visible lg:px-6 lg:py-3">
+    <div data-testid="server-summary" className={`snap-tabs scroll-px-3 border-b border-line px-3 py-2 lg:grid lg:gap-2 ${showTps ? "lg:grid-cols-6" : "lg:grid-cols-5"} lg:overflow-visible lg:px-6 lg:py-3`}>
       <Chip label="Players" testId="header-players">
         <div className="num flex items-center gap-1.5 text-sm font-semibold tabular-nums text-white">
           <Users className="h-3.5 w-3.5 text-zinc-500" /> {live ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "-"}
         </div>
       </Chip>
+      {showTps && (
       <Chip label="TPS">
         <div className={cn("num text-sm font-semibold", tps === null ? "text-zinc-500" : tps >= 18 ? "text-white" : tps >= 15 ? "text-ember" : "text-red-300")} data-testid="summary-tps" title="Ticks per second. 20 is perfect, below 15 players feel lag.">
           {tps === null ? "-" : tps.toFixed(1)}
         </div>
         <div className="mt-0.5 text-[10px] text-zinc-500">20 = no lag</div>
       </Chip>
+      )}
       <Chip label="CPU">
         <Gauge value={live ? `${latest.cpuPercent.toFixed(0)}%` : "-"} limitLabel={`of ${cpuMax}% (${limits.cpuCores} vCPU)`} pct={live ? latest.cpuPercent / cpuMax : null} testId="summary-cpu" />
       </Chip>

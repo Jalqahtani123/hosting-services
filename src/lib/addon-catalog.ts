@@ -162,7 +162,7 @@ export function findInstalledFile<F extends { name: string }>(project: Pick<Cata
 
 /** Loader label for the compatibility pill. */
 export function loaderLabel(software: string): string {
-  const map: Record<string, string> = { PAPER: "Paper", PURPUR: "Purpur", FABRIC: "Fabric", FORGE: "Forge", NEOFORGE: "NeoForge", VELOCITY: "Velocity" };
+  const map: Record<string, string> = { PAPER: "Paper", PURPUR: "Purpur", FABRIC: "Fabric", FORGE: "Forge", NEOFORGE: "NeoForge", VELOCITY: "Velocity", BUNGEECORD: "BungeeCord" };
   return map[software] ?? software;
 }
 

@@ -11,7 +11,8 @@ import { clampRam, monthlyPriceMinor, vcpuFor, nvmeFor, type SoftwareKey } from 
 import { NO_EXTRAS, builderBreakdown, type BuilderExtras } from "@/lib/builder-limits";
 import { packageSoldOut, packagesEnabled, sliderEnabled, type StorePackage } from "@/lib/packages";
 import { orderAvailability } from "@/lib/order-availability";
-import { SOFTWARE_CARDS, softwareKeyFor, versionsForKey } from "@/lib/plan-software";
+import { GAME_SERVER_KEYS, PROXY_KEYS, SOFTWARE_CARDS, softwareKeyFor, versionsForKey } from "@/lib/plan-software";
+import { VersionPicker } from "@/components/version-picker";
 import type { StorePreset } from "@/lib/store-types";
 import { translate } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
@@ -120,7 +121,7 @@ export function OrderWizard({
   const [blankPicked, setBlankPicked] = useState(false);
 
   const subFee = cfg.customSubdomainPriceQar * 100;
-  const versions = versionsForKey(softwareKey);
+  const proxySelected = PROXY_KEYS.includes(softwareKey);
   const sizeChips = showSlider ? visibleWorkloadChips(cfg, available) : [];
   // tier shortcuts fill the same "Start from" picker; sizes an admin chip already offers are skipped so no size shows twice
   const tierCards = showSlider ? tierShortcutsExcluding(cfg, available, sizeChips) : [];
@@ -259,7 +260,9 @@ export function OrderWizard({
   function pickSoftware(key: SoftwareKey) {
     setSoftwareKey(key);
     const list = versionsForKey(key);
-    if (!list.includes(version)) setVersion(list[0]);
+    // proxies always run the newest build; between game servers the version picker keeps the version when the new list has it
+    if (PROXY_KEYS.includes(key)) setVersion(list.includes("latest") ? "latest" : list[0]);
+    else if (PROXY_KEYS.includes(softwareKey)) setVersion(list[0]);
     setPresetId(null);
   }
 
@@ -473,33 +476,45 @@ export function OrderWizard({
           </Group>
 
           <Group label={tr("cfg.software")}>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-              {allowed.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => pickSoftware(key)}
-                  data-testid={`software-${key}`}
-                  aria-pressed={softwareKey === key}
-                  className={tile(softwareKey === key)}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
-                    {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 bg-white/[0.08] text-zinc-300">{tr("cfg.recommended")}</span>}
+            {([
+              { id: "games", label: tr("cfg.groupGames"), keys: GAME_SERVER_KEYS },
+              { id: "proxies", label: tr("cfg.groupProxies"), keys: PROXY_KEYS },
+            ] as const).map((g) => {
+              const keys = g.keys.filter((k) => allowed.includes(k));
+              if (!keys.length) return null;
+              return (
+                <div key={g.id} className="mb-3 last:mb-0" data-testid={`software-group-${g.id}`}>
+                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{g.label}</div>
+                  <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
+                    {keys.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => pickSoftware(key)}
+                        data-testid={`software-${key}`}
+                        aria-pressed={softwareKey === key}
+                        className={tile(softwareKey === key)}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
+                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 bg-white/[0.08] text-zinc-300">{tr("cfg.recommended")}</span>}
+                        </div>
+                        <div className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`sw.${key}.d`)}</div>
+                      </button>
+                    ))}
                   </div>
-                  <div className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`sw.${key}.d`)}</div>
-                </button>
-              ))}
-            </div>
+                </div>
+              );
+            })}
+            {proxySelected && (
+              <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" data-testid="proxy-warning">{tr("cfg.proxyWarn")}</p>
+            )}
             <div className="mt-3 flex flex-wrap items-end gap-3">
-              <label className="block w-full sm:w-52">
-                <span className="label">{tr("cfg.version")}</span>
-                <select className="input num min-h-11" value={version} onChange={(e) => setVersion(e.target.value)} data-testid="version-select" dir="ltr">
-                  {versions.map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
+              {proxySelected ? (
+                <p className="text-sm text-zinc-400" data-testid="proxy-version-note">Version: always the newest stable build.</p>
+              ) : (
+                <VersionPicker software={SOFTWARE_CARDS[softwareKey].software} value={version} onChange={setVersion} label={tr("cfg.version")} />
+              )}
               {!showSlider && javaBadge}
             </div>
           </Group>
