@@ -193,10 +193,11 @@ test.describe("the provisioned server", () => {
     expect(port).toBeGreaterThanOrEqual(25600);
     expect(port).toBeLessThanOrEqual(25699);
     expect(c!.hostConfig.NanoCpus).toBe(2e9);
-    expect(c!.hostConfig.Memory).toBe(Math.round(3 * 1.25 * 1024 ** 3)); // 25% off-heap headroom over the 3 GB heap
+    expect(c!.hostConfig.Memory).toBe(3 * 1024 ** 3); // container limit = exactly the plan size
     expect(c!.hostConfig.Binds).toEqual([`${dir}:/data`]);
-    // itzg turns MEMORY=3G into -Xms3G -Xmx3G; the vCPU limit reaches the JVM as -XX:ActiveProcessorCount
-    expect(c!.env).toContain("MEMORY=3G");
+    // itzg turns INIT_MEMORY / MAX_MEMORY into -Xms1G -Xmx2457M (80% of 3 GB); the vCPU limit reaches the JVM as -XX:ActiveProcessorCount
+    expect(c!.env).toContain("INIT_MEMORY=1G");
+    expect(c!.env).toContain("MAX_MEMORY=2457M");
     expect(c!.env.find((e) => e.startsWith("JVM_XX_OPTS="))).toContain("-XX:ActiveProcessorCount=2");
     expect(c!.running).toBe(true);
 
