@@ -13,7 +13,8 @@ import { validateTopUpAmount } from "@/lib/topup";
 import { notifyTopupRequest } from "@/lib/topup-webhook";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import { formatMoney } from "@/lib/money";
-import { canResolveTopup, generateTopupCode, MAX_APPROVE_MINOR, MAX_PENDING_PER_USER, parseTopupInput, TOPUP_METHOD_LABEL, type TopupInput, type TopupMethodKey } from "@/lib/topup-request";
+import { createTicket } from "@/actions/tickets";
+import { canResolveTopup, generateTopupCode, MAX_APPROVE_MINOR, MAX_PENDING_PER_USER, parseTopupInput, supportTicketUrl, TOPUP_METHOD_LABEL, TOPUP_CODE_RE, topupTicketSubject, websiteTicketContent, type TopupInput, type TopupMethodKey } from "@/lib/topup-request";
 
 export type CreatedTopupRequest = { code: string; email: string; amount: number | null; method: TopupMethodKey; discordUrl: string | null };
 
@@ -51,6 +52,31 @@ export async function createTopupRequestAction(input: TopupInput): Promise<Actio
     void notifyTopupRequest({ code: row.code, name: user.name, email: user.email, amountMinor: row.amount, method: parsed.method, currency: settings.currency, adminUrl }, settings.brandName);
     revalidatePath("/dashboard/wallet");
     return ok({ code: row.code, email: user.email, amount: row.amount, method: parsed.method, discordUrl: settings.discordInviteUrl ?? null }, `Request ${row.code} created`);
+  });
+}
+
+export type TopupWebsiteTicket = { ticketId: number; url: string; existing: boolean };
+
+/**
+ * Customer: open (or reopen) the website ticket for one of their own PENDING top-up requests, pre-filled with the code,
+ * method and amount. Goes through createTicket (auth, staff permission, open-ticket limit, #tickets alert). The top-up
+ * request itself is untouched and was already announced on the top-up webhook when it was created.
+ */
+export async function openTopupWebsiteTicketAction(code: string): Promise<ActionResult<TopupWebsiteTicket>> {
+  return safe(async () => {
+    const user = await requireUser();
+    if (typeof code !== "string" || !TOPUP_CODE_RE.test(code)) return fail("Invalid order code");
+    const req = await prisma.walletTopupRequest.findFirst({ where: { code, userId: user.id } });
+    if (!req) return fail("Request not found");
+    if (req.status !== "PENDING") return fail("This request was already reviewed.");
+    const subject = topupTicketSubject(req.code);
+    const existing = await prisma.ticket.findFirst({ where: { userId: user.id, subject }, select: { id: true } });
+    if (existing) return ok<TopupWebsiteTicket>({ ticketId: existing.id, url: supportTicketUrl(existing.id), existing: true });
+    const settings = await getSettings();
+    const content = websiteTicketContent({ code: req.code, email: user.email, amountMinor: req.amount, method: req.method, currency: settings.currency });
+    const created = await createTicket({ subject: content.subject, category: "BILLING", body: content.body });
+    if (!created.ok) return fail(created.error);
+    return ok<TopupWebsiteTicket>({ ticketId: created.data!.id, url: supportTicketUrl(created.data!.id), existing: false }, created.message);
   });
 }
 

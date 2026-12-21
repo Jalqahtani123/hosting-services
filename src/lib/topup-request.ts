@@ -53,6 +53,28 @@ export function discordTicketMessage(i: { code: string; email: string; amountMin
   ].join("\n");
 }
 
+/** Shown wherever a request is confirmed: the website ticket does not replace the Discord check. */
+export const DISCORD_VERIFICATION_NOTE = "Discord ticket verification is still required either way before your wallet is credited.";
+
+export const topupTicketSubject = (code: string) => `Top-up ${code}`;
+export const supportTicketUrl = (ticketId: number) => `/dashboard/support?ticket=${ticketId}`;
+
+/** Pre-filled subject and first message for the website ticket that goes with a top-up request. */
+export function websiteTicketContent(i: { code: string; email: string; amountMinor: number | null; method: TopupMethodKey; currency: string }): { subject: string; body: string } {
+  return {
+    subject: topupTicketSubject(i.code),
+    body: [
+      "Hi! I'd like to top up my wallet.",
+      `Order Code: ${i.code}`,
+      `Email: ${i.email}`,
+      `Amount: ${amountLabel(i.amountMinor, i.currency)}`,
+      `Method: ${TOPUP_METHOD_LABEL[i.method]}`,
+      "",
+      DISCORD_VERIFICATION_NOTE,
+    ].join("\n"),
+  };
+}
+
 /** The rich embed posted to the top-ups webhook the moment a request is created. */
 export function topupEmbed(i: { code: string; name: string | null; email: string; amountMinor: number | null; method: TopupMethodKey; currency: string; adminUrl: string }) {
   return {

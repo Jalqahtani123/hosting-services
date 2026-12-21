@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, ExternalLink, Landmark, Loader2, MessageCircle } from "lucide-react";
-import { createTopupRequestAction, type CreatedTopupRequest } from "@/actions/topup-requests";
+import { Check, Copy, ExternalLink, Landmark, Loader2, MessageCircle, Ticket } from "lucide-react";
+import { createTopupRequestAction, openTopupWebsiteTicketAction, type CreatedTopupRequest, type TopupWebsiteTicket } from "@/actions/topup-requests";
 import { useAction } from "@/components/ui/use-action";
 import { TimeAgo } from "@/components/time-ago";
-import { amountLabel, discordTicketMessage, TOPUP_METHODS, TOPUP_METHOD_LABEL, type TopupMethodKey } from "@/lib/topup-request";
+import { amountLabel, DISCORD_VERIFICATION_NOTE, discordTicketMessage, TOPUP_METHODS, TOPUP_METHOD_LABEL, type TopupMethodKey } from "@/lib/topup-request";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +42,15 @@ export function BankTopupCard({
   const [ask, setAsk] = useState(false);
   const [created, setCreated] = useState<CreatedTopupRequest | null>(null);
   const [copied, setCopied] = useState(false);
+  const [destination, setDestination] = useState<"website" | "discord" | null>(null);
+  const [website, setWebsite] = useState<TopupWebsiteTicket | null>(null);
+
+  async function openWebsiteTicket() {
+    if (!created) return;
+    setDestination("website");
+    const r = await run(() => openTopupWebsiteTicketAction(created.code), { refresh: true });
+    if (r.ok && r.data) setWebsite(r.data);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -91,16 +100,34 @@ export function BankTopupCard({
             <div className="card-2 p-3"><dt className="eyebrow">Amount</dt><dd className="num mt-0.5 text-zinc-100" data-testid="topup-amount">{amountLabel(created.amount, currency)}</dd></div>
             <div className="card-2 p-3"><dt className="eyebrow">Method</dt><dd className="mt-0.5 text-zinc-100">{TOPUP_METHOD_LABEL[created.method]}</dd></div>
           </dl>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary min-h-11" onClick={() => void copyMessage()} data-testid="topup-copy">
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy message for Discord ticket"}
+          <div role="group" aria-label="Where do you want to open your ticket?" className="grid gap-2 sm:grid-cols-2" data-testid="topup-destination">
+            <button type="button" aria-pressed={destination === "website"} disabled={pending} className={cn("btn-ghost min-h-11 justify-center", destination === "website" && "border-ice text-ice")} onClick={() => void openWebsiteTicket()} data-testid="topup-open-website-ticket">
+              {pending && destination === "website" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />} Open Website Ticket
             </button>
-            <a className="btn-ghost min-h-11" href={created.discordUrl ?? "/dashboard/support"} target={created.discordUrl ? "_blank" : undefined} rel={created.discordUrl ? "noopener noreferrer" : undefined} data-testid="topup-ticket-link">
-              {created.discordUrl ? <ExternalLink className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {created.discordUrl ? "Join Discord & open a ticket" : "Open a support ticket"}
-            </a>
-            <button type="button" className="btn-ghost min-h-11" onClick={() => { setCreated(null); setAmount(""); }}>New request</button>
+            <button type="button" aria-pressed={destination === "discord"} className={cn("btn-ghost min-h-11 justify-center", destination === "discord" && "border-ice text-ice")} onClick={() => setDestination("discord")} data-testid="topup-open-discord-ticket">
+              <MessageCircle className="h-4 w-4" /> Open Discord Ticket
+            </button>
           </div>
-          <p className="text-xs text-zinc-400">Paste the copied message into your ticket. Nothing has been added to your wallet yet.</p>
+          {destination === "website" && website && (
+            <div className="card-2 space-y-2 p-3 text-sm" data-testid="topup-website-ticket" role="status">
+              <p className="text-zinc-200">{website.existing ? "Your ticket for this request is already open." : "Your ticket is open."} It already contains your Order Code, method and amount.</p>
+              <a className="btn-primary min-h-11" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> View ticket #{website.ticketId}</a>
+            </div>
+          )}
+          {destination === "discord" && (
+            <div className="flex flex-wrap gap-2" data-testid="topup-discord-ticket">
+              <button type="button" className="btn-primary min-h-11" onClick={() => void copyMessage()} data-testid="topup-copy">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy message for Discord ticket"}
+              </button>
+              <a className="btn-ghost min-h-11" href={created.discordUrl ?? "/dashboard/support"} target={created.discordUrl ? "_blank" : undefined} rel={created.discordUrl ? "noopener noreferrer" : undefined} data-testid="topup-ticket-link">
+                {created.discordUrl ? <ExternalLink className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {created.discordUrl ? "Join Discord & open a ticket" : "Open a support ticket"}
+              </a>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost min-h-11" onClick={() => { setCreated(null); setAmount(""); setDestination(null); setWebsite(null); }}>New request</button>
+          </div>
+          <p className="text-xs text-zinc-400" data-testid="topup-verification-note">{DISCORD_VERIFICATION_NOTE} Nothing has been added to your wallet yet.</p>
         </div>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
