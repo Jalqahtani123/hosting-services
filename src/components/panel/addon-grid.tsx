@@ -5,6 +5,7 @@ import { Link2, Search } from "lucide-react";
 import { browseAddonsAction } from "@/actions/tools";
 import { CATEGORIES, looksLikeLink, type AddonCategory, type ProjectType, type SourceFilter, type SourceProject } from "@/lib/addon-sources";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/primitives";
 
 const SOURCES: { id: SourceFilter; label: string }[] = [
   { id: "all", label: "All Sources" },
@@ -84,11 +85,15 @@ export function AddonGrid({
       )}
       {notes.map((n) => <p key={n} className="rounded-xl bg-ember/10 px-4 py-2 text-xs text-amber-200">{n}</p>)}
       {error && <p className="rounded-xl bg-ember/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
-      <div className="grid gap-3 md:grid-cols-2" data-testid="addon-results" aria-busy={loading}>
+      <div className="stagger-in grid gap-3 md:grid-cols-2" data-testid="addon-results" aria-busy={loading}>
         {loading && [0, 1, 2, 3].map((i) => <div key={i} className="h-44 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />)}
         {projects?.map((p) => renderCard(p))}
       </div>
-      {projects?.length === 0 && !error && <p className="text-sm text-zinc-500">Nothing found for this server version. Try another category or source, or paste a project link.</p>}
+      {projects?.length === 0 && !error && (
+        <EmptyState icon={<Search className="h-6 w-6" />} title="Nothing found" testId="addon-empty">
+          Nothing matches this server version. Try another category or source, or paste a project link.
+        </EmptyState>
+      )}
     </div>
   );
 }

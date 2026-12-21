@@ -2,7 +2,7 @@
 
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Loader2, Puzzle, Trash2, Upload } from "lucide-react";
+import { Loader2, Puzzle, Trash2, Upload } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
@@ -11,7 +11,7 @@ import { installAddon, listAddons, toggleAddon, type AddonFile } from "@/actions
 import { checkAddonUpdates, updateAddon } from "@/actions/files-extra";
 import type { AddonUpdate } from "@/lib/updates-core";
 import { deleteFiles } from "@/actions/server";
-import { findInstalledFile, loaderLabel, packsFor, type AddonPack } from "@/lib/addon-catalog";
+import { findInstalledFile, loaderLabel } from "@/lib/addon-catalog";
 import { addonTabLabel, type SourceProject } from "@/lib/addon-sources";
 import { uploadWithProgress } from "@/lib/upload-client";
 import { formatBytes } from "@/lib/utils";
@@ -28,9 +28,6 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
   const word = modded ? "mod" : "plugin";
   const [data, setData] = useState<{ folder: string; files: AddonFile[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pack, setPack] = useState<{ id: string; step: number; total: number; label: string } | null>(null);
-  const [packNotes, setPackNotes] = useState<string[]>([]);
-  const [view, setView] = useState<"presets" | "browse">("browse");
   const [upload, setUpload] = useState<{ pct: number; label: string } | null>(null);
   const [extractZip, setExtractZip] = useState(true);
   const [installing, setInstalling] = useState<string | null>(null);
@@ -59,28 +56,6 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
     const r = await run(() => deleteFiles(serverId, [file.path]), { refresh: false, success: `${p.title} uninstalled, restart to apply` });
     setInstalling(null);
     if (r.ok) void load();
-  }
-
-  /** Installs a pack one project at a time, skipping what is already installed, with a live "2 of 4" status. */
-  async function installPack(pk: AddonPack) {
-    setPackNotes([]);
-    const notes: string[] = [];
-    let done = 0;
-    for (let i = 0; i < pk.slugs.length; i++) {
-      const slug = pk.slugs[i];
-      setPack({ id: pk.id, step: i + 1, total: pk.slugs.length, label: slug });
-      if (findInstalledFile({ slug, title: slug }, data?.files ?? [])) {
-        notes.push(`${slug}: already installed`);
-        continue;
-      }
-      const r = await installAddon(serverId, slug);
-      if (r.ok) done += 1;
-      else notes.push(`${slug}: ${r.error}`);
-    }
-    setPack(null);
-    setPackNotes(notes);
-    toast(notes.some((n) => !n.endsWith("already installed")) ? "error" : "success", `${pk.name}: ${done} of ${pk.slugs.length} installed, restart the server to load ${done === 1 ? "it" : "them"}`);
-    void load();
   }
 
   async function uploadFiles(files: File[]) {
@@ -156,7 +131,11 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
           <input ref={input} type="file" accept=".jar,.zip" multiple hidden onChange={(e) => { void uploadFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
         </div>
         {upload && <ProgressBar pct={upload.pct} label={upload.label} />}
-        {data && data.files.length === 0 && <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-zinc-500">No {word}s yet, drag .jar files anywhere on this page or install one below.</p>}
+        {data && data.files.length === 0 && (
+          <EmptyState icon={<Puzzle className="h-6 w-6" />} title={`No ${word}s yet`} action={<button className="btn-ghost btn-sm" onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar / .zip</button>}>
+            Drag .jar files anywhere on this page, upload one, or install from the list below.
+          </EmptyState>
+        )}
         <ul className="divide-y divide-white/5">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
@@ -218,66 +197,19 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 )}
               </li>
             ))}
-            {!updates.addons.length && !updates.paper && <li className="py-2 text-zinc-500">Nothing to check yet.</li>}
+            {!updates.addons.length && !updates.paper && <li className="py-2 text-zinc-400">Nothing to check yet. Install a {word} first and it will appear here.</li>}
           </ul>
         )}
       </PanelCard>
       <PanelCard className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-white">Find &amp; install</h3>
-          <div className="inline-flex rounded-lg border border-line bg-black/20 p-0.5 text-xs" role="tablist" aria-label="Catalog view">
-            {(["browse", "presets"] as const).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={view === t}
-                data-testid={`addon-tab-${t}`}
-                onClick={() => setView(t)}
-                className={`min-h-8 rounded-md px-3 py-1 font-medium transition ${view === t ? "bg-white/15 text-white" : "text-zinc-300 hover:text-white"}`}
-              >
-                {t === "presets" ? "One-Click Presets" : "Browse"}
-              </button>
-            ))}
-          </div>
-        </div>
-        {view === "presets" && (
-          <div className="space-y-3" data-testid="addon-presets">
-            <div className="grid gap-3 md:grid-cols-2">
-              {packsFor(software).map((pk) => {
-                const have = pk.slugs.filter((s) => findInstalledFile({ slug: s, title: s }, data?.files ?? [])).length;
-                const running = pack?.id === pk.id;
-                return (
-                  <div key={pk.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-black/20 p-4" data-testid="addon-pack">
-                    <div className="font-semibold text-white">{pk.name}</div>
-                    <p className="text-sm text-zinc-300">{pk.description}</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {pk.slugs.map((s) => <span key={s} className="badge bg-white/10 text-zinc-200">{s}</span>)}
-                    </div>
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                      <span className="text-xs text-zinc-400" aria-live="polite">
-                        {running ? `Installing ${pack.step} of ${pack.total}: ${pack.label}…` : have === pk.slugs.length ? "All installed" : `${have} of ${pk.slugs.length} installed`}
-                      </span>
-                      <button className="btn-primary btn-sm" disabled={!!pack || !!installing || have === pk.slugs.length} onClick={() => void installPack(pk)} data-testid="addon-pack-install">
-                        {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Install Pack
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {packsFor(software).length === 0 && <p className="text-sm text-zinc-500">No packs for this server type yet. Use Popular or Search.</p>}
-            {packNotes.length > 0 && <ul className="rounded-xl bg-ember/10 px-4 py-2 text-xs text-amber-200">{packNotes.map((n) => <li key={n}>{n}</li>)}</ul>}
-          </div>
-        )}
-        {view === "browse" && (
-          <AddonGrid
-            serverId={serverId}
-            projectType={modded ? "mod" : "plugin"}
-            modded={modded}
-            placeholder={`Search ${word}s or paste a Modrinth / CurseForge link`}
-            renderCard={renderCard}
-          />
-        )}
+        <h3 className="font-semibold text-white">Find &amp; install</h3>
+        <AddonGrid
+          serverId={serverId}
+          projectType={modded ? "mod" : "plugin"}
+          modded={modded}
+          placeholder={`Search ${word}s or paste a Modrinth / CurseForge link`}
+          renderCard={renderCard}
+        />
       </PanelCard>
     </div>
     </DropZone>

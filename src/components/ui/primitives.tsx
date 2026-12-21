@@ -15,9 +15,9 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("relative h-6 w-11 shrink-0 rounded-full transition", checked ? "bg-ice" : "bg-zinc-700")}
+        className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200", checked ? "bg-ice" : "bg-zinc-700")}
       >
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow", checked && "translate-x-5")} />
       </button>
       {label && <span className="text-sm text-zinc-200">{label}</span>}
     </label>
@@ -125,13 +125,13 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className="fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-4" onMouseDown={onClose}>
+    <div className="glass-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
         ref={box}
         role="dialog"
         aria-modal
         aria-label={title}
-        className={cn("modal-in card max-h-[90vh] w-full overflow-y-auto bg-surface2 p-4 shadow-2xl sm:p-6 scrollbar-thin", wide ? "max-w-3xl" : "max-w-lg")}
+        className={cn("glass-sheet max-h-[90dvh] w-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 scrollbar-thin", wide ? "max-w-3xl" : "max-w-lg")}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-3">

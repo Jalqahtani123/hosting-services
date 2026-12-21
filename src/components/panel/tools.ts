@@ -4,7 +4,7 @@ import { addonTabLabel } from "@/lib/addon-sources";
 import { isProxy } from "@/lib/minecraft";
 
 export const TOOL_IDS = [
-  "console", "files", "proxy", "versions", "presets", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler", "mctools",
+  "console", "files", "proxy", "versions", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler", "mctools",
   "schedules", "users", "activity", "billing",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
@@ -16,7 +16,6 @@ export const TOOLS: ToolDef[] = [
   { id: "files", label: "Files", icon: "Folder", group: "SERVER", keywords: "file manager upload edit config" },
   { id: "proxy", label: "Proxy Setup", icon: "Network", group: "SERVER", keywords: "proxy velocity bungeecord forwarding secret backend servers network lobby" },
   { id: "versions", label: "Versions", icon: "GitBranch", group: "SERVER", keywords: "software paper fabric forge update minecraft version" },
-  { id: "presets", label: "Preset Store", icon: "Store", group: "SERVER", keywords: "preset modpack store install lifesteal pvp survival fabric" },
   { id: "world", label: "World Manager", icon: "Map", group: "SERVER", keywords: "world map download upload reset seed" },
   { id: "properties", label: "Properties", icon: "SlidersHorizontal", group: "SERVER", keywords: "server.properties gamemode difficulty pvp whitelist cracked" },
   { id: "motd", label: "MOTD Studio", icon: "Palette", group: "SERVER", keywords: "motd colors message server list" },
@@ -43,7 +42,7 @@ export function toolsFor(software: string): ToolDef[] {
 }
 
 /** Tools that assume a playable world, server.properties, RCON players or a game loop: hidden (and locked) on proxies. */
-const PROXY_HIDDEN_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(["presets", "world", "properties", "motd", "players", "icon", "resourcepack", "profiler", "mctools"]);
+const PROXY_HIDDEN_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(["world", "properties", "motd", "players", "icon", "resourcepack", "profiler", "mctools"]);
 
 /** Returns null when the tool is usable, or a plain-English reason why it's locked. */
 export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): string | null {
@@ -57,7 +56,6 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     world: { perm: perms.files, files: true, allowSuspended: grace },
     proxy: { perm: perms.properties, files: true },
     versions: { perm: perms.properties, files: true },
-    presets: { perm: perms.properties, files: true },
     profiler: { perm: perms.console && !external, files: false },
     // calculator and lookup are read-only; each card inside checks its own permission (console view for lookup, power for restart)
     mctools: { perm: (perms.consoleView || perms.power) && !external, files: false },

@@ -15,6 +15,7 @@ vi.mock("@/lib/activity", () => ({ logActivity: vi.fn() }));
 import { POST } from "@/app/api/servers/[id]/files/upload/route";
 import { POST as chunkPost, PUT as chunkPut } from "@/app/api/servers/[id]/files/upload/chunk/route";
 import { fileStore } from "@/lib/files";
+import { lockedPortProperties } from "@/lib/port-lock";
 import { CHUNK_SIZE_BYTES } from "@/lib/upload-rules";
 
 let data: string;
@@ -230,6 +231,19 @@ describe("chunked upload", () => {
     expect(fs.readFileSync(path.join(serverDir(), "plugins/Big.jar")).equals(all)).toBe(true);
     expect(fs.readdirSync(path.join(serverDir(), "plugins"))).toEqual(["Big.jar"]);
     expect(fs.readdirSync(stage())).toEqual([]);
+  });
+
+  it("applies the server.properties port lock to a small chunked upload", async () => {
+    const body = Buffer.from("server-port=25599\nserver-ip=1.2.3.4\nmotd=chunked\n");
+    const id = (await init({ dir: "/", name: "server.properties", size: body.length, total: 1 })).body.uploadId!;
+    expect((await put(id, 0, body)).status).toBe(200);
+    expect((await post({ action: "complete", uploadId: id })).status).toBe(200);
+    const written = fs.readFileSync(path.join(serverDir(), "server.properties"), "utf8");
+    const locked = lockedPortProperties(m.server as never);
+    expect(written).toContain(`server-port=${locked["server-port"]}`);
+    expect(written).not.toContain("server-port=25599");
+    expect(written).not.toContain("1.2.3.4");
+    expect(written).toContain("motd=chunked");
   });
 
   it("reports overwrite on replace", async () => {

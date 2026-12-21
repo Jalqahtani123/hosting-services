@@ -67,7 +67,7 @@ describe("tab labels and types", () => {
   it("names the add-ons tab for what the server runs", () => {
     expect(["PAPER", "PURPUR", "SPIGOT"].map(addonTabLabel)).toEqual(["Plugins", "Plugins", "Plugins"]);
     expect(["FABRIC", "FORGE", "NEOFORGE"].map(addonTabLabel)).toEqual(Array(3).fill("Mods & Modpacks"));
-    expect(addonTabLabel("VELOCITY")).toBe("Plugins & Mods");
+    expect(["VELOCITY", "BUNGEECORD"].map(addonTabLabel)).toEqual(["Plugins", "Plugins"]);
     expect(projectTypesFor("FABRIC")).toEqual(["mod", "modpack"]);
     expect(CATEGORIES.map((c) => c.label)).toEqual(["Popular", "Performance", "Admin & Protection", "World & Gameplay", "Modpacks"]);
     expect(effectiveType("mod", "modpacks", "FABRIC")).toBe("modpack");

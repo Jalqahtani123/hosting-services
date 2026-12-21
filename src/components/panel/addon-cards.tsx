@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Download, Loader2, Package, Puzzle, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Check, Download, Loader2, Package, Puzzle, Trash2, X } from "lucide-react";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { envBadge, formatDownloads, formatUpdated, type AddonProject } from "@/lib/addon-catalog";
 import type { AddonVersion } from "@/lib/modrinth";
@@ -32,6 +33,7 @@ export function AddonCard({
   const [versions, setVersions] = useState<AddonVersion[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [versionId, setVersionId] = useState("");
+  const [preview, setPreview] = useState(false);
   const updated = formatUpdated(project.updated);
   const env = envBadge(project.clientSide, project.serverSide);
 
@@ -44,18 +46,13 @@ export function AddonCard({
   }
 
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-black/20 p-4" data-testid="addon-card" data-slug={project.slug}>
+    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-black/20 p-4" data-testid="addon-card" data-slug={project.slug}>
       <div className="flex min-w-0 items-start gap-3">
-        {project.icon ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={project.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-12 w-12 shrink-0 rounded-xl bg-white/5 object-cover" />
-        ) : (
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-ice" data-testid="addon-icon-fallback">
-            {kind === "mod" ? <Package className="h-6 w-6" /> : <Puzzle className="h-6 w-6" />}
-          </span>
-        )}
+        <AddonIcon src={project.icon} kind={kind} className="h-12 w-12 rounded-xl" />
         <div className="min-w-0 flex-1">
-          <h4 className="truncate font-semibold text-white" title={project.title}>{project.title}</h4>
+          <h4 className="truncate font-semibold text-white" title={project.title}>
+            <button type="button" className="max-w-full truncate text-left hover:underline" onClick={() => setPreview(true)} data-testid="addon-open-preview" aria-haspopup="dialog">{project.title}</button>
+          </h4>
           {project.author && <div className="truncate text-xs text-zinc-400">by {project.author}</div>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {source && (
@@ -106,6 +103,103 @@ export function AddonCard({
           </button>
         )}
       </div>
+      {preview && (
+        <AddonPreview
+          project={project}
+          kind={kind}
+          loader={loader}
+          mcVersion={mcVersion}
+          installed={installed}
+          busy={busy}
+          onClose={() => setPreview(false)}
+          onInstall={() => onInstall(versionId || undefined)}
+          onUninstall={onUninstall}
+          installLabel={installLabel}
+        />
+      )}
     </article>
+  );
+}
+
+/** Project icon with a safe fallback: shown when the upstream omits an icon or the image fails to load. */
+export function AddonIcon({ src, kind, className }: { src?: string | null; kind: "plugin" | "mod"; className: string }) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`${className} shrink-0 bg-white/5 object-cover`} />;
+  }
+  return (
+    <span className={`${className} flex shrink-0 items-center justify-center bg-gradient-to-br from-sky-400/20 to-white/[0.04] text-ice`} data-testid="addon-icon-fallback">
+      {kind === "mod" ? <Package className="h-1/2 w-1/2" /> : <Puzzle className="h-1/2 w-1/2" />}
+    </span>
+  );
+}
+
+/** Liquid Glass preview sheet: bottom sheet on phones, centred dialog on desktop. Escape, backdrop click and the close button dismiss it. */
+function AddonPreview({
+  project, kind, loader, mcVersion, installed, busy, onClose, onInstall, onUninstall, installLabel,
+}: {
+  project: AddonProject | SourceProject;
+  kind: "plugin" | "mod";
+  loader: string;
+  mcVersion: string;
+  installed: boolean;
+  busy: boolean;
+  onClose: () => void;
+  onInstall: () => void;
+  onUninstall?: () => void;
+  installLabel: string;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const source = "source" in project ? project.source : null;
+  const env = envBadge(project.clientSide, project.serverSide);
+  const updated = formatUpdated(project.updated);
+  const closeFn = useRef(onClose);
+  closeFn.current = onClose;
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeFn.current();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, []);
+  // Portalled to <body>: an ancestor with a transform (the card's hover lift) would otherwise become the containing block of this fixed overlay.
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="glass-backdrop fixed inset-0 z-[80] flex items-end justify-center md:items-center md:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()} data-testid="addon-preview">
+      <div role="dialog" aria-modal="true" aria-label={`${project.title} details`} className="glass-sheet flex max-h-[88dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-start gap-3">
+          <AddonIcon src={project.icon} kind={kind} className="h-16 w-16 rounded-2xl" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-semibold text-white">{project.title}</h3>
+            {project.author && <div className="text-sm text-zinc-400">by {project.author}</div>}
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {source && <span className="badge border border-line bg-white/[0.06] text-zinc-200">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>}
+              <span className="badge border border-line bg-white/[0.06] text-ice">{loader} · {mcVersion}</span>
+              {env && <span className="badge border border-line bg-white/[0.06] text-zinc-200" title={env.hint}>{env.label}</span>}
+            </div>
+          </div>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close preview" className="glass-press rounded-lg p-2 text-zinc-300 hover:text-white"><X className="h-4 w-4" /></button>
+        </div>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-200">{project.description || "No description provided."}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-zinc-400">
+          <span className="inline-flex items-center gap-1"><Download className="h-3.5 w-3.5" /> {project.downloads.toLocaleString("en-US")} downloads</span>
+          {updated && <span>Updated {updated}</span>}
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-ghost btn-sm" onClick={onClose}>Close</button>
+          {installed ? (
+            <button type="button" className="btn-ghost btn-sm text-red-300" disabled={busy} onClick={onUninstall}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall</button>
+          ) : (
+            <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={onInstall}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}</button>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }

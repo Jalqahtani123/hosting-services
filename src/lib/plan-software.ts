@@ -32,6 +32,13 @@ export function versionsForKey(key: SoftwareKey): string[] {
   return CURATED_VERSIONS.filter((v) => (v === "1.8.8" ? !bedrockEnabled && (software === "PAPER" || software === "VANILLA") : ok.has(v)));
 }
 
-export function softwareKeyFor(software: string): SoftwareKey | null {
-  return (["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE"] as SoftwareKey[]).find((k) => k === software) ?? null;
+const DIRECT_KEYS: SoftwareKey[] = ["PAPER", "PURPUR", "VANILLA", "FABRIC", "FORGE", "BEDROCK", "VELOCITY", "BUNGEECORD"];
+
+/**
+ * Maps a stored software value (plus the preset's edition, when known) to its configurator card.
+ * PAPER with a Bedrock edition is the Geyser card. NEOFORGE has no configurator card yet, so it stays null.
+ */
+export function softwareKeyFor(software: string, edition?: "JAVA" | "BEDROCK"): SoftwareKey | null {
+  if (software === "PAPER" && edition === "BEDROCK") return "BEDROCK_GEYSER";
+  return DIRECT_KEYS.find((k) => k === software) ?? null;
 }

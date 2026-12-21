@@ -59,7 +59,8 @@ export async function browseAddons(input: BrowseInput): Promise<BrowseResult> {
   if (mr.status === "rejected" && cf.status === "rejected") list = curatedFor(f);
   const seen = new Set<string>();
   const projects = list
-    .sort((a, b) => b.downloads - a.downloads)
+    // Modrinth first (live icons and full metadata), then CurseForge; most-downloaded first inside each source.
+    .sort((a, b) => Number(b.source === "modrinth") - Number(a.source === "modrinth") || b.downloads - a.downloads)
     .filter((p) => (seen.has(norm(p.title) + p.source) ? false : (seen.add(norm(p.title) + p.source), true)));
   return { projects, notes, curseforgeLive: hasCurseForgeKey() };
 }

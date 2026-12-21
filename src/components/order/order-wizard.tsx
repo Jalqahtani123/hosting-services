@@ -56,7 +56,7 @@ const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-st
 
 /** Keys the start-from grid uses for the single selected tile. */
 function presetKeyOf(p: StorePreset): SoftwareKey | null {
-  return softwareKeyFor(p.software) ?? (p.software === "BEDROCK" ? "BEDROCK" : null);
+  return softwareKeyFor(p.software, p.edition);
 }
 
 export function OrderWizard({
@@ -87,7 +87,7 @@ export function OrderWizard({
   const available = capacity.remainingRamGb;
 
   const initialPreset = data.presets.find((p) => p.id === initial.presetId);
-  const presetKey = initialPreset ? softwareKeyFor(initialPreset.software) : null;
+  const presetKey = initialPreset ? softwareKeyFor(initialPreset.software, initialPreset.edition) : null;
   const allowed = cfg.allowedSoftware;
   const firstKey = (): SoftwareKey => {
     const wanted = (initial.software as SoftwareKey | undefined) ?? (presetKey && allowed.includes(presetKey) ? presetKey : undefined);
@@ -480,28 +480,40 @@ export function OrderWizard({
               { id: "games", label: tr("cfg.groupGames"), keys: GAME_SERVER_KEYS },
               { id: "proxies", label: tr("cfg.groupProxies"), keys: PROXY_KEYS },
             ] as const).map((g) => {
-              const keys = g.keys.filter((k) => allowed.includes(k));
+              // Proxies that the shop has not enabled stay visible as locked previews (allowedSoftware is a global setting).
+              const keys = g.id === "proxies" ? g.keys : g.keys.filter((k) => allowed.includes(k));
               if (!keys.length) return null;
               return (
                 <div key={g.id} className="mb-3 last:mb-0" data-testid={`software-group-${g.id}`}>
                   <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{g.label}</div>
                   <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-                    {keys.map((key) => (
+                    {keys.map((key) => {
+                      const locked = !allowed.includes(key);
+                      return (
                       <button
                         key={key}
                         type="button"
-                        onClick={() => pickSoftware(key)}
+                        onClick={() => !locked && pickSoftware(key)}
+                        disabled={locked}
+                        aria-disabled={locked}
                         data-testid={`software-${key}`}
-                        aria-pressed={softwareKey === key}
-                        className={tile(softwareKey === key)}
+                        aria-pressed={!locked && softwareKey === key}
+                        className={`${tile(!locked && softwareKey === key)} ${locked ? "cursor-not-allowed opacity-60" : ""}`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
                           {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 bg-white/[0.08] text-zinc-300">{tr("cfg.recommended")}</span>}
                         </div>
                         <div className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`sw.${key}.d`)}</div>
+                        {PROXY_KEYS.includes(key) && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            <span className="badge bg-amber-500/15 text-amber-200">{tr("cfg.requiresBackend")}</span>
+                            {locked && <span className="badge bg-white/[0.08] text-zinc-300">{tr("cfg.proxyLocked")}</span>}
+                          </div>
+                        )}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );

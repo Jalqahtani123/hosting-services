@@ -36,7 +36,6 @@ import { ToolHeader } from "./tool-header";
 import { TOOL_ICONS } from "./icons";
 import { CrashBanner } from "./crash-banner";
 import { FilesExtras } from "./files-extras";
-import { PresetStoreTool } from "./preset-store";
 import { MinecraftToolsTool } from "./mc-tools";
 import { ServerCrumbs } from "./server-crumbs";
 import { GlobalChrome } from "../global-chrome";
@@ -192,9 +191,6 @@ function Panel(props: Props) {
                 )}
                 {tool === "versions" && <VersionsTool server={server} />}
                 {tool === "proxy" && <ProxySetupTool server={server} isOwner={perms.owner} />}
-                {tool === "presets" && (
-                  <PresetStoreTool serverId={server.id} presets={props.presets} edition={server.edition} ramGb={server.ramGb} running={status === "RUNNING" || status === "STARTING"} currentPresetId={server.presetId} />
-                )}
                 {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>

@@ -215,6 +215,8 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "sw.BUNGEECORD.d": { en: "Older proxy for existing networks. Requires backend servers.", ar: "وسيط أقدم للشبكات الحالية. يحتاج سيرفرات خلفية." },
   "cfg.groupGames": { en: "Game servers", ar: "سيرفرات اللعب" },
   "cfg.groupProxies": { en: "Proxies", ar: "الوسطاء (Proxy)" },
+  "cfg.requiresBackend": { en: "Requires backend servers", ar: "يتطلب خوادم خلفية" },
+  "cfg.proxyLocked": { en: "Not enabled yet", ar: "غير مفعّل بعد" },
   "cfg.proxyWarn": { en: "A proxy sends players to your other (backend) servers. It does not run a world players can play on, so you need at least one backend server to use it.", ar: "الوسيط يرسل اللاعبين إلى سيرفراتك الأخرى (الخلفية). لا يشغّل عالمًا للعب، لذلك تحتاج سيرفرًا خلفيًا واحدًا على الأقل." },
   "sw.BEDROCK_GEYSER.d": { en: "Paper + Geyser & Floodgate, phones and consoles can join", ar: "Paper مع Geyser وFloodgate, يدخل أصحاب الجوال والكونسول" },
 };

@@ -25,11 +25,34 @@
   /* ice-cyan carries telemetry and hardware highlights */
   --accent: #38bdf8;
   color-scheme: dark;
+
+  /* ── Liquid Glass tokens: midnight-navy tinted translucent surfaces (text on them stays >= WCAG AA: #e7e9ee on ~#121a2c is ~14:1) ── */
+  --glass-bg: rgba(17, 24, 42, 0.72);
+  --glass-bg-elevated: rgba(24, 33, 58, 0.86);
+  --glass-border-specular: rgba(186, 214, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 12px 32px -10px rgba(2, 6, 20, 0.75), 0 2px 6px rgba(2, 6, 20, 0.4);
+  --glass-blur: 14px;
+  --glass-saturate: 140%;
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  interpolate-size: allow-keywords;
+}
+
+html {
+  /* faint static light pools give frosted glass something to refract (one fixed paint, no animation, no GPU cost) */
+  background:
+    radial-gradient(60rem 36rem at 12% -8%, rgba(56, 130, 246, 0.09), transparent 70%),
+    radial-gradient(48rem 30rem at 92% 8%, rgba(56, 189, 248, 0.06), transparent 70%),
+    radial-gradient(52rem 34rem at 50% 112%, rgba(99, 102, 241, 0.06), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
 }
 
 html,
 body {
-  background: var(--bg);
   color: #e7e9ee;
   letter-spacing: -0.003em;
   /* fixed-width digits everywhere: balances, KPIs, RAM/TPS readouts and tables don't jiggle as they update */
@@ -54,11 +77,14 @@ body {
 
 @utility card {
     @apply rounded-2xl border border-line bg-surface;
+    /* specular top edge: a 1px inner highlight, no blur (cards nest, so blur-on-blur would turn to mud) */
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 /* second elevation: a panel nested inside a card, or a quiet inset block */
 @utility card-2 {
     @apply rounded-xl border border-line bg-surface2;
+    box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 /* display headings: tight tracking, high contrast */
@@ -137,7 +163,11 @@ body {
 
 @utility input {
     @apply w-full rounded-xl border border-line bg-[#0c0e14] px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition focus:border-ice/60 focus:ring-2 focus:ring-ice/20;
+    /* animated focus halo: soft luminance around the control */
+    transition-property: border-color, box-shadow, background-color;
+    transition-duration: 180ms;
 }
+.input:focus { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14), 0 0 22px -4px rgba(56, 189, 248, 0.28); }
 
 @utility label {
     @apply mb-1 block text-xs font-medium uppercase tracking-wide text-zinc-400;
@@ -241,4 +271,139 @@ input[type="range"] {
     .input, select, textarea { font-size: 16px; } /* no iOS zoom-on-focus */
     main, section, .card { min-width: 0; }
     pre, code, .break-anywhere { overflow-wrap: anywhere; }
+}
+
+/* ══ Liquid Glass (Wave 2): transform / opacity only, no layout-affecting animation ══ */
+
+/* Surfaces. Blur lives only on overlays and floating bars (one layer at a time); flat cards keep the specular edge only. */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border-specular);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+}
+.glass-backdrop {
+  background: rgba(3, 7, 18, 0.62);
+  animation: fade-in 180ms ease-out;
+}
+.glass-sheet {
+  background: var(--glass-bg-elevated);
+  border: 1px solid var(--glass-border-specular);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  animation: sheet-spring 260ms var(--spring);
+}
+.glass-toast {
+  background: var(--glass-bg-elevated);
+  border-color: var(--glass-border-specular);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+  touch-action: pan-y;
+  transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+.glass-toast[data-kind="success"] { background-image: linear-gradient(0deg, rgba(16, 185, 129, 0.10), rgba(16, 185, 129, 0.10)); }
+.glass-toast[data-kind="error"] { background-image: linear-gradient(0deg, rgba(239, 68, 68, 0.12), rgba(239, 68, 68, 0.12)); border-color: rgba(248, 113, 113, 0.35); }
+.glass-toast[data-kind="info"] { background-image: linear-gradient(0deg, rgba(56, 189, 248, 0.09), rgba(56, 189, 248, 0.09)); }
+/* countdown: a scaleX bar shrinking over the toast's lifetime */
+.glass-toast-bar {
+  position: absolute; inset-inline: 0; bottom: 0; height: 2px;
+  background: currentColor; opacity: 0.45; transform-origin: left center;
+  animation: toast-countdown var(--toast-ms, 4500ms) linear forwards;
+}
+[dir="rtl"] .glass-toast-bar { transform-origin: right center; }
+@supports (backdrop-filter: blur(1px)) {
+  .glass-backdrop { backdrop-filter: blur(6px); }
+  .glass-sheet, .glass-toast {
+    background-color: color-mix(in srgb, var(--glass-bg-elevated) 96%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  }
+}
+@keyframes sheet-spring { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes toast-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes toast-spring { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+.toast-in { animation: toast-spring 280ms var(--spring); }
+.modal-in { animation: sheet-spring 260ms var(--spring); }
+/* phones: dialogs become bottom sheets */
+@media (max-width: 767px) {
+  .glass-sheet { border-end-start-radius: 0; border-end-end-radius: 0; animation: sheet-up 280ms var(--ease-out); }
+  .glass-backdrop > .glass-sheet { max-width: 100%; }
+}
+
+/* Tactile press on every interactive control: spring scale, a quick specular flash, elastic release (--tw-ease feeds Tailwind's transition). */
+:where(button, [role="button"], [role="tab"], [role="switch"], summary, a.btn, a.card, a[href].tab-pill, .btn):not(:disabled, [aria-disabled="true"]) {
+  --tw-ease: var(--spring);
+  --tw-duration: 220ms;
+}
+:where(button, [role="button"], [role="tab"], summary, a.btn, a.card, a[href].tab-pill, .btn):not(:disabled, [aria-disabled="true"]):active {
+  transform: scale(0.97);
+  --tw-duration: 70ms;
+}
+.btn:not(:disabled):active, .tab-pill:active {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 65%);
+}
+.btn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10); }
+
+/* Glass tab pill: the active tab gets a lit specular top edge */
+.tab-pill[aria-selected="true"], .tab-pill[aria-current="page"], .tab-pill[data-active="true"] {
+  background-color: rgba(120, 170, 255, 0.12);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 -2px 0 var(--accent);
+}
+.glass-pill {
+  border-radius: var(--radius-control);
+  background: rgba(120, 170, 255, 0.14);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 0 0 1px var(--glass-border-specular);
+}
+
+/* Pointer-free glass sheen: a soft highlight that fades in on hover (fine pointers only) */
+@media (hover: hover) and (pointer: fine) {
+  .glass-hover { position: relative; transition: transform 220ms var(--ease-out), border-color 220ms; }
+  .glass-hover:hover { transform: translateY(-1px); border-color: var(--glass-border-specular); }
+  .glass-hover::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(120% 90% at 50% -10%, rgba(255, 255, 255, 0.07), transparent 60%);
+    transition: opacity 220ms;
+  }
+  .glass-hover:hover::after { opacity: 1; }
+}
+
+/* Staggered entrance: fade + 6px settle, ~40ms apart (first 8 children) */
+.stagger-in > * { animation: tab-in-fwd 220ms var(--ease-out) backwards; }
+.stagger-in > :nth-child(2) { animation-delay: 30ms; }
+.stagger-in > :nth-child(3) { animation-delay: 60ms; }
+.stagger-in > :nth-child(4) { animation-delay: 90ms; }
+.stagger-in > :nth-child(5) { animation-delay: 120ms; }
+.stagger-in > :nth-child(6) { animation-delay: 150ms; }
+.stagger-in > :nth-child(7) { animation-delay: 180ms; }
+.stagger-in > :nth-child(n + 8) { animation-delay: 210ms; }
+
+/* Switch thumb: spring translate instead of animating `left` */
+.glass-switch-thumb { transition: transform 280ms var(--spring); }
+
+/* Accordions: smooth height / opacity where the browser supports ::details-content */
+@supports selector(::details-content) {
+  details::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size 240ms var(--ease-out), opacity 200ms ease-out, content-visibility 240ms allow-discrete; }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
+
+/* Checkboxes: gentle press */
+input[type="checkbox"], input[type="radio"] { transition: transform 160ms var(--spring); }
+input[type="checkbox"]:active, input[type="radio"]:active { transform: scale(0.88); }
+
+/* Slow or unsupported blur: crisp semi-opaque fallbacks (older laptops / phones) */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-sheet, .glass-toast { background: rgb(22 30 52 / 0.97); }
+  .glass-backdrop { background: rgba(3, 7, 18, 0.8); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-sheet, .glass-toast { background: rgb(22 30 52); backdrop-filter: none; }
+  .glass-backdrop { background: rgba(3, 7, 18, 0.85); backdrop-filter: none; }
+}
+
+/* Reduced motion: no springs, flashes, staggers or countdown motion */
+@media (prefers-reduced-motion: reduce) {
+  .glass-backdrop, .glass-sheet, .toast-in, .modal-in, .stagger-in > * { animation: none !important; }
+  .glass-toast-bar { animation: none; transform: scaleX(0.5); }
+  .glass-toast, .glass-switch-thumb, .glass-hover, input[type="checkbox"], input[type="radio"] { transition: none; }
+  :where(button, [role="button"], [role="tab"], summary, a.btn, a.card, .btn):active { transform: none; }
+  details::details-content { transition: none; }
 }
