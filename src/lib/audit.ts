@@ -77,7 +77,10 @@ export type AuditAction =
   | "account.deletion_requested"
   | "account.deletion_approved"
   | "account.deletion_declined"
-  | "account.deletion_cancelled";
+  | "account.deletion_cancelled"
+  | "wallet.topup_requested"
+  | "wallet.topup_approved"
+  | "wallet.topup_rejected";
 
 export async function audit(
   actorId: string | null | undefined,

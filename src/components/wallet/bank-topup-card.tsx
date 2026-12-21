@@ -1,0 +1,125 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Copy, ExternalLink, Landmark, Loader2, MessageCircle } from "lucide-react";
+import { createTopupRequestAction, type CreatedTopupRequest } from "@/actions/topup-requests";
+import { useAction } from "@/components/ui/use-action";
+import { TimeAgo } from "@/components/time-ago";
+import { amountLabel, discordTicketMessage, TOPUP_METHODS, TOPUP_METHOD_LABEL, type TopupMethodKey } from "@/lib/topup-request";
+import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+export type RecentTopup = { id: string; code: string; amount: number | null; method: TopupMethodKey; status: "PENDING" | "APPROVED" | "REJECTED"; createdAt: string };
+
+const STATUS_STYLE = {
+  PENDING: "border-amber-500/30 bg-amber-500/10 text-amber-200",
+  APPROVED: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
+  REJECTED: "border-red-500/30 bg-red-500/10 text-red-200",
+} as const;
+
+/** Manual top-up: bank transfer or a Discord ticket. Creating a request never adds money by itself. */
+export function BankTopupCard({ currency, minTopUp, recent }: { currency: string; minTopUp: number; recent: RecentTopup[] }) {
+  const { run, pending } = useAction();
+  const [method, setMethod] = useState<TopupMethodKey>("BANK_TRANSFER");
+  const [amount, setAmount] = useState("");
+  const [ask, setAsk] = useState(false);
+  const [created, setCreated] = useState<CreatedTopupRequest | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const r = await run(() => createTopupRequestAction({ method, amountMajor: ask ? undefined : amount, askInTicket: ask }), { refresh: true });
+    if (r.ok && r.data) setCreated(r.data);
+  }
+
+  async function copyMessage() {
+    if (!created) return;
+    const text = discordTicketMessage({ code: created.code, email: created.email, amountMinor: created.amount, method: created.method, currency });
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <section className="glass-panel card-pad space-y-4" data-testid="bank-topup" aria-labelledby="bank-topup-title">
+      <div>
+        <h2 id="bank-topup-title" className="flex items-center gap-2 font-semibold text-white"><Landmark className="h-4 w-4 text-ice" /> Bank transfer / Discord ticket</h2>
+        <p className="mt-1 text-sm text-zinc-400">Prefer to pay manually? Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
+      </div>
+
+      {created ? (
+        <div className="glass-panel space-y-3 border-emerald-500/30 p-4" data-testid="topup-confirmation" role="status">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="eyebrow">Order Code</div>
+              <div className="num text-3xl font-bold tracking-wider text-white" data-testid="topup-code">{created.code}</div>
+            </div>
+            <span className={cn("badge border", STATUS_STYLE.PENDING)}>Pending</span>
+          </div>
+          <dl className="grid gap-2 text-sm sm:grid-cols-3">
+            <div className="card-2 p-3"><dt className="eyebrow">Email</dt><dd className="mt-0.5 break-all text-zinc-100" data-testid="topup-email">{created.email}</dd></div>
+            <div className="card-2 p-3"><dt className="eyebrow">Amount</dt><dd className="num mt-0.5 text-zinc-100" data-testid="topup-amount">{amountLabel(created.amount, currency)}</dd></div>
+            <div className="card-2 p-3"><dt className="eyebrow">Method</dt><dd className="mt-0.5 text-zinc-100">{TOPUP_METHOD_LABEL[created.method]}</dd></div>
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary min-h-11" onClick={() => void copyMessage()} data-testid="topup-copy">
+              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy message for Discord ticket"}
+            </button>
+            <a className="btn-ghost min-h-11" href={created.discordUrl ?? "/dashboard/support"} target={created.discordUrl ? "_blank" : undefined} rel={created.discordUrl ? "noopener noreferrer" : undefined} data-testid="topup-ticket-link">
+              {created.discordUrl ? <ExternalLink className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {created.discordUrl ? "Join Discord & open a ticket" : "Open a support ticket"}
+            </a>
+            <button type="button" className="btn-ghost min-h-11" onClick={() => { setCreated(null); setAmount(""); }}>New request</button>
+          </div>
+          <p className="text-xs text-zinc-400">Paste the copied message into your ticket. Nothing has been added to your wallet yet.</p>
+        </div>
+      ) : (
+        <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
+          <div className="inline-flex rounded-xl border border-line bg-black/20 p-1" role="group" aria-label="Method">
+            {TOPUP_METHODS.map((m) => (
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-lg px-3 text-sm font-medium", method === m ? "bg-white/[0.12] text-white shadow-[inset_0_1px_0_var(--glass-highlight)]" : "text-zinc-400 hover:text-white")}>
+                {TOPUP_METHOD_LABEL[m]}
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <label className="block">
+              <span className="label">Amount ({currency})</span>
+              <input className="input num" inputMode="decimal" value={amount} disabled={ask} onChange={(e) => setAmount(e.target.value)} placeholder={ask ? "We will agree it in the ticket" : `Minimum ${formatMoney(minTopUp, currency)}`} data-testid="topup-amount-input" aria-describedby="topup-hint" />
+            </label>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-300">
+              <input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={ask} onChange={(e) => setAsk(e.target.checked)} data-testid="topup-ask" /> Ask in ticket
+            </label>
+          </div>
+          <p id="topup-hint" className="text-xs text-zinc-500">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us on Discord.</p>
+          <button className="btn-primary min-h-11 w-full sm:w-auto" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />} Request top-up
+          </button>
+        </form>
+      )}
+
+      {recent.length > 0 && (
+        <div className="border-t border-line pt-3" data-testid="topup-recent">
+          <div className="eyebrow mb-2">Your recent requests</div>
+          <ul className="space-y-1.5 text-sm">
+            {recent.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="num font-semibold text-white">{r.code}</span>
+                <span className="num text-zinc-300">{amountLabel(r.amount, currency)}</span>
+                <span className="text-xs text-zinc-500">{TOPUP_METHOD_LABEL[r.method]} · <TimeAgo date={r.createdAt} /></span>
+                <span className={cn("badge ms-auto border", STATUS_STYLE[r.status])}>{r.status === "PENDING" ? "Pending" : r.status === "APPROVED" ? "Approved" : "Rejected"}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

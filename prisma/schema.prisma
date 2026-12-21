@@ -225,6 +225,7 @@ model User {
   promoRedemptions   PromoRedemption[]
   notifications      Notification[]
   deletionRequests   AccountDeletionRequest[]
+  topupRequests      WalletTopupRequest[]
   payments           Payment[]
   userSessions       UserSession[]
   referralCode       ReferralCode?
@@ -1031,4 +1032,39 @@ model AccountDeletionRequest {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
+}
+
+
+enum TopupMethod {
+  BANK_TRANSFER
+  DISCORD_TICKET
+}
+
+enum TopupRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A customer's manual top-up request (bank transfer or Discord ticket). Creating one never touches the wallet: only an
+/// ADMIN approving it credits the balance (once, in a transaction).
+model WalletTopupRequest {
+  id         String             @id @default(cuid())
+  /// short human code the customer quotes in the ticket, e.g. DP-7K3M
+  code       String             @unique
+  userId     String
+  /// minor units; null = "ask in ticket" (the admin sets the amount when approving)
+  amount     Int?
+  method     TopupMethod
+  status     TopupRequestStatus @default(PENDING)
+  /// the admin's reason when rejecting (optional) or a note when approving
+  note       String?
+  createdAt  DateTime           @default(now())
+  resolvedAt DateTime?
+  resolvedBy String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
 }

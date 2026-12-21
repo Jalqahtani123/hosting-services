@@ -15,6 +15,7 @@ import { linkBase } from "@/lib/request-origin";
 import { reconcilePendingSkipCash } from "@/lib/payments";
 import { referralStats } from "@/lib/referrals";
 import { ReferralCard } from "@/components/wallet/referral-card";
+import { BankTopupCard } from "@/components/wallet/bank-topup-card";
 
 export const metadata: Metadata = { title: "Wallet" };
 
@@ -36,10 +37,11 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     const credited = await reconcilePendingSkipCash(user.id).catch((e) => (console.error("[wallet] skipcash reconcile", e), 0));
     if (credited) user = (await prisma.user.findUnique({ where: { id: user.id } })) ?? user;
   }
-  const [s, txs, referral] = await Promise.all([
+  const [s, txs, referral, recentTopups] = await Promise.all([
     getSettings(),
     prisma.walletTransaction.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
     referralStats(user.id),
+    prisma.walletTopupRequest.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
   ]);
   const gateways = availableGateways(process.env);
   const deposits = txs.filter((t) => t.amount > 0).reduce((a, t) => a + t.amount, 0);
@@ -80,6 +82,11 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           </p>
         </div>
       </div>
+      <BankTopupCard
+        currency={s.currency}
+        minTopUp={s.minTopUp}
+        recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString() }))}
+      />
       <ReferralCard {...referral} origin={await linkBase()} />
       <div className="card overflow-hidden">
         <div className="border-b border-line px-5 py-3 text-sm font-semibold text-white">Transaction ledger</div>

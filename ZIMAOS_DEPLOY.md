@@ -98,6 +98,7 @@ Every integration below is **optional**. When its variables are empty the featur
 | Feature | Variables | Section |
 | --- | --- | --- |
 | Automatic DNS (A + SRV per subdomain) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | 5 |
+| Instant Discord alert for manual (bank transfer / Discord ticket) top-up requests | `DISCORD_TOPUP_WEBHOOK_URL` (a Discord channel webhook URL; leave unset to skip) | - |
 | Discord login + "Client" role | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_CLIENT_ROLE_ID` | 7, 13 |
 | Online wallet payments (Apple Pay / Google Pay / cards via Stripe; NAPS / Visa / Mastercard via SkipCash) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET`, `SKIPCASH_WEBHOOK_SECRET` | 11 |
 | Off-site backups to S3 / Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | 12 |

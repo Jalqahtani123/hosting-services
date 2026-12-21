@@ -13,6 +13,7 @@ import { runLifecycle } from "@/lib/lifecycle";
 import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
 import { DeployServerCard } from "@/components/admin/deploy-server-card";
+import { TopupRequestsCard } from "@/components/admin/topup-requests-card";
 import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { CommandCenter, type Kpi } from "@/components/admin/command-center";
 
@@ -43,6 +44,10 @@ export default async function AdminHome() {
   ]);
   const g = cap.global;
   const [deployCfg, deployPackages] = user.role === "ADMIN" ? await Promise.all([getPlanConfig(), getPackages({ includeHidden: true })]) : [null, []];
+  // manual bank-transfer / Discord-ticket top-ups waiting for the owner (only the ADMIN ever sees or approves these)
+  const pendingTopups = user.role === "ADMIN"
+    ? await prisma.walletTopupRequest.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 50, include: { user: { select: { name: true, email: true } } } })
+    : [];
   const activeCount = customerServers._count;
   const hidden = { hidden: walletHidden, sub: "Hidden by Admin" };
   const kpis: Record<string, Kpi> = {
@@ -74,6 +79,12 @@ export default async function AdminHome() {
       <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">
         <HardDrive className="h-4 w-4" /> Host disk is getting low: {disk.freeGb} GB free (orders pause below {s.diskGuardMinGb} GB).
       </div>
+    )}
+    {user.role === "ADMIN" && (
+      <TopupRequestsCard
+        currency={s.currency}
+        requests={pendingTopups.map((t) => ({ id: t.id, code: t.code, name: t.user.name, email: t.user.email, amount: t.amount, method: t.method, createdAt: t.createdAt.toISOString() }))}
+      />
     )}
     {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     <CommandCenter
