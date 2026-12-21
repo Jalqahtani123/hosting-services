@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildContainerSpec } from "@/lib/provisioner/docker";
+import { heapSizing } from "@/lib/jvm";
 import type { ServerWithNode } from "@/lib/provisioner/types";
 import { isProxy, SOFTWARE_INFO, versionsFor, defaultPort } from "@/lib/minecraft";
 import {
@@ -42,7 +43,7 @@ describe("proxy container spec (itzg/mc-proxy)", () => {
   it("Velocity: TYPE=VELOCITY, no EULA / RCON / server.properties env, data in /server, internal port 25577 on the customer's host port", () => {
     const spec = buildContainerSpec(server());
     expect(spec.Image).toBe("itzg/mc-proxy:latest");
-    expect(spec.Env).toEqual(expect.arrayContaining(["TYPE=VELOCITY", "MEMORY=2048m"]));
+    expect(spec.Env).toEqual(expect.arrayContaining(["TYPE=VELOCITY", "INIT_MEMORY=512M", "MAX_MEMORY=1638M"]));
     expect(spec.Env.some((e) => /^(EULA|ENABLE_RCON|RCON_PASSWORD|SKIP_SERVER_PROPERTIES|VERSION|JVM_XX_OPTS)=/.test(e))).toBe(false);
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/customer_net:/server"]);
     expect(spec.HostConfig.PortBindings).toEqual({ [`${PROXY_CONTAINER_PORT}/tcp`]: [{ HostIp: "0.0.0.0", HostPort: "25610" }] });
@@ -57,7 +58,9 @@ describe("proxy container spec (itzg/mc-proxy)", () => {
   it("game servers are untouched: /data mount, EULA, RCON, TYPE, VERSION", () => {
     const spec = buildContainerSpec(server({ software: "PAPER", version: "1.21.11", ramGb: 6 }));
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/customer_net:/data"]);
-    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "TYPE=PAPER", "VERSION=1.21.11", "MEMORY=6G", "ENABLE_RCON=true", "SKIP_SERVER_PROPERTIES=true"]));
+    const heap = heapSizing(6, "server");
+    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "TYPE=PAPER", "VERSION=1.21.11", `INIT_MEMORY=${heap.init}`, `MAX_MEMORY=${heap.max}`, "ENABLE_RCON=true", "SKIP_SERVER_PROPERTIES=true"]));
+    expect(spec.Env.some((e) => /^MEMORY=/.test(e))).toBe(false);
     expect(Object.keys(spec.ExposedPorts)).toEqual(["25565/tcp"]);
   });
 });
