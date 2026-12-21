@@ -18,8 +18,8 @@ export function workingSetBytes(m: DockerMemoryStats | undefined): number {
 }
 
 /**
- * Working set in MB, never above the server's purchased RAM. The container limit carries 25% off-heap headroom
- * (see dockerMemoryBytes) so a JVM can briefly read above the heap; customers must never see more than 100%.
+ * Working set in MB, never above the server's purchased RAM. The container limit equals the plan (see dockerMemoryBytes),
+ * but page cache and rounding can read marginally above it; customers must never see more than 100%.
  */
 export function workingSetMb(m: DockerMemoryStats | undefined, ramGb: number): number {
   const mb = Math.round(workingSetBytes(m) / 1024 / 1024);

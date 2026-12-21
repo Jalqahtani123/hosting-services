@@ -22,14 +22,14 @@ describe("docker container spec (itzg/minecraft-server)", () => {
   it("sets exact RAM, TYPE, VERSION and the allocated host port", () => {
     const spec = buildContainerSpec(server());
     expect(spec.Image).toBe("itzg/minecraft-server:latest");
-    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "TYPE=PAPER", "VERSION=1.21.11", "MEMORY=6G", "USE_AIKAR_FLAGS=true", "TZ=Asia/Qatar"]));
+    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "TYPE=PAPER", "VERSION=1.21.11", "INIT_MEMORY=1G", "MAX_MEMORY=4915M", "TZ=Asia/Qatar"]));
     expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "25570" }]);
     expect(spec.HostConfig.NetworkMode).toBe("bridge");
     expect(spec.HostConfig.Dns).toEqual(["1.1.1.1", "8.8.8.8"]);
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/srv1:/data"]);
     expect(spec.HostConfig.NanoCpus).toBe(3_000_000_000);
-    expect(spec.HostConfig.Memory).toBe(Math.round(6 * 1.25 * 1024 ** 3));
-    expect(spec.HostConfig.MemorySwap).toBe(Math.round(6 * 1.25 * 1024 ** 3));
+    expect(spec.HostConfig.Memory).toBe(6 * 1024 ** 3);
+    expect(spec.HostConfig.MemorySwap).toBe(6 * 1024 ** 3);
   });
 
   it("NanoCpus follows vcpuCount (falls back to cpuCores for legacy rows)", () => {
@@ -103,9 +103,9 @@ describe("Java container spec", () => {
     const spec = buildContainerSpec(server({ slug: "abc", port: 25601, ramGb: 4, vcpuCount: 2 } as never));
     expect(spec.Image).toBe("itzg/minecraft-server:latest");
     expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "25601" }]);
-    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "ENABLE_RCON=true", "MEMORY=4G"]));
+    expect(spec.Env).toEqual(expect.arrayContaining(["EULA=TRUE", "ENABLE_RCON=true", "INIT_MEMORY=1G", "MAX_MEMORY=3276M"]));
     expect(spec.HostConfig.NanoCpus).toBe(2_000_000_000);
-    expect(spec.HostConfig.Memory).toBe(Math.round(4 * 1.25 * 1024 ** 3));
+    expect(spec.HostConfig.Memory).toBe(4 * 1024 ** 3);
   });
 });
 
@@ -122,11 +122,11 @@ describe("Bedrock container spec (native itzg/minecraft-bedrock-server)", () => 
   it("sets EULA, SERVER_NAME, VERSION, MAX_PLAYERS and no Java-only variables", () => {
     const env = bedrock().Env;
     expect(env).toEqual(expect.arrayContaining(["EULA=TRUE", "SERVER_NAME=Bed Fun", "VERSION=LATEST", "MAX_PLAYERS=12"]));
-    expect(env.some((e) => /^(TYPE|MEMORY|ENABLE_RCON|JVM_XX_OPTS|USE_AIKAR_FLAGS)=/.test(e))).toBe(false);
+    expect(env.some((e) => /^(TYPE|MEMORY|INIT_MEMORY|MAX_MEMORY|ENABLE_RCON|JVM_XX_OPTS|JVM_OPTS|USE_AIKAR_FLAGS)=/.test(e))).toBe(false);
   });
   it("applies the same memory and CPU limits", () => {
     const spec = bedrock();
-    expect(spec.HostConfig.Memory).toBe(Math.round(2 * 1.25 * 1024 ** 3));
+    expect(spec.HostConfig.Memory).toBe(2 * 1024 ** 3);
     expect(spec.HostConfig.NanoCpus).toBe(1_000_000_000);
   });
   it("omits MAX_PLAYERS for legacy rows and strips separators from the server name", () => {
@@ -140,5 +140,67 @@ describe("Geyser crossplay on a Java server", () => {
     const spec = buildContainerSpec(server({ port: 25601, bedrockPort: 19161, bedrockEnabled: true } as never));
     expect(spec.HostConfig.PortBindings["25565/tcp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "25601" }]);
     expect(spec.HostConfig.PortBindings["19132/udp"]).toEqual([{ HostIp: "0.0.0.0", HostPort: "19161" }]);
+  });
+});
+
+describe("container memory and JVM flags", () => {
+  const env = (o: Record<string, unknown>) => buildContainerSpec(server(o as never)).Env;
+  const get = (e: string[], k: string) => e.find((x) => x.startsWith(`${k}=`))?.slice(k.length + 1);
+
+  it("8 GB game server: starts at 1G, caps the heap at 80% (6553M) and the container at exactly 8 GiB", () => {
+    const spec = buildContainerSpec(server({ ramGb: 8 }));
+    expect(get(spec.Env, "INIT_MEMORY")).toBe("1G");
+    expect(get(spec.Env, "MAX_MEMORY")).toBe("6553M");
+    expect(spec.Env.some((e) => e.startsWith("MEMORY="))).toBe(false);
+    expect(spec.HostConfig.Memory).toBe(8 * 1024 ** 3);
+    expect(spec.HostConfig.MemorySwap).toBe(spec.HostConfig.Memory);
+    // the heap leaves at least 15% of the limit for metaspace, buffers and thread stacks
+    expect(6553 / (8 * 1024)).toBeLessThanOrEqual(0.85);
+  });
+
+  it("never lets the JVM heap reach the container limit, for every plan size", () => {
+    for (const ramGb of [1, 2, 3, 4, 6, 8, 12, 16, 32]) {
+      const e = env({ ramGb });
+      const max = parseInt(get(e, "MAX_MEMORY")!, 10) * (get(e, "MAX_MEMORY")!.endsWith("G") ? 1024 : 1);
+      const init = parseInt(get(e, "INIT_MEMORY")!, 10) * (get(e, "INIT_MEMORY")!.endsWith("G") ? 1024 : 1);
+      expect(max).toBeLessThanOrEqual(Math.floor(ramGb * 1024 * 0.85));
+      expect(init).toBeLessThanOrEqual(max);
+    }
+  });
+
+  it("a 1 GB plan starts at its 819M cap instead of an initial heap above the maximum", () => {
+    const e = env({ ramGb: 1 });
+    expect(get(e, "INIT_MEMORY")).toBe("819M");
+    expect(get(e, "MAX_MEMORY")).toBe("819M");
+  });
+
+  it("omits AlwaysPreTouch for every preset and custom flags, and no longer uses USE_AIKAR_FLAGS", () => {
+    for (const jvmPreset of ["AIKAR", "ZGC", "NONE"]) {
+      const e = env({ jvmPreset, customJvmArgs: "-XX:+AlwaysPreTouch -Xmx99G -Xms99G" });
+      expect(e.join(" ")).not.toMatch(/AlwaysPreTouch|-Xmx|-Xms|USE_AIKAR_FLAGS/);
+    }
+  });
+
+  it("passes Aikar's G1 flags (without pre-touch) through JVM_XX_OPTS and the -D markers through JVM_OPTS", () => {
+    const e = env({ jvmPreset: "AIKAR", vcpuCount: 3 });
+    expect(get(e, "JVM_XX_OPTS")).toContain("-XX:+UseG1GC");
+    expect(get(e, "JVM_XX_OPTS")).toContain("-XX:MaxGCPauseMillis=200");
+    expect(get(e, "JVM_XX_OPTS")).toContain("-XX:ActiveProcessorCount=3");
+    expect(get(e, "JVM_OPTS")).toBe("-Dusing.aikars.flags=https://mcflags.emc.gs -Daikars.new.flags=true");
+  });
+
+  it("uses Aikar's large-heap variant from a 12 GB heap (a 16 GB plan) and not below", () => {
+    expect(get(env({ ramGb: 16, jvmPreset: "AIKAR" }), "JVM_XX_OPTS")).toContain("-XX:G1HeapRegionSize=16M");
+    expect(get(env({ ramGb: 8, jvmPreset: "AIKAR" }), "JVM_XX_OPTS")).toContain("-XX:G1HeapRegionSize=8M");
+  });
+
+  it("proxies start at 512M and cap at 80% of the plan, inside an exact-size container", () => {
+    for (const software of ["VELOCITY", "BUNGEECORD"] as const) {
+      const spec = buildContainerSpec(server({ software, ramGb: 2 } as never));
+      expect(get(spec.Env, "INIT_MEMORY")).toBe("512M");
+      expect(get(spec.Env, "MAX_MEMORY")).toBe("1638M");
+      expect(spec.Env.some((e) => e.startsWith("MEMORY="))).toBe(false);
+      expect(spec.HostConfig.Memory).toBe(2 * 1024 ** 3);
+    }
   });
 });

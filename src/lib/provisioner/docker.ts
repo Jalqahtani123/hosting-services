@@ -6,7 +6,7 @@ import { PROXY_CONTAINER_PORT } from "../proxy-config";
 import { isRconNoise } from "../console-filter";
 import { workingSetMb, type DockerMemoryStats } from "../mem-stats";
 import { folderSizeMb } from "../disk";
-import { jvmFlags } from "../jvm";
+import { dockerJvmFlags, heapSizing } from "../jvm";
 import { resolveServerPaths, serverContainerName, serverDataDir } from "../server-paths";
 import { prisma } from "../prisma";
 import { classifyLine, emptyTelemetry, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
@@ -105,12 +105,11 @@ function containerName(server: ServerWithNode) {
 }
 
 /**
- * Hard memory cgroup limit in bytes. The JVM heap (-Xmx) is exactly the purchased RAM, but a Minecraft server also
- * needs off-heap memory (metaspace, Netty buffers, threads), so the container limit carries 25% headroom;
- * a limit equal to the heap would get full-heap servers OOM-killed.
+ * Hard memory cgroup limit in bytes: exactly the purchased RAM, never more. The JVM heap (-Xmx / MAX_MEMORY) is only 80% of
+ * it (see heapSizing), so metaspace, Netty buffers and thread stacks fit under the limit without an exit-137 OOM kill.
  */
 export function dockerMemoryBytes(ramGb: number): number {
-  return Math.round(ramGb * 1.25 * 1024 ** 3);
+  return Math.round(ramGb * 1024 ** 3);
 }
 
 /** HostConfig.NanoCpus = vcpuCount × 1e9 (falls back to cpuCores for servers created before vcpuCount existed). */
@@ -148,29 +147,36 @@ export function buildContainerSpec(server: ServerWithNode) {
     if (server.maxPlayers) env.push(`MAX_PLAYERS=${server.maxPlayers}`);
   } else if (info.kind === "proxy") {
     // itzg/mc-proxy TYPE values (README): BUNGEECORD | WATERFALL | VELOCITY | CUSTOM. No EULA, RCON or server.properties here.
-    env.push(`TYPE=${info.dockerType}`, `MEMORY=${server.ramGb * 1024}m`);
+    const heap = heapSizing(server.ramGb, "proxy");
+    env.push(`TYPE=${info.dockerType}`, `INIT_MEMORY=${heap.init}`, `MAX_MEMORY=${heap.max}`);
   } else {
+    const heap = heapSizing(server.ramGb, "server");
     env.push(
       `TYPE=${info.dockerType}`,
       `VERSION=${server.version}`,
-      `MEMORY=${server.ramGb}G`,
+      // Start small and grow on demand up to 80% of the plan; the container limit is the full plan (see dockerMemoryBytes).
+      `INIT_MEMORY=${heap.init}`,
+      `MAX_MEMORY=${heap.max}`,
       // The panel's visual editor owns server.properties; don't let env vars overwrite it.
       "SKIP_SERVER_PROPERTIES=true",
       "ENABLE_RCON=true",
       `RCON_PASSWORD=${rconPassword(server.id)}`,
     );
-    if (server.jvmPreset === "AIKAR") env.push("USE_AIKAR_FLAGS=true");
-    const xx = server.jvmPreset === "AIKAR" ? jvmFlags("NONE", server.customJvmArgs) : jvmFlags(server.jvmPreset, server.customJvmArgs);
+    // Aikar's flags go through JVM_XX_OPTS (not USE_AIKAR_FLAGS, whose list always carries AlwaysPreTouch).
+    const allFlags = dockerJvmFlags(server.jvmPreset, server.customJvmArgs, heap.maxMb);
+    const xx = allFlags.filter((f) => f.startsWith("-XX:"));
+    const sysProps = allFlags.filter((f) => !f.startsWith("-XX:"));
     // The JVM sizes its GC / compiler thread pools from the host's cores unless told otherwise; pin it to the purchased vCPUs.
     if (!xx.some((f) => f.startsWith("-XX:ActiveProcessorCount="))) xx.push(`-XX:ActiveProcessorCount=${Math.max(1, server.vcpuCount ?? server.cpuCores)}`);
     if (xx.length) env.push(`JVM_XX_OPTS=${xx.join(" ")}`);
+    if (sysProps.length) env.push(`JVM_OPTS=${sysProps.join(" ")}`);
     if (modrinth.length) env.push(`MODRINTH_PROJECTS=${modrinth.join(",")}`);
     if (urls.length) env.push(`PLUGINS=${urls.join(",")}`);
     if (modUrls.length) env.push(`MODS=${modUrls.join(",")}`);
   }
 
   const port = containerPort(server);
-  // Hard memory cgroup limit = the purchased heap + 25% off-heap headroom (see dockerMemoryBytes); vCPU limit = the enforced
+  // Hard memory cgroup limit = the purchased plan size, no headroom above it (see dockerMemoryBytes); vCPU limit = the enforced
   // vCPU count (legacy rows fall back to cpuCores).
   const memBytes = dockerMemoryBytes(server.ramGb);
   // Bedrock / PE via GeyserMC: Geyser listens on UDP 19132 inside the container and is published on the
