@@ -111,7 +111,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
       <div key={s.id} data-testid="crafty-server" className={cn("card min-w-0 space-y-3 p-4", st === "CRASHED" && "border-red-500/40")}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate font-bold text-white">{s.name}</div>
+            <div className="truncate font-semibold text-white">{s.name}</div>
             <div className="truncate font-mono text-[11px] text-zinc-500">{s.version} · port {s.port ?? "-"}</div>
           </div>
           <StatusBadge status={st} />
@@ -166,12 +166,12 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
         ].map((x) => (
           <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-white/30")}>
             <div className="text-xs uppercase tracking-wide text-zinc-400">{x.label}</div>
-            <div className={cn("text-3xl font-black tabular-nums", x.c)}>{feed ? x.v : "-"}</div>
+            <div className={cn("text-3xl font-semibold tabular-nums", x.c)}>{feed ? x.v : "-"}</div>
           </button>
         ))}
         <div className="card p-4">
           <div className="text-xs uppercase tracking-wide text-zinc-400">Players online</div>
-          <div className="text-3xl font-black tabular-nums text-ice">{feed ? players : "-"}</div>
+          <div className="text-3xl font-semibold tabular-nums text-ice">{feed ? players : "-"}</div>
         </div>
       </div>
 
@@ -198,7 +198,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                     </div>
                     <span className="badge bg-white/10 text-zinc-200">{site.plan}</span>
                   </div>
-                  {site.vcpu.state === "enforced" && <span className="badge bg-emerald-500/15 text-emerald-300" data-testid="vcpu-enforced">vCPU Enforced ({site.vcpu.vcpu} vCPU)</span>}
+                  {site.vcpu.state === "enforced" && <span className="badge bg-white/[0.08] text-zinc-200" data-testid="vcpu-enforced">vCPU Enforced ({site.vcpu.vcpu} vCPU)</span>}
                   {site.vcpu.state === "not-enforced" && <span className="badge bg-amber-500/15 text-amber-300" data-testid="vcpu-not-enforced" title="The stored startup command has no matching -XX:ActiveProcessorCount flag.">vCPU not enforced</span>}
                   <div className="text-zinc-400">{site.staffOnly ? "Staff only, not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
                   <div className="flex flex-wrap gap-1.5">

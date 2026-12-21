@@ -124,7 +124,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
           <h3 className="font-semibold text-white">Installed {word}s ({data?.files.length ?? 0})</h3>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400" title="A dropped .zip is unpacked straight into the folder">
-              <input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={extractZip} onChange={(e) => setExtractZip(e.target.checked)} data-testid="extract-zip" /> Auto-extract .zip
+              <input type="checkbox" className="h-4 w-4 accent-zinc-200" checked={extractZip} onChange={(e) => setExtractZip(e.target.checked)} data-testid="extract-zip" /> Auto-extract .zip
             </label>
             <button className="btn-ghost btn-sm" disabled={!!upload} onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar / .zip</button>
           </div>

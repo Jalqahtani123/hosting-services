@@ -60,10 +60,10 @@ function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
         <span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" />{s.ramGb} GB</span>
         <span>{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version}</span>
         {s.isExternal && <span className="badge bg-white/10">{s.countsTowardPool ? "External · in pool" : "External"}</span>}
-        {s.staffOnly && <span className="badge bg-sky-500/15 text-sky-300">Staff only</span>}
+        {s.staffOnly && <span className="badge bg-white/[0.08] text-zinc-300">Staff only</span>}
       </div>
       {s.billingState === "GRACE_PERIOD" && s.graceEndsAt && (
-        <div className="mt-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-300">Unpaid · deletes in <Countdown to={s.graceEndsAt} className="font-mono font-bold" /></div>
+        <div className="mt-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-300">Unpaid · deletes in <Countdown to={s.graceEndsAt} className="font-mono font-semibold" /></div>
       )}
     </div>
   );
@@ -247,12 +247,12 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                     {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "-"}
                     {s.billingState === "GRACE_PERIOD" && s.graceEndsAt ? (
                       <div className="mt-1 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-red-300" title="Unpaid, server is paused and will be deleted when the countdown ends">
-                        <AlertOctagon className="h-3 w-3" /> <Countdown to={s.graceEndsAt} className="font-mono font-bold" /> left
+                        <AlertOctagon className="h-3 w-3" /> <Countdown to={s.graceEndsAt} className="font-mono font-semibold" /> left
                       </div>
                     ) : (
                       <div className="text-zinc-500">{shortDate(s.expiresAt)}</div>
                     )}
-                    {s.staffOnly && <div className="mt-1"><span className="badge bg-sky-500/15 text-sky-300">Staff only</span></div>}
+                    {s.staffOnly && <div className="mt-1"><span className="badge bg-white/[0.08] text-zinc-300">Staff only</span></div>}
                   </td>
                   <td><LiveStatus status={s.status} players={s.lastPlayers} max={s.lastMaxPlayers} /><div className="mt-1"><StatusBadge status={s.status} /></div>{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
                   <td className="text-right">
@@ -266,14 +266,14 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         </>
                       )}
                       {isAdmin && <button
-                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-sky-300")}
+                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-zinc-300")}
                         title={s.staffOnly ? "Staff only, click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
                       </button>}
                       {isAdmin && s.status !== "TERMINATED" && s.status !== "ARCHIVED" && <button
-                        className={cn("btn-ghost btn-sm", s.showOnStatus && "text-emerald-300")}
+                        className={cn("btn-ghost btn-sm", s.showOnStatus && "text-zinc-200")}
                         title={s.showOnStatus ? "Listed on the public status page, click to hide it" : "List on the public status page (needs a subdomain)"}
                         aria-pressed={s.showOnStatus}
                         aria-label={`${s.showOnStatus ? "Hide" : "Show"} ${s.name} on the public status page`}
@@ -290,7 +290,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         <>
                           <button className="btn-ghost btn-sm" title="Edit" onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
                           {s.status === "SUSPENDED" ? (
-                            <button className="btn-ghost btn-sm text-emerald-300" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
+                            <button className="btn-ghost btn-sm text-zinc-200" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
                           ) : (
                             <button className="btn-ghost btn-sm text-orange-300" title="Suspend" onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
                           )}
@@ -575,7 +575,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           {results && (
             <ul className="max-h-48 space-y-1 overflow-y-auto text-xs scrollbar-thin">
               {results.map((r) => (
-                <li key={r.row} className={cn(r.ok ? "text-emerald-400" : "text-red-400")}>Row {r.row} · {r.name || "-"}: {r.ok ? "imported" : r.error}</li>
+                <li key={r.row} className={cn(r.ok ? "text-zinc-200" : "text-red-400")}>Row {r.row} · {r.name || "-"}: {r.ok ? "imported" : r.error}</li>
               ))}
             </ul>
           )}

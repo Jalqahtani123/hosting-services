@@ -47,13 +47,13 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {canBilling && (
         <div className="card card-pad space-y-4">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><CalendarCheck className="h-5 w-5 text-ice" /> Billing</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><CalendarCheck className="h-5 w-5 text-ice" /> Billing</h3>
           {server.isExternal || server.monthlyPrice === 0 ? (
             <p className="text-sm text-zinc-400">This server is not billed through the wallet.</p>
           ) : (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-                <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Monthly price</div><div className="text-xl font-bold text-white">{formatMoney(server.monthlyPrice, currency)}</div></div>
+                <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Monthly price</div><div className="text-xl font-semibold text-white">{formatMoney(server.monthlyPrice, currency)}</div></div>
                 <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Renews / expires</div><div className="font-semibold text-white">{dateTime(server.expiresAt)}</div><div className={daysLeft !== null && daysLeft < 4 ? "text-xs text-amber-400" : "text-xs text-zinc-500"}>{daysLeft !== null ? `${daysLeft} day(s) left` : ""}</div></div>
               </div>
               <Toggle
@@ -83,7 +83,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       <DomainCard server={server} domainSuffix={domainSuffix} canEdit={canSettings} isStaff={isStaff} />
       {canSettings && (
         <div className="card card-pad space-y-4">
-          <h3 className="text-lg font-bold text-white">General</h3>
+          <h3 className="text-lg font-semibold text-white">General</h3>
           <div className="space-y-1" data-testid="server-name-locked">
             <span className="label">Server name</span>
             <input className="input min-w-0 cursor-not-allowed opacity-70" value={server.name} readOnly aria-label="Server name (permanent)" />
@@ -128,7 +128,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {canSettings && (
         <div className="card card-pad space-y-3" data-testid="directory-optin">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Globe2 className="h-5 w-5 text-ice" /> Public server directory</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><Globe2 className="h-5 w-5 text-ice" /> Public server directory</h3>
           <p className="text-sm text-zinc-400">Show this server on our public <a href="/servers" className="text-ice hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
           <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
           <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description, e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
@@ -146,7 +146,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {canFiles && !server.isExternal && server.provisioner !== "EXTERNAL" && (
         <div className="card card-pad space-y-4 border-red-500/30 lg:col-span-2" data-testid="danger-zone">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-red-300"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-red-300"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 rounded-xl border border-line p-4">
               <div className="flex items-center gap-1.5 font-semibold text-white">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
@@ -183,7 +183,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {isStaff && (
         <div className="card card-pad space-y-3">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-white"><Copy className="h-5 w-5 text-ice" /> Staff: clone as template</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><Copy className="h-5 w-5 text-ice" /> Staff: clone as template</h3>
           <p className="text-sm text-zinc-400">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
           <button
             className="btn-ghost btn-sm"

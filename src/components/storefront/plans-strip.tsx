@@ -54,10 +54,10 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
       <div className="snap-tabs -mx-4 px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
         {items.map((it) => (
           <article key={it.key} className={cn("card flex w-[16.5rem] min-w-0 flex-col p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
-            <h3 className="font-semibold text-white">{it.name}</h3>
+            <h3 className="font-medium tracking-tight text-white">{it.name}</h3>
             <p className="mt-0.5 min-h-8 line-clamp-2 text-xs leading-snug text-zinc-500">{it.blurb}</p>
             <div className="mt-4 flex items-baseline gap-1.5" dir="ltr">
-              <span className="num text-3xl font-bold text-white">{formatMoney(it.priceMinor, settings.currency)}</span>
+              <span className="num text-3xl font-semibold text-white">{formatMoney(it.priceMinor, settings.currency)}</span>
               <span className="text-xs text-zinc-500">{tr("cfg.perMonth")}</span>
             </div>
             <dl className="num mt-4 divide-y divide-white/5 border-t border-white/5 text-sm" dir="ltr">
@@ -69,7 +69,7 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between py-1.5">
                   <dt className="text-zinc-500">{k}</dt>
-                  <dd className="text-ice">{v}</dd>
+                  <dd className="text-zinc-100">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -78,10 +78,10 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
           </article>
         ))}
         {custom && (
-          <article className="flex w-[16.5rem] min-w-0 flex-col justify-between rounded-2xl border border-dashed border-white/15 bg-surface2/60 p-5 sm:w-auto" data-testid="strip-custom">
+          <article className="flex w-[16.5rem] min-w-0 flex-col justify-between rounded-xl border border-dashed border-white/15 p-5 sm:w-auto" data-testid="strip-custom">
             <div>
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/[0.06] text-ice"><SlidersHorizontal className="h-[18px] w-[18px]" /></span>
-              <h3 className="mt-4 font-semibold text-white">{tr("plans.custom")}</h3>
+              <SlidersHorizontal className="h-4 w-4 text-white/50" />
+              <h3 className="mt-4 font-medium tracking-tight text-white">{tr("plans.custom")}</h3>
               <p className="mt-1 text-sm leading-snug text-zinc-400">{tr("plans.customHint")}</p>
             </div>
             {link("/configure", "btn-primary mt-6 min-h-11 w-full", tr("plans.open"))}

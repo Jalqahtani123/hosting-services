@@ -135,7 +135,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
           <div className="card card-pad space-y-4">
             <div className="grid gap-3 sm:grid-cols-[80px_1fr]">
               <Field label="Icon"><input className="input text-center text-2xl" value={draft.icon} onChange={(e) => setDraft({ ...draft, icon: e.target.value })} maxLength={4} /></Field>
-              <Field label="Name"><input className="input text-lg font-bold" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
+              <Field label="Name"><input className="input text-lg font-semibold" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Field>
             </div>
             <Field label="Description"><input className="input" value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
             <div className="grid gap-3 sm:grid-cols-4">

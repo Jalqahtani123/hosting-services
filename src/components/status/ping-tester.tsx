@@ -26,23 +26,23 @@ export function PingTester({ labels }: { labels: { title: string; run: string; a
   const best = samples.length ? Math.min(...samples) : null;
   const r = median !== null ? rate(median) : null;
   return (
-    <div className="card card-pad" data-testid="ping-tester">
+    <div className="border-t border-white/[0.08] pt-6" data-testid="ping-tester">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-white"><Activity className="h-5 w-5 text-brand" /> {labels.title}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-medium tracking-tight text-white"><Activity className="h-5 w-5 text-white/50" /> {labels.title}</h2>
         <button className="btn-primary" disabled={busy} onClick={test}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {samples.length && !busy ? labels.again : labels.run}
         </button>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl bg-white/5 p-4">
-          <div className="text-xs text-zinc-400">{labels.median}</div>
-          <div className="text-3xl font-black tabular-nums text-white">{median !== null ? `${Math.round(median)} ms` : "-"}</div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div>
+          <div className="text-xs text-white/58">{labels.median}</div>
+          <div className="text-3xl font-semibold tracking-tight tabular-nums text-white">{median !== null ? `${Math.round(median)} ms` : "-"}</div>
         </div>
-        <div className="rounded-xl bg-white/5 p-4">
-          <div className="text-xs text-zinc-400">{labels.best}</div>
-          <div className="text-3xl font-black tabular-nums text-white">{best !== null ? `${Math.round(best)} ms` : "-"}</div>
+        <div>
+          <div className="text-xs text-white/58">{labels.best}</div>
+          <div className="text-3xl font-semibold tracking-tight tabular-nums text-white">{best !== null ? `${Math.round(best)} ms` : "-"}</div>
         </div>
-        <div className="flex items-center rounded-xl bg-white/5 p-4">
+        <div className="flex items-center">
           <div className={cn("font-semibold", r?.tone ?? "text-zinc-500")} aria-live="polite">{r?.label ?? "Press the button to test"}</div>
         </div>
       </div>

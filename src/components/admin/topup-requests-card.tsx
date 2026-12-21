@@ -50,7 +50,7 @@ export function TopupRequestsCard({ requests, currency }: { requests: PendingTop
             <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3" data-testid="topup-row" data-code={r.code}>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="num font-bold text-white">{r.code}</span>
+                  <span className="num font-semibold text-white">{r.code}</span>
                   <span className="badge border border-amber-500/30 bg-amber-500/10 text-amber-200">Pending</span>
                   <span className="text-xs text-zinc-500">{TOPUP_METHOD_LABEL[r.method]} · <TimeAgo date={r.createdAt} /></span>
                 </div>

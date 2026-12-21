@@ -30,7 +30,7 @@ function Hidden() {
   return <span className="badge border border-line bg-white/5 text-zinc-400" title="Your Admin has not granted access to this"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
 }
 
-const PROVIDER_STYLE: Record<string, string> = { google: "bg-sky-500/15 text-sky-300", apple: "bg-zinc-200/15 text-zinc-100", email: "bg-emerald-500/15 text-emerald-300" };
+const PROVIDER_STYLE: Record<string, string> = { google: "bg-white/[0.08] text-zinc-300", apple: "bg-zinc-200/15 text-zinc-100", email: "bg-white/[0.08] text-zinc-200" };
 
 export function UserManager({ isAdmin, viewerId, canInspect, currency, users, total, filters }: { isAdmin: boolean; viewerId: string; canInspect: boolean; currency: string; users: Row[]; total: number; filters: { q: string; role: string; status: string; provider: string } }) {
   const router = useRouter();
@@ -81,7 +81,7 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
                 <td><div className="flex flex-wrap gap-1">{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div></td>
                 <td>
                   <div className="flex flex-wrap items-center gap-1">
-                    {u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-sky-500/30 bg-sky-500/15 text-sky-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}
+                    {u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-white/15 bg-white/[0.08] text-zinc-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}
                     {(!u.isActive || u.status === "SUSPENDED") && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}
                   </div>
                 </td>
@@ -90,7 +90,7 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
                   {u.walletBalance === null ? <Hidden /> : (
                     <>
                       <div className="font-mono">{formatMoney(u.walletBalance, currency)}</div>
-                      {u.role === "USER" && u.totalSpent !== null && u.totalSpent > 0 && <span className="badge mt-0.5 bg-emerald-500/10 text-emerald-300" title="Lifetime value: total spent on servers, renewals and upgrades" data-testid="user-ltv">LTV {formatMoney(u.totalSpent, currency)}</span>}
+                      {u.role === "USER" && u.totalSpent !== null && u.totalSpent > 0 && <span className="badge mt-0.5 bg-white/[0.08] text-zinc-200" title="Lifetime value: total spent on servers, renewals and upgrades" data-testid="user-ltv">LTV {formatMoney(u.totalSpent, currency)}</span>}
                     </>
                   )}
                 </td>
@@ -167,16 +167,16 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface2 text-lg font-bold text-zinc-200">{(u.name ?? u.email).charAt(0).toUpperCase()}</span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface2 text-lg font-semibold text-zinc-200">{(u.name ?? u.email).charAt(0).toUpperCase()}</span>
         <div className="min-w-0">
           <div className="truncate text-base font-semibold text-white">{u.name ?? u.email}</div>
           <div className="truncate text-sm text-zinc-400">{u.email}</div>
-          <div className="mt-1 flex flex-wrap gap-1">{u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-sky-500/30 bg-sky-500/15 text-sky-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}<StatusBadge status={u.status} />{!u.isActive && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div>
+          <div className="mt-1 flex flex-wrap gap-1">{u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-white/15 bg-white/[0.08] text-zinc-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}<StatusBadge status={u.status} />{!u.isActive && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div>
         </div>
       </div>
       <div className="rounded-2xl bg-surface p-4">
         <div className="text-xs text-zinc-300">Wallet balance</div>
-        {u.walletBalance === null ? <div className="mt-1"><Hidden /></div> : <div className="text-3xl font-black text-white">{formatMoney(u.walletBalance, currency)}</div>}
+        {u.walletBalance === null ? <div className="mt-1"><Hidden /></div> : <div className="text-3xl font-semibold text-white">{formatMoney(u.walletBalance, currency)}</div>}
         {u.role === "USER" && u.totalSpent !== null && <div className="mt-1 text-xs text-zinc-300">Lifetime value <b className="text-white">{formatMoney(u.totalSpent, currency)}</b> · {u.servers.length} active server(s)</div>}
       </div>
       {canInspect && u.role === "USER" && (
@@ -233,7 +233,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
                   <span className="shrink-0 text-right">
                     {t.amount === null || t.balanceAfter === null ? <Hidden /> : (
                       <>
-                        <span className={cn("block font-mono", t.amount >= 0 ? "text-emerald-400" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, currency)}</span>
+                        <span className={cn("block font-mono", t.amount >= 0 ? "text-zinc-200" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, currency)}</span>
                         <span className="text-[11px] text-zinc-500">bal {formatMoney(t.balanceAfter, currency)}</span>
                       </>
                     )}
@@ -311,7 +311,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
               <button className="btn-ghost w-full" disabled={pending} onClick={async () => { const r = await run(() => adminResetPassword(userId, "link")); if (r.ok && r.data?.link) setResetLink(r.data.link); }}>Generate & email reset link</button>
               {resetLink && <div className="break-all"><CopyButton value={resetLink} label="Copy reset link" /></div>}
               <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-xs text-zinc-400">
-                <span>2FA: <b className={u.totpEnabled ? "text-emerald-300" : "text-zinc-300"}>{u.totpEnabled ? "on" : "off"}</b> · {u.activeSessions} active session(s)</span>
+                <span>2FA: <b className={u.totpEnabled ? "text-zinc-200" : "text-zinc-300"}>{u.totpEnabled ? "on" : "off"}</b> · {u.activeSessions} active session(s)</span>
                 {u.totpEnabled && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (await confirm({ title: "Reset two-factor authentication?", body: "Their 2FA is removed and they are signed out everywhere.", confirmLabel: "Reset 2FA" })) { const r = await run(() => adminResetTwoFactor(userId)); if (r.ok) await load(); } }}>Reset 2FA</button>}
                 {u.activeSessions > 0 && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { const r = await run(() => adminRevokeSessions(userId)); if (r.ok) await load(); }}>Sign out everywhere</button>}
               </div>

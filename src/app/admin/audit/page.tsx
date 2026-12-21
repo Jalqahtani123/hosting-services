@@ -70,7 +70,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <div className="card card-pad space-y-3" data-testid="staff-activity">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-bold text-white">{actorRow.name ?? actorRow.email}</h2>
+              <h2 className="font-semibold text-white">{actorRow.name ?? actorRow.email}</h2>
               <p className="text-xs text-zinc-400">{actorRow.role === "ADMIN" ? "Owner" : actorRow.staffTitle ?? "Staff member"}{actorRow.isActive ? "" : " · suspended"} · activity summary</p>
             </div>
             <span className="badge bg-white/10 tabular-nums">{total} event(s)</span>

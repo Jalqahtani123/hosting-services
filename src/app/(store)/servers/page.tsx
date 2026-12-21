@@ -40,8 +40,8 @@ export default async function ServersDirectoryPage() {
                 <img src={r.banner} alt="" data-testid="directory-banner" loading="lazy" referrerPolicy="no-referrer" className="-mx-5 -mt-5 h-28 w-[calc(100%+2.5rem)] max-w-none object-cover" />
               )}
               <div className="flex items-start justify-between gap-2">
-                <h2 className="min-w-0 truncate text-lg font-bold text-white">{r.flag} {r.name}</h2>
-                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-brand/10 text-emerald-300" : "bg-white/5 text-zinc-400")}>
+                <h2 className="min-w-0 truncate text-lg font-semibold text-white">{r.flag} {r.name}</h2>
+                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-emerald-500/10 text-emerald-300" : "bg-white/5 text-zinc-400")}>
                   <Users className="h-3.5 w-3.5" /> {r.online ? t(lang, "dir.online", { n: r.max ? `${r.players}/${r.max}` : r.players }) : t(lang, "dir.offline")}
                 </span>
               </div>

@@ -77,7 +77,7 @@ export function BillingRulesCard({
             <div className="flex items-center gap-2">
               <button type="button" className="btn-ghost btn-sm" disabled={!isAdmin} onClick={() => setMaxSpots((v) => Math.max(0, v - 1))} aria-label="Fewer spots"><Minus className="h-3.5 w-3.5" /></button>
               <input
-                className="input w-20 text-center font-mono text-lg font-bold"
+                className="input w-20 text-center font-mono text-lg font-semibold"
                 type="number"
                 min={0}
                 max={100}
@@ -102,7 +102,7 @@ export function BillingRulesCard({
             <div className="flex items-center gap-2">
               <button type="button" className="btn-ghost btn-sm" disabled={!isAdmin} onClick={() => setMaxRam((v) => Math.max(0, v - 1))} aria-label="Less RAM"><Minus className="h-3.5 w-3.5" /></button>
               <input
-                className="input w-24 text-center font-mono text-lg font-bold"
+                className="input w-24 text-center font-mono text-lg font-semibold"
                 type="number"
                 min={0}
                 max={100000}
@@ -196,7 +196,7 @@ export function BillingRulesCard({
                 <span className="block truncate text-zinc-200">{w.name ? `${w.name} · ` : ""}{w.email}</span>
                 <span className="text-xs text-zinc-500">
                   joined <TimeAgo date={w.createdAt} />
-                  {w.notifiedAt && <> · <span className="text-emerald-400">emailed <TimeAgo date={w.notifiedAt} /></span></>}
+                  {w.notifiedAt && <> · <span className="text-zinc-200">emailed <TimeAgo date={w.notifiedAt} /></span></>}
                 </span>
               </span>
               {isAdmin && (

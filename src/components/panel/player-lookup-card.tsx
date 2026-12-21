@@ -12,7 +12,7 @@ import { PanelCard } from "./tool-header";
 function Head({ uuid, name }: { uuid: string; name: string }) {
   const src = skinHeadUrl(uuid, 64) ?? "";
   const img = useImageOk(src);
-  if (!src || !img.ok) return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-xl font-bold text-ice">{name.slice(0, 1).toUpperCase()}</span>;
+  if (!src || !img.ok) return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-xl font-semibold text-ice">{name.slice(0, 1).toUpperCase()}</span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img ref={img.ref} src={src} alt="" width={64} height={64} onError={img.onError} referrerPolicy="no-referrer" className="h-16 w-16 shrink-0 rounded-xl bg-white/5 [image-rendering:pixelated]" />;
 }
@@ -46,7 +46,7 @@ export function PlayerLookupCard({ serverId }: { serverId: string }) {
         <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start" data-testid="lookup-result">
           <div className="flex items-center gap-3">
             <Head uuid={profile.uuid} name={profile.name} />
-            <div className="min-w-0 sm:hidden"><div className="truncate text-base font-bold text-white">{profile.name}</div></div>
+            <div className="min-w-0 sm:hidden"><div className="truncate text-base font-semibold text-white">{profile.name}</div></div>
           </div>
           <dl className="min-w-0 flex-1 space-y-3 text-sm">
             <div className="hidden sm:block"><dt className="label">Name</dt><dd className="truncate font-semibold text-white">{profile.name}</dd></div>

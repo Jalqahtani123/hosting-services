@@ -94,7 +94,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
         The little picture next to your server in the multiplayer list. Drop any image here, we resize it to the 64×64 PNG Minecraft needs and show you a preview first.
       </ToolHeader>
       <div
-        className={cn("card space-y-5 p-4 transition sm:p-5", over && "ring-2 ring-emerald-400/70 shadow-[0_0_28px_rgba(16,185,129,0.35)]")}
+        className={cn("card space-y-5 p-4 transition sm:p-5", over && "ring-2 ring-white/40")}
         data-testid="icon-dropzone"
         onDragOver={(e: React.DragEvent) => {
           if (e.dataTransfer.types.includes("Files")) {

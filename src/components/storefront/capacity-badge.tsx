@@ -21,7 +21,7 @@ export function CapacityBadge({ capacity, className, lang = "en" }: { capacity: 
         className,
       )}
     >
-      <span className={cn("h-2 w-2 rounded-full", out ? "bg-red-400" : "bg-brand")} />
+      <span className={cn("h-2 w-2 rounded-full", out ? "bg-red-400" : "bg-emerald-400")} />
       {out ? (
         capacityHeadline(capacity, lang)
       ) : (

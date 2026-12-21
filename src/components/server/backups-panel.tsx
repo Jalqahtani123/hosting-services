@@ -85,7 +85,7 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
             <div className="card card-pad">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Backup slots</h3>
+                  <h3 className="text-lg font-semibold text-white">Backup slots</h3>
                   <p className="text-xs text-zinc-400">
                     {used} / {server.backupSlots} used · the oldest unlocked backup rotates out when slots are full
                   </p>
@@ -136,7 +136,7 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
             </div>
             <div
               data-testid="world-slot"
-              className={cn("rounded-2xl transition", zipOver && !blocked && "shadow-[0_0_28px_rgba(16,185,129,0.4)] ring-2 ring-emerald-400/70", zipOver && blocked && "ring-2 ring-red-500/60")}
+              className={cn("rounded-2xl transition", zipOver && !blocked && " ring-2 ring-white/40", zipOver && blocked && "ring-2 ring-red-500/60")}
               onDragOver={(e) => {
                 if (e.dataTransfer.types.includes("Files")) {
                   e.preventDefault();
@@ -156,9 +156,9 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
               <Droppable id="restore-zone" className="rounded-2xl" activeClassName="ring-4 ring-red-500/60 bg-red-500/10">
                 <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-red-500/40 p-6 text-center">
                   <History className="h-10 w-10 text-red-400" />
-                  <div className="mt-2 font-bold text-white">Restore Server</div>
+                  <div className="mt-2 font-semibold text-white">Restore Server</div>
                   <p className="mt-1 text-xs text-zinc-400">Drag a backup snapshot here to roll the server back to it. The server is stopped, files are replaced, then it restarts.</p>
-                  <p className="mt-3 flex items-center gap-1.5 text-xs text-zinc-300"><UploadCloud className="h-3.5 w-3.5 text-emerald-300" /> Or drop a world / backup .zip to replace the active world</p>
+                  <p className="mt-3 flex items-center gap-1.5 text-xs text-zinc-300"><UploadCloud className="h-3.5 w-3.5 text-zinc-200" /> Or drop a world / backup .zip to replace the active world</p>
                   {blocked && <p className="mt-2 text-xs text-amber-300" role="status" data-testid="restore-blocked">{blocked}</p>}
                 </div>
               </Droppable>

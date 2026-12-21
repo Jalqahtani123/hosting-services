@@ -43,7 +43,7 @@ export function ServerCrumbs({ serverId, serverName, tool, servers, backHref }: 
                   {c.label} <ChevronDown className={cn("h-3 w-3 transition", open && "rotate-180")} />
                 </button>
                 {open && (
-                  <div role="listbox" className="absolute left-0 top-full z-30 mt-1 max-h-64 w-64 overflow-y-auto rounded-xl border border-line bg-surface2 p-1 shadow-2xl scrollbar-thin">
+                  <div role="listbox" className="absolute left-0 top-full z-30 mt-1 max-h-64 w-64 overflow-y-auto glass-elevated rounded-xl p-1 scrollbar-thin">
                     {servers.map((s) => (
                       <Link key={s.id} href={`/dashboard/servers/${s.id}`} role="option" aria-selected={s.id === serverId} onClick={() => setOpen(false)} className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-white/5", s.id === serverId ? "text-white" : "text-zinc-300")}>
                         <span className="truncate">{s.name}</span>

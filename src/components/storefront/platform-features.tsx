@@ -20,13 +20,10 @@ const TILE_IDS = ["addons", "console", "properties"];
 
 function Tile({ id, icon: Icon, title, text, className, children }: { id: string; icon: typeof Puzzle; title: string; text: string; className?: string; children: ReactNode }) {
   return (
-    <article className={cn("card flex min-w-0 flex-col p-5", className)} data-testid={`feature-${id}`}>
-      <header className="mb-4 flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-ice"><Icon className="h-[18px] w-[18px]" /></span>
-        <div className="min-w-0">
-          <h3 className="font-semibold leading-tight text-white">{title}</h3>
-          <p className="mt-1 text-sm leading-snug text-zinc-400">{text}</p>
-        </div>
+    <article className={cn("flex min-w-0 flex-col border-t border-white/[0.08] pt-5", className)} data-testid={`feature-${id}`}>
+      <header className="mb-4">
+        <h3 className="flex items-center gap-2 font-medium leading-tight tracking-tight text-white"><Icon className="h-4 w-4 shrink-0 text-white/50" />{title}</h3>
+        <p className="mt-1 text-sm leading-snug text-white/58">{text}</p>
       </header>
       <div className="min-w-0">{children}</div>
     </article>
@@ -45,7 +42,7 @@ function PluginToggles() {
   const enabled = PLUGINS.filter((p) => on[p.file]).length;
   return (
     <div>
-      <ul className="divide-y divide-white/5 rounded-xl border border-line bg-canvas/60">
+      <ul className="divide-y divide-white/5 rounded-lg border border-white/[0.08] bg-black/30">
         {PLUGINS.map((p) => (
           <li key={p.file} className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
             <div className="min-w-0">
@@ -62,7 +59,7 @@ function PluginToggles() {
               onClick={() => setOn((s) => ({ ...s, [p.file]: !s[p.file] }))}
               className="-me-1 flex h-11 w-12 shrink-0 items-center justify-center"
             >
-              <span className={cn("relative h-6 w-11 rounded-full transition", on[p.file] ? "bg-ice" : "bg-white/15")}>
+              <span className={cn("relative h-6 w-11 rounded-full transition", on[p.file] ? "bg-zinc-200" : "bg-white/15")}>
                 <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on[p.file] ? "start-[22px]" : "start-0.5")} />
               </span>
             </button>
@@ -90,9 +87,9 @@ function CrashDoctor() {
           <button key={s.label} type="button" role="tab" aria-selected={i === n} onClick={() => setI(n)} className="tab-pill min-h-11 sm:min-h-10">{s.label}</button>
         ))}
       </div>
-      <pre className="num overflow-x-auto rounded-xl border border-line bg-canvas/60 p-3 text-xs leading-relaxed text-zinc-400" dir="ltr"><code>{SAMPLES[i].line}</code></pre>
+      <pre className="num overflow-x-auto rounded-lg border border-white/[0.08] bg-black/30 p-3 text-xs leading-relaxed text-zinc-400" dir="ltr"><code>{SAMPLES[i].line}</code></pre>
       {finding && (
-        <div className="card-2 p-3.5" data-testid="doctor-result">
+        <div className="border-t border-white/[0.08] pt-3" data-testid="doctor-result">
           <div className="eyebrow !text-ember">Diagnosis</div>
           <div className="mt-1 font-semibold text-white">{finding.title}</div>
           <p className="mt-1 line-clamp-3 text-sm leading-snug text-zinc-400">{finding.detail}</p>
@@ -119,7 +116,7 @@ function MotdStudio() {
               onClick={() => setText((t) => `${t}&${c.code}`)}
               aria-label={`${c.name} (&${c.code})`}
               title={`&${c.code} ${c.name}`}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-[11px] font-bold sm:h-7 sm:w-7"
+              className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-[11px] font-semibold sm:h-7 sm:w-7"
               style={{ background: `${c.hex}22`, color: c.hex === "#000000" ? "#888" : c.hex }}
             >
               {c.code}
@@ -188,7 +185,7 @@ export function PlatformFeatures({ title = "Everything you need to manage your s
         <h2 className="display text-2xl sm:text-4xl">{title}</h2>
         <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>
       </div>
-      <div className="grid gap-4 lg:grid-cols-6">
+      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-6">
         <Tile id="addons" icon={Puzzle} title={tr("feat.addons.t")} text={tr("feat.addons.d")} className="lg:col-span-3">
           <PluginToggles />
         </Tile>
@@ -202,14 +199,14 @@ export function PlatformFeatures({ title = "Everything you need to manage your s
           <NetherCalc />
         </Tile>
       </div>
-      <ul className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-10 grid border-t border-white/[0.08] sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4">
         {strip.map((f) => {
           const Icon = CHIP_ICONS[f.icon] ?? SquareTerminal;
           return (
-            <li key={f.id} className="flex min-w-0 items-start gap-3 bg-surface p-4" data-testid={`feature-${f.id}`}>
+            <li key={f.id} className="flex min-w-0 items-start gap-3 border-b border-white/[0.06] py-4" data-testid={`feature-${f.id}`}>
               <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-zinc-400" />
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold text-white">{tr(`pf.${f.id}.t`)}</h3>
+                <h3 className="text-sm font-medium text-white">{tr(`pf.${f.id}.t`)}</h3>
                 <p className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`pf.${f.id}.d`)}</p>
               </div>
             </li>

@@ -15,9 +15,9 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200", checked ? "bg-ice" : "bg-zinc-700")}
+        className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-zinc-200" : "bg-white/15")}
       >
-        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow", checked && "translate-x-5")} />
+        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-[#08080a]" : "bg-white/80")} />
       </button>
       {label && <span className="text-sm text-zinc-200">{label}</span>}
     </label>
@@ -162,7 +162,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
         aria-modal={open}
         aria-hidden={!open}
         className={cn(
-          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col border-l border-line bg-canvas shadow-2xl transition-[transform,visibility] duration-300 motion-reduce:transition-none",
+          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col glass-elevated rounded-none border-y-0 border-r-0 transition-[transform,visibility] duration-200 motion-reduce:transition-none",
           open ? "visible translate-x-0" : "invisible translate-x-full",
         )}
       >
@@ -181,7 +181,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="snap-tabs max-w-full min-w-0 rounded-xl border border-line bg-surface p-1">
+    <div role="tablist" className="snap-tabs max-w-full min-w-0 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className="tab-pill">
           {t.label}
@@ -207,14 +207,14 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className="inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-line bg-surface2 px-2.5 py-1 text-xs text-zinc-100 transition hover:border-white/20 hover:bg-white/[0.08]"
+      className="inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-white/[0.12] bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-100 transition-colors duration-150 hover:bg-white/[0.10]"
       title="Copy to clipboard"
       aria-label={`Copy ${label ?? value}`}
     >
       <span className="truncate">{label ?? value}</span>
       <span className="relative h-3.5 w-3.5 shrink-0">
-        <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition duration-200", done && "scale-50 opacity-0")} />
-        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-ice transition duration-200", done ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
+        <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition-opacity duration-150", done && "opacity-0")} />
+        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-zinc-200 transition-opacity duration-150", done ? "opacity-100" : "opacity-0")} />
       </span>
     </button>
   );
@@ -225,14 +225,14 @@ export function ProgressBar({ value, max, tone = "brand" }: { value: number; max
   const color = pct > 90 ? "bg-red-500" : tone === "warn" ? "bg-ember" : "bg-ice";
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-      <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${pct}%` }} />
+      <div className={cn("h-full rounded-full", color)} style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 export function EmptyState({ icon, title, children, action, testId }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode; testId?: string }) {
   return (
-    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line px-6 py-10 text-center">
+    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-6 py-10 text-center">
       {icon && <div className="mb-3 text-zinc-500">{icon}</div>}
       <div className="font-semibold text-zinc-200">{title}</div>
       {children && <div className="mt-1 max-w-md text-sm text-zinc-400">{children}</div>}

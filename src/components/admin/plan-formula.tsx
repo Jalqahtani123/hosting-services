@@ -157,7 +157,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
           </div>
 
           <div className="card card-pad">
-            <h3 className="mb-3 font-bold text-white">Allowed software</h3>
+            <h3 className="mb-3 font-semibold text-white">Allowed software</h3>
             <div className="flex flex-wrap gap-x-6 gap-y-3" data-testid="allowed-software">
               {SOFTWARE_KEYS.map((k) => (
                 <Toggle

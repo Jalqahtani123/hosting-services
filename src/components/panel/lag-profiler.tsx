@@ -11,7 +11,7 @@ import type { CtrlServer } from "../server/types";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 const ICON = { good: CheckCircle2, info: Info, warn: TriangleAlert, bad: Flame };
-const TONE = { good: "text-emerald-300 border-emerald-500/20", info: "text-sky-300 border-sky-500/20", warn: "text-amber-300 border-amber-500/30", bad: "text-red-300 border-red-500/30" };
+const TONE = { good: "text-zinc-200 border-white/20", info: "text-zinc-300 border-white/15", warn: "text-amber-300 border-amber-500/30", bad: "text-red-300 border-red-500/30" };
 
 export function LagProfilerTool({ server, history, onTool, running }: { server: CtrlServer; history: Telemetry[]; onTool: (tool: string) => void; running: boolean }) {
   const { run, pending } = useAction();
@@ -61,10 +61,10 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke={report.score >= 85 ? "#34d399" : report.score >= 60 ? "#fbbf24" : "#f87171"} strokeWidth="3" strokeDasharray={`${running ? report.score : 0} 100`} strokeLinecap="round" />
               </svg>
-              <span className="text-3xl font-black tabular-nums text-white">{running ? report.score : "–"}</span>
+              <span className="text-3xl font-semibold tabular-nums text-white">{running ? report.score : "–"}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xl font-bold text-white">{running ? report.verdict : "Server offline"}</div>
+              <div className="text-xl font-semibold text-white">{running ? report.verdict : "Server offline"}</div>
               <div className="text-sm text-zinc-400">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
             </div>
             {ctx?.hasSpark ? (

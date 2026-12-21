@@ -33,7 +33,7 @@ export function SubUsersPanel({ serverId, subUsers }: { serverId: string; subUse
           if (r.ok) setEmail("");
         }}
       >
-        <h3 className="flex items-center gap-2 text-lg font-bold text-white"><UserPlus className="h-5 w-5 text-ice" /> Invite co-owner / staff</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><UserPlus className="h-5 w-5 text-ice" /> Invite co-owner / staff</h3>
         <label className="block"><span className="label">Email</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="friend@example.com" /></label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PERMS.map((p) => (
@@ -47,7 +47,7 @@ export function SubUsersPanel({ serverId, subUsers }: { serverId: string; subUse
         <p className="text-xs text-zinc-500">If they don&apos;t have an account yet, access activates as soon as they register with this email.</p>
       </form>
       <div className="card card-pad">
-        <h3 className="mb-4 text-lg font-bold text-white">People with access</h3>
+        <h3 className="mb-4 text-lg font-semibold text-white">People with access</h3>
         {subUsers.length === 0 ? (
           <EmptyState title="Only you have access">Invite teammates to help manage this server.</EmptyState>
         ) : (

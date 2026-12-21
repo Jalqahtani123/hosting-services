@@ -24,7 +24,7 @@ import {
 
 function SourceBadge({ source }: { source: DemoSource }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold", source === "Modrinth" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-orange-400/30 bg-orange-400/10 text-orange-300")}>
+    <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold", source === "Modrinth" ? "border-white/20 bg-white/[0.08] text-zinc-200" : "border-white/20 bg-white/[0.08] text-zinc-200")}>
       {source}
     </span>
   );
@@ -118,7 +118,7 @@ export function PacksTab() {
             <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{p.description}</p>
             <div className="mt-auto flex items-center justify-between gap-2 text-xs text-zinc-500">
               <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(p.downloads)} · {p.size}</span>
-              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "bg-emerald-500/15 text-emerald-300" : "btn-primary")}>
+              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "bg-white/[0.08] text-zinc-200" : "btn-primary")}>
                 {active === p.id ? <span className="inline-flex items-center gap-1"><Check className="h-4 w-4" /> Active</span> : "Use pack"}
               </button>
             </div>
@@ -139,8 +139,8 @@ export function PacksTab() {
         <input ref={input} type="file" accept=".zip,application/zip" className="sr-only" tabIndex={-1} aria-label="Choose a resource pack zip" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
       {preview && (
-        <div className={cn("card-2 flex min-w-0 items-start gap-3 p-4", preview.ok ? "border-emerald-500/30" : "border-red-500/30")} role="status" data-testid="demo-pack-preview">
-          <FileArchive className={cn("mt-0.5 h-5 w-5 shrink-0", preview.ok ? "text-emerald-300" : "text-red-300")} />
+        <div className={cn("card-2 flex min-w-0 items-start gap-3 p-4", preview.ok ? "border-white/20" : "border-red-500/30")} role="status" data-testid="demo-pack-preview">
+          <FileArchive className={cn("mt-0.5 h-5 w-5 shrink-0", preview.ok ? "text-zinc-200" : "text-red-300")} />
           <div className="min-w-0">
             <div className="num truncate text-sm font-semibold text-white" dir="ltr">{preview.name} <span className="font-normal text-zinc-500">· {preview.sizeLabel}</span></div>
             <p className={cn("mt-0.5 text-sm", preview.ok ? "text-zinc-400" : "text-red-300")}>{preview.message}</p>
@@ -164,11 +164,11 @@ export function MotdTab() {
         <input id="demo-motd" className="input num w-full" dir="ltr" maxLength={MOTD_MAX} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Colour codes">
           {COLOR_CODES.map((c) => (
-            <button key={c.code} type="button" onClick={() => add(c.code)} title={`&${c.code} ${c.name}`} aria-label={`Insert colour &${c.code} ${c.name}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-[11px] font-bold lg:h-8 lg:w-8" style={{ backgroundColor: c.hex, color: ["0", "1", "2", "3", "4", "5", "8"].includes(c.code) ? "#fff" : "#000" }}>
+            <button key={c.code} type="button" onClick={() => add(c.code)} title={`&${c.code} ${c.name}`} aria-label={`Insert colour &${c.code} ${c.name}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-[11px] font-semibold lg:h-8 lg:w-8" style={{ backgroundColor: c.hex, color: ["0", "1", "2", "3", "4", "5", "8"].includes(c.code) ? "#fff" : "#000" }}>
               {c.code}
             </button>
           ))}
-          <button type="button" onClick={() => add("l")} className="btn-ghost btn-sm min-h-9 font-bold">&amp;l Bold</button>
+          <button type="button" onClick={() => add("l")} className="btn-ghost btn-sm min-h-9 font-semibold">&amp;l Bold</button>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {MOTD_PRESETS.map((p) => <button key={p.label} type="button" className="tab-pill min-h-11 sm:min-h-10" onClick={() => setText(p.value)}>{p.label}</button>)}

@@ -5,19 +5,19 @@ export type SemanticBadgeKind = "OWNER" | "STAFF" | "ACTIVE" | "GRACE" | "SUSPEN
 
 const BADGES: Record<SemanticBadgeKind, { label: string; cls: string; title: string }> = {
   OWNER: { label: "OWNER", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300", title: "You own this server" },
-  STAFF: { label: "STAFF", cls: "border-sky-400/40 bg-sky-400/10 text-sky-300", title: "You are viewing this as staff" },
-  ACTIVE: { label: "ACTIVE", cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300", title: "Paid and running normally" },
+  STAFF: { label: "STAFF", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "You are viewing this as staff" },
+  ACTIVE: { label: "ACTIVE", cls: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300", title: "Paid and running normally" },
   GRACE: { label: "GRACE", cls: "border-red-500/40 bg-red-500/10 text-red-300", title: "Payment overdue, renew before the grace period ends" },
   SUSPENDED: { label: "SUSPENDED", cls: "border-orange-500/40 bg-orange-500/10 text-orange-300", title: "Switched off by an administrator" },
-  DNS_LIVE: { label: "DNS LIVE", cls: "border-sky-500/30 bg-sky-500/10 text-sky-300", title: "Your subdomain is live (A + SRV records)" },
-  POOL: { label: "25600+ POOL", cls: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300", title: "Hosted in the customer port pool (25600 and above)" },
-  CRAFTY: { label: "CRAFTY MANAGED", cls: "border-zinc-500/30 bg-zinc-500/10 text-zinc-300", title: "Managed by Crafty (staff only)" },
+  DNS_LIVE: { label: "DNS LIVE", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "Your subdomain is live (A + SRV records)" },
+  POOL: { label: "25600+ POOL", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "Hosted in the customer port pool (25600 and above)" },
+  CRAFTY: { label: "CRAFTY MANAGED", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "Managed by Crafty (staff only)" },
 };
 
 export function SemanticBadge({ kind, className }: { kind: SemanticBadgeKind; className?: string }) {
   const b = BADGES[kind];
   return (
-    <span data-testid={`badge-${kind.toLowerCase().replace("_", "-")}`} title={b.title} className={cn("badge whitespace-nowrap border text-[10px] font-bold tracking-wide", b.cls, className)}>
+    <span data-testid={`badge-${kind.toLowerCase().replace("_", "-")}`} title={b.title} className={cn("badge whitespace-nowrap border text-[10px] font-semibold tracking-wide", b.cls, className)}>
       {b.label}
     </span>
   );

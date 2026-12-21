@@ -191,7 +191,7 @@ export function TicketDesk({
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
       <div className="card flex min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-line p-3">
-          <h2 className="text-sm font-semibold text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
+          <h2 className="text-sm font-medium tracking-tight text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
           {mode === "staff" && (
             <div className="flex rounded-lg border border-line text-xs" role="group" aria-label="View">
               <span className="rounded-l-lg bg-white/[0.07] px-2 py-1 text-zinc-200" data-testid="view-list" aria-current="true">List</span>
@@ -216,19 +216,19 @@ export function TicketDesk({
             </Link>
           </div>
         )}
-        <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto scrollbar-thin">
+        <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto scrollbar-thin">
           {tickets.map((t) => (
             <li key={t.id}>
               <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-white/[0.07]")}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold text-white">
+                  <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-white">
                     {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Urgent" />}
                     {t.priority === "HIGH" && <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-label="High priority" />}
-                    <span className="truncate">#{t.id} {t.subject}</span>
+                    <span className="truncate"><span className="num">#{t.id}</span> {t.subject}</span>
                   </span>
                   <StatusBadge status={t.status} />
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
+                <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-white/58">
                   {t.category === "WORLD_BACKUP" && <span className="badge bg-red-500/15 text-red-300"><Archive className="h-3 w-3" />World hold</span>}
                   {mode === "staff" && <span className="truncate">{t.user.name ?? t.user.email}</span>}
                   <span className="ml-auto shrink-0"><TimeAgo date={t.updatedAt} /></span>
@@ -255,7 +255,7 @@ export function TicketDesk({
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
               <div className="min-w-0">
-                <h3 className="truncate text-base font-semibold text-white">#{selected.id} · {selected.subject}</h3>
+                <h3 className="truncate text-base font-medium tracking-tight text-white"><span className="num">#{selected.id}</span> · {selected.subject}</h3>
                 <div className="text-xs text-zinc-400">
                   {selected.category}{selected.serverName ? ` · ${selected.serverName}` : ""}
                   {mode === "staff" && ` · ${selected.user.email}${selected.user.discordUsername ? ` · Discord: ${selected.user.discordUsername}` : ""} · wallet ${selected.user.walletBalance === null ? "Hidden by Admin" : formatMoney(selected.user.walletBalance, currency)}`}
@@ -284,7 +284,7 @@ export function TicketDesk({
                   {selected.serverStatus === "TERMINATED" ? (
                     "The server has already been deleted, the automatic archive (if any) is mentioned in the thread below."
                   ) : selected.graceEndsAt ? (
-                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="font-mono font-bold text-red-200" />. Archive the world now so you can send it later, the archive is also made automatically at deletion while this ticket is open.</>
+                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="num font-semibold text-red-200" />. Archive the world now so you can send it later, the archive is also made automatically at deletion while this ticket is open.</>
                   ) : (
                     "Archive the customer's world folder now so you can send it to them later."
                   )}
@@ -310,9 +310,9 @@ export function TicketDesk({
             <div ref={thread} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-thin">
               {shown.map((m) => (
                 <div key={m.id} className={cn("flex", m.isStaff === (mode === "staff") ? "justify-end" : "justify-start")}>
-                  <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", m.isStaff ? "bg-accent/20 text-zinc-100" : "bg-white/10 text-zinc-100")}>
+                  <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 text-sm", m.isStaff ? "bg-white/[0.10] text-zinc-100" : "bg-white/[0.05] text-zinc-100")}>
                     <div className="mb-1 flex items-center gap-1.5 text-xs text-zinc-400">
-                      {m.isStaff && <Shield className="h-3 w-3 text-ice" />}
+                      {m.isStaff && <Shield className="h-3 w-3 text-white/60" />}
                       {m.author} · {dateTime(m.createdAt)}
                     </div>
                     <div className="whitespace-pre-wrap">{m.body}</div>
@@ -321,7 +321,7 @@ export function TicketDesk({
               ))}
               {pendingReplies.map((p) => (
                 <div key={p.tempId} className="flex justify-end" data-testid="pending-reply" data-state={p.state}>
-                  <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", p.state === "failed" ? "border border-red-500/40 bg-red-500/10 text-zinc-100" : "bg-accent/20 text-zinc-100 opacity-70")}>
+                  <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 text-sm", p.state === "failed" ? "border border-red-500/40 bg-red-500/10 text-zinc-100" : "bg-white/[0.10] text-zinc-100 opacity-70")}>
                     <div className="whitespace-pre-wrap">{p.body}</div>
                     <div className="mt-1.5 flex items-center gap-2 text-xs">
                       {p.state === "sending" ? (

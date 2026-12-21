@@ -44,11 +44,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
         <article className="rounded-2xl bg-white p-8 shadow-sm print:shadow-none" data-testid="receipt">
           <header className="flex items-start justify-between border-b border-zinc-200 pb-6">
             <div>
-              <div className="text-2xl font-black">{s.brandName}</div>
+              <div className="text-2xl font-semibold">{s.brandName}</div>
               <div className="text-sm text-zinc-500">Minecraft server hosting · Doha, Qatar</div>
             </div>
             <div className="text-right text-sm">
-              <div className="text-lg font-bold">{credit ? "RECEIPT" : "INVOICE / RECEIPT"}</div>
+              <div className="text-lg font-semibold">{credit ? "RECEIPT" : "INVOICE / RECEIPT"}</div>
               <div className="font-mono text-zinc-500">#{tx.id.slice(-10).toUpperCase()}</div>
               <div className="text-zinc-500">{fullDateTime(tx.createdAt)} (Asia/Qatar, UTC+3)</div>
             </div>
@@ -78,14 +78,14 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
               {lines.map((l, i) => (
                 <tr key={i} className="border-b border-zinc-100">
                   <td className="py-2">{l.label}</td>
-                  <td className={`py-2 text-right tabular-nums ${l.amount < 0 ? "text-emerald-700" : ""}`}>{l.amount < 0 ? "−" : ""}{formatMoney(Math.abs(l.amount), s.currency)}</td>
+                  <td className={`py-2 text-right tabular-nums ${l.amount < 0 ? "text-zinc-600" : ""}`}>{l.amount < 0 ? "−" : ""}{formatMoney(Math.abs(l.amount), s.currency)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
                 <td className="pt-4 text-right font-semibold">{credit ? "Amount credited" : "Total paid from wallet"}</td>
-                <td className="pt-4 text-right text-lg font-black tabular-nums">{formatMoney(total, s.currency)}</td>
+                <td className="pt-4 text-right text-lg font-semibold tabular-nums">{formatMoney(total, s.currency)}</td>
               </tr>
               <tr>
                 <td className="pt-1 text-right text-zinc-500">Wallet balance after</td>

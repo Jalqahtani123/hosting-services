@@ -35,7 +35,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
           onClick={() => run(() => setJavaVersion(server.id, null))}
           className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-left", server.javaVersion === null ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
         >
-          <span className="mt-0.5 font-mono text-sm font-bold text-ice">AUTO</span>
+          <span className="mt-0.5 font-mono text-sm font-semibold text-ice">AUTO</span>
           <span>
             <span className="block font-semibold text-white">Automatic (recommended). Java {auto}</span>
             <span className="text-xs text-zinc-400">Always uses the right Java for your Minecraft version.</span>

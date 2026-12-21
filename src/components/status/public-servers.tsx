@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 const REFRESH_MS = 30_000;
 const STATE_LABEL: Record<PublicServer["state"], string> = { online: "Online", offline: "Offline", starting: "Starting" };
 const STATE_BADGE: Record<PublicServer["state"], string> = {
-  online: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  starting: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  offline: "border-zinc-500/30 bg-zinc-500/10 text-zinc-300",
+  online: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+  starting: "border-amber-500/25 bg-amber-500/10 text-amber-300",
+  offline: "border-white/10 bg-white/[0.05] text-white/58",
 };
 
 /** Clipboard API with a textarea fallback for non-secure contexts / older browsers. */
@@ -57,8 +57,8 @@ function CopyAddress({ address }: { address: string }) {
     >
       <span className="min-w-0 truncate font-mono text-sm">{address}</span>
       <span className="relative inline-flex h-4 w-4 flex-none items-center justify-center" aria-hidden>
-        <Copy className={cn("absolute h-4 w-4 transition-all duration-200 motion-reduce:transition-none", copied ? "scale-50 opacity-0" : "scale-100 opacity-100")} />
-        <Check className={cn("absolute h-4 w-4 text-emerald-300 transition-all duration-200 motion-reduce:transition-none", copied ? "scale-100 opacity-100" : "scale-50 opacity-0")} />
+        <Copy className={cn("absolute h-4 w-4 transition-opacity duration-150 motion-reduce:transition-none", copied ? "opacity-0" : "opacity-100")} />
+        <Check className={cn("absolute h-4 w-4 text-zinc-200 transition-opacity duration-150 motion-reduce:transition-none", copied ? "opacity-100" : "opacity-0")} />
       </span>
       <span className="sr-only" role="status">{copied ? "Copied" : ""}</span>
     </button>
@@ -82,29 +82,29 @@ export function PublicServers({ initial }: { initial: StatusPayload }) {
 
   return (
     <section aria-labelledby="public-servers-title" className="space-y-3" data-testid="public-servers">
-      <h2 id="public-servers-title" className="text-lg font-bold text-white">Community servers</h2>
+      <h2 id="public-servers-title" className="text-lg font-medium tracking-tight text-white">Community servers</h2>
       {data.servers.length === 0 ? (
-        <div className="glass-panel px-4 py-8 text-center">
-          <p className="font-semibold text-white">No public servers yet</p>
+        <div className="border-y border-white/[0.08] px-4 py-8 text-center">
+          <p className="font-medium text-white">No public servers yet</p>
           <p className="mt-1 text-sm text-zinc-400">Servers that opt in to the status page will appear here.</p>
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="divide-y divide-white/[0.06] border-y border-white/[0.08]">
           {data.servers.map((s) => (
-            <li key={s.address} className="glass-panel flex min-w-0 flex-col gap-3 p-4" data-testid="public-server">
+            <li key={s.address} className="flex min-w-0 flex-col gap-2 py-3.5" data-testid="public-server">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="live-dot" data-state={s.state} aria-hidden />
-                  <h3 className="truncate font-semibold text-white">{s.name}</h3>
+                  <h3 className="truncate font-medium text-white">{s.name}</h3>
+                  <span className={cn("badge border", STATE_BADGE[s.state])}>{STATE_LABEL[s.state]}</span>
                 </div>
-                <span className={cn("badge border", STATE_BADGE[s.state])}>{STATE_LABEL[s.state]}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-300">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/58">
                 <span>{s.software} {s.version}</span>
                 <span className="num tabular-nums" aria-label="Players online">{s.players}/{s.maxPlayers || "-"} players</span>
               </div>
               {s.motd && <p className="line-clamp-2 break-words text-sm text-zinc-400">{s.motd}</p>}
-              <CopyAddress address={s.address} />
+              <div className="sm:max-w-sm"><CopyAddress address={s.address} /></div>
               {s.bedrockPort !== null && <p className="text-xs text-zinc-400">Bedrock players: use the same address with port <span className="tabular-nums">{s.bedrockPort}</span>.</p>}
             </li>
           ))}

@@ -148,7 +148,7 @@ function Sim() {
       {/* Same compact 2-row grid as the real panel header (149px on a phone). */}
       <div data-testid="demo-panel-header" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-line bg-canvas px-3 py-2 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-base font-bold text-zinc-200 sm:flex lg:h-11 lg:w-11">D</span>
+          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-base font-semibold text-zinc-200 sm:flex lg:h-11 lg:w-11">D</span>
           <div className="min-w-0">
             <h1 className="display truncate text-base leading-tight lg:text-xl">Demo SMP</h1>
             <div className="flex items-center gap-1.5 text-xs text-zinc-400" aria-live="polite">
@@ -165,7 +165,7 @@ function Sim() {
           </button>
         </div>
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
-          <button className={cn(powerBtn, "bg-brand text-[#04130d] hover:brightness-110")} disabled={!powerTransition(state, "start")} onClick={() => power("start")}><Play className="h-4 w-4" /> Start</button>
+          <button className={cn(powerBtn, "bg-brand text-[#08080a] hover:brightness-110")} disabled={!powerTransition(state, "start")} onClick={() => power("start")}><Play className="h-4 w-4" /> Start</button>
           <button className={cn(powerBtn, "border border-line bg-white/[0.06] text-white hover:bg-white/10")} disabled={!powerTransition(state, "restart")} onClick={() => power("restart")}><RotateCw className="h-4 w-4" /> Restart</button>
           <button className={cn(powerBtn, "border border-line bg-transparent text-zinc-200 hover:bg-white/5")} disabled={!powerTransition(state, "stop")} onClick={() => power("stop")}><Square className="h-4 w-4" /> Stop</button>
         </div>

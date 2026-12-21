@@ -49,7 +49,7 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
                 <td>
                   <div className="flex flex-wrap justify-end gap-1.5">
                     {s.hasFolder && <a className="btn-ghost btn-sm" href={`/api/admin/servers/${s.id}/download`} data-testid={`archived-download-${s.id}`}><Download className="h-3.5 w-3.5" /> ZIP</a>}
-                    <button className="btn-ghost btn-sm text-emerald-300" data-testid={`archived-restore-${s.id}`} onClick={() => { setStart(false); setBilling("KEEP"); setRestoring(s); }}><RotateCcw className="h-3.5 w-3.5" /> Restore</button>
+                    <button className="btn-ghost btn-sm text-zinc-200" data-testid={`archived-restore-${s.id}`} onClick={() => { setStart(false); setBilling("KEEP"); setRestoring(s); }}><RotateCcw className="h-3.5 w-3.5" /> Restore</button>
                     <button
                       className="btn-ghost btn-sm text-red-300"
                       data-testid={`archived-purge-${s.id}`}

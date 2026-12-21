@@ -150,7 +150,7 @@ export function VersionPicker({
       )}
       <p className="text-xs" data-testid="catalog-state">
         <span
-          className={`badge border border-line ${remote?.state === "live" ? "bg-emerald-500/10 text-emerald-300" : remote?.state === "cache" ? "bg-sky-500/10 text-sky-200" : "bg-white/[0.06] text-zinc-300"}`}
+          className={`badge border border-line ${remote?.state === "live" ? "bg-emerald-500/10 text-emerald-300" : remote?.state === "cache" ? "bg-white/[0.10] text-zinc-100 border-white/25" : "border-dashed bg-transparent text-white/58"}`}
           title={remote?.state === "live" ? "Fetched from the official source just now" : remote?.state === "cache" ? "Recently fetched list, refreshed regularly" : "Built-in list, shown while the live list loads or is unreachable"}
         >
           {remote?.state === "live" ? "Live catalog" : remote?.state === "cache" ? "Cached catalog" : "Built-in catalog"}

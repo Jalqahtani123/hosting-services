@@ -162,10 +162,10 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
     <div className="relative" ref={box}>
       <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white/5 text-zinc-300 hover:text-white lg:h-9 lg:w-9" aria-label={`${count} unread notices`}>
         <Bell className="h-4 w-4" />
-        {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
+        {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
       </button>
       {open && (
-        <div data-testid="notification-popover" className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-zinc-900 shadow-2xl">
+        <div data-testid="notification-popover" className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden glass-elevated rounded-xl">
           <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
             <span className="text-sm font-semibold text-white">Notifications</span>
             {count > 0 && (
@@ -196,7 +196,7 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
             {!items.length && <li className="px-4 py-6 text-center text-sm text-zinc-500">You&apos;re all caught up.</li>}
           </ul>
           <div className="space-y-2.5 border-t border-line bg-black/20 px-4 py-3" data-testid="notification-settings">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500"><Settings2 className="h-3 w-3" /> Alerts</div>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500"><Settings2 className="h-3 w-3" /> Alerts</div>
             <Toggle checked={prefs.sound} onChange={(v) => { save({ ...prefs, sound: v }); if (v) playChime(); }} label="Play a sound for new notifications" />
             <Toggle checked={prefs.browser && perm === "granted"} disabled={perm === "unsupported" || perm === "denied"} onChange={(v) => void toggleBrowser(v)} label="Browser notifications" />
             {perm === "denied" && <p className="text-[11px] text-amber-300">Notifications are blocked in your browser settings for this site.</p>}

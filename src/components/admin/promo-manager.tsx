@@ -37,7 +37,7 @@ function AvailableChip({ p, currency, onAdd }: { p: PromoRow; currency: string; 
       data-testid={`promo-available-${p.code}`}
     >
       <DragHandle attributes={attributes as unknown as Record<string, unknown>} listeners={listeners} />
-      <span className="font-mono font-bold text-white">{p.code}</span>
+      <span className="font-mono font-semibold text-white">{p.code}</span>
       <span className="text-xs text-zinc-400">{discountLabel(p, currency)}</span>
       <button type="button" className="btn-ghost btn-sm ms-auto" onClick={onAdd} aria-label={`Add ${p.code} to queue`}><Plus className="h-3.5 w-3.5" /> Queue</button>
     </div>
@@ -59,7 +59,7 @@ function QueueItem({ p, index, currency, onRemove, onSaveText, pending }: { p: P
           <div className="flex flex-wrap items-center gap-2">
             <DragHandle attributes={h.attributes} listeners={h.listeners} />
             <span className="w-6 text-center font-mono text-xs text-zinc-500">#{index + 1}</span>
-            <span className="font-mono font-bold text-white">{p.code}</span>
+            <span className="font-mono font-semibold text-white">{p.code}</span>
             <span className="text-xs text-zinc-400">{discountLabel(p, currency)}</span>
             {index === 0 && <span className="badge bg-white/[0.07] text-zinc-200">Showing first</span>}
             {!p.active && <span className="badge bg-zinc-500/20 text-zinc-300">inactive, skipped</span>}
@@ -172,7 +172,7 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
               </QueueDrop>
             </div>
           </div>
-          <DragOverlay>{dragged ? <div className="rounded-xl border border-white/40 bg-zinc-900 px-3 py-2 font-mono font-bold text-white shadow-xl">{dragged.code}</div> : null}</DragOverlay>
+          <DragOverlay>{dragged ? <div className="rounded-xl border border-white/40 bg-zinc-900 px-3 py-2 font-mono font-semibold text-white shadow-xl">{dragged.code}</div> : null}</DragOverlay>
         </DndContext>
       </section>
 
@@ -187,7 +187,7 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
             <tbody>
               {promos.map((p) => (
                 <tr key={p.id} className={cn(!p.active && "opacity-60")} data-testid={`promo-row-${p.code}`}>
-                  <td className="font-mono font-bold text-white">{p.code}{p.barQueueOrder !== null && <span className="badge ms-2 bg-white/[0.07] text-zinc-200">queued</span>}</td>
+                  <td className="font-mono font-semibold text-white">{p.code}{p.barQueueOrder !== null && <span className="badge ms-2 bg-white/[0.07] text-zinc-200">queued</span>}</td>
                   <td>{discountLabel(p, currency)}</td>
                   <td className="tabular-nums">{p.uses}{p.maxUses ? ` / ${p.maxUses}` : ""}</td>
                   <td className="text-xs">{p.expiresAt ? shortDate(p.expiresAt) : "never"}</td>

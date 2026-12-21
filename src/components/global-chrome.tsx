@@ -127,8 +127,8 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
 
   let n = -1;
   return (
-    <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-black/60 p-4 pt-[10vh] backdrop-blur-sm" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-surface2 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+    <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-black/55 p-4 pt-[10vh] backdrop-blur-sm" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-4">
           <Search className="h-4 w-4 text-zinc-500" />
           <input
@@ -157,7 +157,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
         <div className="max-h-[60vh] overflow-y-auto p-2 scrollbar-thin">
           {groups.map((g) => (
             <div key={g.kind} className="mb-1">
-              <div className="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+              <div className="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-white/58">
                 {g.kind === "recent" && <Clock className="h-3 w-3" />} {g.label}
               </div>
               {g.items.map((item) => {
@@ -172,9 +172,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                     aria-selected={idx === i}
                     onMouseEnter={() => setI(idx)}
                     onClick={() => go(item)}
-                    className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm", idx === i ? "bg-white/[0.08] text-white" : "text-zinc-300")}
+                    className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm", idx === i ? "bg-white/[0.09] text-white" : "text-white/70")}
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-ice" />
+                    <Icon className="h-4 w-4 shrink-0 text-white/50" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{item.label}</span>
                       {item.sub && <span className="block truncate text-xs text-zinc-500">{item.sub}</span>}
@@ -205,7 +205,7 @@ function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: ()
       <div data-testid="shortcut-sheet" className="space-y-5">
         {(["Global", "Console"] as const).map((group) => (
           <div key={group}>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-zinc-500">{group}</div>
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-white/58">{group}</div>
             <ul className="space-y-1.5">
               {rows.filter((r) => r.group === group).map((r) => (
                 <li key={r.label} className="flex items-center justify-between gap-3 text-sm text-zinc-300">

@@ -29,7 +29,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={onClose}>
-      <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface2 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-4">
           <Search className="h-4 w-4 text-zinc-500" />
           <input

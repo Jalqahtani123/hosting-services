@@ -103,7 +103,7 @@ function HealthPills({ pills }: { pills: (Pill & { key: string })[] }) {
     <div className="flex flex-wrap gap-2 text-xs" data-testid="health-pills">
       {pills.map((p) => (
         <span key={p.key} data-testid={`health-${p.key}`} data-status={p.status} title={p.tooltip} className={cn("badge cursor-help", PILL_STYLE[p.status])}>
-          <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-brand" : p.status === "amber" ? "bg-amber-400" : "bg-red-400")} />
+          <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-emerald-400" : p.status === "amber" ? "bg-amber-400" : "bg-red-400")} />
           {p.label}
           <span className="sr-only">, {p.tooltip}</span>
         </span>

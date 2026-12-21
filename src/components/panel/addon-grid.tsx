@@ -58,7 +58,7 @@ export function AddonGrid({
   }, [serverId, projectType, category, source, debounced]);
 
   const cats = CATEGORIES.filter((c) => (c.id !== "modpacks" || modded) && showCategories);
-  const pill = (active: boolean) => cn("min-h-8 shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition", active ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200" : "border-line text-zinc-300 hover:text-white");
+  const pill = (active: boolean) => cn("min-h-8 shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition", active ? "border-white/20 bg-white/[0.08] text-zinc-200" : "border-line text-zinc-300 hover:text-white");
   const loading = projects === null;
 
   return (

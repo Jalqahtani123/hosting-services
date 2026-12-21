@@ -61,7 +61,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
       <div id="monthly-report-sheet" className="card card-pad space-y-6 print:border-0 print:bg-white print:p-0 print:text-black">
         <header>
-          <h2 className="text-xl font-black text-white print:text-black">{s.brandName}, monthly report</h2>
+          <h2 className="text-xl font-semibold text-white print:text-black">{s.brandName}, monthly report</h2>
           <p className="text-sm text-zinc-400 print:text-zinc-700">{label} · amounts in {s.currency}</p>
         </header>
 
@@ -73,7 +73,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <h3 className="mb-2 font-bold text-white print:text-black">Revenue by type</h3>
+          <h3 className="mb-2 font-semibold text-white print:text-black">Revenue by type</h3>
           <div className="table-scroll">
             <table className="data-table w-full print:text-black">
               <thead><tr><th>Type</th><th className="text-right">Transactions</th><th className="text-right">Revenue</th></tr></thead>
@@ -83,13 +83,13 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
                 ))}
                 {!rev.rows.length && <tr><td colSpan={3} className="py-4 text-center text-zinc-500">No revenue recorded this month.</td></tr>}
               </tbody>
-              {rev.rows.length > 0 && <tfoot><tr><td className="font-bold">Total</td><td /><td className="text-right font-bold tabular-nums">{formatMoney(rev.total, s.currency)}</td></tr></tfoot>}
+              {rev.rows.length > 0 && <tfoot><tr><td className="font-semibold">Total</td><td /><td className="text-right font-semibold tabular-nums">{formatMoney(rev.total, s.currency)}</td></tr></tfoot>}
             </table>
           </div>
         </section>
 
         <section>
-          <h3 className="mb-2 font-bold text-white print:text-black">Top customers by spend</h3>
+          <h3 className="mb-2 font-semibold text-white print:text-black">Top customers by spend</h3>
           <div className="table-scroll">
             <table className="data-table w-full print:text-black">
               <thead><tr><th>#</th><th>Customer</th><th className="text-right">Orders</th><th className="text-right">Spend</th></tr></thead>
@@ -111,7 +111,7 @@ function Stat({ label, value, testid }: { label: string; value: string; testid: 
   return (
     <div className="rounded-xl border border-line p-4 print:border-zinc-400">
       <div className="text-xs uppercase tracking-wide text-zinc-400 print:text-zinc-700">{label}</div>
-      <div className="mt-1 text-2xl font-black tabular-nums text-white print:text-black" data-testid={testid}>{value}</div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums text-white print:text-black" data-testid={testid}>{value}</div>
     </div>
   );
 }

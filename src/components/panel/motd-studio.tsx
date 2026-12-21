@@ -16,7 +16,7 @@ function MotdLine({ text }: { text: string }) {
         <span
           key={i}
           style={{ color: s.color }}
-          className={cn(s.bold && "font-bold", s.italic && "italic", s.underline && "underline", s.strike && "line-through", s.obfuscated && "blur-[1.5px]")}
+          className={cn(s.bold && "font-semibold", s.italic && "italic", s.underline && "underline", s.strike && "line-through", s.obfuscated && "blur-[1.5px]")}
         >
           {s.text}
         </span>
@@ -109,7 +109,7 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           <span className="label">Colors (inserted into line {active + 1})</span>
           <div className="flex flex-wrap gap-1.5">
             {COLOR_CODES.map((c) => (
-              <button key={c.code} title={`${c.name} (&${c.code})`} aria-label={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-11 w-11 rounded-md border border-white/20 sm:h-7 sm:w-7 transition hover:scale-110" style={{ background: c.hex }} />
+              <button key={c.code} title={`${c.name} (&${c.code})`} aria-label={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-11 w-11 rounded-md border border-white/20 sm:h-7 sm:w-7" style={{ background: c.hex }} />
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">

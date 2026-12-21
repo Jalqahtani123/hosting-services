@@ -74,11 +74,11 @@ export function ConnectAddresses({ server, domainSuffix, withTest = false }: { s
     <div className="min-w-0 space-y-3" data-testid="connect-addresses">
       <dl className="space-y-2 text-sm">
         <div className="min-w-0">
-          <dt className="mb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-400">Domain</dt>
+          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Domain</dt>
           <dd className="min-w-0">{a.domain ? <CopyButton value={a.domain} /> : <span className="text-xs text-zinc-500">No custom domain, choose one in Billing &amp; Domain</span>}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="mb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-400">IP : port</dt>
+          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">IP : port</dt>
           <dd className="min-w-0">
             {a.numeric ? (a.masked ? <span className="font-mono text-xs text-zinc-300">{a.numeric}</span> : <CopyButton value={a.numeric} />) : <span className="text-xs text-zinc-500">Appears once the server is installed</span>}
           </dd>

@@ -70,7 +70,7 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
 
   return (
     <div className="card card-pad min-w-0 space-y-4" data-testid="domain-card">
-      <h3 className="flex items-center gap-2 text-lg font-bold text-white">
+      <h3 className="flex items-center gap-2 text-lg font-semibold text-white">
         <Globe className="h-5 w-5 text-ice" /> Domain
         <HelpTip label="What is a custom domain?">A short name players can type instead of numbers, like <b>myserver.{domainSuffix}</b>. We create the DNS records for you; if you rename it, the old name stops working. You can change it {RENAME_LIMIT} times per day.</HelpTip>
       </h3>

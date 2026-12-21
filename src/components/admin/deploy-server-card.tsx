@@ -71,7 +71,7 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
     <form onSubmit={submit} className="glass-panel mb-6 space-y-4 p-4 sm:p-5" data-testid="deploy-card" aria-labelledby="deploy-title">
       <div className="flex items-center gap-2">
         <Rocket className="h-4 w-4 text-brand" aria-hidden />
-        <h2 id="deploy-title" className="font-bold text-white">Deploy server for customer</h2>
+        <h2 id="deploy-title" className="font-semibold text-white">Deploy server for customer</h2>
       </div>
 
       <div>

@@ -50,31 +50,31 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
   ];
 
   return (
-    <div className="card group p-4 transition hover:border-white/20" data-testid="server-card">
+    <div className="card group p-4 transition-colors duration-150 hover:border-white/[0.16]" data-testid="server-card">
       <div className="flex items-start gap-2">
         {handle}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <Link href={`/dashboard/servers/${server.id}`} className="min-w-0">
-              <span className="block truncate text-base font-semibold text-white group-hover:underline">{server.name}</span>
+              <span className="block truncate text-base font-medium tracking-tight text-white group-hover:underline">{server.name}</span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
-                <span className="rounded-md border border-line bg-surface2 px-1.5 py-0.5 text-zinc-300">{software} <span className="num">{server.version}</span></span>
-                {server.isExternal && <span className="rounded-md border border-line px-1.5 py-0.5 text-zinc-400">External</span>}
+                <span className="text-white/58">{software} <span className="num">{server.version}</span></span>
+                {server.isExternal && <span className="text-white/55">External</span>}
                 {server.isTrial && <TrialBadge trialEndsAt={server.trialEndsAt} />}
               </span>
             </Link>
             <span className="inline-flex shrink-0 items-center gap-2 pt-0.5 text-xs font-medium text-zinc-300" data-testid="server-status">
-              <span className={cn(live ? "dot-live" : "inline-block h-2 w-2 rounded-full", !live && (busy ? "bg-ember" : server.status === "CRASHED" ? "bg-red-500" : "bg-zinc-600"))} aria-hidden />
+              <span className={cn(live ? "dot-live" : "inline-block h-1.5 w-1.5 rounded-full", !live && (busy ? "bg-ember" : server.status === "CRASHED" ? "bg-red-500" : "bg-white/25"))} aria-hidden />
               {statusText}
             </span>
           </div>
 
           <ServerBadges className="mt-3" source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, isOwner: server.isOwner }} />
           {server.billingState === "GRACE_PERIOD" && server.graceEndsAt && (
-            <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-200">
+            <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-500/25 px-2.5 py-1.5 text-xs text-red-300">
               <AlertOctagon className="h-3.5 w-3.5 shrink-0" />
               <span>
-                Payment overdue, <Countdown to={server.graceEndsAt} className="num font-bold" /> left before permanent deletion
+                Payment overdue, <Countdown to={server.graceEndsAt} className="num font-semibold" /> left before permanent deletion
               </span>
             </div>
           )}
@@ -85,23 +85,23 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
             <button
               type="button"
               onClick={copy}
-              className="mt-3 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-1.5 text-start transition hover:border-white/20 sm:min-h-9"
+              className="mt-3 flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-white/[0.10] bg-black/30 px-3 py-1.5 text-start transition-colors duration-150 hover:bg-black/40 sm:min-h-9"
               aria-label={`Copy address ${address.text}`}
               data-testid="copy-ip"
             >
               <code className="num min-w-0 truncate text-xs text-zinc-200" dir="ltr">{address.text}</code>
-              {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-zinc-500" />}
+              {copied ? <Check className="h-3.5 w-3.5 shrink-0 text-zinc-200" /> : <Copy className="h-3.5 w-3.5 shrink-0 text-white/40" />}
             </button>
           ) : (
             <div className="num mt-3 truncate text-xs text-zinc-500" dir="ltr" data-testid="ip-text">{address.text}</div>
           )}
 
           <div className="mt-3" data-testid="plan-limits">
-            <div className="eyebrow mb-1.5">Plan limits</div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="eyebrow mb-1">Plan limits</div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
               {limits.map((l) => (
-                <span key={l.label} className="num inline-flex items-baseline gap-1.5 rounded-lg border border-line bg-surface2 px-2 py-1 text-xs">
-                  <span className="font-sans text-zinc-500">{l.label}</span>
+                <span key={l.label} className="num inline-flex items-baseline gap-1.5 text-xs">
+                  <span className="font-sans text-white/55">{l.label}</span>
                   <span className="text-zinc-100">{l.value}</span>
                 </span>
               ))}

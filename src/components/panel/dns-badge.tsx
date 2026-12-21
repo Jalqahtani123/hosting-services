@@ -13,7 +13,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
   const { run, pending } = useAction();
   if (!server.subdomain) {
     return (
-      <span className="badge border border-sky-500/30 bg-sky-500/10 text-sky-300" title="Players join with the numeric IP and port">
+      <span className="badge border border-white/15 bg-white/[0.08] text-zinc-300" title="Players join with the numeric IP and port">
         <Globe className="h-3 w-3" /> Port {server.port ?? "-"} open
       </span>
     );
@@ -25,7 +25,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
       : m.tone === "error"
         ? "border-red-500/30 bg-red-500/10 text-red-300"
         : m.tone === "syncing"
-          ? "border-sky-500/30 bg-sky-500/10 text-sky-300"
+          ? "border-white/15 bg-white/[0.08] text-zinc-300"
           : "border-line bg-white/5 text-zinc-300";
   return (
     <span className="inline-flex shrink-0 items-center gap-1">

@@ -24,8 +24,8 @@ import { TimeAgo } from "@/components/time-ago";
 import { cn } from "@/lib/utils";
 
 const SOURCE_STYLE: Record<PortClaim["source"], string> = {
-  database: "bg-sky-500/15 text-sky-300",
-  crafty: "bg-sky-500/15 text-sky-300",
+  database: "bg-white/[0.08] text-zinc-300",
+  crafty: "bg-white/[0.08] text-zinc-300",
   docker: "bg-amber-500/15 text-amber-300",
 };
 const SOURCE_LABEL: Record<PortClaim["source"], string> = { database: "Website DB", crafty: "Crafty", docker: "Docker" };
@@ -148,13 +148,13 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
     return (
       <div className="card card-pad flex flex-wrap items-center justify-between gap-3" data-testid="port-summary">
         <div className="min-w-0">
-          <h2 className="font-bold text-white">Customer ports {scan ? `${scan.pool.start}–${scan.pool.end}` : ""}</h2>
+          <h2 className="font-semibold text-white">Customer ports {scan ? `${scan.pool.start}–${scan.pool.end}` : ""}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
             {scan && model ? (
               <>
                 <span className="badge bg-white/10 text-zinc-200 tabular-nums">{model.usedLabel}</span>
-                <span data-testid="next-free-port" className={cn("badge tabular-nums", scan.next ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300")}>{model.nextLabel}</span>
-                <span className={cn("badge tabular-nums", conflicts.length ? "bg-red-500/15 text-red-300" : "bg-emerald-500/15 text-emerald-300")}>
+                <span data-testid="next-free-port" className={cn("badge tabular-nums", scan.next ? "bg-white/[0.08] text-zinc-200" : "bg-red-500/15 text-red-300")}>{model.nextLabel}</span>
+                <span className={cn("badge tabular-nums", conflicts.length ? "bg-red-500/15 text-red-300" : "bg-white/[0.08] text-zinc-200")}>
                   {conflicts.length ? `${conflicts.length} conflict${conflicts.length === 1 ? "" : "s"}` : "No conflicts"}
                 </span>
               </>
@@ -185,7 +185,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span data-testid="next-free-port" className={cn("badge tabular-nums", scan?.next ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/15 text-red-300")}>{model ? model.nextLabel : "Next free: …"}</span>
+            <span data-testid="next-free-port" className={cn("badge tabular-nums", scan?.next ? "bg-white/[0.08] text-zinc-200" : "bg-red-500/15 text-red-300")}>{model ? model.nextLabel : "Next free: …"}</span>
             <button className="btn-ghost btn-sm" data-testid="rescan-ports" disabled={loading} onClick={() => void load(true)}>
               <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Re-scan ports now
             </button>
@@ -199,8 +199,8 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         )}
         {scan && (
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="badge bg-sky-500/15 text-sky-300">Website DB: on</span>
-            <span className={cn("badge", scan.sources.crafty === "ok" ? "bg-sky-500/15 text-sky-300" : scan.sources.crafty === "error" ? "bg-red-500/15 text-red-300" : "bg-zinc-500/15 text-zinc-400")}>
+            <span className="badge bg-white/[0.08] text-zinc-300">Website DB: on</span>
+            <span className={cn("badge", scan.sources.crafty === "ok" ? "bg-white/[0.08] text-zinc-300" : scan.sources.crafty === "error" ? "bg-red-500/15 text-red-300" : "bg-zinc-500/15 text-zinc-400")}>
               Crafty: {scan.sources.crafty === "ok" ? "scanned" : scan.sources.crafty === "error" ? "error" : "not connected"}
             </span>
             <span className={cn("badge", scan.sources.docker === "ok" ? "bg-amber-500/15 text-amber-300" : "bg-zinc-500/15 text-zinc-400")}>Docker: {scan.sources.docker === "ok" ? "scanned" : "not reachable"}</span>
@@ -213,7 +213,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
 
       <div className="card card-pad space-y-3" data-testid="active-ports">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-white">Active ports <span className="text-sm font-normal text-zinc-500 tabular-nums">({visible.length})</span></h3>
+          <h3 className="font-semibold text-white">Active ports <span className="text-sm font-normal text-zinc-500 tabular-nums">({visible.length})</span></h3>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <label className="relative min-w-0 flex-1 basis-44">
               <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
@@ -304,8 +304,8 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
       </div>
 
       <div className="card card-pad space-y-3" data-testid="port-conflicts">
-        <h3 className="flex items-center gap-2 font-bold text-white">
-          {conflicts.length ? <AlertTriangle className="h-4 w-4 text-red-300" /> : <CheckCircle2 className="h-4 w-4 text-emerald-300" />} Conflict detector
+        <h3 className="flex items-center gap-2 font-semibold text-white">
+          {conflicts.length ? <AlertTriangle className="h-4 w-4 text-red-300" /> : <CheckCircle2 className="h-4 w-4 text-zinc-200" />} Conflict detector
         </h3>
         {conflicts.length ? (
           <ul className="space-y-2 text-sm">
@@ -317,7 +317,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-emerald-300">{scan ? "No port is claimed by two different servers." : "…"}</p>
+          <p className="text-sm text-zinc-200">{scan ? "No port is claimed by two different servers." : "…"}</p>
         )}
       </div>
     </div>

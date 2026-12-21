@@ -22,10 +22,10 @@ import type { ToolId } from "./tools";
 
 /** Emerald only when the server is really up; everything else stays neutral, warm or cold. */
 const STATUS_DOT: Record<string, string> = {
-  RUNNING: "bg-brand",
+  RUNNING: "bg-emerald-400",
   STARTING: "bg-ember animate-pulse motion-reduce:animate-none",
   STOPPING: "bg-ember animate-pulse motion-reduce:animate-none",
-  INSTALLING: "bg-ice animate-pulse motion-reduce:animate-none",
+  INSTALLING: "bg-zinc-300 animate-pulse motion-reduce:animate-none",
   CRASHED: "bg-red-400",
   SUSPENDED: "bg-ember",
 };
@@ -144,11 +144,11 @@ export function PanelHeader({
   }, [menuOpen]);
   const attention = attentionChips(server, status, isStaff);
   const nodeLabel = server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
-  const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
+  const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
 
   return (
     <>
-      <div data-testid="panel-header" className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 border-b border-line bg-canvas/90 px-3 py-2 backdrop-blur lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
+      <div data-testid="panel-header" className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 glass-elevated rounded-none border-x-0 border-t-0 bg-[rgba(8,8,10,0.6)] px-3 py-2 shadow-none lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {onMenu && (
             <button type="button" className="-ms-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 hover:text-white lg:hidden" onClick={onMenu} aria-label="Open server menu">
@@ -159,7 +159,7 @@ export function PanelHeader({
             // eslint-disable-next-line @next/next/no-img-element
             <img ref={icon.ref} src={iconUrl} alt="" className="hidden h-9 w-9 shrink-0 rounded-lg bg-black/40 [image-rendering:pixelated] sm:block lg:h-11 lg:w-11" onError={icon.onError} />
           ) : (
-            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface2 text-base font-bold text-zinc-200 sm:flex lg:h-11 lg:w-11">{server.name.charAt(0).toUpperCase()}</span>
+            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-base font-medium text-zinc-200 sm:flex lg:h-11 lg:w-11">{server.name.charAt(0).toUpperCase()}</span>
           )}
           <div className="min-w-0">
             <h1 className="display truncate text-base leading-tight lg:text-xl">{server.name}</h1>
@@ -176,7 +176,7 @@ export function PanelHeader({
         <div className="flex items-center gap-1 lg:order-last">
           {server.isTrial && <TrialBadge trialEndsAt={server.trialEndsAt} className="max-w-[9.5rem] truncate" />}
           {attention.map((a) => (
-            <span key={a.key} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface2 px-2 py-1 text-[11px] font-semibold text-zinc-200 sm:hidden" title={a.title} data-testid={`header-attention-${a.key}`}>
+            <span key={a.key} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-2 py-1 text-[11px] font-medium tabular-nums text-zinc-200 sm:hidden" title={a.title} data-testid={`header-attention-${a.key}`}>
               <span className={cn("h-1.5 w-1.5 rounded-full", a.dot)} aria-hidden /> {a.label}
             </span>
           ))}
@@ -185,7 +185,7 @@ export function PanelHeader({
               <MoreVertical className="h-5 w-5" />
             </button>
             {menuOpen && (
-              <div className="absolute end-0 top-full z-40 mt-1 w-64 rounded-xl border border-line bg-surface2 p-1.5 shadow-2xl">
+              <div className="absolute end-0 top-full z-40 mt-1 w-64 glass-elevated rounded-xl p-1.5">
                 <div className="space-y-1.5 border-b border-line px-2.5 pb-2 pt-1.5 text-xs text-zinc-400">
                   <div>Node: <span className="text-zinc-200">{nodeLabel}</span></div>
                   <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
@@ -219,10 +219,10 @@ export function PanelHeader({
         </div>
         <AddressPill address={conn} className="col-span-2 lg:col-span-1" />
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
-          <button className={cn(powerBtn, "bg-brand text-[#04130d] hover:brightness-110")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
+          <button className={cn(powerBtn, "bg-[#f5f5f7] text-[#08080a] hover:brightness-95")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
             <Play className="h-4 w-4" /> Start
           </button>
-          <button className={cn(powerBtn, "border border-line bg-white/[0.06] text-white hover:bg-white/10")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
+          <button className={cn(powerBtn, "border border-white/[0.12] bg-white/[0.06] text-white hover:bg-white/[0.10]")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
             <RotateCw className="h-4 w-4" /> Restart
           </button>
           <button className={cn(powerBtn, "border border-line bg-transparent text-zinc-200 hover:bg-white/5")} disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">

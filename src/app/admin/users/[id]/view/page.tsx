@@ -51,7 +51,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
 
       <section className="card card-pad space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold text-white">Servers ({u.servers.length})</h2>
+          <h2 className="font-semibold text-white">Servers ({u.servers.length})</h2>
           <span className="text-sm text-zinc-400">Wallet {balance === null ? <Hidden /> : <b className="text-white">{formatMoney(balance, s.currency)}</b>}</span>
         </div>
         <div className="table-scroll">
@@ -74,7 +74,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
       </section>
 
       <section className="card card-pad space-y-3">
-        <h2 className="font-bold text-white">Wallet ledger</h2>
+        <h2 className="font-semibold text-white">Wallet ledger</h2>
         {!walletVisible ? (
           <p className="text-sm text-zinc-400"><Hidden /> <span className="ms-2">Your Admin has not granted access to wallet details.</span></p>
         ) : (
@@ -82,7 +82,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
             {u.walletTransactions.map((t) => (
               <li key={t.id} className="flex items-start justify-between gap-3 py-2">
                 <span className="min-w-0"><span className="block text-zinc-200">{t.note ?? t.type}</span><span className="text-xs text-zinc-500">{t.type} · {dateTime(t.createdAt)}</span></span>
-                <span className={`shrink-0 font-mono tabular-nums ${t.amount >= 0 ? "text-emerald-400" : "text-red-400"}`}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</span>
+                <span className={`shrink-0 font-mono tabular-nums ${t.amount >= 0 ? "text-zinc-200" : "text-red-400"}`}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</span>
               </li>
             ))}
             {u.walletTransactions.length === 0 && <li className="py-3 text-zinc-500">No transactions.</li>}
@@ -91,7 +91,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
       </section>
 
       <section className="card card-pad space-y-3">
-        <h2 className="font-bold text-white">Open tickets ({u.tickets.length})</h2>
+        <h2 className="font-semibold text-white">Open tickets ({u.tickets.length})</h2>
         <ul className="divide-y divide-line text-sm">
           {u.tickets.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2">

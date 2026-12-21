@@ -34,9 +34,9 @@ export function PromoBar({ text, code, left, lang, expiresAt = null }: { text: s
   const [expired, setExpired] = useState(false);
   if (expired) return null;
   return (
-    <div data-testid="promo-bar" className="border-b border-line bg-surface2 text-zinc-100">
+    <div data-testid="promo-bar" className="border-b border-white/[0.08] bg-white/[0.05] text-zinc-100">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-sm font-medium">
-        <Tag className="h-4 w-4 shrink-0 text-ice" />
+        <Tag className="h-4 w-4 shrink-0 text-white/60" />
         <span>{text}</span>
         {code && (
           <button

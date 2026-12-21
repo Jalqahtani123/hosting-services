@@ -27,7 +27,7 @@ export function PurgeDemoCard() {
     <section className="card card-pad border-red-500/20" data-testid="purge-demo">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-bold text-white"><ShieldAlert className="h-4 w-4 text-red-300" /> Clean slate: purge demo / test data</h2>
+          <h2 className="flex items-center gap-2 font-semibold text-white"><ShieldAlert className="h-4 w-4 text-red-300" /> Clean slate: purge demo / test data</h2>
           <p className="mt-1 max-w-2xl text-sm text-zinc-400">
             Removes accounts and servers left behind by older demo seeds (player@example.com, staff@example.com, “DriftPVP Practice”, “Lobby Proxy”…), with their tickets and ledger rows.
             Real customers, their servers, wallet deposits and your owner account are never touched.
@@ -61,7 +61,7 @@ export function PurgeDemoCard() {
             </dl>
           )}
           {report && total === 0 ? (
-            <p className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">No demo data found, your database is already clean.</p>
+            <p className="rounded-xl bg-white/[0.08] px-3 py-2 text-sm text-zinc-200">No demo data found, your database is already clean.</p>
           ) : (
             <form
               className="space-y-3"

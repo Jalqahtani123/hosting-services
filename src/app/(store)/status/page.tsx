@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Status" };
 const DAY = 86_400_000;
 
 function barColor(pct: number | null) {
-  if (pct === null) return "bg-zinc-700/60";
+  if (pct === null) return "bg-white/10";
   if (pct >= 99.5) return "bg-emerald-500";
   if (pct >= 95) return "bg-amber-400";
   return "bg-red-500";
@@ -37,19 +37,19 @@ export default async function StatusPage() {
   const allOk = nodes.every((n) => n.status === "ONLINE");
   const spots = cap.spots;
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 sm:px-6 sm:py-10">
-      <div className="card card-pad">
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
+      <div>
         <div className="flex items-center gap-3">
-          <span className={allOk ? "dot-live" : "inline-block h-2 w-2 rounded-full bg-ember"} />
+          <span className={allOk ? "dot-live" : "inline-block h-1.5 w-1.5 rounded-full bg-ember"} />
           <h1 className="display text-xl sm:text-2xl">{allOk ? t(lang, "status.allOk") : t(lang, "status.partial")}</h1>
         </div>
-        <p className="num mt-2 text-sm text-zinc-400">{t(lang, "status.running", { running, total })}</p>
+        <p className="num mt-2 text-sm text-white/58">{t(lang, "status.running", { running, total })}</p>
       </div>
 
-      <div className="card card-pad flex flex-wrap items-center justify-between gap-3" data-testid="status-spots">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/[0.08] py-4" data-testid="status-spots">
         <div>
           <div className="eyebrow">{t(lang, "status.spots")}</div>
-          <div className={cn("num text-xl font-bold", spots.remaining ? "text-white" : "text-red-300")}>
+          <div className={cn("num text-xl font-semibold", spots.remaining ? "text-white" : "text-red-300")}>
             {spots.remaining
               ? t(lang, "status.spotsOpen", { open: spots.remaining, max: spots.max })
               : t(lang, "status.spotsFull", { used: spots.used, max: spots.max })}
@@ -60,8 +60,8 @@ export default async function StatusPage() {
 
       <PublicServers initial={publicServers} />
 
-      <div className="card card-pad space-y-6">
-        <h2 className="text-lg font-bold text-white">{t(lang, "status.uptime")}</h2>
+      <div className="space-y-6">
+        <h2 className="text-lg font-medium tracking-tight text-white">{t(lang, "status.uptime")}</h2>
         {nodes.map((n) => {
           const bars = Array.from({ length: 30 }, (_, i) => {
             const d = new Date(from.getTime() + i * DAY);
@@ -74,10 +74,10 @@ export default async function StatusPage() {
           return (
             <div key={n.id} data-testid="status-node">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="font-semibold text-white">{n.flag} {n.name} <span className="text-sm font-normal text-zinc-400">· {n.region}</span></div>
+                <div className="font-medium text-white">{n.flag} {n.name} <span className="text-sm font-normal text-zinc-400">· {n.region}</span></div>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="tabular-nums text-zinc-300">{tot ? `${((up / tot) * 100).toFixed(2)}%` : "-"} {t(lang, "status.last30")}</span>
-                  <span className={cn("badge border", n.status === "ONLINE" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : n.status === "MAINTENANCE" ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-red-500/30 bg-red-500/10 text-red-300")}>
+                  <span className={cn("badge border", n.status === "ONLINE" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : n.status === "MAINTENANCE" ? "border-amber-500/25 bg-amber-500/10 text-amber-300" : "border-red-500/25 bg-red-500/10 text-red-300")}>
                     {t(lang, `node.${n.status}`)}
                   </span>
                 </div>

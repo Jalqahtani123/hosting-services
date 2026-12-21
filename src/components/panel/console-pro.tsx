@@ -111,7 +111,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-line bg-[#0c0e14]", full && "fixed inset-3 z-50 shadow-2xl")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2.5 sm:px-4">
-        <span className="font-mono text-xs font-bold tracking-wider text-white">&gt;_ LIVE CONSOLE</span>
+        <span className="font-mono text-xs font-semibold tracking-wider text-white">&gt;_ LIVE CONSOLE</span>
         <span className={cn("badge border", running ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-zinc-500/30 bg-zinc-500/10 text-zinc-400")}>
           <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse motion-reduce:animate-none")} /> {running ? "Live" : "Offline"}
         </span>
@@ -159,7 +159,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-400 hover:text-white")}>
               {label}{" "}
               {id !== "all" && counts[id] > 0 && (
-                <span className={cn("ml-1 rounded px-1 tabular-nums", id === "errors" ? "bg-red-500/20 text-red-300" : id === "warnings" ? "bg-amber-500/20 text-amber-300" : "bg-sky-500/20 text-sky-300")}>{counts[id]}</span>
+                <span className={cn("ml-1 rounded px-1 tabular-nums", id === "errors" ? "bg-red-500/20 text-red-300" : id === "warnings" ? "bg-amber-500/20 text-amber-300" : "bg-white/[0.08] text-zinc-300")}>{counts[id]}</span>
               )}
             </button>
           ))}
@@ -229,7 +229,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
       {canSend && (
         <div className="space-y-2.5 border-t border-line px-3 py-3 sm:px-4">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">⚡ Quick</span>
+            <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">⚡ Quick</span>
             {QUICK_COMMANDS.map((q) => (
               <button
                 key={q.label}

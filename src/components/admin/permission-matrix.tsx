@@ -71,7 +71,7 @@ export function PermissionMatrix({ value, onChange, disabled, baseline, showPres
           {changes && (changes.on.length > 0 || changes.off.length > 0) && (
             <div className="rounded-xl border border-line bg-white/[0.03] p-3 text-xs" data-testid="staff-preset-preview" aria-live="polite">
               <div className="mb-1 font-semibold text-zinc-300">Preview (not saved yet)</div>
-              {changes.on.length > 0 && <p className="text-emerald-300">Turns on: {changes.on.map(labelOf).join(", ")}</p>}
+              {changes.on.length > 0 && <p className="text-zinc-200">Turns on: {changes.on.map(labelOf).join(", ")}</p>}
               {changes.off.length > 0 && <p className="text-red-300">Turns off: {changes.off.map(labelOf).join(", ")}</p>}
             </div>
           )}

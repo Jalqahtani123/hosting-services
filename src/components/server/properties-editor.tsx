@@ -20,7 +20,7 @@ function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: {
       <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} onClick={() => onChange(!on)} className="absolute inset-0 rounded-2xl" />
       <div className="pointer-events-none flex items-start justify-between gap-2">
         <span className={cn("rounded-xl p-2", on ? "bg-white/[0.08] text-ice" : warnWhenOff ? "bg-amber-400/20 text-amber-300" : "bg-white/5 text-zinc-400")}>{icon}</span>
-        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide", on ? "bg-white/15 text-white" : "bg-white/5 text-zinc-500")}>{on ? "ON" : "OFF"}</span>
+        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide", on ? "bg-white/15 text-white" : "bg-white/5 text-zinc-500")}>{on ? "ON" : "OFF"}</span>
       </div>
       <div className="pointer-events-none mt-3 flex items-center gap-1 font-semibold text-white">{title}{tip && <span className="pointer-events-auto relative z-10">{tip}</span>}</div>
       <p className="pointer-events-none mt-0.5 text-xs text-zinc-400">{text}</p>
@@ -195,7 +195,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
     <div>
       <div className="card card-pad">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold text-white">server.properties</h3>
+          <h3 className="text-lg font-semibold text-white">server.properties</h3>
           {view === "settings" && rawDirty && <span className="w-full rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">Unsaved edits in the Raw file tab. Save them there before saving here.</span>}
           {view === "settings" && (
             <button className="btn-primary btn-sm" disabled={!props || pending || changed.length === 0} onClick={save}>

@@ -56,11 +56,11 @@ export function AddonCard({
           {project.author && <div className="truncate text-xs text-zinc-400">by {project.author}</div>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {source && (
-              <span className={`badge border ${source === "modrinth" ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300" : "border-orange-400/30 bg-orange-500/10 text-orange-300"}`} data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
+              <span className="badge border border-line bg-white/[0.06] text-zinc-200" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
             )}
             <span className="badge border border-line bg-white/[0.06] text-ice" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
             {env && (
-              <span className={`badge border ${env.tone === "server" ? "border-ice/25 bg-ice/10 text-ice" : "border-sky-400/30 bg-sky-500/10 text-sky-200"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
+              <span className={`badge border ${env.tone === "server" ? "border-ice/25 bg-ice/10 text-ice" : "border-white/15 bg-white/[0.08] text-zinc-300"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
             )}
             {installed && <span className="badge bg-ice/10 text-ice" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
           </div>
@@ -98,7 +98,7 @@ export function AddonCard({
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall
           </button>
         ) : (
-          <button className="btn-sm ml-auto inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 font-semibold text-white transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
+          <button className="btn-sm ml-auto inline-flex items-center gap-1.5 rounded-lg bg-zinc-300 px-3 font-semibold text-white transition hover:bg-zinc-300 disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}
           </button>
         )}
@@ -129,7 +129,7 @@ export function AddonIcon({ src, kind, className }: { src?: string | null; kind:
     return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`${className} shrink-0 bg-white/5 object-cover`} />;
   }
   return (
-    <span className={`${className} flex shrink-0 items-center justify-center bg-gradient-to-br from-sky-400/20 to-white/[0.04] text-ice`} data-testid="addon-icon-fallback">
+    <span className={`${className} flex shrink-0 items-center justify-center bg-white/[0.06] text-white/60`} data-testid="addon-icon-fallback">
       {kind === "mod" ? <Package className="h-1/2 w-1/2" /> : <Puzzle className="h-1/2 w-1/2" />}
     </span>
   );

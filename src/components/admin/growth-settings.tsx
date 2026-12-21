@@ -42,7 +42,7 @@ export function GrowthSettingsCard({ initial, currency }: { initial: GrowthSetti
       }}
     >
       <div className="card card-pad space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-white"><Gift className="h-4 w-4 text-zinc-200" /> Referrals</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-white"><Gift className="h-4 w-4 text-zinc-200" /> Referrals</h2>
         <p className="text-xs text-zinc-400">Customers share <code>?ref=CODE</code> links. When a referred friend places their first paid order, both wallets are credited once.</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label={`Referrer reward (${currency})`}><input className="input" type="number" min={0} step="0.01" value={d.referralReward} onChange={(e) => set("referralReward", num(e.target.value))} /></Field>
@@ -50,7 +50,7 @@ export function GrowthSettingsCard({ initial, currency }: { initial: GrowthSetti
         </div>
       </div>
       <div className="card card-pad space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-white"><Bell className="h-4 w-4 text-zinc-200" /> Server health alerts</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-white"><Bell className="h-4 w-4 text-zinc-200" /> Server health alerts</h2>
         <p className="text-xs text-zinc-400">Owners get a notification (with a link to the Lag Profiler) after two bad checks in a row; at most once an hour per server.</p>
         <div className="grid grid-cols-2 gap-3">
           <Field label="High RAM above (%)"><input className="input" type="number" min={50} max={100} value={d.alertRamPercent} onChange={(e) => set("alertRamPercent", num(e.target.value))} /></Field>
@@ -58,13 +58,13 @@ export function GrowthSettingsCard({ initial, currency }: { initial: GrowthSetti
         </div>
       </div>
       <div className="card card-pad space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-white"><HardDrive className="h-4 w-4 text-zinc-200" /> ZimaOS host disk guard</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-white"><HardDrive className="h-4 w-4 text-zinc-200" /> ZimaOS host disk guard</h2>
         <p className="text-xs text-zinc-400">New orders pause automatically when free disk on the host drops below this floor.</p>
         <Field label="Minimum free disk (GB)"><input className="input" type="number" min={0} value={d.diskGuardMinGb} onChange={(e) => set("diskGuardMinGb", num(e.target.value))} /></Field>
         {initial.disk && <p className="text-xs tabular-nums text-zinc-400">Now: {initial.disk.freeGb} GB free of {initial.disk.totalGb} GB on <code>{initial.disk.path}</code></p>}
       </div>
       <div className="card card-pad space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-white"><MemoryStick className="h-4 w-4 text-zinc-200" /> ZimaOS host RAM guard</h2>
+        <h2 className="flex items-center gap-2 font-semibold text-white"><MemoryStick className="h-4 w-4 text-zinc-200" /> ZimaOS host RAM guard</h2>
         <p className="text-xs text-zinc-400">New orders pause automatically when the host has less free RAM than this floor. 0 turns the guard off.</p>
         <Field label="Minimum free host RAM (GB)"><input className="input" data-testid="ram-guard-floor" type="number" min={0} max={1024} value={d.ramGuardMinFreeGb} onChange={(e) => set("ramGuardMinFreeGb", num(e.target.value))} /></Field>
         <p className="text-xs tabular-nums text-zinc-400">Now: {initial.hostFreeRamGb} GB free (os.freemem, excludes reclaimable cache on some hosts)</p>

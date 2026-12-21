@@ -18,7 +18,7 @@ export function CrashBanner({ crash, onTool }: { crash: CrashInfo; onTool: (tool
       <div className="flex items-start gap-3">
         <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-white">
+          <div className="font-semibold text-white">
             {d.title} <span className="text-xs font-normal text-orange-200/70">· <TimeAgo date={crash.createdAt} /></span>
           </div>
           <p className="mt-1 text-sm text-orange-100/90">{d.body}</p>

@@ -109,9 +109,9 @@ export const LEVEL_CLASS: Record<string, string> = {
   info: "text-zinc-300",
   warn: "text-amber-300",
   error: "text-red-400",
-  cmd: "text-sky-300",
-  chat: "text-emerald-300",
-  system: "text-sky-300",
+  cmd: "text-zinc-300",
+  chat: "text-zinc-200",
+  system: "text-zinc-300",
 };
 
 /** KB/s between two cumulative network samples. */

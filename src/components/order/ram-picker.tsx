@@ -97,7 +97,7 @@ export function RamSlider({
                 tabIndex={-1}
                 aria-label={`${s} GB`}
                 data-testid={`ram-tick-${s}`}
-                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-bold text-ice" : "text-zinc-500 hover:text-zinc-200")}
+                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-ice" : "text-zinc-500 hover:text-zinc-200")}
                 style={{ left: `${hi === lo ? 100 : ((s - lo) / (hi - lo)) * 100}%` }}
               >
                 {s}
@@ -110,7 +110,7 @@ export function RamSlider({
         </button>
       </div>
       <div className="text-center">
-        <span className="num text-5xl font-bold text-white" data-testid="ram-value">{ram}</span>
+        <span className="num text-5xl font-semibold text-white" data-testid="ram-value">{ram}</span>
         <span className="ms-2 text-xl font-semibold text-zinc-500">GB</span>
       </div>
     </div>
@@ -171,7 +171,7 @@ export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram
           <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${fill} 100`} className="transition-all duration-300" />
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center leading-none" dir="ltr">
-          <div className="num text-xl font-bold text-white">{range}</div>
+          <div className="num text-xl font-semibold text-white">{range}</div>
           <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-500">{lang === "ar" ? "لاعب" : "players"}</div>
         </div>
       </div>
@@ -249,7 +249,7 @@ export function OrderSummaryCard({
       <div className={cn(!limits && "border-t border-line pt-3")}>
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-sm text-zinc-300">{tr("cfg.monthlyLabel")}</span>
-          <span className="num text-3xl font-bold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
+          <span className="num text-3xl font-semibold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
         <p className="num mt-1 text-xs text-zinc-500" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
@@ -267,7 +267,7 @@ export function OrderSummaryCard({
       {total !== undefined && total !== monthly && (
         <div className="flex items-end justify-between border-t border-line pt-3">
           <span className="text-zinc-300">{tr("cfg.dueToday")}</span>
-          <span className="num text-2xl font-bold text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
+          <span className="num text-2xl font-semibold text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
         </div>
       )}
       {!hideGuidance && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} />}

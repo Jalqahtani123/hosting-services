@@ -385,7 +385,7 @@ export function OrderWizard({
                     </div>
                     {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{p.description}</div>}
                     <div className="num mt-3 flex items-baseline gap-1.5" dir="ltr">
-                      <span className="text-2xl font-bold text-white">{formatMoney(p.priceMinor, currency)}</span>
+                      <span className="text-2xl font-semibold text-white">{formatMoney(p.priceMinor, currency)}</span>
                       <span className="text-xs text-zinc-500">{tr("cfg.perMonth")}</span>
                     </div>
                     <dl className="num mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-3 text-xs text-zinc-400" dir="ltr">
@@ -468,7 +468,7 @@ export function OrderWizard({
               <input className="input min-h-11" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("cfg.namePh")} maxLength={40} data-testid="server-name" />
               <div className="mt-1.5 min-h-5 text-xs" data-testid="server-name-status" data-state={nameStatus.state}>
                 {nameStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
-                {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
+                {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
                 {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {nameStatus.reason}</span>}
               </div>
               <p className="mt-1 text-xs text-zinc-500">{tr("cfg.namePermanent")}</p>
@@ -562,7 +562,7 @@ export function OrderWizard({
                 </div>
                 <div className="mt-1.5 min-h-5 text-xs" data-testid="subdomain-status" data-state={subStatus.state}>
                   {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
-                  {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
+                  {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
                   {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {tr("cfg.taken")}{subStatus.reason ? `, ${subStatus.reason}` : ""}</span>}
                 </div>
               </div>
@@ -580,7 +580,7 @@ export function OrderWizard({
               />
               <div className="mt-1.5 min-h-5 text-xs" data-testid="port-status" data-state={portStatus.state}>
                 {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
-                {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> {sharedIp}:{portInput} is available</span>}
+                {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {sharedIp}:{portInput} is available</span>}
                 {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message}</span>}
                 {portStatus.state === "idle" && <span className="text-zinc-500">Leave empty and we pick the next free port.</span>}
               </div>
@@ -646,7 +646,7 @@ export function OrderWizard({
           {formError && <p className="mx-auto mb-2 max-w-xl text-xs leading-snug text-ember">{formError}</p>}
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="shrink-0 leading-tight" data-testid="mobile-bar-price">
-              <div className="num whitespace-nowrap text-xl font-bold text-white" dir="ltr">{formatMoney(quote.total, currency)}</div>
+              <div className="num whitespace-nowrap text-xl font-semibold text-white" dir="ltr">{formatMoney(quote.total, currency)}</div>
               <div className="whitespace-nowrap text-[11px] text-zinc-500">{quote.discount > 0 ? tr("cfg.dueToday") : tr("cfg.perMonth")}</div>
             </div>
             {deployAction("deploy-button-mobile", true)}

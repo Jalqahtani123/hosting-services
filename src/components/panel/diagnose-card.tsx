@@ -11,7 +11,7 @@ import type { ToolId } from "./tools";
 const SEVERITY: Record<DiagnosisSeverity, { box: string; icon: React.ReactNode; label: string }> = {
   bad: { box: "border-red-500/30 bg-red-500/10", icon: <XCircle className="h-4 w-4 text-red-400" />, label: "Problem" },
   warn: { box: "border-amber-400/30 bg-amber-400/10", icon: <AlertTriangle className="h-4 w-4 text-amber-300" />, label: "Warning" },
-  info: { box: "border-sky-400/30 bg-sky-400/10", icon: <Info className="h-4 w-4 text-sky-300" />, label: "Heads up" },
+  info: { box: "border-white/15 bg-white/[0.08]", icon: <Info className="h-4 w-4 text-zinc-300" />, label: "Heads up" },
 };
 
 /** Console "Diagnose log" card: what is wrong in the recent output, in plain English, with a button that fixes or opens the right tool. */

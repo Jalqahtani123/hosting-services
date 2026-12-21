@@ -24,7 +24,7 @@ export function WaitlistForm({ capacity, preview, compact, lang = "en" }: { capa
         </>
       )}
       {state?.ok ? (
-        <p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> {state.text}</p>
+        <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.08] px-3 py-2 text-sm text-zinc-200"><CheckCircle2 className="h-4 w-4" /> {state.text}</p>
       ) : (
         <form
           className="mt-4 flex flex-wrap gap-2"

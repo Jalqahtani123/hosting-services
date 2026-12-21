@@ -134,7 +134,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
           <input className="input font-mono" value={f.slug} maxLength={32} data-testid="mode-slug" onChange={(e) => { setSlugTouched(true); set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); }} />
           <span className="inline-flex w-28 shrink-0 items-center gap-1 text-xs" data-testid="mode-slug-status" data-state={slugState.s}>
             {slugState.s === "checking" && <><Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" /> Checking</>}
-            {slugState.s === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Available</span>}
+            {slugState.s === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> Available</span>}
             {slugState.s === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400" title={slugState.reason}><XCircle className="h-3.5 w-3.5" /> {slugState.reason === "Already used" ? "Taken" : "Invalid"}</span>}
           </span>
         </div>
@@ -149,7 +149,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
       <Field label="Accent color">
         <div className="flex flex-wrap items-center gap-2">
           {ACCENT_SWATCHES.map((c) => (
-            <button key={c} type="button" aria-label={c} onClick={() => set("accentColor", c)} className={cn("h-7 w-7 rounded-full border-2 transition", f.accentColor.toLowerCase() === c ? "border-white scale-110" : "border-transparent")} style={{ background: c }} />
+            <button key={c} type="button" aria-label={c} onClick={() => set("accentColor", c)} className={cn("h-7 w-7 rounded-full border-2 transition", f.accentColor.toLowerCase() === c ? "border-white" : "border-transparent")} style={{ background: c }} />
           ))}
           <input className="input w-28 font-mono" value={f.accentColor} maxLength={7} onChange={(e) => set("accentColor", e.target.value)} aria-label="Accent hex" data-testid="mode-accent" />
           <input type="color" className="h-9 w-9 cursor-pointer rounded border border-line bg-transparent" value={safeAccent(f.accentColor)} onChange={(e) => set("accentColor", e.target.value)} aria-label="Pick color" />
@@ -293,13 +293,13 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 text-ice"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1 basis-40">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="truncate font-bold text-white">{m.nameEn}</span>
+                            <span className="truncate font-semibold text-white">{m.nameEn}</span>
                             <span className="truncate text-sm text-zinc-500" dir="rtl">{m.nameAr}</span>
                             {m.isFeatured && <span className="badge bg-white/[0.07] text-zinc-200">Featured</span>}
                           </div>
                           <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
                             <code>{m.slug}</code>
-                            <span className="inline-flex items-center gap-1.5 tabular-nums"><span className={cn("h-2 w-2 rounded-full", m.cachedOnline ? "bg-brand" : "bg-ember")} />{m.cachedOnline ? `${m.cachedOnlinePlayers} / ${m.cachedMaxPlayers}` : "Maintenance"}</span>
+                            <span className="inline-flex items-center gap-1.5 tabular-nums"><span className={cn("h-2 w-2 rounded-full", m.cachedOnline ? "bg-emerald-400" : "bg-white/25")} />{m.cachedOnline ? `${m.cachedOnlinePlayers} / ${m.cachedMaxPlayers}` : "Maintenance"}</span>
                             <span>{m.pingSource === "CRAFTY" ? "Crafty" : m.pingSource === "PING" ? `Ping ${m.pingHost}:${m.pingPort}` : "Manual"}</span>
                             {m.lastPingedAt && <span>pinged <TimeAgo date={m.lastPingedAt} /></span>}
                           </div>

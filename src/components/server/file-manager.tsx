@@ -243,7 +243,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div
-        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-emerald-400/70")}
+        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-white/40")}
         data-testid="file-dropzone"
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("Files")) {
@@ -262,11 +262,11 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
         }}
       >
         {dragOver && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-canvas/95 text-emerald-300 shadow-[inset_0_0_60px_rgba(16,185,129,0.35)]" role="status" data-testid="file-drop-overlay">
-            <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-400/70 bg-emerald-400/5 shadow-[0_0_32px_rgba(16,185,129,0.4)] motion-safe:animate-pulse">
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-canvas/95 text-zinc-200" role="status" data-testid="file-drop-overlay">
+            <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/20 bg-white/[0.04]">
               <UploadCloud className="h-12 w-12" />
               <div className="mt-2 px-3 text-center font-semibold">Drop files or whole folders into {dir}</div>
-              <div className="mt-1 px-3 text-center text-xs text-emerald-200/70">.jar plugins and mods, .zip worlds, folders keep their structure</div>
+              <div className="mt-1 px-3 text-center text-xs text-zinc-200">.jar plugins and mods, .zip worlds, folders keep their structure</div>
             </div>
           </div>
         )}
@@ -329,7 +329,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
         </div>
         {uploads.map((u) => (
           <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs", u.error && "bg-red-400/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
-            {u.error ? <X className="h-3.5 w-3.5 text-red-300" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-300 motion-reduce:animate-none" />}
+            {u.error ? <X className="h-3.5 w-3.5 text-red-300" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-200 motion-reduce:animate-none" />}
             <span className="min-w-0 flex-1 truncate sm:flex-none sm:max-w-[40%]">{u.error ? "Failed" : "Uploading"} {u.name}</span>
             {u.error ? (
               <>
@@ -338,15 +338,15 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
               </>
             ) : (
               <>
-                <div className="h-1.5 min-w-24 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-emerald-400" style={{ width: `${u.progress * 100}%` }} /></div>
+                <div className="h-1.5 min-w-24 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-zinc-200" style={{ width: `${u.progress * 100}%` }} /></div>
                 <span className="num w-9 text-end">{Math.round(u.progress * 100)}%</span>
               </>
             )}
           </div>
         ))}
         {extractable.map((z) => (
-          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-line bg-emerald-400/5 px-4 py-2 text-xs" data-testid="extract-offer">
-            <FolderOpen className="h-3.5 w-3.5 text-emerald-300" />
+          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-line bg-white/[0.04] px-4 py-2 text-xs" data-testid="extract-offer">
+            <FolderOpen className="h-3.5 w-3.5 text-zinc-200" />
             <span className="min-w-0 flex-1 truncate">Uploaded <span className="font-mono">{z}</span>, unpack it here?</span>
             <button className="btn-primary btn-sm min-h-11 sm:min-h-0" disabled={extracting === z} onClick={() => void extractZip(z)}>
               {extracting === z ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Extract .zip

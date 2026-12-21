@@ -47,11 +47,11 @@ function ItemTile({ item }: { item: InvItem }) {
   const enchanted = item.enchantments.length > 0;
   return (
     <span
-      className={cn("pointer-events-none absolute inset-[3px] flex items-center justify-center rounded-[3px] border text-[10px] font-extrabold leading-none text-white sm:text-xs", enchanted ? "border-purple-400 shadow-[0_0_8px_rgba(168,85,247,0.8)]" : "border-black/40")}
+      className={cn("pointer-events-none absolute inset-[3px] flex items-center justify-center rounded-[3px] border text-[10px] font-extrabold leading-none text-white sm:text-xs", enchanted ? "border-white/15 shadow-[0_0_8px_rgba(168,85,247,0.8)]" : "border-black/40")}
       style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 48%), hsl(${(hue + 40) % 360} 55% 30%))` }}
     >
       <span className="drop-shadow-[0_1px_0_rgba(0,0,0,0.8)]">{initialsOf(item.id)}</span>
-      {item.count > 1 && <span className="absolute -bottom-0.5 right-0.5 text-[11px] font-bold tabular-nums text-white drop-shadow-[1px_1px_0_#000]">{item.count}</span>}
+      {item.count > 1 && <span className="absolute -bottom-0.5 right-0.5 text-[11px] font-semibold tabular-nums text-white drop-shadow-[1px_1px_0_#000]">{item.count}</span>}
     </span>
   );
 }
@@ -312,7 +312,7 @@ function EditorBody({ serverId, player }: { serverId: string; player: EditorPlay
         <img src={`https://mc-heads.net/avatar/${encodeURIComponent(player.name)}/48`} alt="" className="h-12 w-12 rounded-md bg-white/5" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-base font-bold text-white">{player.name}</span>
+            <span className="truncate text-base font-semibold text-white">{player.name}</span>
             <span className={cn("badge", meta.online ? "bg-emerald-500/15 text-emerald-300" : "bg-zinc-500/20 text-zinc-300")} data-testid="inv-online-badge">{meta.online ? "Online" : "Offline"}</span>
           </div>
           <div className="mt-1 max-w-full overflow-hidden"><CopyButton value={player.uuid} label={player.uuid} /></div>
@@ -366,11 +366,11 @@ function EditorBody({ serverId, player }: { serverId: string; player: EditorPlay
       )}
 
       {tip && (
-        <div role="tooltip" className="pointer-events-none fixed z-[70] max-w-[240px] -translate-x-1/2 -translate-y-full rounded-lg border border-purple-500/40 bg-[#1a0f2e]/95 px-3 py-2 text-xs shadow-xl" style={{ left: Math.min(Math.max(tip.x, 130), (typeof window !== "undefined" ? window.innerWidth : 1000) - 130), top: tip.y - 6 }}>
-          <div className={cn("font-bold", tip.item.enchantments.length ? "text-cyan-300" : "text-white")}>{nameOf(tip.item)}</div>
+        <div role="tooltip" className="pointer-events-none fixed z-[70] max-w-[240px] -translate-x-1/2 -translate-y-full rounded-lg border border-white/15 bg-[#1a0f2e]/95 px-3 py-2 text-xs shadow-xl" style={{ left: Math.min(Math.max(tip.x, 130), (typeof window !== "undefined" ? window.innerWidth : 1000) - 130), top: tip.y - 6 }}>
+          <div className={cn("font-semibold", tip.item.enchantments.length ? "text-zinc-300" : "text-white")}>{nameOf(tip.item)}</div>
           {tip.item.displayName && <div className="text-zinc-400">{itemDisplayName(tip.item.id)}</div>}
           {tip.item.enchantments.map((e) => (
-            <div key={e.id} className="text-purple-300">{itemDisplayName(e.id)} {levelRoman(e.level)}</div>
+            <div key={e.id} className="text-zinc-300">{itemDisplayName(e.id)} {levelRoman(e.level)}</div>
           ))}
           <div className="mt-1 text-zinc-300">Count: {tip.item.count}</div>
           {tip.item.damage !== undefined && <div className="text-zinc-300">Durability used: {tip.item.damage}</div>}

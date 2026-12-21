@@ -1,25 +1,25 @@
 import { cn } from "@/lib/utils";
 
 const COLORS: Record<string, string> = {
-  RUNNING: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  STARTING: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  RUNNING: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
+  STARTING: "bg-white/[0.08] text-zinc-300 border-white/15",
   STOPPING: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  INSTALLING: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  STOPPED: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
+  INSTALLING: "bg-white/[0.08] text-zinc-300 border-white/15",
+  STOPPED: "bg-white/[0.05] text-white/58 border-white/10",
   CRASHED: "bg-red-500/15 text-red-300 border-red-500/30",
   SUSPENDED: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  TERMINATED: "bg-zinc-800 text-zinc-500 border-zinc-700",
-  ONLINE: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  TERMINATED: "bg-white/[0.03] text-white/50 border-white/10",
+  ONLINE: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
   MAINTENANCE: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   OFFLINE: "bg-red-500/15 text-red-300 border-red-500/30",
-  OPEN: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  OPEN: "bg-white/[0.10] text-white border-white/25",
   PENDING: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  RESOLVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  CLOSED: "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
-  ACTIVE: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  RESOLVED: "bg-white/[0.04] text-white/45 border-white/10",
+  CLOSED: "bg-white/[0.03] text-white/45 border-white/10",
+  ACTIVE: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
   ADMIN: "bg-red-500/15 text-red-300 border-red-500/30",
-  STAFF: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  USER: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
+  STAFF: "bg-white/[0.08] text-zinc-300 border-white/15",
+  USER: "bg-white/[0.05] text-white/58 border-white/10",
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

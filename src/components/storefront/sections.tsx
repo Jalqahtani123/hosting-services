@@ -58,26 +58,26 @@ function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
     ["TPS", "20.0", 100],
   ] as const;
   return (
-    <div className="card overflow-hidden" aria-hidden data-testid="hero-panel-preview">
-      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-        <span className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-200">
+    <div className="glass-surface overflow-hidden" aria-hidden data-testid="hero-panel-preview">
+      <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5">
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-zinc-200">
           <span className="dot-live" /> {tr(ctx, "net.online")}
         </span>
         <span className="eyebrow !text-[10px]">{tr(ctx, "hero.sample")}</span>
       </div>
-      <div className="grid grid-cols-3 gap-px bg-line">
+      <div className="grid grid-cols-3 gap-px bg-white/[0.08]">
         {rows.map(([k, v, pct]) => (
-          <div key={k} className="bg-surface px-3 py-3" dir="ltr">
+          <div key={k} className="bg-[#0c0c0f] px-3 py-3" dir="ltr">
             <div className="eyebrow !text-[10px]">{k}</div>
-            <div className="num mt-1 text-sm font-semibold text-ice">{v}</div>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-ice" style={{ width: `${pct}%` }} /></div>
+            <div className="num mt-1 text-sm font-medium text-white">{v}</div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-zinc-300" style={{ width: `${pct}%` }} /></div>
           </div>
         ))}
       </div>
-      <pre className="num overflow-hidden whitespace-pre-wrap bg-canvas/60 px-4 py-3 text-[11px] leading-relaxed text-zinc-500" dir="ltr">
+      <pre className="num overflow-hidden whitespace-pre-wrap bg-black/30 px-4 py-3 text-[11px] leading-relaxed text-zinc-500" dir="ltr">
         <span className="text-zinc-600">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
         <span className="text-zinc-600">[12:00:14]</span> Steve joined the game{"\n"}
-        <span className="text-zinc-600">[12:00:15]</span> <span className="text-ice">Players: 12 / 40</span>
+        <span className="text-zinc-600">[12:00:15]</span> <span className="text-zinc-300">Players: 12 / 40</span>
       </pre>
     </div>
   );
@@ -87,7 +87,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const p = s.props;
   return (
     <section
-      className="relative overflow-hidden border-b border-line"
+      className="relative overflow-hidden border-b border-white/[0.08]"
       style={p.backgroundImage ? { backgroundImage: `linear-gradient(rgba(9,10,14,.8), #090a0e), url(${p.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
     >
       <div
@@ -116,7 +116,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
                 {p.secondaryText}
               </Cta>
             )}
-            <Cta preview={ctx.preview} href="/demo" className="btn-ghost min-h-12 gap-2 border-ice/40 px-6 text-base text-ice">
+            <Cta preview={ctx.preview} href="/demo" className="btn-ghost min-h-12 gap-2 px-6 text-base">
               <PlayCircle className="h-5 w-5" /> {tr(ctx, "demo.try")}
             </Cta>
           </div>
@@ -128,12 +128,12 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         </div>
         <HeroPanelPreview ctx={ctx} />
         </div>
-        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4" data-testid="trust-badges">
+        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.08] lg:grid-cols-4" data-testid="trust-badges">
           {TRUST_BADGES.map((b) => (
-            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-surface px-4 py-3.5">
-              <b.icon className="h-5 w-5 shrink-0 text-ice" />
+            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-[#0a0a0c] px-4 py-3.5">
+              <b.icon className="h-4 w-4 shrink-0 text-white/50" />
               <div className="min-w-0">
-                <div className="text-sm font-semibold leading-tight text-white">{tr(ctx, b.key)}</div>
+                <div className="text-sm font-medium leading-tight text-white">{tr(ctx, b.key)}</div>
                 <div className="text-xs text-zinc-500">{tr(ctx, `${b.key}.h`)}</div>
               </div>
             </li>
@@ -156,9 +156,9 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
     <div
       className={cn(
         "px-4 py-2 text-center text-sm font-medium",
-        tone === "success" && "bg-surface2 text-zinc-100 border-b border-line",
+        tone === "success" && "bg-white/[0.05] text-zinc-100 border-b border-white/[0.08]",
         tone === "warning" && "bg-amber-500 text-zinc-950",
-        tone === "info" && "bg-surface2 text-zinc-100 border-b border-line",
+        tone === "info" && "bg-white/[0.05] text-zinc-100 border-b border-white/[0.08]",
       )}
     >
       {s.props.link ? (
@@ -179,7 +179,7 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="card card-pad grid gap-6 md:grid-cols-3 md:items-center">
         <div>
-          <h3 className="text-xl font-bold text-white">{s.props.title}</h3>
+          <h3 className="text-xl font-medium tracking-tight text-white">{s.props.title}</h3>
           <p className="mt-1 text-sm text-zinc-400">{s.props.subtitle}</p>
         </div>
         {[
@@ -189,12 +189,12 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           <div key={m.label}>
             <div className="mb-1 flex justify-between text-sm">
               <span className="text-zinc-300">{m.label}</span>
-              <span className={cn("font-mono font-semibold", m.free === 0 ? "text-red-400" : "text-ice")}>
+              <span className={cn("font-mono font-semibold", m.free === 0 ? "text-red-400" : "text-white")}>
                 {tr(ctx, "cap.free", { n: m.free, unit: m.unit })}
               </span>
             </div>
-            <div className="h-3 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-ice" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-zinc-300" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
             </div>
             <div className="mt-1 text-xs text-zinc-500">
               {tr(ctx, "cap.inUse", { used: m.used, max: m.max, unit: m.unit })}
@@ -260,22 +260,22 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">
       <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid divide-y divide-white/[0.06] border-y border-white/[0.08] md:grid-cols-2 md:gap-x-10">
         {ctx.presets.map((p) => (
           <Cta
             key={p.id}
             preview={ctx.preview}
             href={`/configure?preset=${p.id}`}
-            className="card group flex items-start gap-4 p-5 transition hover:border-white/20 hover:bg-surface2"
+            className="group flex items-start gap-4 py-4 transition-colors duration-150 hover:bg-white/[0.02]"
           >
-            <span className="text-4xl">{p.icon}</span>
+            <span className="text-2xl">{p.icon}</span>
             <span className="min-w-0">
-              <span className="block font-bold text-white group-hover:text-white">{p.name}</span>
+              <span className="block font-medium text-white">{p.name}</span>
               <span className="mt-0.5 block text-sm text-zinc-400">{p.description}</span>
               <span className="mt-2 flex flex-wrap gap-1.5">
                 <span className="badge bg-white/10 text-zinc-200">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
                 <span className="badge bg-white/10 text-zinc-200">{p.recommendedRamGb} GB+</span>
-                {p.itemCount > 0 && <span className="badge bg-ice/15 text-ice">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
+                {p.itemCount > 0 && <span className="badge bg-white/10 text-zinc-200">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
               </span>
             </span>
           </Cta>
@@ -295,20 +295,20 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           <h2 className="display text-2xl sm:text-4xl">{s.props.title}</h2>
           <p className="mt-3 hidden max-w-xs text-sm text-zinc-500 lg:block">{tr(ctx, "faq.more")}</p>
         </div>
-        <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+        <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
           {(s.props.items ?? []).map((item, i) => (
             <div key={i}>
               <button
                 type="button"
-                className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-start font-medium text-white transition hover:bg-white/[0.03]"
+                className="flex min-h-14 w-full items-center justify-between gap-4 px-1 py-3 text-start font-medium text-white transition-colors duration-150 hover:bg-white/[0.02]"
                 onClick={() => setOpen(open === i ? null : i)}
                 aria-expanded={open === i}
                 aria-controls={`faq-panel-${i}`}
               >
                 <span className="min-w-0">{item.q}</span>
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-500 transition", open === i && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-500", open === i && "rotate-180")} />
               </button>
-              {open === i && <div id={`faq-panel-${i}`} className="px-5 pb-5 text-sm leading-relaxed text-zinc-400">{item.a}</div>}
+              {open === i && <div id={`faq-panel-${i}`} className="px-1 pb-5 text-sm leading-relaxed text-white/58">{item.a}</div>}
             </div>
           ))}
         </div>
@@ -320,7 +320,7 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
 function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <div className="card flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+      <div className="flex flex-col items-start justify-between gap-5 border-y border-white/[0.08] py-8 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <h2 className="display text-xl sm:text-2xl">{s.props.title}</h2>
           <p className="mt-1 max-w-xl text-sm text-zinc-400">{s.props.subtitle}</p>
@@ -330,7 +330,7 @@ function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
             href={ctx.preview ? undefined : ctx.settings.discordInviteUrl}
             target="_blank"
             rel="noreferrer"
-            className="btn min-h-11 shrink-0 bg-[#5865F2] px-5 text-white hover:brightness-110"
+            className="btn-ghost min-h-11 shrink-0 px-5"
           >
             <MessageCircle className="h-5 w-5" /> {s.props.buttonText || tr(ctx, "discord.join")}
           </a>

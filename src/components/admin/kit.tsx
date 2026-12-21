@@ -7,7 +7,7 @@ export function PageHeader({ title, children, actions, testId }: { title: ReactN
     <header className="flex flex-wrap items-end justify-between gap-3" data-testid={testId}>
       <div className="min-w-0">
         <h1 className="display text-2xl">{title}</h1>
-        {children && <p className="mt-1 max-w-3xl text-sm text-zinc-400">{children}</p>}
+        {children && <p className="mt-1 max-w-3xl text-sm text-white/58">{children}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -17,11 +17,11 @@ export function PageHeader({ title, children, actions, testId }: { title: ReactN
 /** A hairline section card with an eyebrow-style title row. */
 export function SectionCard({ title, icon, action, children, className, testId }: { title?: ReactNode; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; testId?: string }) {
   return (
-    <section className={cn("card", className)} data-testid={testId}>
+    <section className={cn("rounded-xl border border-white/[0.08]", className)} data-testid={testId}>
       {(title || action) && (
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
-            {icon && <span className="text-zinc-500">{icon}</span>}
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-5">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-medium tracking-tight text-white">
+            {icon && <span className="text-white/40">{icon}</span>}
             <span className="truncate">{title}</span>
           </h2>
           {action}
@@ -35,7 +35,7 @@ export function SectionCard({ title, icon, action, children, className, testId }
 /** One figure with an eyebrow label, mono digits and an optional sub line. Tone only colours the value (ice = telemetry, ember = warning). */
 export function StatTile({ label, value, sub, tone = "neutral", className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; tone?: "neutral" | "ice" | "warn" | "alert"; className?: string }) {
   return (
-    <div className={cn("card-2 min-w-0 p-3 sm:p-4", className)}>
+    <div className={cn("min-w-0 p-3 sm:p-4", className)}>
       <div className="eyebrow truncate">{label}</div>
       <div className={cn("num mt-1 break-words text-xl font-semibold sm:text-2xl", tone === "ice" ? "text-ice" : tone === "warn" ? "text-ember" : tone === "alert" ? "text-red-300" : "text-white")}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-zinc-500">{sub}</div>}

@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 export type RecentTopup = { id: string; code: string; amount: number | null; method: TopupMethodKey; status: "PENDING" | "APPROVED" | "REJECTED"; createdAt: string };
 
 const STATUS_STYLE = {
-  PENDING: "border-amber-500/30 bg-amber-500/10 text-amber-200",
-  APPROVED: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
-  REJECTED: "border-red-500/30 bg-red-500/10 text-red-200",
+  PENDING: "border-amber-500/25 bg-amber-500/10 text-amber-300",
+  APPROVED: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+  REJECTED: "border-red-500/25 bg-red-500/10 text-red-300",
 } as const;
 
 /** Manual top-up: bank transfer or a Discord ticket. Creating a request never adds money by itself. */
@@ -76,47 +76,47 @@ export function BankTopupCard({
 
   const Wrapper = embedded ? "div" : "section";
   return (
-    <Wrapper className={embedded ? "space-y-4" : "glass-panel card-pad space-y-4"} data-testid="bank-topup" {...(embedded ? {} : { "aria-labelledby": "bank-topup-title" })}>
+    <Wrapper className={embedded ? "space-y-4" : "glass-surface card-pad space-y-4"} data-testid="bank-topup" {...(embedded ? {} : { "aria-labelledby": "bank-topup-title" })}>
       {embedded ? (
         <p className="text-sm text-zinc-400">Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
       ) : (
         <div>
-          <h2 id="bank-topup-title" className="flex items-center gap-2 font-semibold text-white"><Landmark className="h-4 w-4 text-ice" /> Bank transfer / Discord ticket</h2>
+          <h2 id="bank-topup-title" className="flex items-center gap-2 font-medium tracking-tight text-white"><Landmark className="h-4 w-4 text-white/50" /> Bank transfer / Discord ticket</h2>
           <p className="mt-1 text-sm text-zinc-400">Prefer to pay manually? Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
         </div>
       )}
 
       {created ? (
-        <div className="glass-panel space-y-3 border-emerald-500/30 p-4" data-testid="topup-confirmation" role="status">
+        <div className="space-y-4" data-testid="topup-confirmation" role="status">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="eyebrow">Order Code</div>
-              <div className="num text-3xl font-bold tracking-wider text-white" data-testid="topup-code">{created.code}</div>
+              <div className="num text-3xl font-semibold tracking-wider text-white" data-testid="topup-code">{created.code}</div>
             </div>
             <span className={cn("badge border", STATUS_STYLE.PENDING)}>Pending</span>
           </div>
-          <dl className="grid gap-2 text-sm sm:grid-cols-3">
-            <div className="card-2 p-3"><dt className="eyebrow">Email</dt><dd className="mt-0.5 break-all text-zinc-100" data-testid="topup-email">{created.email}</dd></div>
-            <div className="card-2 p-3"><dt className="eyebrow">Amount</dt><dd className="num mt-0.5 text-zinc-100" data-testid="topup-amount">{amountLabel(created.amount, currency)}</dd></div>
-            <div className="card-2 p-3"><dt className="eyebrow">Method</dt><dd className="mt-0.5 text-zinc-100">{TOPUP_METHOD_LABEL[created.method]}</dd></div>
+          <dl className="divide-y divide-white/[0.06] border-y border-white/[0.06] text-sm">
+            <div className="flex items-baseline justify-between gap-4 py-2"><dt className="text-white/58">Email</dt><dd className="min-w-0 break-all text-end text-[#f5f5f7]" data-testid="topup-email">{created.email}</dd></div>
+            <div className="flex items-baseline justify-between gap-4 py-2"><dt className="text-white/58">Amount</dt><dd className="num text-end text-[#f5f5f7]" data-testid="topup-amount">{amountLabel(created.amount, currency)}</dd></div>
+            <div className="flex items-baseline justify-between gap-4 py-2"><dt className="text-white/58">Method</dt><dd className="text-end text-[#f5f5f7]">{TOPUP_METHOD_LABEL[created.method]}</dd></div>
           </dl>
           <div role="group" aria-label="Where do you want to open your ticket?" className="grid gap-2 sm:grid-cols-2" data-testid="topup-destination">
-            <button type="button" aria-pressed={destination === "website"} disabled={pending} className={cn("btn-ghost min-h-11 justify-center", destination === "website" && "border-ice text-ice")} onClick={() => void openWebsiteTicket()} data-testid="topup-open-website-ticket">
+            <button type="button" aria-pressed={destination === "website"} disabled={pending} className={cn("btn-ghost min-h-11 justify-center", destination === "website" && "border-white/40 bg-white/[0.12]")} onClick={() => void openWebsiteTicket()} data-testid="topup-open-website-ticket">
               {pending && destination === "website" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />} Open Website Ticket
             </button>
-            <button type="button" aria-pressed={destination === "discord"} className={cn("btn-ghost min-h-11 justify-center", destination === "discord" && "border-ice text-ice")} onClick={() => setDestination("discord")} data-testid="topup-open-discord-ticket">
+            <button type="button" aria-pressed={destination === "discord"} className={cn("btn-ghost min-h-11 justify-center", destination === "discord" && "border-white/40 bg-white/[0.12]")} onClick={() => setDestination("discord")} data-testid="topup-open-discord-ticket">
               <MessageCircle className="h-4 w-4" /> Open Discord Ticket
             </button>
           </div>
           {destination === "website" && website && (
-            <div className="card-2 space-y-2 p-3 text-sm" data-testid="topup-website-ticket" role="status">
+            <div className="space-y-2 border-t border-white/[0.06] pt-3 text-sm" data-testid="topup-website-ticket" role="status">
               <p className="text-zinc-200">{website.existing ? "Your ticket for this request is already open." : "Your ticket is open."} It already contains your Order Code, method and amount.</p>
               <a className="btn-primary min-h-11" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> View ticket #{website.ticketId}</a>
             </div>
           )}
           {destination === "discord" && (
             <div className="flex flex-wrap gap-2" data-testid="topup-discord-ticket">
-              <button type="button" className="btn-primary min-h-11" onClick={() => void copyMessage()} data-testid="topup-copy">
+              <button type="button" className="btn min-h-11 text-white/70 hover:bg-white/[0.06] hover:text-white" onClick={() => void copyMessage()} data-testid="topup-copy">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy message for Discord ticket"}
               </button>
               <a className="btn-ghost min-h-11" href={created.discordUrl ?? "/dashboard/support"} target={created.discordUrl ? "_blank" : undefined} rel={created.discordUrl ? "noopener noreferrer" : undefined} data-testid="topup-ticket-link">
@@ -125,15 +125,15 @@ export function BankTopupCard({
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-ghost min-h-11" onClick={() => { setCreated(null); setAmount(""); setDestination(null); setWebsite(null); }}>New request</button>
+            <button type="button" className="btn min-h-11 text-white/58 hover:bg-white/[0.06] hover:text-white" onClick={() => { setCreated(null); setAmount(""); setDestination(null); setWebsite(null); }}>New request</button>
           </div>
-          <p className="text-xs text-zinc-400" data-testid="topup-verification-note">{DISCORD_VERIFICATION_NOTE} Nothing has been added to your wallet yet.</p>
+          <p className="text-xs leading-relaxed text-white/70" data-testid="topup-verification-note">{DISCORD_VERIFICATION_NOTE} Nothing has been added to your wallet yet.</p>
         </div>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
-          <div className="inline-flex rounded-xl border border-line bg-black/20 p-1" role="group" aria-label="Method">
+          <div className="inline-flex rounded-lg border border-white/[0.08] bg-black/30 p-1" role="group" aria-label="Method">
             {TOPUP_METHODS.map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-lg px-3 text-sm font-medium", method === m ? "bg-white/[0.12] text-white shadow-[inset_0_1px_0_var(--glass-highlight)]" : "text-zinc-400 hover:text-white")}>
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white" : "text-white/58 hover:text-white")}>
                 {TOPUP_METHOD_LABEL[m]}
               </button>
             ))}
@@ -141,11 +141,11 @@ export function BankTopupCard({
           {presets.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts" data-testid="topup-presets">
               {presets.map((p) => (
-                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition", !ask && Number(amount) === p ? "border-ice bg-ice/10 text-ice" : "border-line text-zinc-200 hover:border-white/30")}>
+                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                   {p} {currency}
                 </button>
               ))}
-              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition", ask ? "border-ice bg-ice/10 text-ice" : "border-line text-zinc-200 hover:border-white/30")}>
+              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", ask ? "border-white/40 bg-white/[0.12] text-white" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                 Ask in ticket
               </button>
             </div>
@@ -157,11 +157,11 @@ export function BankTopupCard({
             </label>
             {presets.length === 0 && (
               <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-300">
-                <input type="checkbox" className="h-4 w-4 accent-emerald-400" checked={ask} onChange={(e) => setAsk(e.target.checked)} data-testid="topup-ask" /> Ask in ticket
+                <input type="checkbox" className="h-4 w-4 accent-zinc-200" checked={ask} onChange={(e) => setAsk(e.target.checked)} data-testid="topup-ask" /> Ask in ticket
               </label>
             )}
           </div>
-          <p id="topup-hint" className="text-xs text-zinc-500">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us on Discord.</p>
+          <p id="topup-hint" className="text-xs text-white/58">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us on Discord.</p>
           <button className="btn-primary min-h-11 w-full sm:w-auto" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />} Request top-up
           </button>
@@ -169,12 +169,12 @@ export function BankTopupCard({
       )}
 
       {recent.length > 0 && (
-        <div className="border-t border-line pt-3" data-testid="topup-recent">
+        <div className="border-t border-white/[0.08] pt-3" data-testid="topup-recent">
           <div className="eyebrow mb-2">Your recent requests</div>
           <ul className="space-y-1.5 text-sm">
             {recent.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="num font-semibold text-white">{r.code}</span>
+                <span className="num font-medium text-white">{r.code}</span>
                 <span className="num text-zinc-300">{amountLabel(r.amount, currency)}</span>
                 <span className="text-xs text-zinc-500">{TOPUP_METHOD_LABEL[r.method]} · <TimeAgo date={r.createdAt} /></span>
                 <span className={cn("badge ms-auto border", STATUS_STYLE[r.status])}>{r.status === "PENDING" ? "Pending" : r.status === "APPROVED" ? "Approved" : "Rejected"}</span>

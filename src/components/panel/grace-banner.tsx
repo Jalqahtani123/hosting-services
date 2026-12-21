@@ -45,11 +45,11 @@ export function GraceBanner({
   const [ticket, setTicket] = useState(holdTicketId);
   const canRenew = walletBalance >= monthlyPrice;
   return (
-    <div role="alert" className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 shadow-[0_0_40px_-15px_rgba(239,68,68,0.6)]">
+    <div role="alert" className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
       <div className="flex flex-wrap items-start gap-4">
         <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-red-400" />
         <div className="min-w-0 flex-1">
-          <div className="text-base font-bold text-white">
+          <div className="text-base font-semibold text-white">
             Payment overdue: You have <Countdown to={graceEndsAt} className="rounded bg-red-500/20 px-1.5 font-mono text-red-200" /> remaining to renew or download your files
             before your server is permanently deleted.
           </div>
