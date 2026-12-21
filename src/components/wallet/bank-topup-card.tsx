@@ -17,6 +17,30 @@ const STATUS_STYLE = {
   REJECTED: "border-red-500/25 bg-red-500/10 text-red-300",
 } as const;
 
+const websiteTicketButtonClass = (selected: boolean) => selected
+  ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
+  : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#8b5cf6] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+const discordTicketButtonClass = (selected: boolean) => selected
+  ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
+  : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-white/[0.05] text-white/80 hover:bg-white/[0.09] border border-white/[0.12] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+const copyDiscordMessageButtonClass = "w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+
+function OpenWebsiteTicketButton({ selected, loading, disabled, onClick }: { selected: boolean; loading: boolean; disabled: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={selected} disabled={disabled} className={cn(websiteTicketButtonClass(selected), "inline-flex min-h-11 items-center justify-center gap-2")} onClick={onClick} data-testid="topup-open-website-ticket">
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />} Open Website Ticket
+    </button>
+  );
+}
+
+function OpenDiscordTicketButton({ selected, onClick }: { selected: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={selected} className={cn(discordTicketButtonClass(selected), "inline-flex min-h-11 items-center justify-center gap-2")} onClick={onClick} data-testid="topup-open-discord-ticket">
+      <MessageCircle className="h-4 w-4" /> Open Discord Ticket
+    </button>
+  );
+}
+
 /** Manual top-up: bank transfer or a Discord ticket. Creating a request never adds money by itself. */
 export function BankTopupCard({
   currency,
@@ -55,7 +79,10 @@ export function BankTopupCard({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const r = await run(() => createTopupRequestAction({ method, amountMajor: ask ? undefined : amount, askInTicket: ask }), { refresh: true });
-    if (r.ok && r.data) setCreated(r.data);
+    if (r.ok && r.data) {
+      setCreated(r.data);
+      setDestination(r.data.method === "DISCORD_TICKET" ? "discord" : null);
+    }
   }
 
   async function copyMessage() {
@@ -74,15 +101,19 @@ export function BankTopupCard({
     setTimeout(() => setCopied(false), 2000);
   }
 
+  const activeMethod = created?.method ?? method;
+  const intro = activeMethod === "BANK_TRANSFER"
+    ? <>Send a request, then open a Website Ticket with your Order Code{created ? <> <span className="num">{created.code}</span></> : <> <span className="num">DP-XXXX</span></>}. Your wallet is credited only after we confirm your payment.</>
+    : "Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.";
   const Wrapper = embedded ? "div" : "section";
   return (
     <Wrapper className={embedded ? "space-y-4" : "glass-surface card-pad space-y-4"} data-testid="bank-topup" {...(embedded ? {} : { "aria-labelledby": "bank-topup-title" })}>
       {embedded ? (
-        <p className="text-sm text-zinc-400">Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
+        <p className="text-sm text-zinc-400">{intro}</p>
       ) : (
         <div>
-          <h2 id="bank-topup-title" className="flex items-center gap-2 font-medium tracking-tight text-white"><Landmark className="h-4 w-4 text-white/50" /> Bank transfer / Discord ticket</h2>
-          <p className="mt-1 text-sm text-zinc-400">Prefer to pay manually? Send a request, then quote your Order Code in a Discord ticket. Your wallet is credited only after we confirm your payment.</p>
+          <h2 id="bank-topup-title" className="flex items-center gap-2 font-medium tracking-tight text-white"><Landmark className="h-4 w-4 text-white/50" /> {activeMethod === "BANK_TRANSFER" ? "Bank transfer" : "Discord ticket"}</h2>
+          <p className="mt-1 text-sm text-zinc-400">Prefer to pay manually? {intro}</p>
         </div>
       )}
 
@@ -100,34 +131,39 @@ export function BankTopupCard({
             <div className="flex items-baseline justify-between gap-4 py-2"><dt className="text-white/58">Amount</dt><dd className="num text-end text-[#f5f5f7]" data-testid="topup-amount">{amountLabel(created.amount, currency)}</dd></div>
             <div className="flex items-baseline justify-between gap-4 py-2"><dt className="text-white/58">Method</dt><dd className="text-end text-[#f5f5f7]">{TOPUP_METHOD_LABEL[created.method]}</dd></div>
           </dl>
-          <div role="group" aria-label="Where do you want to open your ticket?" className="grid gap-2 sm:grid-cols-2" data-testid="topup-destination">
-            <button type="button" aria-pressed={destination === "website"} disabled={pending} className={cn("btn-ghost min-h-11 justify-center", destination === "website" && "border-white/40 bg-white/[0.12]")} onClick={() => void openWebsiteTicket()} data-testid="topup-open-website-ticket">
-              {pending && destination === "website" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />} Open Website Ticket
-            </button>
-            <button type="button" aria-pressed={destination === "discord"} className={cn("btn-ghost min-h-11 justify-center", destination === "discord" && "border-white/40 bg-white/[0.12]")} onClick={() => setDestination("discord")} data-testid="topup-open-discord-ticket">
-              <MessageCircle className="h-4 w-4" /> Open Discord Ticket
-            </button>
-          </div>
-          {destination === "website" && website && (
-            <div className="space-y-2 border-t border-white/[0.06] pt-3 text-sm" data-testid="topup-website-ticket" role="status">
-              <p className="text-zinc-200">{website.existing ? "Your ticket for this request is already open." : "Your ticket is open."} It already contains your Order Code, method and amount.</p>
-              <a className="btn-primary min-h-11" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> View ticket #{website.ticketId}</a>
-            </div>
-          )}
-          {destination === "discord" && (
-            <div className="flex flex-wrap gap-2" data-testid="topup-discord-ticket">
-              <button type="button" className="btn min-h-11 text-white/70 hover:bg-white/[0.06] hover:text-white" onClick={() => void copyMessage()} data-testid="topup-copy">
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy message for Discord ticket"}
-              </button>
-              <a className="btn-ghost min-h-11" href={created.discordUrl ?? "/dashboard/support"} target={created.discordUrl ? "_blank" : undefined} rel={created.discordUrl ? "noopener noreferrer" : undefined} data-testid="topup-ticket-link">
-                {created.discordUrl ? <ExternalLink className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {created.discordUrl ? "Join Discord & open a ticket" : "Open a support ticket"}
-              </a>
+          {created.method === "BANK_TRANSFER" ? (
+            <>
+              <div role="group" aria-label="Open your ticket" className="grid gap-2" data-testid="topup-destination">
+                <OpenWebsiteTicketButton selected={destination === "website"} loading={pending && destination === "website"} disabled={pending} onClick={() => void openWebsiteTicket()} />
+              </div>
+              {destination === "website" && website && (
+                <div className="space-y-2 border-t border-white/[0.06] pt-3 text-sm" data-testid="topup-website-ticket" role="status">
+                  <p className="text-zinc-200">{website.existing ? "Your ticket for this request is already open." : "Your ticket is open."} It already contains your Order Code, method and amount.</p>
+                  <a className="btn-primary min-h-11" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> View ticket #{website.ticketId}</a>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-2" data-testid="topup-destination">
+              <OpenDiscordTicketButton selected={destination === "discord"} onClick={() => setDestination("discord")} />
+              <div className="grid gap-2" data-testid="topup-discord-ticket">
+                <button type="button" className={cn(copyDiscordMessageButtonClass, "inline-flex min-h-11 items-center justify-center gap-2")} onClick={() => void copyMessage()} data-testid="topup-copy">
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy message for Discord ticket"}
+                </button>
+                <a className="btn-ghost min-h-11" href={created.discordUrl ?? "/dashboard/support"} target={created.discordUrl ? "_blank" : undefined} rel={created.discordUrl ? "noopener noreferrer" : undefined} data-testid="topup-ticket-link">
+                  {created.discordUrl ? <ExternalLink className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {created.discordUrl ? "Join Discord & open a ticket" : "Open a support ticket"}
+                </a>
+              </div>
             </div>
           )}
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn min-h-11 text-white/58 hover:bg-white/[0.06] hover:text-white" onClick={() => { setCreated(null); setAmount(""); setDestination(null); setWebsite(null); }}>New request</button>
           </div>
-          <p className="text-xs leading-relaxed text-white/70" data-testid="topup-verification-note">{DISCORD_VERIFICATION_NOTE} Nothing has been added to your wallet yet.</p>
+          {created.method === "DISCORD_TICKET" ? (
+            <p className="text-xs leading-relaxed text-white/70" data-testid="topup-verification-note">{DISCORD_VERIFICATION_NOTE} Nothing has been added to your wallet yet.</p>
+          ) : (
+            <p className="text-xs leading-relaxed text-white/70">Nothing has been added to your wallet yet.</p>
+          )}
         </div>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
@@ -161,7 +197,7 @@ export function BankTopupCard({
               </label>
             )}
           </div>
-          <p id="topup-hint" className="text-xs text-white/58">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us on Discord.</p>
+          <p id="topup-hint" className="text-xs text-white/58">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us {activeMethod === "BANK_TRANSFER" ? "in your Website Ticket" : "on Discord"}.</p>
           <button className="btn-primary min-h-11 w-full sm:w-auto" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />} Request top-up
           </button>
