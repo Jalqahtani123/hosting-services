@@ -3,8 +3,8 @@
 import { TimeAgo } from "@/components/time-ago";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Archive, Flame, MessageSquarePlus, Send, Shield } from "lucide-react";
+import { startTransition, useEffect, useRef, useState } from "react";
+import { Archive, Flame, Loader2, MessageSquarePlus, RotateCcw, Send, Shield, X } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { EmptyState, Modal } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
@@ -16,6 +16,7 @@ import { cn, dateTime } from "@/lib/utils";
 import { PAYMENT_PROOFS } from "@/lib/payment-proof";
 import { ImagePicker, uploadTicketImages } from "./image-picker";
 import { useToast } from "@/components/ui/toast";
+import { latestCreatedAt, mergeMessages, nextPollDelay, type PendingReply, type ThreadMessage } from "@/lib/ticket-thread";
 
 export type DeskTicket = {
   id: number;
@@ -32,7 +33,7 @@ export type DeskTicket = {
   serverName: string | null;
 };
 
-export type DeskMessage = { id: string; body: string; isStaff: boolean; createdAt: string; author: string };
+export type DeskMessage = ThreadMessage;
 
 export function TicketDesk({
   mode,
@@ -75,15 +76,113 @@ export function TicketDesk({
   const [draft, setDraft] = useState({ subject: "", category: "SUPPORT", body: "", serverId: "" });
   const thread = useRef<HTMLDivElement>(null);
 
+  // Replies confirmed or polled in since the page was rendered, and replies still on their way to the server.
+  // Everything live is keyed by ticket id, so a late response for ticket A can never show up in ticket B's thread.
+  const selectedId = selected?.id ?? null;
+  const [extraState, setExtraState] = useState<{ id: number | null; list: DeskMessage[] }>({ id: null, list: [] });
+  const [pendingAll, setPendingAll] = useState<(PendingReply & { ticketId: number; files: File[] })[]>([]);
+  const [liveState, setLiveState] = useState<{ id: number; status: string } | null>(null);
+  const extra = extraState.id === selectedId ? extraState.list : [];
+  const pendingReplies = pendingAll.filter((p) => p.ticketId === selectedId);
+  const liveStatus = liveState && liveState.id === selectedId ? liveState.status : null;
+  const shown = mergeMessages(messages, extra);
+  const lastSeen = useRef<string | null>(null);
+  lastSeen.current = latestCreatedAt(shown);
+  const addExtra = (ticketId: number, incoming: DeskMessage[]) =>
+    setExtraState((cur) => {
+      const base = cur.id === ticketId ? cur.list : [];
+      const merged = mergeMessages(base, incoming);
+      return cur.id === ticketId && merged === base ? cur : { id: ticketId, list: merged };
+    });
+
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight });
-  }, [selected, messages.length]);
+  }, [selectedId, shown.length, pendingReplies.length]);
 
-  // live refresh of the open thread
+  // Live thread: a tiny JSON poll for new messages only (3 s while the conversation is active, slower when idle, paused in a
+  // background tab and resumed the moment it is visible again). No page reload, so nothing flickers or loses scroll / typing.
   useEffect(() => {
-    const t = setInterval(() => router.refresh(), 15_000);
+    if (selectedId === null) return;
+    const ticketId: number = selectedId;
+    // `stopped` + abort on cleanup: when the ticket changes, a response that is still in flight is discarded, never merged.
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let empty = 0;
+    const ctl = new AbortController();
+    const schedule = () => {
+      if (!stopped) timer = setTimeout(tick, nextPollDelay(empty, document.visibilityState === "hidden"));
+    };
+    async function tick() {
+      if (stopped) return;
+      if (document.visibilityState === "hidden") return schedule();
+      try {
+        const q = lastSeen.current ? `?after=${encodeURIComponent(lastSeen.current)}` : "";
+        const res = await fetch(`/api/tickets/${ticketId}/messages${q}`, { cache: "no-store", signal: ctl.signal });
+        if (res.status === 401 || res.status === 404) return; // gone or signed out: stop polling
+        if (res.ok) {
+          const data = (await res.json()) as { messages: DeskMessage[]; status: string };
+          if (!stopped) {
+            setLiveState({ id: ticketId, status: data.status });
+            addExtra(ticketId, data.messages);
+            const fresh = data.messages.some((m) => !lastSeen.current || m.createdAt > lastSeen.current);
+            empty = fresh ? 0 : empty + 1;
+          }
+        }
+      } catch {
+        /* offline or aborted: try again on the next tick */
+      }
+      schedule();
+    }
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        clearTimeout(timer);
+        empty = 0;
+        void tick();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      ctl.abort();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [selectedId]);
+
+  // The ticket list (status, "updated" time, other tickets) is synced with the page itself once a minute and after a send,
+  // always in a transition so typing and scrolling stay smooth.
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") startTransition(() => router.refresh());
+    }, 60_000);
     return () => clearInterval(t);
   }, [router]);
+
+  /** Optimistic send: the bubble appears instantly as "Sending…", is swapped for the saved message, or turns into a Retry. */
+  async function sendReply(ticketId: number, tempId: string, text: string, files: File[]) {
+    setPendingAll((p) => p.map((x) => (x.tempId === tempId ? { ...x, state: "sending", error: undefined } : x)));
+    let r: Awaited<ReturnType<typeof replyTicket>>;
+    try {
+      r = await replyTicket(ticketId, text);
+    } catch {
+      r = { ok: false, error: "Could not reach the server" };
+    }
+    if (!r.ok || !r.data) {
+      const error = r.ok ? "Not sent" : r.error;
+      setPendingAll((p) => p.map((x) => (x.tempId === tempId ? { ...x, state: "failed", error } : x)));
+      return;
+    }
+    const saved = r.data;
+    setPendingAll((p) => p.filter((x) => x.tempId !== tempId));
+    addExtra(ticketId, [saved]);
+    if (files.length) {
+      // uploadTicketImages never throws: a failure comes back as text and is shown as a toast (the reply itself is already saved)
+      const err = await uploadTicketImages(ticketId, files);
+      if (err) toast("error", `Reply sent, but the images were not: ${err}`);
+    }
+    startTransition(() => router.refresh());
+  }
 
   const filters = ["ALL", "OPEN", "PENDING", "URGENT", "HOLDS", "RESOLVED", ...(showClosed ? ["CLOSED"] : [])];
   const archivedQs = showClosed ? "&archived=1" : "";
@@ -163,7 +262,7 @@ export function TicketDesk({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <StatusBadge status={selected.status} />
+                <StatusBadge status={liveStatus ?? selected.status} />
                 {mode === "staff" ? (
                   canReply && <>
                     <select className="input !w-auto !py-1 text-xs" value={selected.priority} onChange={(e) => run(() => setTicketPriority(selected.id, e.target.value as "NORMAL"))} aria-label="Priority">
@@ -209,7 +308,7 @@ export function TicketDesk({
               </div>
             )}
             <div ref={thread} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-thin">
-              {messages.map((m) => (
+              {shown.map((m) => (
                 <div key={m.id} className={cn("flex", m.isStaff === (mode === "staff") ? "justify-end" : "justify-start")}>
                   <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", m.isStaff ? "bg-accent/20 text-zinc-100" : "bg-white/10 text-zinc-100")}>
                     <div className="mb-1 flex items-center gap-1.5 text-xs text-zinc-400">
@@ -220,22 +319,39 @@ export function TicketDesk({
                   </div>
                 </div>
               ))}
+              {pendingReplies.map((p) => (
+                <div key={p.tempId} className="flex justify-end" data-testid="pending-reply" data-state={p.state}>
+                  <div className={cn("max-w-[80%] rounded-2xl px-4 py-2.5 text-sm", p.state === "failed" ? "border border-red-500/40 bg-red-500/10 text-zinc-100" : "bg-accent/20 text-zinc-100 opacity-70")}>
+                    <div className="whitespace-pre-wrap">{p.body}</div>
+                    <div className="mt-1.5 flex items-center gap-2 text-xs">
+                      {p.state === "sending" ? (
+                        <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" /> Sending…</span>
+                      ) : (
+                        <>
+                          <span className="text-red-300">{p.error ?? "Not sent"}</span>
+                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-white hover:bg-white/10" onClick={() => void sendReply(p.ticketId, p.tempId, p.body, p.files)} data-testid="retry-reply"><RotateCcw className="h-3 w-3" /> Retry</button>
+                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-zinc-400 hover:bg-white/10" onClick={() => setPendingAll((x) => x.filter((y) => y.tempId !== p.tempId))} aria-label="Discard unsent reply"><X className="h-3 w-3" /></button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
             {(mode === "staff" ? canReply : selected.status !== "CLOSED") && (
               <form
                 className="space-y-2 border-t border-line p-3"
-                onSubmit={async (e) => {
+                onSubmit={(e) => {
                   e.preventDefault();
-                  setUploading(true);
-                  const r = await run(() => replyTicket(selected.id, reply.trim() || "Attached screenshot(s)."), { silent: true });
-                  if (r.ok) {
-                    const err = await uploadTicketImages(selected.id, replyFiles);
-                    if (err) toast("error", `Reply sent, but the images were not: ${err}`);
-                    setReply("");
-                    setReplyFiles([]);
-                    router.refresh();
-                  }
-                  setUploading(false);
+                  const text = reply.trim() || (replyFiles.length ? "Attached screenshot(s)." : "");
+                  if (!text) return;
+                  const files = replyFiles;
+                  // clear the box at once and show the bubble; the server round-trip happens in the background
+                  setReply("");
+                  setReplyFiles([]);
+                  const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+                  setPendingAll((p) => [...p, { ticketId: selected.id, tempId, body: text, state: "sending", files }]);
+                  void sendReply(selected.id, tempId, text, files);
                 }}
               >
                 <div className="flex gap-2">
@@ -249,7 +365,7 @@ export function TicketDesk({
                       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
                     }}
                   />
-                  <button className="btn-primary" disabled={pending || uploading || (!reply.trim() && replyFiles.length === 0)} aria-label="Send reply"><Send className="h-4 w-4" /></button>
+                  <button className="btn-primary" disabled={!reply.trim() && replyFiles.length === 0} aria-label="Send reply"><Send className="h-4 w-4" /></button>
                 </div>
                 <ImagePicker files={replyFiles} onChange={setReplyFiles} compact />
               </form>

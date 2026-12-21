@@ -37,6 +37,31 @@ function toDesk(t: Row, viewer?: DeskViewer): DeskTicket {
   };
 }
 
+type MessageRow = { id: string; body: string; isStaff: boolean; createdAt: Date; author: { name: string | null; email: string } };
+
+/** One thread message as the desk shows it (staff authors are labelled; customer emails are masked for staff without the permission). */
+export function toDeskMessage(m: MessageRow, viewer?: DeskViewer): DeskMessage {
+  return {
+    id: m.id,
+    body: m.body,
+    isStaff: m.isStaff,
+    createdAt: m.createdAt.toISOString(),
+    author: m.isStaff ? `${m.author.name ?? "Staff"} (staff)` : m.author.name ?? (viewer && !viewer.isAdmin ? maskEmailForStaff(m.author.email, viewer.perms) : m.author.email),
+  };
+}
+
+/** Messages created at or after `afterIso` (inclusive, the client de-duplicates by id): the light query behind live thread updates. */
+export async function loadMessagesSince(ticketId: number, afterIso: string | null, viewer?: DeskViewer): Promise<DeskMessage[]> {
+  const after = afterIso ? new Date(afterIso) : null;
+  const rows = await prisma.ticketMessage.findMany({
+    where: { ticketId, ...(after && !Number.isNaN(after.getTime()) ? { createdAt: { gte: after } } : {}) },
+    orderBy: { createdAt: "asc" },
+    take: 200,
+    include: { author: { select: { name: true, email: true } } },
+  });
+  return rows.map((m) => toDeskMessage(m, viewer));
+}
+
 export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: number | null, guard: (t: Row) => boolean, viewer?: DeskViewer) {
   // URGENT world-backup holds float to the top, then newest activity.
   const rows = await prisma.ticket.findMany({ where, include, orderBy: [{ priority: "desc" }, { updatedAt: "desc" }], take: 200 });
@@ -52,7 +77,7 @@ export async function loadDesk(where: Prisma.TicketWhereInput, selectedId: numbe
           orderBy: { createdAt: "asc" },
           include: { author: { select: { name: true, email: true } } },
         })
-      ).map((m) => ({ id: m.id, body: m.body, isStaff: m.isStaff, createdAt: m.createdAt.toISOString(), author: m.isStaff ? `${m.author.name ?? "Staff"} (staff)` : m.author.name ?? (viewer && !viewer.isAdmin ? maskEmailForStaff(m.author.email, viewer.perms) : m.author.email) }))
+      ).map((m) => toDeskMessage(m, viewer))
     : [];
   return { tickets: rows.map((r) => toDesk(r, viewer)), selected: selected ? toDesk(selected, viewer) : null, messages };
 }
