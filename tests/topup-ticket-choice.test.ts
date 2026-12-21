@@ -1,4 +1,15 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Lets the card be rendered in a post-submit state without a DOM: overrides useState's initial values by call order.
+const hook = vi.hoisted(() => ({ overrides: {} as Record<number, unknown>, calls: 0 }));
+vi.mock("react", async (orig) => {
+  const actual = await orig<typeof import("react")>();
+  return { ...actual, default: actual, useState: (init: unknown) => actual.useState(hook.calls in hook.overrides ? hook.overrides[hook.calls++] : (hook.calls++, init)) };
+});
+vi.mock("@/components/ui/use-action", () => ({ useAction: () => ({ run: vi.fn(), pending: false }) }));
+vi.mock("@/components/time-ago", () => ({ TimeAgo: () => null }));
 
 const m = vi.hoisted(() => ({
   prisma: {
@@ -24,6 +35,7 @@ vi.mock("@/actions/tickets", () => ({ createTicket: m.createTicket }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { createTopupRequestAction, openTopupWebsiteTicketAction } from "@/actions/topup-requests";
+import { BankTopupCard } from "@/components/wallet/bank-topup-card";
 import { DISCORD_VERIFICATION_NOTE, supportTicketUrl, topupTicketSubject, websiteTicketContent } from "@/lib/topup-request";
 
 const row = (o: Record<string, unknown> = {}) => ({ id: "t1", code: "DP-7K3M", userId: "u1", amount: 5000, method: "BANK_TRANSFER", status: "PENDING", ...o });
@@ -109,5 +121,76 @@ describe("request creation is unchanged", () => {
     expect(m.prisma.walletTopupRequest.create.mock.calls[0][0].data.status).toBe("PENDING");
     expect(m.notifyTopupRequest).toHaveBeenCalledTimes(1);
     expect(m.createTicket).not.toHaveBeenCalled();
+  });
+});
+
+
+// useState order in BankTopupCard: 0 method, 1 amount, 2 ask, 3 created, 4 copied, 5 destination, 6 website.
+const created = (method: "BANK_TRANSFER" | "DISCORD_TICKET") => ({ code: "DP-7K3M", email: "cust@example.com", amount: 5000, method, discordUrl: "https://discord.gg/abc" });
+const card = (overrides: Record<number, unknown> = {}) => {
+  hook.overrides = overrides;
+  hook.calls = 0;
+  return renderToStaticMarkup(createElement(BankTopupCard, { currency: "QAR", minTopUp: 1000, recent: [] }));
+};
+const DISCORD_STRINGS = [/Discord/i, /topup-copy/, /topup-verification-note/, /topup-open-discord-ticket/, /topup-ticket-link/];
+
+describe("top-up card flow rule (rendered)", () => {
+  it("pre-submit bank transfer: header, intro and hint never mention Discord; Website Ticket wording", () => {
+    const out = card();
+    expect(out).toContain("Bank transfer");
+    expect(out).toContain("open a Website Ticket with your Order Code");
+    expect(out).toContain("in your Website Ticket");
+    // The method toggle legitimately offers the Discord choice; everything else must be Discord-free.
+    expect(out.replace(/<button[^>]*topup-method-DISCORD_TICKET[^>]*>.*?<\/button>/, "")).not.toMatch(/Discord/i);
+  });
+  it("pre-submit Discord method uses Discord header and hint", () => {
+    const out = card({ 0: "DISCORD_TICKET" });
+    expect(out).toContain("Discord ticket</h2>");
+    expect(out).toContain("quote your Order Code in a Discord ticket");
+    expect(out).toContain("on Discord.");
+  });
+  it("after BANK_TRANSFER submit: only the website button; no Discord button, copy, link or note", () => {
+    const out = card({ 3: created("BANK_TRANSFER") });
+    expect(out).toContain('data-testid="topup-open-website-ticket"');
+    expect(out).toContain("Open Website Ticket");
+    expect(out).toContain("DP-7K3M");
+    expect(out).not.toMatch(/Discord/i);
+    for (const re of DISCORD_STRINGS.slice(1)) expect(out).not.toMatch(re);
+    expect(out).not.toContain('data-testid="topup-website-ticket-link"');
+  });
+  it("shows the View ticket link only once a website ticket exists", () => {
+    const out = card({ 3: created("BANK_TRANSFER"), 5: "website", 6: { ticketId: 42, url: "/dashboard/support?ticket=42", existing: false } });
+    expect(out).toContain("View ticket #42");
+    expect(out).toContain('href="/dashboard/support?ticket=42"');
+  });
+  it("after DISCORD_TICKET submit: Discord button, copy, link and note; no website button", () => {
+    const out = card({ 3: created("DISCORD_TICKET"), 5: "discord" });
+    expect(out).toContain("Open Discord Ticket");
+    expect(out).toContain("Copy message for Discord ticket");
+    expect(out).toContain('data-testid="topup-ticket-link"');
+    expect(out).toContain(DISCORD_VERIFICATION_NOTE);
+    expect(out).not.toContain("topup-open-website-ticket");
+    expect(out).not.toContain("View ticket");
+  });
+  describe("purple spec classes, per button", () => {
+    const T = "transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#7c3aed] text-[#f5f5f7] hover:bg-[#8b5cf6] border border-[#6d28d9] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] ${T}`;
+    const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md ${T}`;
+    const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 ${T}`;
+    const COPY = `w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] ${T}`;
+    const tag = (out: string, testid: string) => out.match(new RegExp(`<button[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
+    const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
+
+    it("unselected Open Website Ticket carries the full spec class incl. disabled styling", () => {
+      expect(cls(card({ 3: created("BANK_TRANSFER") }), "topup-open-website-ticket")).toContain(WEBSITE_UNSELECTED);
+    });
+    it("selected Open Website Ticket carries the full spec class incl. disabled styling", () => {
+      expect(cls(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket")).toContain(WEBSITE_SELECTED);
+    });
+    it("Open Discord Ticket (selected) and Copy message each carry their own full spec class", () => {
+      const d = card({ 3: created("DISCORD_TICKET"), 5: "discord" });
+      expect(cls(d, "topup-open-discord-ticket")).toContain(DISCORD_SELECTED);
+      expect(cls(d, "topup-copy")).toContain(COPY);
+    });
   });
 });
