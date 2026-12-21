@@ -9,6 +9,7 @@ import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
 import { DELETION_REASON_MIN } from "@/lib/account-deletion";
 import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
+import { AccountDeletionCard } from "./account-deletion-card";
 import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, deleteUserPermanentlyAction, type UserDetail } from "@/actions/admin/users";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { PermissionMatrix } from "@/components/admin/permission-matrix";
@@ -151,19 +152,6 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const accessDirty = access.serverAccessMode !== savedAccess.serverAccessMode || access.allowedServerIds.slice().sort().join(",") !== savedAccess.allowedServerIds.slice().sort().join(",");
-  async function deleteForever() {
-    if (!u) return;
-    const reason = await prompt({ title: "Delete account permanently", body: <>Their servers, files and DNS are removed and they are told by email (and Discord when linked). This cannot be undone. Enter the <b>Admin Reason</b> they will be sent.</>, label: `Admin Reason (min ${DELETION_REASON_MIN} characters)`, placeholder: "e.g. Repeated terms of service violations", confirmLabel: "Continue", maxLength: 500 });
-    if (reason === null) return;
-    if (reason.trim().length < DELETION_REASON_MIN) {
-      await run(async () => ({ ok: false as const, error: `The Admin Reason needs at least ${DELETION_REASON_MIN} characters` }), { refresh: false });
-      return;
-    }
-    if (!(await confirm({ title: `Permanently delete ${u.email}?`, body: "Type the account's email to confirm. Servers and personal data are erased; payment history is kept anonymously.", confirmLabel: "Delete Account Permanently", typed: u.email }))) return;
-    const r = await run(() => deleteUserPermanentlyAction(userId, reason), { refresh: true });
-    if (r.ok) onDeleted();
-  }
-
   if (err) return <p className="text-red-400">{err}</p>;
   if (!u) return <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />;
 
@@ -315,10 +303,7 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
             </div>
           )}
           {isAdmin && !isSelf && u.role !== "ADMIN" && !u.isRoot && (
-            <div className="space-y-2 rounded-xl border border-red-500/30 p-3" data-testid="delete-account-card">
-              <div className="text-sm font-semibold text-white">Danger zone</div>
-              <button className="btn-danger w-full" disabled={pending} data-testid="delete-account" onClick={() => void deleteForever()}><Trash2 className="h-4 w-4" /> Delete Account Permanently</button>
-            </div>
+            <AccountDeletionCard userId={userId} email={u.email} currency={currency} onDeleted={onDeleted} />
           )}
           {isAdmin && u.role !== "ADMIN" && (
             <div className="space-y-2 rounded-xl border border-line p-3">

@@ -13,12 +13,12 @@ import { staffServerFilter, validateServerAccessInput, normalizeServerAccess, ty
 import { requestOrigin } from "@/lib/request-origin";
 import { diffStaffAccess, isEmptyDiff } from "@/lib/staff-preview";
 import { audit } from "@/lib/audit";
+import { classifyDeletion, DELETION_DEFAULT_REASON } from "@/lib/deletion-request";
+import { loadDeletionFacts, performAccountDeletion } from "@/lib/account-deletion-service";
 import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { createResetLink } from "@/lib/reset";
 import { sendMail } from "@/lib/mail";
-import { sendDiscordDm, discordDmConfigured } from "@/lib/discord-dm";
-import { removeServerForDeletion } from "@/lib/server-removal";
-import { assertCanDeleteUser, buildDeletionEmail, deletionNoticeText, normalizeDeletionReason, summarizeChannels, DELETED_ACCOUNT_EMAIL, TOMBSTONE_LOCK, type DeletionChannel } from "@/lib/account-deletion";
+import { assertCanDeleteUser, normalizeDeletionReason } from "@/lib/account-deletion";
 import { suspendServer } from "@/lib/servers";
 import { formatMoney, toMinor } from "@/lib/money";
 import { effectiveLimits } from "@/lib/limits";
@@ -314,83 +314,22 @@ export async function setStaffActiveAction(userId: string, active: boolean): Pro
 export async function deleteUserPermanentlyAction(userId: string, reason: string): Promise<ActionResult<{ remoteFailures: string[] }>> {
   return safe(async () => {
     const admin = await requireAdmin();
-    const parsed = normalizeDeletionReason(reason);
-    if (!parsed.ok) return fail(parsed.error);
-    const target = await prisma.user.findUnique({ where: { id: userId }, include: { accounts: { select: { provider: true, providerAccountId: true } } } });
+    const target = await prisma.user.findUnique({ where: { id: userId } });
     if (!target) return fail("User not found");
     assertCanDeleteUser(admin, target, await rootAdminId());
-    // A balance is the customer's money (see the refund policy): refund or zero it from the wallet screen first.
-    if (target.walletBalance > 0) return fail("This account still has wallet balance. Refund or adjust it to zero before deleting the account.");
-
-    // 1. snapshot
-    const snapshot = {
-      email: target.email,
-      name: target.name,
-      role: target.role,
-      discordId: target.accounts.find((a) => a.provider === "discord")?.providerAccountId ?? null,
-    };
-
-    // 2. notify first — never blocks the deletion
-    const channels: DeletionChannel[] = [];
-    const notice = buildDeletionEmail(parsed.reason);
-    try {
-      const mail = await sendMail(snapshot.email, notice.subject, notice.text);
-      channels.push({ channel: "email", attempted: true, delivered: mail.delivered, ...(mail.delivered ? {} : { note: "SMTP not configured (logged only)" }) });
-    } catch (err) {
-      console.error("[delete-user] email failed", err);
-      channels.push({ channel: "email", attempted: true, delivered: false, note: err instanceof Error ? err.message.slice(0, 120) : "failed" });
-    }
-    if (snapshot.discordId && discordDmConfigured()) {
-      const dm = await sendDiscordDm(snapshot.discordId, deletionNoticeText(parsed.reason));
-      channels.push({ channel: "discord", attempted: dm.attempted, delivered: dm.delivered, ...(dm.error ? { note: dm.error } : {}) });
-    } else {
-      channels.push({ channel: "discord", attempted: false, delivered: false, note: snapshot.discordId ? "DISCORD_BOT_TOKEN not set" : "no linked Discord account" });
-    }
-
-    // 3. owned servers
-    const owned = await prisma.server.findMany({ where: { ownerId: userId } });
-    const reports = [];
-    for (const server of owned) reports.push(await removeServerForDeletion(server));
-    const remoteFailures = reports.flatMap((r) => r.errors.map((e) => `${r.name}: ${e}`));
-
-    // 4. sessions
-    await prisma.userSession.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
-    await prisma.session.deleteMany({ where: { userId } });
-
-    // 5. user row + financial records
-    const kept = await prisma.$transaction(async (tx) => {
-      // update re-locks the row every time: even a pre-existing row with this address can never be a usable login
-      const tomb = await tx.user.upsert({
-        where: { email: DELETED_ACCOUNT_EMAIL },
-        update: { ...TOMBSTONE_LOCK },
-        create: { email: DELETED_ACCOUNT_EMAIL, ...TOMBSTONE_LOCK },
-        select: { id: true },
-      });
-      await tx.session.deleteMany({ where: { userId: tomb.id } });
-      await tx.account.deleteMany({ where: { userId: tomb.id } });
-      const tx1 = await tx.walletTransaction.updateMany({ where: { userId }, data: { userId: tomb.id } });
-      const pay = await tx.payment.updateMany({ where: { userId }, data: { userId: tomb.id } });
-      await tx.user.delete({ where: { id: userId } });
-      return { walletTransactions: tx1.count, payments: pay.count };
-    });
-
-    // 6. audit (after: the actor still exists, the target does not)
-    await audit(admin.id, "ADMIN_DELETED_USER", { type: "user", id: userId }, {
-      email: snapshot.email,
-      name: snapshot.name,
-      role: snapshot.role,
-      reason: parsed.reason,
-      serversDeleted: reports.filter((r) => r.deleted).map((r) => r.name),
-      serversArchived: reports.filter((r) => r.archivedPath).map((r) => ({ name: r.name, archivedPath: r.archivedPath })),
-      serverCount: owned.length,
-      remoteFailures,
-      channels: channels as unknown as Prisma.InputJsonValue,
-      financialRecordsKept: kept,
-    } as Prisma.InputJsonValue);
+    // Money or servers on the account: the customer must agree first (see requestAccountDeletionAction). Enforced here too,
+    // so no client can skip the consent step.
+    const facts = await loadDeletionFacts(userId);
+    const kind = classifyDeletion(facts);
+    if (kind.protected) return fail(`This account has ${kind.reasons.join(", ")}. Send the customer a deletion request instead: it is only deleted if they agree.`);
+    // An empty account needs only the owner's confirmation; the reason is optional and defaults to a neutral text.
+    const raw = typeof reason === "string" && reason.trim() ? reason : DELETION_DEFAULT_REASON;
+    const parsed = normalizeDeletionReason(raw);
+    if (!parsed.ok) return fail(parsed.error);
+    const { remoteFailures, message } = await performAccountDeletion(admin.id, userId, parsed.reason, { kind: "admin" });
     revalidatePath("/admin/users");
     revalidatePath("/admin/servers");
     revalidatePath("/admin/audit");
-    const message = `Account deleted. ${summarizeChannels(channels)}.${remoteFailures.length ? ` ${remoteFailures.length} remote cleanup(s) failed: ${remoteFailures.join("; ").slice(0, 300)}` : ""}`;
     return ok({ remoteFailures }, message);
   });
 }

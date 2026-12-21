@@ -292,11 +292,15 @@ test("5. Permanently delete a player with a Reason: email + Discord DM + cleanup
   await page.goto(`${BASE}/admin/users`);
   await page.getByRole("row", { name: new RegExp(VICTIM.email.replace(/\./g, "\\.")) }).click();
   await page.getByRole("button", { name: "Role & access" }).click();
+  // the victim holds money and a server, so the owner can only send a request; the account is deleted when the customer agrees
   await page.getByTestId("delete-account").click();
-  await page.getByTestId("prompt-input").fill(REASON);
-  await page.getByTestId("prompt-ok").click();
-  await page.getByTestId("confirm-input").fill(VICTIM.email);
-  await page.getByTestId("confirm-ok").click();
+  await page.getByTestId("deletion-reason").fill(REASON);
+  await page.getByTestId("deletion-send").click();
+  await vpage.goto(`${BASE}/dashboard`);
+  await expect(vpage.getByTestId("deletion-request-card")).toContainText(REASON);
+  await expect(prisma.user.findUnique({ where: { email: VICTIM.email } })).resolves.not.toBeNull();
+  await vpage.getByTestId("deletion-agree").click();
+  await vpage.getByTestId("confirm-ok").click();
   await expect.poll(() => prisma.user.findUnique({ where: { email: VICTIM.email } })).toBeNull();
 
   const text = `Your DriftPVP Hosting account was permanently deleted by an administrator. Reason: ${REASON}`;

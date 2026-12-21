@@ -224,6 +224,7 @@ model User {
   passwordResets     PasswordResetToken[]
   promoRedemptions   PromoRedemption[]
   notifications      Notification[]
+  deletionRequests   AccountDeletionRequest[]
   payments           Payment[]
   userSessions       UserSession[]
   referralCode       ReferralCode?
@@ -1001,4 +1002,33 @@ model VersionManifestCache {
   source      String
   /// true when the last refresh attempt failed and payloadJson is older data
   stale       Boolean  @default(false)
+}
+
+
+enum DeletionRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+/// The owner asks a customer who still has money or servers on the account to agree to its deletion. Nothing is deleted until
+/// the customer clicks Agree. At most one PENDING request per user (partial unique index in the migration).
+model AccountDeletionRequest {
+  id            String                @id @default(cuid())
+  userId        String
+  /// the admin who asked (plain id: the request must outlive nothing, and an admin is never deleted)
+  requestedById String
+  reason        String                @db.Text
+  status        DeletionRequestStatus @default(PENDING)
+  /// what the customer is shown, in minor units, frozen at request time
+  walletBalance Int
+  lifetimeSpend Int
+  activeServers Int
+  createdAt     DateTime              @default(now())
+  resolvedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
 }

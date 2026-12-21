@@ -73,7 +73,11 @@ export type AuditAction =
   | "server.trial_expire"
   | "server.trial_convert"
   | "server.show_on_status"
-  | "server.admin_deploy";
+  | "server.admin_deploy"
+  | "account.deletion_requested"
+  | "account.deletion_approved"
+  | "account.deletion_declined"
+  | "account.deletion_cancelled";
 
 export async function audit(
   actorId: string | null | undefined,
