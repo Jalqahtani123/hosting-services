@@ -68,7 +68,6 @@ describe("storefront indigo accent: scope coverage", () => {
   it.each([
     ["src/app/(store)/layout.tsx"],
     ["src/app/(auth)/layout.tsx"],
-    ["src/components/demo/demo-panel.tsx"],
     ["src/app/error.tsx"],
     ["src/app/not-found.tsx"],
   ])("%s root carries data-storefront", (f) => {
@@ -87,11 +86,10 @@ describe("storefront-only files no longer use stark white or silver controls", (
     "src/app/(store)/servers/page.tsx",
     "src/components/status/public-servers.tsx",
     "src/components/status/uptime-bars.tsx",
-    "src/components/demo/demo-panel.tsx",
     "src/components/demo/demo-tabs.tsx",
     "src/components/demo/demo-doctor.tsx",
     "src/components/demo/source-badge.tsx",
-    // not listed: demo-files-tab.tsx (its switch keeps bg-zinc-200 with an sf: override, pinned above) and
+    // not listed: demo-panel.tsx (the demo wears the real panel's neutral app scope now, see app-contrast.test.ts), demo-plugins-tab.tsx (its switch keeps bg-zinc-200 with an sf: override, pinned above) and
     // nether-converter.tsx (shared with the landing page, retint pinned above)
     "src/components/oauth-buttons.tsx",
   ];
@@ -110,8 +108,8 @@ describe("storefront-only files no longer use stark white or silver controls", (
       // default (admin) classes are still there
       expect(src, f).toMatch(/bg-white\/(10|\[0\.07\]|15)/);
     }
-    // the plugin switches moved from the landing page to the demo's server-files list; same storefront retint
-    expect(read("src/components/demo/demo-files-tab.tsx")).toContain('"bg-zinc-200 sf:bg-indigo-400"');
+    // the plugin switches are neutral now (the demo wears the real panel's app scope): no sf: variants left in the demo files except the shared converter
+    expect(read("src/components/demo/demo-plugins-tab.tsx")).not.toMatch(/sf:|indigo/);
     // the converter that stayed on the landing page retints through sf: too
     expect(read("src/components/demo/nether-converter.tsx")).toContain("sf:bg-indigo-400/[0.14]");
   });

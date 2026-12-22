@@ -92,8 +92,8 @@ export function sanitizeFileName(raw: string): string {
 }
 
 /** "a.jar" taken twice becomes "a (2).jar", then "a (3).jar" (case-insensitive, enabled/disabled counts as the same file). */
-function uniqueName(name: string, files: readonly DemoFile[]): string {
-  const taken = new Set(files.map((f) => baseKey(f.name)));
+function uniqueName(name: string, files: readonly DemoFile[], extraTaken?: ReadonlySet<string>): string {
+  const taken = new Set([...files.map((f) => baseKey(f.name)), ...(extraTaken ?? [])]);
   if (!taken.has(baseKey(name))) return name;
   const { base, ext } = splitExt(name);
   for (let n = 2; ; n++) {
@@ -113,23 +113,24 @@ function nextTempId(files: readonly DemoFile[]): string {
 }
 
 /** Adds a temporary file (name and size only). Rejects empty or oversized files and enforces the list caps. */
-export function addDemoFile(files: readonly DemoFile[], input: { name: string; size: number }, limits: DemoLimits = DEFAULT_LIMITS): AddFileResult {
+/** `extraTaken` holds baseKeys (lower case, ".jar" spelling) of files that already sit in /plugins without being on this list (uploaded in the file manager): they count as taken too. */
+export function addDemoFile(files: readonly DemoFile[], input: { name: string; size: number }, limits: DemoLimits = DEFAULT_LIMITS, extraTaken?: ReadonlySet<string>): AddFileResult {
   const list = [...files];
   const size = typeof input.size === "number" ? Math.floor(input.size) : Number.NaN;
   if (Number.isNaN(size) || size <= 0) return { ok: false, files: list, error: "empty" };
   if (size > limits.maxBytes) return { ok: false, files: list, error: "tooLarge" };
   if (list.filter((f) => f.temp).length >= limits.maxTemp) return { ok: false, files: list, error: "tooManyTemp" };
   if (list.length >= limits.maxFiles) return { ok: false, files: list, error: "tooMany" };
-  const added: DemoFile = { id: nextTempId(list), name: uniqueName(sanitizeFileName(input.name), list), size, temp: true };
+  const added: DemoFile = { id: nextTempId(list), name: uniqueName(sanitizeFileName(input.name), list, extraTaken), size, temp: true };
   return { ok: true, files: [...list, added], added };
 }
 
 /** Adds "MyPlugin-1.0.jar", then "MyPlugin-1.1.jar", ... (first free number, so it is deterministic). */
-export function createMockFile(files: readonly DemoFile[], limits: DemoLimits = DEFAULT_LIMITS): AddFileResult {
-  const taken = new Set(files.map((f) => baseKey(f.name)));
+export function createMockFile(files: readonly DemoFile[], limits: DemoLimits = DEFAULT_LIMITS, extraTaken?: ReadonlySet<string>): AddFileResult {
+  const taken = new Set([...files.map((f) => baseKey(f.name)), ...(extraTaken ?? [])]);
   let n = 0;
   while (taken.has(`${MOCK_FILE_BASE}${n}.jar`.toLowerCase())) n++;
-  return addDemoFile(files, { name: `${MOCK_FILE_BASE}${n}.jar`, size: MOCK_FILE_BYTES + n * 4096 }, limits);
+  return addDemoFile(files, { name: `${MOCK_FILE_BASE}${n}.jar`, size: MOCK_FILE_BYTES + n * 4096 }, limits, extraTaken);
 }
 
 /** Removes a temporary file; the starting files cannot be removed. */

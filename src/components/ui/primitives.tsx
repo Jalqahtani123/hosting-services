@@ -82,6 +82,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 
 /** Keeps Tab / Shift+Tab inside `box`, focuses the first field on open and restores focus on close. */
 function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  // onClose is read through a ref: a new callback identity on every parent render must not re-run the effect (its cleanup would steal focus back to the opener).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -94,7 +99,7 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== "Tab" || !box.current) return;
@@ -116,7 +121,7 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
       window.removeEventListener("keydown", onKey);
       previous?.focus?.();
     };
-  }, [open, box, onClose]);
+  }, [open, box]);
 }
 
 export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4";
