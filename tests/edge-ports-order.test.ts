@@ -157,9 +157,11 @@ describe("checkPort server action", () => {
     h.prisma.server = { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null), create: vi.fn(async () => ({ id: "s1", numericIp: "1.2.3.4", port: 25600 })) } as never;
   });
 
-  it("still requires a signed-in user (throws for anonymous callers, as the other actions do)", async () => {
-    h.requireUser.mockRejectedValueOnce(new Error("Sign in required"));
-    await expect(checkPort("JAVA", 25600)).rejects.toThrow("Sign in required");
+  it("answers anonymous callers with a typed auth_required result and never redirects or throws", async () => {
+    h.requireUser.mockRejectedValueOnce(Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;307;" }));
+    const r = await checkPort("JAVA", 25600);
+    expect(r.state).toBe("auth_required");
+    expect(r.javaPort).toBeNull();
   });
 });
 

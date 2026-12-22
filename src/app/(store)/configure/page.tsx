@@ -4,6 +4,7 @@ import { getStoreData } from "@/lib/store-data";
 import { getSessionUser } from "@/lib/session";
 import { getLocale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
+import { clientPortPool } from "@/lib/ports";
 import { OrderWizard } from "@/components/order/order-wizard";
 import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
 import { packagesEnabled, sliderEnabled } from "@/lib/packages";
@@ -35,6 +36,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
           data={data}
           wallet={user ? user.walletBalance : null}
           sharedIp={node?.publicIp ?? "0.0.0.0"}
+          portPool={clientPortPool()}
           initial={initial}
           loginHref={`/login?callbackUrl=${encodeURIComponent(`/configure${qs ? `?${qs}` : ""}`)}`}
         />
