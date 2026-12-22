@@ -80,6 +80,8 @@ export function Slider({
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const FOCUS_RETRY_MS = 500;
+
 /** Keeps Tab / Shift+Tab inside `box`, focuses the first field on open and restores focus on close. */
 function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, onClose: () => void) {
   // onClose is read through a ref: a new callback identity on every parent render must not re-run the effect (its cleanup would steal focus back to the opener).
@@ -89,13 +91,25 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
   });
   useEffect(() => {
     if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const t = setTimeout(() => {
+    // Known limitation: an always-mounted modal with an autoFocus child (prompt dialog) has already moved focus by the time this effect runs, so `previous` is that child, not the real opener.
+    const active = document.activeElement as HTMLElement | null;
+    const previous = active && active !== document.body ? active : null;
+    // Ancestors are captured now: once the opener is unmounted its parent chain is detached and cannot be walked any more.
+    const ancestors: HTMLElement[] = [];
+    for (let n = previous?.parentElement ?? null; n && n !== document.body; n = n.parentElement) ancestors.push(n);
+    // Focus-in is retried for up to FOCUS_RETRY_MS: a Drawer is still visibility:hidden for its first ~80ms (focus() silently fails on it).
+    // It stops as soon as focus is inside the box (so it never steals focus the user already moved there) and is cancelled on close/unmount.
+    const started = Date.now();
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const focusIn = () => {
       const el = box.current;
-      if (!el || el.contains(document.activeElement)) return;
-      const first = el.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), textarea, select") ?? el.querySelector<HTMLElement>(FOCUSABLE);
+      if (el?.contains(document.activeElement)) return;
+      // box.current can still be null on the first ticks (Modal renders its portal only after mount): keep retrying instead of giving up.
+      const first = el?.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), textarea, select") ?? el?.querySelector<HTMLElement>(FOCUSABLE);
       first?.focus();
-    }, 20);
+      if (!el?.contains(document.activeElement) && Date.now() - started < FOCUS_RETRY_MS) t = setTimeout(focusIn, 16);
+    };
+    t = setTimeout(focusIn, 20);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
@@ -119,7 +133,14 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
     return () => {
       clearTimeout(t);
       window.removeEventListener("keydown", onKey);
-      previous?.focus?.();
+      try {
+        // Opener gone (menu item that unmounted, deleted row): fall back to the nearest still-connected focusable ancestor, else leave focus alone.
+        const target = previous?.isConnected ? previous : ancestors.find((n) => n.isConnected && n.matches(`${FOCUSABLE}, [tabindex]`));
+        if (target) target.focus();
+        else if (box.current?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); // no restore target: never leave focus inside the now closed (aria-hidden) box, and never force it to <body>
+      } catch {
+        /* focus restore is best-effort */
+      }
     };
   }, [open, box]);
 }
@@ -136,7 +157,12 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} dir={dir} lang={lang} onMouseDown={onClose}>
+    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} dir={dir} lang={lang} onMouseDown={(e) => {
+      // Only a press on the backdrop itself closes (the panel stops propagation, so a selection drag that starts inside never does). preventDefault stops the browser's default mousedown focus change to <body>, which would otherwise undo the trap's focus restore.
+      if (e.target !== e.currentTarget) return;
+      e.preventDefault();
+      onClose();
+    }}>
       <div
         ref={box}
         role="dialog"
