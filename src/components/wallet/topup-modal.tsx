@@ -33,6 +33,7 @@ export function TopUpModal({
   onClose,
   config,
   initialAmount,
+  storefront,
 }: {
   open: boolean;
   onClose: () => void;
@@ -40,9 +41,11 @@ export function TopUpModal({
   suggested?: number;
   /** Pre-fills the amount (whole QAR, e.g. the exact amount missing at checkout) every time the modal opens */
   initialAmount?: number;
+  /** Public order pages only: scopes the portaled modal to the storefront indigo accent. The dashboard wallet leaves it off. */
+  storefront?: boolean;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Add funds to your wallet" wide backdropClassName={TOPUP_MODAL_BACKDROP_CLASS} panelClassName={TOPUP_MODAL_PANEL_CLASS}>
+    <Modal open={open} onClose={onClose} title="Add funds to your wallet" wide storefront={storefront} backdropClassName={TOPUP_MODAL_BACKDROP_CLASS} panelClassName={TOPUP_MODAL_PANEL_CLASS}>
       <div className="space-y-5" data-testid="topup-modal">
         <BankTopupCard
           embedded

@@ -43,7 +43,7 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
         <div className="flex min-w-0 items-center gap-2">
           <h3 className="truncate font-medium text-white">{name}</h3>
           {badge && <span className="eyebrow hidden shrink-0 !text-[10px] sm:inline">{badge}</span>}
-          {mode.isFeatured && <span className="badge shrink-0 bg-white/[0.07] text-zinc-300">{tr("net.featured")}</span>}
+          {mode.isFeatured && <span className="badge shrink-0 bg-white/[0.07] text-zinc-300 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{tr("net.featured")}</span>}
         </div>
         {desc && <p className="mt-0.5 line-clamp-1 text-xs text-zinc-400">{desc}</p>}
       </div>
@@ -56,7 +56,7 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
           className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-zinc-200" : "text-ember")}
           data-status={online ? "online" : "maintenance"}
         >
-          <span className={cn("h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-white/25")} />
+          <span className={cn("h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-white/25 sf:bg-indigo-300/40")} />
           {online ? tr("net.online") : tr("net.maintenance")}
         </span>
       </div>

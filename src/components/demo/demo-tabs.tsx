@@ -24,7 +24,7 @@ import {
 
 function SourceBadge({ source }: { source: DemoSource }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold", source === "Modrinth" ? "border-white/20 bg-white/[0.08] text-zinc-200" : "border-white/20 bg-white/[0.08] text-zinc-200")}>
+    <span className="inline-flex items-center rounded-full border border-indigo-300/25 bg-indigo-400/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-100">
       {source}
     </span>
   );
@@ -52,7 +52,7 @@ export function AddonsTab() {
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                     <SourceBadge source={a.source} />
                     <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(a.downloads)}</span>
-                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide">{a.kind}</span>
+                    <span className="rounded border border-indigo-300/15 bg-indigo-400/[0.08] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-300">{a.kind}</span>
                   </div>
                 </div>
                 {has ? (
@@ -64,8 +64,8 @@ export function AddonsTab() {
                     onClick={() => setInstalled((s) => ({ ...s, [a.id]: !s[a.id] }))}
                     className="-me-1 flex h-11 w-12 shrink-0 items-center justify-center"
                   >
-                    <span className={cn("relative h-6 w-11 rounded-full transition motion-reduce:transition-none", on ? "bg-ice" : "bg-white/15")}>
-                      <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all motion-reduce:transition-none", on ? "start-[22px]" : "start-0.5")} />
+                    <span className={cn("relative h-6 w-11 rounded-full transition motion-reduce:transition-none", on ? "bg-indigo-400" : "bg-white/15")}>
+                      <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-indigo-50 shadow transition-all motion-reduce:transition-none", on ? "start-[22px]" : "start-0.5")} />
                     </span>
                   </button>
                 ) : (
@@ -118,7 +118,7 @@ export function PacksTab() {
             <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{p.description}</p>
             <div className="mt-auto flex items-center justify-between gap-2 text-xs text-zinc-500">
               <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(p.downloads)} · {p.size}</span>
-              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "bg-white/[0.08] text-zinc-200" : "btn-primary")}>
+              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "border border-indigo-300/30 bg-indigo-400/[0.14] text-indigo-50" : "btn-primary")}>
                 {active === p.id ? <span className="inline-flex items-center gap-1"><Check className="h-4 w-4" /> Active</span> : "Use pack"}
               </button>
             </div>
@@ -129,7 +129,7 @@ export function PacksTab() {
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        className={cn("card-2 flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center transition motion-reduce:transition-none", over && "border-ice/60 bg-ice/5")}
+        className={cn("card-2 flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center transition motion-reduce:transition-none", over && "border-indigo-300/60 bg-indigo-400/[0.06]")}
         data-testid="demo-dropzone"
       >
         <UploadCloud className="h-6 w-6 text-zinc-400" />
@@ -204,9 +204,9 @@ export function ToolsTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card min-w-0 p-4" aria-labelledby="demo-nether">
         <h3 id="demo-nether" className="font-semibold text-white">Nether coordinate calculator</h3>
-        <div role="tablist" aria-label="Direction" className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-white/[0.04] p-1 text-sm">
+        <div role="tablist" aria-label="Direction" className="mt-3 grid grid-cols-2 gap-1 rounded-lg border border-indigo-300/15 bg-indigo-400/[0.05] p-1 text-sm">
           {([["toNether", "Overworld to Nether"], ["toOverworld", "Nether to Overworld"]] as const).map(([v, label]) => (
-            <button key={v} type="button" role="tab" aria-selected={mode === v} onClick={() => setMode(v)} className={cn("min-h-10 rounded-md px-2 transition motion-reduce:transition-none", mode === v ? "bg-white/[0.1] text-white" : "text-zinc-400 hover:text-white")}>{label}</button>
+            <button key={v} type="button" role="tab" aria-selected={mode === v} onClick={() => setMode(v)} className={cn("min-h-10 rounded-md px-2 transition motion-reduce:transition-none", mode === v ? "border border-indigo-300/30 bg-indigo-400/[0.14] text-indigo-50" : "border border-transparent text-zinc-400 hover:bg-indigo-400/[0.08] hover:text-indigo-100")}>{label}</button>
           ))}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3">

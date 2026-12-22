@@ -165,7 +165,7 @@ function Sim() {
           </button>
         </div>
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
-          <button className={cn(powerBtn, "bg-brand text-[#08080a] hover:brightness-110")} disabled={!powerTransition(state, "start")} onClick={() => power("start")}><Play className="h-4 w-4" /> Start</button>
+          <button className={cn(powerBtn, "btn-violet")} disabled={!powerTransition(state, "start")} onClick={() => power("start")}><Play className="h-4 w-4" /> Start</button>
           <button className={cn(powerBtn, "border border-line bg-white/[0.06] text-white hover:bg-white/10")} disabled={!powerTransition(state, "restart")} onClick={() => power("restart")}><RotateCw className="h-4 w-4" /> Restart</button>
           <button className={cn(powerBtn, "border border-line bg-transparent text-zinc-200 hover:bg-white/5")} disabled={!powerTransition(state, "stop")} onClick={() => power("stop")}><Square className="h-4 w-4" /> Stop</button>
         </div>
@@ -231,8 +231,8 @@ function Sim() {
 export function DemoPanel() {
   const [run, setRun] = useState(0);
   return (
-    <div className="min-h-screen bg-canvas">
-      <div role="status" className="sticky top-0 z-50 border-b border-ice/25 bg-canvas/95 px-3 py-2 backdrop-blur sm:px-6" data-testid="demo-banner">
+    <div className="min-h-screen bg-canvas" data-storefront>
+      <div role="status" className="sticky top-0 z-50 border-b border-indigo-300/25 bg-canvas/95 px-3 py-2 backdrop-blur sm:px-6" data-testid="demo-banner">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 text-xs font-semibold leading-snug text-ice sm:text-sm">Interactive Demo Mode — Simulated Server (No Account Required)</p>
           <div className="flex min-w-0 gap-2 sm:shrink-0">

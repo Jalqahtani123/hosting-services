@@ -121,15 +121,15 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
 export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4";
 export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh] w-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 scrollbar-thin";
 
-/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. */
-export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string }) {
+/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site indigo scope (the portal sits outside any page wrapper). */
+export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean }) {
   const [mounted, setMounted] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setMounted(true), []);
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} onMouseDown={onClose}>
+    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} onMouseDown={onClose}>
       <div
         ref={box}
         role="dialog"

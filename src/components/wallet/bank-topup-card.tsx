@@ -180,9 +180,9 @@ export function BankTopupCard({
         </div>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
-          <div className="inline-flex rounded-lg border border-white/[0.08] bg-black/30 p-1" role="group" aria-label="Method">
+          <div className="inline-flex rounded-lg border border-white/[0.08] sf:border-indigo-300/20 bg-black/30 p-1" role="group" aria-label="Method">
             {TOPUP_METHODS.map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white" : "text-white/58 hover:text-white")}>
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "text-white/58 hover:text-white sf:hover:text-indigo-100")}>
                 {TOPUP_METHOD_LABEL[m]}
               </button>
             ))}
@@ -190,11 +190,11 @@ export function BankTopupCard({
           {presets.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts" data-testid="topup-presets">
               {presets.map((p) => (
-                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
+                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                   {p} {currency}
                 </button>
               ))}
-              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, ask ? "border-white/40 bg-white/[0.12] text-white" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
+              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, ask ? "border-white/40 bg-white/[0.12] text-white sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                 Ask in ticket
               </button>
             </div>

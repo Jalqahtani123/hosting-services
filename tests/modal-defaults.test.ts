@@ -24,6 +24,9 @@ describe("Modal default classes", () => {
   });
 });
 
+// arrow-aware: `=>` inside onClose={() => ...} must not end the tag scan; the second branch covers a prop on its own line
+const STOREFRONT_LEAK = /<(?:Modal|TopUpModal)\b(?:=>|[^>])*?\bstorefront\b|^\s+storefront(?:=|\s*$|\/)/m;
+
 describe("Modal override props are used only by the top-up modal", () => {
   const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : []));
   it("backdropClassName= and panelClassName= appear only in wallet/topup-modal.tsx", () => {
@@ -32,5 +35,17 @@ describe("Modal override props are used only by the top-up modal", () => {
     expect(files.length).toBeGreaterThan(20);
     const matches = files.filter((f) => /\b(backdropClassName|panelClassName)=/.test(readFileSync(f, "utf8"))).map((f) => relative(root, f).split(sep).join("/"));
     expect(matches).toEqual(["src/components/wallet/topup-modal.tsx"]);
+  });
+  it("the leak regex is not vacuous: it matches one-line arrow and multi-line leaks, and ignores clean callers", () => {
+    expect(STOREFRONT_LEAK.test("<TopUpModal open={topUp} onClose={() => setTopUp(false)} config={c} storefront />")).toBe(true);
+    expect(STOREFRONT_LEAK.test('<Modal open={o} onClose={() => set(false)} title="t" storefront>')).toBe(true);
+    expect(STOREFRONT_LEAK.test("<TopUpModal\n  open={o}\n  storefront\n/>")).toBe(true);
+    expect(STOREFRONT_LEAK.test("<TopUpModal open={topUp} onClose={() => setTopUp(false)} config={c} />")).toBe(false);
+  });
+  it("the storefront prop is passed only by order-wizard.tsx (forwarded by topup-modal.tsx), never by dashboard code", () => {
+    const root = join(__dirname, "..");
+    const files = walk(join(root, "src")).filter((f) => relative(root, f).split(sep).join("/") !== "src/components/ui/primitives.tsx");
+    const matches = files.filter((f) => STOREFRONT_LEAK.test(readFileSync(f, "utf8"))).map((f) => relative(root, f).split(sep).join("/")).sort();
+    expect(matches).toEqual(["src/components/order/order-wizard.tsx", "src/components/wallet/topup-modal.tsx"]);
   });
 });

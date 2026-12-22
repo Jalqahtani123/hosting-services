@@ -278,9 +278,9 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
               <span className="block font-medium text-white">{p.name}</span>
               <span className="mt-0.5 block text-sm text-zinc-400">{p.description}</span>
               <span className="mt-2 flex flex-wrap gap-1.5">
-                <span className="badge bg-white/10 text-zinc-200">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
-                <span className="badge bg-white/10 text-zinc-200">{p.recommendedRamGb} GB+</span>
-                {p.itemCount > 0 && <span className="badge bg-white/10 text-zinc-200">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
+                <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
+                <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{p.recommendedRamGb} GB+</span>
+                {p.itemCount > 0 && <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
               </span>
             </span>
           </Cta>

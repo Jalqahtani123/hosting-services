@@ -59,8 +59,8 @@ function PluginToggles() {
               onClick={() => setOn((s) => ({ ...s, [p.file]: !s[p.file] }))}
               className="-me-1 flex h-11 w-12 shrink-0 items-center justify-center"
             >
-              <span className={cn("relative h-6 w-11 rounded-full transition", on[p.file] ? "bg-zinc-200" : "bg-white/15")}>
-                <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on[p.file] ? "start-[22px]" : "start-0.5")} />
+              <span className={cn("relative h-6 w-11 rounded-full transition", on[p.file] ? "bg-zinc-200 sf:bg-indigo-400" : "bg-white/15")}>
+                <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white sf:bg-indigo-50 shadow transition-all", on[p.file] ? "start-[22px]" : "start-0.5")} />
               </span>
             </button>
           </li>
@@ -93,7 +93,7 @@ function CrashDoctor() {
           <div className="eyebrow !text-ember">Diagnosis</div>
           <div className="mt-1 font-semibold text-white">{finding.title}</div>
           <p className="mt-1 line-clamp-3 text-sm leading-snug text-zinc-400">{finding.detail}</p>
-          {finding.fix && <span className="mt-2.5 inline-flex min-h-8 items-center rounded-lg bg-white/[0.07] px-3 text-xs font-semibold text-zinc-200">{finding.fix.label}</span>}
+          {finding.fix && <span className="mt-2.5 inline-flex min-h-8 items-center rounded-lg bg-white/[0.07] px-3 text-xs font-semibold text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{finding.fix.label}</span>}
         </div>
       )}
     </div>
@@ -151,9 +151,9 @@ function NetherCalc() {
   const out = px !== null && pz !== null ? (toNether ? overworldToNether(px, pz) : netherToOverworld(px, pz)) : null;
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label="Direction" className="grid grid-cols-2 gap-1 rounded-lg bg-white/[0.04] p-1 text-xs font-semibold">
+      <div role="tablist" aria-label="Direction" className="grid grid-cols-2 gap-1 rounded-lg bg-white/[0.04] sf:border sf:border-indigo-300/15 sf:bg-indigo-400/[0.05] p-1 text-xs font-semibold">
         {[true, false].map((v) => (
-          <button key={String(v)} type="button" role="tab" aria-selected={toNether === v} onClick={() => setToNether(v)} className={cn("min-h-10 rounded-md px-2 transition", toNether === v ? "bg-white/[0.1] text-white" : "text-zinc-400 hover:text-white")}>
+          <button key={String(v)} type="button" role="tab" aria-selected={toNether === v} onClick={() => setToNether(v)} className={cn("min-h-10 rounded-md px-2 transition", toNether === v ? "bg-white/[0.1] text-white sf:border sf:border-indigo-300/30 sf:bg-indigo-400/[0.14] sf:text-indigo-50" : "text-zinc-400 hover:text-white sf:border sf:border-transparent sf:hover:bg-indigo-400/[0.08] sf:hover:text-indigo-100")}>
             {v ? "Overworld → Nether" : "Nether → Overworld"}
           </button>
         ))}
