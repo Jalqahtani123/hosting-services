@@ -35,7 +35,7 @@ export function OAuthButtons({ callbackUrl }: { callbackUrl: string }) {
           </button>
         </form>
       )}
-      <div className="flex items-center gap-3 py-2 text-xs text-zinc-500">
+      <div className="flex items-center gap-3 py-2 text-xs text-zinc-400">
         <span className="h-px flex-1 bg-white/10" /> or with email <span className="h-px flex-1 bg-white/10" />
       </div>
     </div>

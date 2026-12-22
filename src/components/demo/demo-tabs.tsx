@@ -49,7 +49,7 @@ export function AddonsTab() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate font-semibold text-white">{a.name}</h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
                     <SourceBadge source={a.source} />
                     <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(a.downloads)}</span>
                     <span className="rounded border border-indigo-300/15 bg-indigo-400/[0.08] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-300">{a.kind}</span>
@@ -76,7 +76,7 @@ export function AddonsTab() {
               </div>
               <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{a.description}</p>
               {has && (
-                <div className={cn("num truncate text-[12px]", on ? "text-zinc-300" : "text-zinc-500")} dir="ltr" data-testid={`demo-file-${a.id}`}>
+                <div className={cn("num truncate text-[12px]", on ? "text-zinc-300" : "text-zinc-400")} dir="ltr" data-testid={`demo-file-${a.id}`}>
                   {jarFileName(a.file, on)}
                 </div>
               )}
@@ -84,7 +84,7 @@ export function AddonsTab() {
           );
         })}
       </ul>
-      <p className="num text-xs text-zinc-500">{count} installed. Changes apply on restart.</p>
+      <p className="num text-xs text-zinc-400">{count} installed. Changes apply on restart.</p>
     </div>
   );
 }
@@ -116,7 +116,7 @@ export function PacksTab() {
               <SourceBadge source={p.source} />
             </div>
             <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{p.description}</p>
-            <div className="mt-auto flex items-center justify-between gap-2 text-xs text-zinc-500">
+            <div className="mt-auto flex items-center justify-between gap-2 text-xs text-zinc-400">
               <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(p.downloads)} · {p.size}</span>
               <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "border border-indigo-300/30 bg-indigo-400/[0.14] text-indigo-50" : "btn-primary")}>
                 {active === p.id ? <span className="inline-flex items-center gap-1"><Check className="h-4 w-4" /> Active</span> : "Use pack"}
@@ -134,7 +134,7 @@ export function PacksTab() {
       >
         <UploadCloud className="h-6 w-6 text-zinc-400" />
         <p className="text-sm text-zinc-300">Drop a .zip resource pack here to preview it</p>
-        <p className="text-xs text-zinc-500">Only the file name and size are read. Nothing is uploaded.</p>
+        <p className="text-xs text-zinc-400">Only the file name and size are read. Nothing is uploaded.</p>
         <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => input.current?.click()}>Choose file</button>
         <input ref={input} type="file" accept=".zip,application/zip" className="sr-only" tabIndex={-1} aria-label="Choose a resource pack zip" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
@@ -142,7 +142,7 @@ export function PacksTab() {
         <div className={cn("card-2 flex min-w-0 items-start gap-3 p-4", preview.ok ? "border-white/20" : "border-red-500/30")} role="status" data-testid="demo-pack-preview">
           <FileArchive className={cn("mt-0.5 h-5 w-5 shrink-0", preview.ok ? "text-zinc-200" : "text-red-300")} />
           <div className="min-w-0">
-            <div className="num truncate text-sm font-semibold text-white" dir="ltr">{preview.name} <span className="font-normal text-zinc-500">· {preview.sizeLabel}</span></div>
+            <div className="num truncate text-sm font-semibold text-white" dir="ltr">{preview.name} <span className="font-normal text-zinc-400">· {preview.sizeLabel}</span></div>
             <p className={cn("mt-0.5 text-sm", preview.ok ? "text-zinc-400" : "text-red-300")}>{preview.message}</p>
           </div>
         </div>
@@ -179,12 +179,12 @@ export function MotdTab() {
         <div className="rounded-xl border border-line bg-[#1a1a1a] p-3" data-testid="demo-motd-preview">
           <div className="flex items-center justify-between gap-2 text-[13px] text-white"><span className="truncate">Demo SMP</span><span className="num text-xs text-zinc-400">{DEMO_PLAYERS.length}/{DEMO_MAX_PLAYERS}</span></div>
           <div className="num break-words text-[13px] leading-snug" dir="ltr">
-            {segs.length === 0 ? <span className="text-zinc-600">(empty)</span> : segs.map((s, n) => (
+            {segs.length === 0 ? <span className="text-zinc-400">(empty)</span> : segs.map((s, n) => (
               <span key={n} style={{ color: s.color, fontWeight: s.bold ? 700 : 400, fontStyle: s.italic ? "italic" : "normal", textDecoration: [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ") || undefined }}>{s.text}</span>
             ))}
           </div>
         </div>
-        <p className="num mt-2 text-xs text-zinc-500">{text.length}/{MOTD_MAX} characters</p>
+        <p className="num mt-2 text-xs text-zinc-400">{text.length}/{MOTD_MAX} characters</p>
       </div>
     </div>
   );
@@ -242,7 +242,7 @@ export function ToolsTab() {
               <span className="num shrink-0 text-ice" dir="ltr">{s.at}</span>
               <span className="min-w-0 text-zinc-300">{s.text}</span>
             </li>
-          )) : <li className="text-sm text-zinc-500">Enter a time like 04:00.</li>}
+          )) : <li className="text-sm text-zinc-400">Enter a time like 04:00.</li>}
         </ol>
       </section>
     </div>

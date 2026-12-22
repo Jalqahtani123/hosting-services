@@ -130,7 +130,7 @@ export function NetworkShowcaseSection({
     <section id="network" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="network-showcase">
       {header}
       {modes.length === 0 ? (
-        <p className="text-center text-zinc-500">{tr("net.empty")}</p>
+        <p className="text-center text-zinc-400">{tr("net.empty")}</p>
       ) : (
         <div className="glass-violet grid grid-cols-1 gap-px overflow-hidden">
           {modes.map((m) => (

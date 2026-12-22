@@ -11,7 +11,7 @@ function Wordmark({ name }: { name: string }) {
         <span className="text-white">Drift</span>
         <span className="text-ice">PVP</span>
       </span>
-      {m[1] && <span className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.28em] text-zinc-500">{m[1]}</span>}
+      {m[1] && <span className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.28em] text-zinc-500 sf:text-zinc-400">{m[1]}</span>}
     </span>
   );
 }

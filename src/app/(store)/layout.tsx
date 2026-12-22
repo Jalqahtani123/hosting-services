@@ -56,7 +56,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           <div className="min-w-0">
             {!s.logoUrl && <BrandMark className="mb-3 h-10 opacity-90" />}
             <div className="font-semibold text-white">{s.brandName}</div>
-            <p className="mt-1 max-w-xs text-zinc-500">{t(lang, "footer.text", { currency: s.currency })}</p>
+            <p className="mt-1 max-w-xs text-zinc-400">{t(lang, "footer.text", { currency: s.currency })}</p>
           </div>
           <nav aria-label="Product" className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "nav.plansBuilder")}</span>
@@ -73,7 +73,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/refunds" className="hover:text-indigo-100">{t(lang, "footer.refunds")}</Link>
           </nav>
         </div>
-        <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-600">© {new Date().getFullYear()} {s.brandName}</div>
+        <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-400">© {new Date().getFullYear()} {s.brandName}</div>
       </footer>
     </div>
   );

@@ -43,7 +43,7 @@ export function PingTester({ labels }: { labels: { title: string; run: string; a
           <div className="text-3xl font-semibold tracking-tight tabular-nums text-white">{best !== null ? `${Math.round(best)} ms` : "-"}</div>
         </div>
         <div className="flex items-center">
-          <div className={cn("font-semibold", r?.tone ?? "text-zinc-500")} aria-live="polite">{r?.label ?? "Press the button to test"}</div>
+          <div className={cn("font-semibold", r?.tone ?? "text-zinc-400")} aria-live="polite">{r?.label ?? "Press the button to test"}</div>
         </div>
       </div>
       <div className="mt-3 flex h-8 items-end gap-1" aria-hidden>
@@ -51,7 +51,7 @@ export function PingTester({ labels }: { labels: { title: string; run: string; a
           <div key={i} className={cn("w-full rounded-t", s < 70 ? "bg-emerald-400/70" : s < 120 ? "bg-amber-400/70" : "bg-red-400/70")} style={{ height: `${Math.min(100, (s / 200) * 100)}%` }} />
         ))}
       </div>
-      <p className="mt-2 text-xs text-zinc-500">{labels.note}</p>
+      <p className="mt-2 text-xs text-zinc-400">{labels.note}</p>
     </div>
   );
 }

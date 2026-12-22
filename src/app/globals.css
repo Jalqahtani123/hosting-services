@@ -521,6 +521,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
   .topup-glass-backdrop { background: rgba(8, 4, 20, 0.8); }
 }
 
+/* helper-text contrast: violet/storefront surfaces lift the neutral white/50 eyebrow + placeholder to white/58 (6.0:1 on #2a1f48). Unlayered so it beats the @utility defaults; explicit !text-* overrides (e.g. the ember "Diagnosis" eyebrow) are important and still win. */
+[data-storefront] .eyebrow, .glass-violet .eyebrow, .glass-violet-bar .eyebrow, .pill-violet .eyebrow, .topup-glass-panel .eyebrow { color: rgb(255 255 255 / 0.58); }
+[data-storefront] .input::placeholder, .glass-violet .input::placeholder, .topup-glass-panel .input::placeholder { color: rgb(255 255 255 / 0.58); }
+
 /* Purple liquid-glass buttons: same accessibility fallbacks as the glass layers (unlayered, so they beat the translucent utilities) */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-glass="purple"] { background: #6d28d9; }
