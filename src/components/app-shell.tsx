@@ -6,6 +6,7 @@ import { NavLinks, type NavItem } from "./nav-links";
 import { GlobalChrome, PaletteButton } from "./global-chrome";
 import { Breadcrumbs } from "./breadcrumbs";
 import { FadeScroller } from "./ui/fade-scroller";
+import { AppScopeProvider } from "./ui/app-scope";
 
 export function AppShell({
   brand,
@@ -25,7 +26,8 @@ export function AppShell({
   badge?: string;
 }) {
   return (
-    <div className="flex min-h-screen">
+    <AppScopeProvider>
+    <div className="flex min-h-screen" data-app="">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col glass-surface rounded-none border-y-0 border-l-0 p-3 lg:flex">
         <div className="mb-5 flex items-center justify-between px-2 pt-1">
           <Brand name={brand} logoUrl={logoUrl} />
@@ -74,5 +76,6 @@ export function AppShell({
       </div>
       <GlobalChrome canAdmin={user.role === "ADMIN" || user.role === "STAFF"} />
     </div>
+    </AppScopeProvider>
   );
 }

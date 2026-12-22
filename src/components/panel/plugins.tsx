@@ -139,7 +139,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         <ul className="divide-y divide-white/5">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
-              <Puzzle className={`h-4 w-4 ${f.enabled ? "text-ice" : "text-zinc-600"}`} />
+              <Puzzle data-contrast={f.enabled ? undefined : "keep"} className={`h-4 w-4 ${f.enabled ? "text-ice" : "text-zinc-600"}`} />
               <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-zinc-500 line-through"}`}>{f.name}</span>
               <span className="text-xs text-zinc-500">{formatBytes(f.size)}</span>
               <OptimisticToggle checked={f.enabled} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />

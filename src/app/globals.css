@@ -525,6 +525,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
 [data-storefront] .eyebrow, .glass-violet .eyebrow, .glass-violet-bar .eyebrow, .pill-violet .eyebrow, .topup-glass-panel .eyebrow { color: rgb(255 255 255 / 0.58); }
 [data-storefront] .input::placeholder, .glass-violet .input::placeholder, .topup-glass-panel .input::placeholder { color: rgb(255 255 255 / 0.58); }
 
+/* app-shell helper-text contrast (/dashboard, /admin, server panel): zinc-500/600 fail AA on the neutral dark surfaces, so lift them to #9a9aa4 (>= 4.5:1 on every surface, still dimmer than zinc-400 #a1a1aa). Scoped by [data-app] (AppShell, ServerPanel, and portaled overlays via the app-scope context) so storefront/auth/demo and the light receipt page are untouched. Unlayered, so it beats the utilities layer. :not(:hover) keeps hover:text-* working; [data-contrast="keep"] opts out disabled/decorative elements. */
+[data-app] .text-zinc-500:not(:hover):not([data-contrast="keep"]), [data-app] .text-zinc-600:not(:hover):not([data-contrast="keep"]) { color: #9a9aa4; }
+[data-app] .placeholder\:text-zinc-500::placeholder { color: #9a9aa4; }
+
 /* Purple liquid-glass buttons: same accessibility fallbacks as the glass layers (unlayered, so they beat the translucent utilities) */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-glass="purple"] { background: #6d28d9; }
