@@ -39,6 +39,7 @@ import { FilesExtras } from "./files-extras";
 import { MinecraftToolsTool } from "./mc-tools";
 import { ServerCrumbs } from "./server-crumbs";
 import { GlobalChrome } from "../global-chrome";
+import { AppScopeProvider } from "../ui/app-scope";
 
 type Props = CtrlProps & { backHref: string; backLabel: string };
 
@@ -120,7 +121,8 @@ function Panel(props: Props) {
   );
 
   return (
-    <div className="min-h-screen bg-canvas text-zinc-200">
+    <AppScopeProvider>
+    <div className="min-h-screen bg-canvas text-zinc-200" data-app="">
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
@@ -242,6 +244,7 @@ function Panel(props: Props) {
       <GlobalChrome canAdmin={perms.staff} palette={false} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} tools={tools} />
     </div>
+    </AppScopeProvider>
   );
 }
 

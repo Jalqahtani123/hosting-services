@@ -167,7 +167,7 @@ export function PanelHeader({
               <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[status] ?? "bg-zinc-500")} aria-hidden />
               <span className="font-medium text-zinc-200">{STATUS_LABEL[status] ?? status}</span>
               <span className="hidden min-w-0 flex-wrap items-center gap-1.5 sm:inline-flex">
-                <span className="text-zinc-600" aria-hidden>·</span> {nodeLabel}
+                <span className="text-zinc-600" data-contrast="keep" aria-hidden>·</span> {nodeLabel}
                 <DnsBadge server={server} isStaff={isStaff} />
               </span>
             </div>

@@ -5,6 +5,7 @@ import { useToast } from "./toast";
 import { createPortal } from "react-dom";
 import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAppScope } from "./app-scope";
 
 export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean }) {
   return (
@@ -124,12 +125,13 @@ export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh] w-full overflow-y-au
 /** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site indigo scope (the portal sits outside any page wrapper). */
 export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean }) {
   const [mounted, setMounted] = useState(false);
+  const appScope = useAppScope() && !storefront;
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setMounted(true), []);
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} onMouseDown={onClose}>
+    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} onMouseDown={onClose}>
       <div
         ref={box}
         role="dialog"
@@ -153,12 +155,13 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
 
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
+  const appScope = useAppScope();
   const box = useRef<HTMLElement>(null);
   useEffect(() => setMounted(true), []);
   useFocusTrap(open, box, onClose);
   if (!mounted) return null;
   return createPortal(
-    <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")}>
+    <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")} data-app={appScope ? "" : undefined}>
       <div className={cn("absolute inset-0 bg-black/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside
         ref={box}
