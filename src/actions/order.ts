@@ -12,7 +12,7 @@ import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
 import { allocatePorts, loadServer, powerServer, provisionServer, provisioningReady, subdomainAvailable } from "@/lib/servers";
 import { installModrinth } from "@/lib/modrinth";
 import { liveUsedPorts } from "@/lib/port-scan";
-import { checkPortChoice, type PortCheck, type PortEdition } from "@/lib/port-choice";
+import { checkPortChoice, type PortCheckResult, type PortEdition } from "@/lib/port-choice";
 import { portPoolConfig } from "@/lib/ports";
 import { checkServerSlug, type SlugCheck } from "@/lib/server-slug-check";
 import { slugFromName } from "@/lib/server-slug";
@@ -46,8 +46,10 @@ async function usedPorts(db: Pick<typeof prisma, "server"> = prisma) {
 }
 
 /** Live check for the wizard's port field: Available / In use / Out of range (Java 25600-25699 TCP, Bedrock 19160-19259 UDP). */
-export async function checkPort(edition: PortEdition, port: number): Promise<PortCheck> {
-  await requireUser();
+export async function checkPort(edition: PortEdition, port: number): Promise<PortCheckResult> {
+  // Anonymous visitors configure freely: answer with a typed result, never a redirect (a redirect inside a server action navigates the client away).
+  const user = await requireUser().catch(() => null);
+  if (!user) return { state: "auth_required", message: "Sign in to deploy to confirm this port", javaPort: null, bedrockPort: null };
   if (edition !== "JAVA" && edition !== "BEDROCK") {
     return { state: "out_of_range", message: "Choose Java (TCP) or Bedrock (UDP) first", javaPort: null, bedrockPort: null };
   }

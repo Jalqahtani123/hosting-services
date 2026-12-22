@@ -128,6 +128,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "cfg.deploy": { en: "Pay {price} & deploy", ar: "ادفع {price} وشغّل" },
   "cfg.addFunds": { en: "Add {price} to your wallet to deploy", ar: "أضف {price} إلى محفظتك للتشغيل" },
   "cfg.walletOnly": { en: "Payment is taken from your account wallet only. No cards are accepted.", ar: "الدفع من رصيد محفظتك فقط. لا نقبل البطاقات." },
+  "cfg.portSignIn": { en: "Port is in range. Availability is confirmed when you sign in to deploy.", ar: "المنفذ ضمن النطاق المسموح. نتأكد من توفره عند تسجيل الدخول للنشر." },
   "cfg.fixName": { en: "Give your server a name (3+ characters).", ar: "اختر اسماً للسيرفر (3 أحرف على الأقل)." },
   "cfg.fixSub": { en: "Choose an available subdomain.", ar: "اختر نطاقاً فرعياً متاحاً." },
   "cfg.line.ram": { en: "{gb} GB RAM", ar: "{gb} جيجابايت رام" },

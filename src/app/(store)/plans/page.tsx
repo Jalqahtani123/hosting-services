@@ -4,6 +4,7 @@ import { getStoreData } from "@/lib/store-data";
 import { getSessionUser } from "@/lib/session";
 import { getLocale } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
+import { clientPortPool } from "@/lib/ports";
 import { OrderWizard } from "@/components/order/order-wizard";
 import { ModeSwitch } from "@/components/order/mode-switch";
 import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
@@ -34,6 +35,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           data={data}
           wallet={user ? user.walletBalance : null}
           sharedIp={node?.publicIp ?? "0.0.0.0"}
+          portPool={clientPortPool()}
           initial={initial}
           loginHref={`/login?callbackUrl=${encodeURIComponent(`/plans${qs ? `?${qs}` : ""}`)}`}
         />

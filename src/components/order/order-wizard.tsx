@@ -26,6 +26,8 @@ import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
 import { slugFromName } from "@/lib/server-slug";
 import { PolicyNotice } from "@/components/policy-page";
+import { portStatusFromServer } from "@/lib/port-choice";
+import type { ClientPortPool } from "@/lib/ports";
 import { checkPort, checkServerName, checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
@@ -63,6 +65,7 @@ export function OrderWizard({
   data,
   wallet,
   sharedIp,
+  portPool,
   initial,
   loginHref,
   view = "all",
@@ -71,6 +74,8 @@ export function OrderWizard({
   data: StoreData;
   wallet: number | null;
   sharedIp: string;
+  /** Customer port pool (server-resolved, plain numbers): lets anonymous visitors get range feedback without a server call */
+  portPool: ClientPortPool;
   initial: OrderInitial;
   loginHref: string;
   /** "plans" shows preset packages only, "custom" the RAM slider only, "all" both (the /order page) */
@@ -110,7 +115,7 @@ export function OrderWizard({
   const [name, setName] = useState(initial.name ?? "");
   const [addressMode, setAddressMode] = useState<"shared" | "subdomain">("shared");
   const [portInput, setPortInput] = useState("");
-  const [portStatus, setPortStatus] = useState<{ state: "idle" | "checking" | "available" | "in_use" | "out_of_range"; message?: string }>({ state: "idle" });
+  const [portStatus, setPortStatus] = useState<{ state: "idle" | "checking" | "signin" | "available" | "in_use" | "out_of_range"; message?: string }>({ state: "idle" });
   const [subdomain, setSubdomain] = useState("");
   const [nameStatus, setNameStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; slug?: string; reason?: string }>({ state: "idle" });
   const [subStatus, setSubStatus] = useState<{ state: "idle" | "checking" | "ok" | "bad"; reason?: string }>({ state: "idle" });
@@ -166,6 +171,7 @@ export function OrderWizard({
   }, [name]);
 
   // native Bedrock software publishes a UDP port; everything else a Java TCP port
+  const signedIn = wallet !== null;
   const nativeBedrock = !SOFTWARE_CARDS[softwareKey].bedrockEnabled && SOFTWARE_CARDS[softwareKey].software === "BEDROCK";
   // live port availability
   useEffect(() => {
@@ -173,17 +179,24 @@ export function OrderWizard({
       setPortStatus({ state: "idle" });
       return;
     }
+    const edition = nativeBedrock ? "BEDROCK" : "JAVA";
+    if (!signedIn) {
+      // Anonymous: never call the server action (auth-gated); validate the range locally, availability is confirmed at checkout.
+      setPortStatus(portStatusFromServer(null, false, { edition, port: Number(portInput) }, portPool));
+      return;
+    }
     setPortStatus({ state: "checking" });
     let stale = false;
     const timer = setTimeout(async () => {
-      const res = await checkPort(nativeBedrock ? "BEDROCK" : "JAVA", Number(portInput)).catch(() => null);
-      if (!stale) setPortStatus(res ? { state: res.state, message: res.message } : { state: "out_of_range", message: "Could not check the port, try again" });
+      const res = await checkPort(edition, Number(portInput)).catch(() => null);
+      if (stale) return;
+      setPortStatus(portStatusFromServer(res, true, { edition, port: Number(portInput) }, portPool));
     }, 350);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [portInput, nativeBedrock]);
+  }, [portInput, nativeBedrock, signedIn, portPool]);
 
   // live subdomain availability
   useEffect(() => {
@@ -240,7 +253,7 @@ export function OrderWizard({
     (name.trim().length < 3 ? tr("cfg.fixName") : null) ??
     (nameStatus.state !== "ok" ? (nameStatus.state === "bad" && nameStatus.reason ? nameStatus.reason : tr("cfg.fixName")) : null) ??
     (addressMode === "subdomain" && subStatus.state !== "ok" ? tr("cfg.fixSub") : null) ??
-    (portInput && portStatus.state !== "available" ? (portStatus.state === "checking" ? "Checking the port…" : portStatus.message ?? "Choose an available port or leave the port empty") : null);
+    (portInput && portStatus.state !== "available" && portStatus.state !== "signin" ? (portStatus.state === "checking" ? "Checking the port…" : portStatus.message ?? "Choose an available port or leave the port empty") : null);
   const topUpAmount = Math.max(Math.ceil(toMajor(missing) * 100) / 100, toMajor(settings.minTopUp));
 
   // The sticky mobile bar steps aside while the in-page checkout (or the site footer) is on screen, so two deploy buttons never sit side by side.
@@ -578,7 +591,8 @@ export function OrderWizard({
                 onChange={(e) => setPortInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
                 data-testid="port-input"
               />
-              <div className="mt-1.5 min-h-5 text-xs" data-testid="port-status" data-state={portStatus.state}>
+              <div className="mt-1.5 min-h-5 text-xs" data-testid="port-status" data-state={portStatus.state} aria-live="polite">
+                {portStatus.state === "signin" && <span className="text-zinc-300">{tr("cfg.portSignIn")}</span>}
                 {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
                 {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {sharedIp}:{portInput} is available</span>}
                 {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message}</span>}

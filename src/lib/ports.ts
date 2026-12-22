@@ -20,12 +20,20 @@ function num(v: string | undefined, fallback: number): number {
 
 export type PortPool = { start: number; end: number; bedrockStart: number; bedrockEnd: number; publicIp: string | null };
 
+/** The only pool shape that may reach the browser: plain range numbers, never publicIp or other env values. */
+export type ClientPortPool = Pick<PortPool, "start" | "end" | "bedrockStart" | "bedrockEnd">;
+
 export function portPoolConfig(env: Record<string, string | undefined> = process.env): PortPool {
   const start = num(env.PORT_RANGE_START, DEFAULT_PORT_RANGE_START);
   const end = Math.max(start, num(env.PORT_RANGE_END, DEFAULT_PORT_RANGE_END));
   const bedrockStart = num(env.BEDROCK_PORT_RANGE_START, DEFAULT_BEDROCK_RANGE_START);
   const bedrockEnd = Math.max(bedrockStart, num(env.BEDROCK_PORT_RANGE_END, bedrockStart + (end - start)));
   return { start, end, bedrockStart, bedrockEnd, publicIp: env.PUBLIC_IP ?? null };
+}
+
+export function clientPortPool(env: Record<string, string | undefined> = process.env): ClientPortPool {
+  const { start, end, bedrockStart, bedrockEnd } = portPoolConfig(env);
+  return { start, end, bedrockStart, bedrockEnd };
 }
 
 /** Bedrock UDP port paired with a Java port: same offset inside the range, so it's unique whenever the Java port is. */
