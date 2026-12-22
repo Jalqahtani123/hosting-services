@@ -89,6 +89,10 @@ describe("storefront-only files no longer use stark white or silver controls", (
     "src/components/status/uptime-bars.tsx",
     "src/components/demo/demo-panel.tsx",
     "src/components/demo/demo-tabs.tsx",
+    "src/components/demo/demo-doctor.tsx",
+    "src/components/demo/source-badge.tsx",
+    // not listed: demo-files-tab.tsx (its switch keeps bg-zinc-200 with an sf: override, pinned above) and
+    // nether-converter.tsx (shared with the landing page, retint pinned above)
     "src/components/oauth-buttons.tsx",
   ];
   const bad = ["border-ice ", "bg-ice/[0.07]", "bg-zinc-200", "bg-brand text-[#08080a]", "bg-white text-zinc-900", "focus-visible:ring-brand", "bg-white/[0.1] text-white", "bg-white/10 text-zinc-200", "rounded-full bg-white shadow", "bg-ice text-canvas"];
@@ -106,7 +110,10 @@ describe("storefront-only files no longer use stark white or silver controls", (
       // default (admin) classes are still there
       expect(src, f).toMatch(/bg-white\/(10|\[0\.07\]|15)/);
     }
-    expect(read("src/components/storefront/platform-features.tsx")).toContain('"bg-zinc-200 sf:bg-indigo-400"');
+    // the plugin switches moved from the landing page to the demo's server-files list; same storefront retint
+    expect(read("src/components/demo/demo-files-tab.tsx")).toContain('"bg-zinc-200 sf:bg-indigo-400"');
+    // the converter that stayed on the landing page retints through sf: too
+    expect(read("src/components/demo/nether-converter.tsx")).toContain("sf:bg-indigo-400/[0.14]");
   });
 
   it("selected tiles are explicit indigo", () => {

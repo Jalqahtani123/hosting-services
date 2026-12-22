@@ -3,6 +3,7 @@
  * no clock and no random source, so server and browser always render the same first frame.
  */
 import { diagnoseLog, type Diagnosis } from "./log-diagnosis";
+import { insertCode } from "./motd";
 import { MAX_COORD, MAX_NETHER_INPUT, formatCoord, netherToOverworld, overworldToNether, parseCoord } from "./coords";
 
 export const DEMO_HOST = "demo-smp.driftpvp.fun";
@@ -105,7 +106,18 @@ export const DEMO_CRASH_LOG = [
   "[12:41:10] [Server thread/ERROR]: This crash report has been saved to: ./crash-reports/crash-demo-server.txt",
 ];
 
-export const DEMO_FIX_LABEL = "Apply fix: view-distance 12 to 8, then restart";
+/** How long STARTING / STOPPING / RESTARTING last before the server settles. */
+export const TRANSITION_MS = 1600;
+
+/** The state a simulated crash moves to; only a running server can crash. */
+export function crashTransition(state: DemoState): "CRASHED" | null {
+  return state === "ONLINE" ? "CRASHED" : null;
+}
+
+/** "Apply fix" restarts a crashed server: STARTING, then ONLINE after TRANSITION_MS (the panel schedules it). */
+export function fixTransition(): { during: DemoState; after: DemoState } {
+  return { during: "STARTING", after: "ONLINE" };
+}
 
 export function diagnoseDemoCrash(lines: string[] = DEMO_CRASH_LOG): Diagnosis | null {
   return diagnoseLog(lines)[0] ?? null;
@@ -152,27 +164,39 @@ export function formatBytes(bytes: number): string {
 
 export const MAX_PACK_BYTES = 250 * 1024 * 1024;
 
-export type PackPreview = { ok: boolean; name: string; sizeLabel: string; message: string };
+export type PackReason = "ok" | "notZip" | "empty" | "tooLarge";
+/** `reason` lets the UI show the message in the visitor's language; `message` is the English text. */
+export type PackPreview = { ok: boolean; reason: PackReason; name: string; sizeLabel: string; message: string };
 
 /** Reads only the name and size a browser reports for a dropped file; nothing is read or uploaded. */
 export function previewPackFile(file: { name: string; size: number }): PackPreview {
   const name = file.name.slice(0, 120);
   const sizeLabel = formatBytes(file.size);
-  if (!/\.zip$/i.test(name)) return { ok: false, name, sizeLabel, message: "Only .zip resource packs are accepted." };
-  if (file.size <= 0) return { ok: false, name, sizeLabel, message: "This file is empty." };
-  if (file.size > MAX_PACK_BYTES) return { ok: false, name, sizeLabel, message: `Too large. Minecraft clients accept packs up to ${formatBytes(MAX_PACK_BYTES)}.` };
-  return { ok: true, name, sizeLabel, message: "Looks good. On a real server this becomes your resource pack and players get it on join." };
+  if (!/\.zip$/i.test(name)) return { ok: false, reason: "notZip", name, sizeLabel, message: "Only .zip resource packs are accepted." };
+  if (file.size <= 0) return { ok: false, reason: "empty", name, sizeLabel, message: "This file is empty." };
+  if (file.size > MAX_PACK_BYTES) return { ok: false, reason: "tooLarge", name, sizeLabel, message: `Too large. Minecraft clients accept packs up to ${formatBytes(MAX_PACK_BYTES)}.` };
+  return { ok: true, reason: "ok", name, sizeLabel, message: "Looks good. On a real server this becomes your resource pack and players get it on join." };
 }
 
 /* ── MOTD ──────────────────────────────────────────────────────────────── */
 
-export const DEFAULT_DEMO_MOTD = "&6&lDemo SMP &8» &aSurvival &7Season 4";
+export const DEFAULT_DEMO_MOTD = "&6&lDemo SMP &7» &aSurvival &7Season 4";
 export const MOTD_MAX = 60;
 export const MOTD_PRESETS: readonly { label: string; value: string }[] = [
   { label: "Gold & green", value: DEFAULT_DEMO_MOTD },
   { label: "Ice", value: "&b&lDriftPVP &3» &fKitPvP &7Join now" },
   { label: "Rainbow", value: "&c&lR&6&la&e&li&a&ln&b&lb&9&lo&d&lw &7Realm" },
 ];
+
+/**
+ * Inserts a "&6"-style code at the remembered caret/selection (start of the line when there is none) without ever
+ * exceeding MOTD_MAX: a code that would not fit is skipped whole, so a half code like a trailing "&" is never left behind.
+ */
+export function insertMotdCode(value: string, code: string, start: number | null, end: number | null = start): { value: string; caret: number } {
+  const r = insertCode(value, code, start, end);
+  if (r.value.length <= MOTD_MAX) return r;
+  return { value, caret: Math.min(Math.max(0, end ?? start ?? 0), value.length) };
+}
 
 /* ── Minecraft tools ───────────────────────────────────────────────────── */
 
@@ -186,7 +210,7 @@ export function netherCalc(mode: NetherMode, xText: string, zText: string): stri
   return formatCoord(mode === "toNether" ? overworldToNether(x, z) : netherToOverworld(x, z));
 }
 
-export type RestartStep = { at: string; text: string };
+export type RestartStep = { at: string; text: string; kind: "warn" | "final" | "restart"; minutes: number };
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -202,8 +226,39 @@ export function smartRestartPreview(time: string, warnMinutes: number): RestartS
     const v = (((total - offset) % 1440) + 1440) % 1440;
     return `${pad(Math.floor(v / 60))}:${pad(v % 60)}`;
   };
-  const steps: RestartStep[] = [{ at: at(warnMinutes), text: `Players are warned: restarting in ${warnMinutes} minute${warnMinutes === 1 ? "" : "s"}` }];
-  if (warnMinutes > 1) steps.push({ at: at(1), text: "Final warning: restarting in 1 minute" });
-  steps.push({ at: at(0), text: "World is saved, then the server restarts" });
+  const steps: RestartStep[] = [{ at: at(warnMinutes), text: `Players are warned: restarting in ${warnMinutes} minute${warnMinutes === 1 ? "" : "s"}`, kind: "warn", minutes: warnMinutes }];
+  if (warnMinutes > 1) steps.push({ at: at(1), text: "Final warning: restarting in 1 minute", kind: "final", minutes: 1 });
+  steps.push({ at: at(0), text: "World is saved, then the server restarts", kind: "restart", minutes: 0 });
   return steps;
+}
+
+/* ── Swatch contrast ───────────────────────────────────────────────────── */
+
+const channel = (v: number) => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+function luminance(hex: string): number {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+}
+/** WCAG contrast ratio between two #rrggbb colours. */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+/** Whichever of black or white reads better on this swatch colour. */
+export function swatchTextColor(hex: string): "#000000" | "#ffffff" {
+  return contrastRatio(hex, "#000000") >= contrastRatio(hex, "#ffffff") ? "#000000" : "#ffffff";
+}
+
+/* ── Tabs / deep links ─────────────────────────────────────────────────── */
+
+export const DEMO_TAB_IDS = ["power", "console", "addons", "packs", "motd", "tools"] as const;
+export type DemoTabId = (typeof DEMO_TAB_IDS)[number];
+
+/** `/demo?tab=addons` -> "addons". Anything unknown, repeated or missing falls back to the first tab. */
+export function resolveDemoTab(raw: string | string[] | undefined | null): DemoTabId {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  return DEMO_TAB_IDS.find((id) => id === v) ?? "power";
 }
