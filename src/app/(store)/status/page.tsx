@@ -85,7 +85,7 @@ export default async function StatusPage() {
                 label={`${n.name} uptime, last 30 days`}
                 bars={bars.map((b) => ({ key: b.day.toISOString(), color: barColor(b.pct), ...uptimeTip(b.day, b.pct, lang) }))}
               />
-              <div className="mt-1 flex justify-between text-[11px] text-zinc-500"><span>{t(lang, "status.30ago")}</span><span>{t(lang, "status.today")}</span></div>
+              <div className="mt-1 flex justify-between text-[11px] text-zinc-400"><span>{t(lang, "status.30ago")}</span><span>{t(lang, "status.today")}</span></div>
             </div>
           );
         })}

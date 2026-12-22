@@ -46,7 +46,7 @@ function PluginToggles() {
         {PLUGINS.map((p) => (
           <li key={p.file} className="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
             <div className="min-w-0">
-              <div className={cn("num truncate text-[13px]", on[p.file] ? "text-zinc-100" : "text-zinc-500 line-through decoration-zinc-600")} dir="ltr">
+              <div className={cn("num truncate text-[13px]", on[p.file] ? "text-zinc-100" : "text-zinc-400 line-through decoration-zinc-400/60")} dir="ltr">
                 {p.file}.jar{on[p.file] ? "" : <span className="text-ember no-underline">.disabled</span>}
               </div>
               <div className="text-[11px] text-zinc-400">{p.blurb}</div>
@@ -66,7 +66,7 @@ function PluginToggles() {
           </li>
         ))}
       </ul>
-      <p className="num mt-2 text-xs text-zinc-500">{enabled} of {PLUGINS.length} enabled. Changes apply on restart.</p>
+      <p className="num mt-2 text-xs text-zinc-400">{enabled} of {PLUGINS.length} enabled. Changes apply on restart.</p>
     </div>
   );
 }
@@ -130,7 +130,7 @@ function MotdStudio() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 text-[13px] text-white"><span className="truncate">My Server</span><span className="num text-xs text-zinc-400">12/40</span></div>
             <div className="num break-words text-[13px] leading-snug" dir="ltr">
-              {segs.length === 0 ? <span className="text-zinc-600">Type a MOTD</span> : segs.map((s, n) => (
+              {segs.length === 0 ? <span className="text-zinc-400">Type a MOTD</span> : segs.map((s, n) => (
                 <span key={n} style={{ color: s.color, fontWeight: s.bold ? 700 : 400, fontStyle: s.italic ? "italic" : "normal", textDecoration: [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ") || undefined }}>{s.text}</span>
               ))}
             </div>
@@ -207,7 +207,7 @@ export function PlatformFeatures({ title = "Everything you need to manage your s
               <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-zinc-400" />
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-white">{tr(`pf.${f.id}.t`)}</h3>
-                <p className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`pf.${f.id}.d`)}</p>
+                <p className="mt-0.5 text-xs leading-snug text-zinc-400">{tr(`pf.${f.id}.d`)}</p>
               </div>
             </li>
           );

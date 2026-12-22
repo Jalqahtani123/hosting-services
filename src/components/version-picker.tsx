@@ -157,7 +157,7 @@ export function VersionPicker({
         </span>
       </p>
       {latestStable && (
-        <p className="text-xs text-zinc-500" data-testid="build-line">
+        <p className="text-xs text-zinc-500 sf:text-zinc-400" data-testid="build-line">
           Build: the newest stable build (#{latestStable.id}) is installed automatically.
         </p>
       )}

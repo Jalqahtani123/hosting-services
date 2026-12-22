@@ -55,7 +55,7 @@ export function TopUpModal({
           presets={TOPUP_PRESETS}
           initialAmount={initialAmount}
         />
-        <PolicyNotice className="text-center text-xs text-zinc-500" />
+        <PolicyNotice className="text-center text-xs text-zinc-400" />
       </div>
     </Modal>
   );

@@ -126,7 +126,7 @@ export function VerifyTwoFactorForm({ callbackUrl }: { callbackUrl: string }) {
           <span className="label">Authentication code</span>
           <input className="input num min-h-12 text-center text-2xl tracking-[0.4em]" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={11} autoFocus required placeholder="123456" data-testid="totp-input" />
         </label>
-        <p className="text-xs text-zinc-500">Lost your phone? Enter one of your backup codes (like <span className="font-mono">abcde-fghjk</span>) instead.</p>
+        <p className="text-xs text-zinc-400">Lost your phone? Enter one of your backup codes (like <span className="font-mono">abcde-fghjk</span>) instead.</p>
         <Result state={state} />
         <button className="btn-primary min-h-11 w-full" disabled={pending}>{pending ? "Checking…" : "Verify"}</button>
       </form>

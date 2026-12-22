@@ -97,7 +97,7 @@ export function RamSlider({
                 tabIndex={-1}
                 aria-label={`${s} GB`}
                 data-testid={`ram-tick-${s}`}
-                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-ice" : "text-zinc-500 hover:text-zinc-200")}
+                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-ice" : "text-zinc-500 sf:text-zinc-400 hover:text-zinc-200 sf:hover:text-zinc-200")}
                 style={{ left: `${hi === lo ? 100 : ((s - lo) / (hi - lo)) * 100}%` }}
               >
                 {s}
@@ -111,7 +111,7 @@ export function RamSlider({
       </div>
       <div className="text-center">
         <span className="num text-5xl font-semibold text-white" data-testid="ram-value">{ram}</span>
-        <span className="ms-2 text-xl font-semibold text-zinc-500">GB</span>
+        <span className="ms-2 text-xl font-semibold text-zinc-500 sf:text-zinc-400">GB</span>
       </div>
     </div>
   );
@@ -132,7 +132,7 @@ export function WorkloadChips({ cfg, available, value, onChange, lang = "en" }: 
   if (!chips.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="workload-chips">
-      <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{translate(lang, "cfg.quick")}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500 sf:text-zinc-400">{translate(lang, "cfg.quick")}</span>
       {chips.map((c) => (
         <button
           key={`${c.label}-${c.ramGb}`}
@@ -172,7 +172,7 @@ export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center leading-none" dir="ltr">
           <div className="num text-xl font-semibold text-white">{range}</div>
-          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-500">{lang === "ar" ? "لاعب" : "players"}</div>
+          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-500 sf:text-zinc-400">{lang === "ar" ? "لاعب" : "players"}</div>
         </div>
       </div>
       <div className="min-w-0 flex-1 text-xs">
@@ -251,7 +251,7 @@ export function OrderSummaryCard({
           <span className="min-w-0 text-sm text-zinc-300">{tr("cfg.monthlyLabel")}</span>
           <span className="num shrink-0 whitespace-nowrap text-end text-3xl font-semibold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
-        <p className="num mt-1 break-words text-xs text-zinc-500" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
+        <p className="num mt-1 break-words text-xs text-zinc-500 sf:text-zinc-400" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
       {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} />}
       {lines.length > 0 && (
@@ -318,14 +318,14 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: Lim
                   data-testid={`extra-input-${r.id}`}
                   dir="ltr"
                 />
-                <span className="min-w-0 text-zinc-500">of up to {r.extraMax} {r.unit}</span>
+                <span className="min-w-0 text-zinc-500 sf:text-zinc-400">of up to {r.extraMax} {r.unit}</span>
               </label>
             )}
             {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-ember/15 px-2 py-0.5 text-xs font-semibold text-ember" data-testid={`cap-${r.id}`}>{r.capReason}</span>}
           </li>
         ))}
       </ul>
-      <p className="mt-3 border-t border-line pt-3 text-xs text-zinc-500">RAM is billed at {formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} per GB / month. vCPU, disk, player slots and backups follow your RAM. Extras above are priced per unit, and Free / Included means no charge.</p>
+      <p className="mt-3 border-t border-line pt-3 text-xs text-zinc-500 sf:text-zinc-400">RAM is billed at {formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} per GB / month. vCPU, disk, player slots and backups follow your RAM. Extras above are priced per unit, and Free / Included means no charge.</p>
     </div>
   );
 }

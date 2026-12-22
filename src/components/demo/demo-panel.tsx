@@ -154,7 +154,7 @@ function Sim() {
             <div className="flex items-center gap-1.5 text-xs text-zinc-400" aria-live="polite">
               <span className={cn("h-2 w-2 shrink-0 rounded-full", st.dot)} aria-hidden />
               <span className="font-medium text-zinc-200" data-testid="demo-status">{st.label}</span>
-              <span className="hidden sm:inline"><span className="text-zinc-600" aria-hidden>·</span> Paper 1.21.4 · Doha</span>
+              <span className="hidden sm:inline"><span className="text-zinc-400" aria-hidden>·</span> Paper 1.21.4 · Doha</span>
             </div>
           </div>
         </div>
@@ -214,7 +214,7 @@ function Sim() {
                 <button type="button" className="btn-primary btn-sm mt-3 min-h-11 lg:min-h-9" onClick={applyFix} data-testid="demo-fix"><RefreshCw className="h-4 w-4" /> {DEMO_FIX_LABEL}</button>
               </div>
             ) : (
-              <p className="mt-2 text-sm text-zinc-500">{state === "ONLINE" ? "Press the button to crash the demo server with an out-of-memory error, then fix it in one click." : "Start the server to try a simulated crash."}</p>
+              <p className="mt-2 text-sm text-zinc-400">{state === "ONLINE" ? "Press the button to crash the demo server with an out-of-memory error, then fix it in one click." : "Start the server to try a simulated crash."}</p>
             )}
           </div>
         </section>

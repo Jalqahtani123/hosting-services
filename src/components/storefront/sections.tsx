@@ -75,9 +75,9 @@ function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
         ))}
       </div>
       <pre className="num overflow-hidden whitespace-pre-wrap bg-[#0c0816]/40 px-4 py-3 text-[11px] leading-relaxed text-zinc-400" dir="ltr">
-        <span className="text-violet-300/70">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
-        <span className="text-violet-300/70">[12:00:14]</span> Steve joined the game{"\n"}
-        <span className="text-violet-300/70">[12:00:15]</span> <span className="text-zinc-300">Players: 12 / 40</span>
+        <span className="text-violet-300/85">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
+        <span className="text-violet-300/85">[12:00:14]</span> Steve joined the game{"\n"}
+        <span className="text-violet-300/85">[12:00:15]</span> <span className="text-zinc-300">Players: 12 / 40</span>
       </pre>
     </div>
   );
@@ -298,7 +298,7 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <div>
           <div className="eyebrow mb-2">{tr(ctx, "faq.eyebrow")}</div>
           <h2 className="display text-2xl sm:text-4xl">{s.props.title}</h2>
-          <p className="mt-3 hidden max-w-xs text-sm text-zinc-500 lg:block">{tr(ctx, "faq.more")}</p>
+          <p className="mt-3 hidden max-w-xs text-sm text-zinc-400 lg:block">{tr(ctx, "faq.more")}</p>
         </div>
         <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
           {(s.props.items ?? []).map((item, i) => (
@@ -311,7 +311,7 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
                 aria-controls={`faq-panel-${i}`}
               >
                 <span className="min-w-0">{item.q}</span>
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-500", open === i && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-400", open === i && "rotate-180")} />
               </button>
               {open === i && <div id={`faq-panel-${i}`} className="px-1 pb-5 text-sm leading-relaxed text-white/58">{item.a}</div>}
             </div>

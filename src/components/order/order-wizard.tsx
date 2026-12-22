@@ -383,10 +383,10 @@ export function OrderWizard({
                       <div className="min-w-0 break-words font-semibold text-white">{lang === "ar" && p.nameAr ? p.nameAr : p.name}</div>
                       {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-300 text-[#08080a]" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
                     </div>
-                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{p.description}</div>}
+                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{p.description}</div>}
                     <div className="num mt-3 flex items-baseline gap-1.5" dir="ltr">
                       <span className="text-2xl font-semibold text-white">{formatMoney(p.priceMinor, currency)}</span>
-                      <span className="text-xs text-zinc-500">{tr("cfg.perMonth")}</span>
+                      <span className="text-xs text-zinc-400">{tr("cfg.perMonth")}</span>
                     </div>
                     <dl className="num mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-3 text-xs text-zinc-400" dir="ltr">
                       <dd><span className="text-ice">{p.ramGb} GB</span> RAM</dd>
@@ -407,7 +407,7 @@ export function OrderWizard({
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                 <button type="button" onClick={() => { setPresetId(null); setBlankPicked(true); }} aria-pressed={selectedStart === "blank"} data-testid="start-blank" className={tile(selectedStart === "blank")}>
                   <div className="font-semibold text-white">{tr("cfg.presetBlank")}</div>
-                  <div className="mt-0.5 text-xs text-zinc-500">{tr("cfg.blankHint")}</div>
+                  <div className="mt-0.5 text-xs text-zinc-400">{tr("cfg.blankHint")}</div>
                 </button>
                 {tierCards.map((t) => (
                   <button
@@ -420,7 +420,7 @@ export function OrderWizard({
                     className={tile(selectedStart === `tier:${t.key}`)}
                   >
                     <div className="font-semibold text-white">{lang === "ar" ? t.labelAr : t.label}</div>
-                    <div className="mt-0.5 text-xs leading-snug text-zinc-500">{lang === "ar" ? t.blurbAr : t.blurb}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-zinc-400">{lang === "ar" ? t.blurbAr : t.blurb}</div>
                     <div className="num mt-1.5 text-xs text-ice">{tr("cfg.tierMeta", { gb: t.ramGb, n: t.players })}</div>
                   </button>
                 ))}
@@ -455,7 +455,7 @@ export function OrderWizard({
               {!pkg && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} className="mt-5" />}
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {javaBadge}
-                {available < cfg.maxRamGb && <p className="text-xs text-zinc-500">{tr("cfg.poolLeft", { gb: available })}</p>}
+                {available < cfg.maxRamGb && <p className="text-xs text-zinc-400">{tr("cfg.poolLeft", { gb: available })}</p>}
               </div>
             </div>
           </Step>
@@ -471,7 +471,7 @@ export function OrderWizard({
                 {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
                 {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {nameStatus.reason}</span>}
               </div>
-              <p className="mt-1 text-xs text-zinc-500">{tr("cfg.namePermanent")}</p>
+              <p className="mt-1 text-xs text-zinc-400">{tr("cfg.namePermanent")}</p>
             </label>
           </Group>
 
@@ -485,7 +485,7 @@ export function OrderWizard({
               if (!keys.length) return null;
               return (
                 <div key={g.id} className="mb-3 last:mb-0" data-testid={`software-group-${g.id}`}>
-                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{g.label}</div>
+                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">{g.label}</div>
                   <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                     {keys.map((key) => {
                       const locked = !allowed.includes(key);
@@ -504,7 +504,7 @@ export function OrderWizard({
                           <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
                           {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 border border-indigo-300/20 bg-indigo-400/10 text-indigo-100">{tr("cfg.recommended")}</span>}
                         </div>
-                        <div className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`sw.${key}.d`)}</div>
+                        <div className="mt-0.5 text-xs leading-snug text-zinc-400">{tr(`sw.${key}.d`)}</div>
                         {PROXY_KEYS.includes(key) && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             <span className="badge bg-amber-500/15 text-amber-200">{tr("cfg.requiresBackend")}</span>
@@ -535,17 +535,17 @@ export function OrderWizard({
             <div className="grid gap-2 md:grid-cols-2">
               <button type="button" onClick={() => setAddressMode("shared")} aria-pressed={addressMode === "shared"} className={tile(addressMode === "shared")}>
                 <div className="flex items-center gap-2 font-semibold text-white"><Hash className="h-4 w-4 text-zinc-400" /> {tr("cfg.addrShared")}</div>
-                <div className="num mt-1 break-all text-sm text-zinc-500" dir="ltr">{sharedIp}:25xxx</div>
+                <div className="num mt-1 break-all text-sm text-zinc-400" dir="ltr">{sharedIp}:25xxx</div>
               </button>
               <button type="button" onClick={() => setAddressMode("subdomain")} data-testid="address-subdomain" aria-pressed={addressMode === "subdomain"} className={tile(addressMode === "subdomain")}>
                 <div className="flex flex-wrap items-center gap-x-2 font-semibold text-white">
                   <Globe className="h-4 w-4 text-zinc-400" /> {tr("cfg.addrSub")}
                   <span className="num text-xs font-medium text-ice">{subFee > 0 ? tr("cfg.subFee", { price: formatMoney(subFee, currency) }) : tr("cfg.subFree")}</span>
                 </div>
-                <div className="num mt-1 break-all text-sm text-zinc-500" dir="ltr">yourname.{settings.domainSuffix}</div>
+                <div className="num mt-1 break-all text-sm text-zinc-400" dir="ltr">yourname.{settings.domainSuffix}</div>
               </button>
             </div>
-            <p className="mt-2 text-xs text-zinc-500">{tr("cfg.numericNote")}</p>
+            <p className="mt-2 text-xs text-zinc-400">{tr("cfg.numericNote")}</p>
             {addressMode === "subdomain" && (
               <div className="mt-3">
                 <div className="flex items-center overflow-hidden rounded-xl border border-line bg-[#0c0e14] focus-within:border-indigo-300/60" dir="ltr">
@@ -558,7 +558,7 @@ export function OrderWizard({
                     aria-label={tr("cfg.subdomainLabel")}
                     data-testid="subdomain-input"
                   />
-                  <span className="num border-l border-line px-3 py-2 text-sm text-zinc-500">.{settings.domainSuffix}</span>
+                  <span className="num border-l border-line px-3 py-2 text-sm text-zinc-400">.{settings.domainSuffix}</span>
                 </div>
                 <div className="mt-1.5 min-h-5 text-xs" data-testid="subdomain-status" data-state={subStatus.state}>
                   {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
@@ -568,7 +568,7 @@ export function OrderWizard({
               </div>
             )}
             <label className="mt-3 block" data-testid="port-choice">
-              <span className="label">Preferred port <span className="font-normal normal-case text-zinc-500">(optional, {nativeBedrock ? "UDP 19130+" : "TCP 25600+"})</span></span>
+              <span className="label">Preferred port <span className="font-normal normal-case text-zinc-400">(optional, {nativeBedrock ? "UDP 19130+" : "TCP 25600+"})</span></span>
               <input
                 className="input num min-h-11 w-full sm:w-48"
                 inputMode="numeric"
@@ -582,7 +582,7 @@ export function OrderWizard({
                 {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
                 {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {sharedIp}:{portInput} is available</span>}
                 {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message}</span>}
-                {portStatus.state === "idle" && <span className="text-zinc-500">Leave empty and we pick the next free port.</span>}
+                {portStatus.state === "idle" && <span className="text-zinc-400">Leave empty and we pick the next free port.</span>}
               </div>
             </label>
           </Group>
@@ -590,7 +590,7 @@ export function OrderWizard({
           <Group label={tr("cfg.promo")}>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="absolute start-3 top-3.5 h-4 w-4 text-zinc-500" />
+                <Tag className="absolute start-3 top-3.5 h-4 w-4 text-zinc-400" />
                 <input className="input num min-h-11 ps-9 uppercase" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder={tr("cfg.promo")} aria-label={tr("cfg.promo")} />
               </div>
               <button className="btn-ghost min-h-11" onClick={applyPromo} type="button">{tr("cfg.apply")}</button>
@@ -624,7 +624,7 @@ export function OrderWizard({
           override={pkg ? { vcpu: pkg.vcpu, nvmeGb: pkg.storageGb, maxPlayers: pkg.maxPlayers, monthlyMinor: pkg.priceMinor, label: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name } : undefined}
         >
           <span className="sr-only" data-testid="summary-spec" data-vcpu={pkg ? pkg.vcpu : vcpuFor(ram, cfg.vcpuTiers)} data-nvme={pkg ? pkg.storageGb : nvmeFor(ram, cfg)} />
-          <p className="text-xs text-zinc-500">{tr("cfg.renews", { price: formatMoney(quote.subtotal, currency) })}</p>
+          <p className="text-xs text-zinc-400">{tr("cfg.renews", { price: formatMoney(quote.subtotal, currency) })}</p>
           {wallet === null ? (
             deployAction("deploy-button", false)
           ) : (
@@ -632,10 +632,10 @@ export function OrderWizard({
               {deployAction("deploy-button", false)}
               {formError && <p className="text-center text-xs leading-snug text-ember">{formError}</p>}
               {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-ember">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
-              <PolicyNotice className="text-center text-xs text-zinc-500" />
+              <PolicyNotice className="text-center text-xs text-zinc-400" />
             </>
           )}
-          <p className="text-center text-[11px] text-zinc-500">{tr("cfg.walletOnly")}</p>
+          <p className="text-center text-[11px] text-zinc-400">{tr("cfg.walletOnly")}</p>
         </OrderSummaryCard>
       </aside>
       {!barHidden && (
@@ -647,7 +647,7 @@ export function OrderWizard({
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="shrink-0 leading-tight" data-testid="mobile-bar-price">
               <div className="num whitespace-nowrap text-xl font-semibold text-white" dir="ltr">{formatMoney(quote.total, currency)}</div>
-              <div className="whitespace-nowrap text-[11px] text-zinc-500">{quote.discount > 0 ? tr("cfg.dueToday") : tr("cfg.perMonth")}</div>
+              <div className="whitespace-nowrap text-[11px] text-zinc-400">{quote.discount > 0 ? tr("cfg.dueToday") : tr("cfg.perMonth")}</div>
             </div>
             {deployAction("deploy-button-mobile", true)}
           </div>
