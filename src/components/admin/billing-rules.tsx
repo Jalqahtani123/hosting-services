@@ -91,7 +91,7 @@ export function BillingRulesCard({
             <div className="mt-3 mb-1 flex justify-between text-sm">
               <span className="text-zinc-300">{spots.used} occupied</span>
               <span className={cn("font-semibold", previewRemaining ? "text-zinc-200" : "text-red-400")}>
-                {previewRemaining ? `${previewRemaining} open` : `Currently full (${spots.used}/${maxSpots})`}
+                {previewRemaining ? `${previewRemaining} open` : (maxSpots > 0 ? `Currently full (${spots.used}/${maxSpots})` : "Currently full")}
               </span>
             </div>
             <ProgressBar value={spots.used} max={maxSpots || 1} />

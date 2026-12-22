@@ -3,28 +3,26 @@
 import { useState } from "react";
 import { BellRing, CheckCircle2, Loader2 } from "lucide-react";
 import { joinWaitlist } from "@/actions/lifecycle";
-import type { StoreCapacity } from "@/lib/store-types";
-import { capacityHeadline } from "./capacity-badge";
 import { translate, type Lang } from "@/lib/i18n-dict";
 
 /** Shown wherever ordering is blocked: collects email for the "spot opened" notification. */
-export function WaitlistForm({ capacity, preview, compact, lang = "en" }: { capacity: StoreCapacity; preview?: boolean; compact?: boolean; lang?: Lang }) {
+export function WaitlistForm({ preview, compact, lang = "en" }: { preview?: boolean; compact?: boolean; lang?: Lang }) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className={compact ? "space-y-3" : "mx-auto max-w-xl card p-5 text-start sm:p-6"}>
+    <div className={compact ? "space-y-3" : "glass-violet mx-auto max-w-xl p-5 text-start sm:p-6"}>
       {!compact && (
         <>
           <div className="flex items-center gap-2 text-lg font-semibold text-white">
-            <BellRing className="h-5 w-5 text-red-300" /> {capacityHeadline(capacity, lang)}
+            <BellRing className="h-5 w-5 shrink-0 text-violet-200" /> <h2 className="min-w-0">{translate(lang, "waitlist.heading")}</h2>
           </div>
-          <p className="mt-1 text-sm text-zinc-300">{translate(lang, "waitlist.title")}</p>
+          <p className="mt-1 text-sm text-zinc-200">{translate(lang, "waitlist.title")}</p>
         </>
       )}
       {state?.ok ? (
-        <p className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.08] px-3 py-2 text-sm text-zinc-200"><CheckCircle2 className="h-4 w-4" /> {state.text}</p>
+        <p className="mt-4 flex items-center gap-2 rounded-xl border border-violet-300/20 bg-violet-400/[0.12] px-3 py-2 text-sm text-zinc-100"><CheckCircle2 className="h-4 w-4" /> {state.text}</p>
       ) : (
         <form
           className="mt-4 flex flex-wrap gap-2"
@@ -39,7 +37,7 @@ export function WaitlistForm({ capacity, preview, compact, lang = "en" }: { capa
         >
           <input className="input min-h-11 min-w-40 flex-1" placeholder={translate(lang, "waitlist.name")} value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" />
           <input className="input min-h-11 min-w-52 flex-[2]" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email for waitlist" />
-          <button className="btn-primary min-h-11" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
+          <button className="btn-violet min-h-11" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
           {state && !state.ok && <p className="w-full text-sm text-red-300">{state.text}</p>}
         </form>
       )}

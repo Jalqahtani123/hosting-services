@@ -14,9 +14,9 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const [s, session, lang] = await Promise.all([getSettings(), auth(), getLocale()]);
   const promo = await promoBarState(s, lang);
   return (
-    <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang}>
+    <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-storefront>
       {promo && <PromoBar {...promo} lang={lang} />}
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
+      <header className="glass-violet-bar sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
           <Brand name={s.brandName} logoUrl={s.logoUrl} />
           <nav className="hidden items-center gap-1 text-sm lg:flex">
@@ -31,19 +31,19 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             {session?.user ? (
               <>
                 {session.user.role !== "USER" && (
-                  <Link href="/admin" className="btn-ghost btn-sm hidden sm:inline-flex">{t(lang, "nav.admin")}</Link>
+                  <Link href="/admin" className="btn-violet-ghost btn-sm hidden sm:inline-flex">{t(lang, "nav.admin")}</Link>
                 )}
-                <Link href="/dashboard" className="btn-primary btn-sm whitespace-nowrap">{t(lang, "nav.dashboard")}</Link>
+                <Link href="/dashboard" className="btn-violet btn-sm whitespace-nowrap">{t(lang, "nav.dashboard")}</Link>
               </>
             ) : (
               <>
-                <Link href="/login" className="btn-ghost btn-sm whitespace-nowrap">{t(lang, "nav.signin")}</Link>
-                <Link href="/register" className="btn-primary btn-sm hidden sm:inline-flex">{t(lang, "nav.start")}</Link>
+                <Link href="/login" className="btn-violet-ghost btn-sm whitespace-nowrap">{t(lang, "nav.signin")}</Link>
+                <Link href="/register" className="btn-violet btn-sm hidden sm:inline-flex">{t(lang, "nav.start")}</Link>
               </>
             )}
           </div>
         </div>
-        <div className="hidden border-t border-line sm:block lg:hidden">
+        <div className="hidden border-t border-violet-300/10 sm:block lg:hidden">
           <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label="Storefront">
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
             <Link href="/demo" className="tab-pill text-ice" data-testid="nav-demo">{t(lang, "demo.try")}</Link>
@@ -60,17 +60,17 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </div>
           <nav aria-label="Product" className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "nav.plansBuilder")}</span>
-            <Link href="/plans" className="hover:text-white">{t(lang, "mode.plans")}</Link>
-            <Link href="/configure" className="hover:text-white">{t(lang, "mode.custom")}</Link>
-            <Link href="/servers" className="hover:text-white">{t(lang, "nav.servers")}</Link>
-            <Link href="/status" className="hover:text-white">{t(lang, "nav.status")}</Link>
-            <Link href="/demo" className="hover:text-white">{t(lang, "demo.try")}</Link>
+            <Link href="/plans" className="hover:text-indigo-100">{t(lang, "mode.plans")}</Link>
+            <Link href="/configure" className="hover:text-indigo-100">{t(lang, "mode.custom")}</Link>
+            <Link href="/servers" className="hover:text-indigo-100">{t(lang, "nav.servers")}</Link>
+            <Link href="/status" className="hover:text-indigo-100">{t(lang, "nav.status")}</Link>
+            <Link href="/demo" className="hover:text-indigo-100">{t(lang, "demo.try")}</Link>
           </nav>
           <nav aria-label="Policies" className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "footer.legal")}</span>
-            <Link href="/terms" className="hover:text-white">{t(lang, "footer.terms")}</Link>
-            <Link href="/privacy" className="hover:text-white">{t(lang, "footer.privacy")}</Link>
-            <Link href="/refunds" className="hover:text-white">{t(lang, "footer.refunds")}</Link>
+            <Link href="/terms" className="hover:text-indigo-100">{t(lang, "footer.terms")}</Link>
+            <Link href="/privacy" className="hover:text-indigo-100">{t(lang, "footer.privacy")}</Link>
+            <Link href="/refunds" className="hover:text-indigo-100">{t(lang, "footer.refunds")}</Link>
           </nav>
         </div>
         <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-600">© {new Date().getFullYear()} {s.brandName}</div>

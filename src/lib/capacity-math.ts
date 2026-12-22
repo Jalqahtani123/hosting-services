@@ -44,6 +44,13 @@ export function computeSpots(maxSpots: number, usedSpots: number): SpotSnapshot 
   return { max, used: usedSpots, remaining: Math.max(0, max - usedSpots) };
 }
 
+/** Customer-facing "every spot is taken" sentence for checkout; never prints a used/0 ratio when no limit is set. */
+export function fullSpotsMessage(spots: { used: number; max: number }): string {
+  return spots.max <= 0
+    ? "Currently full. Join the waitlist and we'll email you."
+    : `Currently full (${spots.used}/${spots.max} occupied). Join the waitlist and we'll email you.`;
+}
+
 export type EffectiveCapacity = {
   global: CapacitySnapshot;
   spots: SpotSnapshot;

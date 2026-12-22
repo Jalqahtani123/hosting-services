@@ -231,7 +231,7 @@ Buttons only appear when both variables of a provider are set.
 
 **Strict hosting spots.** In **Admin → Command center → Hosting spots & billing rules**, set **Max active customer spots** (0–100). If you only have room for one customer, set it to `1`. When every spot is taken:
 
-- the storefront shows **"0 Hosting Spots Available — Currently Full (1/1 Occupied)"**,
+- the storefront shows **"Currently Full (1/1 Occupied)"** (just **"Currently Full"** when the limit is 0),
 - every Order / Deploy button is disabled, and checkout re-checks this inside a locked database transaction, so two buyers can't grab the last spot at the same time,
 - visitors can join the **waitlist**. When a spot frees up (a server is deleted or terminated, or you raise the limit), everyone waiting gets an email and your Discord gets a ping. You can also press **Notify now** in the waitlist card.
 

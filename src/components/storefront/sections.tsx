@@ -16,7 +16,7 @@ import { NetworkStatusPill } from "./network-status-pill";
 import { networkPill } from "@/lib/network-pill";
 import { OrderSummaryCard, RamSlider, WorkloadChips } from "@/components/order/ram-picker";
 import { clampRam } from "@/lib/plan-config";
-import { CapacityBadge } from "./capacity-badge";
+import { CapacityBadge, inUseLine } from "./capacity-badge";
 import { WaitlistForm } from "./waitlist-form";
 
 type Ctx = StoreData & { preview?: boolean };
@@ -58,26 +58,26 @@ function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
     ["TPS", "20.0", 100],
   ] as const;
   return (
-    <div className="glass-surface overflow-hidden" aria-hidden data-testid="hero-panel-preview">
-      <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-2.5">
+    <div className="glass-violet overflow-hidden" aria-hidden data-testid="hero-panel-preview">
+      <div className="flex items-center justify-between border-b border-violet-300/15 px-4 py-2.5">
         <span className="inline-flex items-center gap-2 text-xs font-medium text-zinc-200">
           <span className="dot-live" /> {tr(ctx, "net.online")}
         </span>
         <span className="eyebrow !text-[10px]">{tr(ctx, "hero.sample")}</span>
       </div>
-      <div className="grid grid-cols-3 gap-px bg-white/[0.08]">
+      <div className="grid grid-cols-3 gap-px bg-violet-200/[0.12]">
         {rows.map(([k, v, pct]) => (
-          <div key={k} className="bg-[#0c0c0f] px-3 py-3" dir="ltr">
+          <div key={k} className="bg-[#0c0816]/55 px-3 py-3" dir="ltr">
             <div className="eyebrow !text-[10px]">{k}</div>
             <div className="num mt-1 text-sm font-medium text-white">{v}</div>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-zinc-300" style={{ width: `${pct}%` }} /></div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-violet-200/15"><div className="h-full rounded-full bg-violet-300" style={{ width: `${pct}%` }} /></div>
           </div>
         ))}
       </div>
-      <pre className="num overflow-hidden whitespace-pre-wrap bg-black/30 px-4 py-3 text-[11px] leading-relaxed text-zinc-500" dir="ltr">
-        <span className="text-zinc-600">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
-        <span className="text-zinc-600">[12:00:14]</span> Steve joined the game{"\n"}
-        <span className="text-zinc-600">[12:00:15]</span> <span className="text-zinc-300">Players: 12 / 40</span>
+      <pre className="num overflow-hidden whitespace-pre-wrap bg-[#0c0816]/40 px-4 py-3 text-[11px] leading-relaxed text-zinc-400" dir="ltr">
+        <span className="text-violet-300/70">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
+        <span className="text-violet-300/70">[12:00:14]</span> Steve joined the game{"\n"}
+        <span className="text-violet-300/70">[12:00:15]</span> <span className="text-zinc-300">Players: 12 / 40</span>
       </pre>
     </div>
   );
@@ -94,6 +94,12 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         className="pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
         style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px" }}
       />
+      {/* static ambient violet glow behind the hero; decorative, clipped by the section's overflow-hidden */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: "radial-gradient(60% 55% at 50% 0%, rgba(124,58,237,0.22), transparent 70%), radial-gradient(45% 50% at 88% 35%, rgba(79,70,229,0.12), transparent 70%)" }}
+      />
       <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 sm:pb-14 sm:pt-24">
         <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
         <div className="min-w-0">
@@ -102,21 +108,21 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">{p.subtitle}</p>
         {ctx.capacity.outOfStock ? (
           <div className="mt-8 max-w-xl">
-            <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />
+            <WaitlistForm preview={ctx.preview} lang={ctx.lang} />
           </div>
         ) : (
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             {p.ctaText && (
-              <Cta preview={ctx.preview} href={p.ctaHref || "/configure"} className="btn-primary min-h-12 px-6 text-base">
+              <Cta preview={ctx.preview} href={p.ctaHref || "/configure"} className="btn-violet min-h-12 px-6 text-base">
                 {p.ctaText}
               </Cta>
             )}
             {p.secondaryText && (
-              <Cta preview={ctx.preview} href={p.secondaryHref || "/plans"} className="btn-ghost min-h-12 px-6 text-base">
+              <Cta preview={ctx.preview} href={p.secondaryHref || "/plans"} className="btn-violet-ghost min-h-12 px-6 text-base">
                 {p.secondaryText}
               </Cta>
             )}
-            <Cta preview={ctx.preview} href="/demo" className="btn-ghost min-h-12 gap-2 px-6 text-base">
+            <Cta preview={ctx.preview} href="/demo" className="btn-violet-ghost min-h-12 gap-2 px-6 text-base">
               <PlayCircle className="h-5 w-5" /> {tr(ctx, "demo.try")}
             </Cta>
           </div>
@@ -128,13 +134,13 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         </div>
         <HeroPanelPreview ctx={ctx} />
         </div>
-        <ul className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.08] lg:grid-cols-4" data-testid="trust-badges">
+        <ul className="glass-violet mt-10 grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4" data-testid="trust-badges">
           {TRUST_BADGES.map((b) => (
-            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-[#0a0a0c] px-4 py-3.5">
-              <b.icon className="h-4 w-4 shrink-0 text-white/50" />
+            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-[#0c0816]/55 px-4 py-3.5">
+              <b.icon className="h-4 w-4 shrink-0 text-violet-300" />
               <div className="min-w-0">
                 <div className="text-sm font-medium leading-tight text-white">{tr(ctx, b.key)}</div>
-                <div className="text-xs text-zinc-500">{tr(ctx, `${b.key}.h`)}</div>
+                <div className="text-xs text-zinc-400">{tr(ctx, `${b.key}.h`)}</div>
               </div>
             </li>
           ))}
@@ -156,9 +162,9 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
     <div
       className={cn(
         "px-4 py-2 text-center text-sm font-medium",
-        tone === "success" && "bg-white/[0.05] text-zinc-100 border-b border-white/[0.08]",
+        tone === "success" && "border-b border-violet-300/15 bg-violet-400/[0.08] text-zinc-100",
         tone === "warning" && "bg-amber-500 text-zinc-950",
-        tone === "info" && "bg-white/[0.05] text-zinc-100 border-b border-white/[0.08]",
+        tone === "info" && "border-b border-violet-300/15 bg-violet-400/[0.08] text-zinc-100",
       )}
     >
       {s.props.link ? (
@@ -177,7 +183,7 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const usedRam = c.maxRamGb - c.remainingRamGb;
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="card card-pad grid gap-6 md:grid-cols-3 md:items-center">
+      <div className="glass-violet card-pad grid gap-6 md:grid-cols-3 md:items-center">
         <div>
           <h3 className="text-xl font-medium tracking-tight text-white">{s.props.title}</h3>
           <p className="mt-1 text-sm text-zinc-400">{s.props.subtitle}</p>
@@ -193,11 +199,11 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
                 {tr(ctx, "cap.free", { n: m.free, unit: m.unit })}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-zinc-300" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-violet-200/15">
+              <div className="h-full rounded-full bg-violet-300" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
             </div>
-            <div className="mt-1 text-xs text-zinc-500">
-              {tr(ctx, "cap.inUse", { used: m.used, max: m.max, unit: m.unit })}
+            <div className="mt-1 text-xs text-zinc-400">
+              {inUseLine(m.used, m.max, m.unit, ctx.lang ?? "en")}
             </div>
           </div>
         ))}
@@ -219,7 +225,7 @@ function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
     return (
       <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
         <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
-        <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />
+        <WaitlistForm preview={ctx.preview} lang={ctx.lang} />
       </section>
     );
   }
@@ -228,7 +234,7 @@ function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
       <section id="configurator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="custom-ram-builder">
         <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
         <div className="text-center">
-          <Cta preview={ctx.preview} href="/plans" className="btn-primary px-8 py-3">{tr(ctx, "cfg.continue")}</Cta>
+          <Cta preview={ctx.preview} href="/plans" className="btn-violet px-8 py-3">{tr(ctx, "cfg.continue")}</Cta>
         </div>
       </section>
     );
@@ -240,13 +246,12 @@ function CustomRamBuilder({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <div className="card card-pad min-w-0 space-y-6">
           <RamSlider cfg={cfg} available={available} value={ram} onChange={setRam} lang={ctx.lang} disabled={blocked} />
           <WorkloadChips cfg={cfg} available={available} value={ram} onChange={setRam} lang={ctx.lang} />
-          {ctx.capacity.outOfStock && <WaitlistForm capacity={ctx.capacity} preview={ctx.preview} lang={ctx.lang} />}
         </div>
         <OrderSummaryCard cfg={cfg} ram={ram} currency={ctx.settings.currency} lang={ctx.lang}>
           {blocked ? (
             <span className="btn-ghost w-full cursor-not-allowed opacity-70">{tr(ctx, "cfg.noCapacity")}</span>
           ) : (
-            <Cta preview={ctx.preview} href={`/configure?ram=${ram}`} className="btn-primary w-full py-3">
+            <Cta preview={ctx.preview} href={`/configure?ram=${ram}`} className="btn-violet w-full py-3">
               {tr(ctx, "cfg.continue")}
             </Cta>
           )}
@@ -273,9 +278,9 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
               <span className="block font-medium text-white">{p.name}</span>
               <span className="mt-0.5 block text-sm text-zinc-400">{p.description}</span>
               <span className="mt-2 flex flex-wrap gap-1.5">
-                <span className="badge bg-white/10 text-zinc-200">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
-                <span className="badge bg-white/10 text-zinc-200">{p.recommendedRamGb} GB+</span>
-                {p.itemCount > 0 && <span className="badge bg-white/10 text-zinc-200">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
+                <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
+                <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{p.recommendedRamGb} GB+</span>
+                {p.itemCount > 0 && <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
               </span>
             </span>
           </Cta>

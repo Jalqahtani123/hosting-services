@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* storefront-only variant: sf:bg-indigo-400 applies only inside a [data-storefront] root, so components shared with admin previews keep their default look */
+@custom-variant sf ([data-storefront] &);
+
 @theme inline {
   --color-brand: var(--brand);
   --color-accent: var(--accent);
@@ -8,7 +11,8 @@
   --color-surface: var(--surface);
   --color-surface2: var(--surface-2);
   --color-line: var(--line);
-  --color-ice: #c7c9d1;
+  /* variable-driven so a [data-storefront] scope can retint it to indigo; everywhere else it stays this silver */
+  --color-ice: var(--sf-ice, #c7c9d1);
   --color-ember: #f59e0b;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
@@ -41,6 +45,12 @@
   --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   --glass-blur: 36px;
   --glass-saturate: 170%;
+  /* ── Violet glass tokens (storefront landing, header and top-up modal only) ── */
+  --violet-glow: rgba(124, 58, 237, 0.22);
+  --violet-glass: rgba(139, 92, 246, 0.10);
+  --violet-edge: rgba(196, 181, 253, 0.20);
+  --violet-edge-bright: rgba(221, 214, 254, 0.32);
+  --violet-sheen: rgba(221, 214, 254, 0.24);
   --radius-card: 0.875rem;
   --radius-control: 0.625rem;
   --spring: ease;
@@ -320,6 +330,65 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
   .glass-backdrop > .glass-sheet { max-width: 100%; }
 }
 
+/* ── Violet liquid glass: storefront landing, header and pills. Every rule lists -webkit-backdrop-filter first; fallbacks live in the unlayered blocks below. ── */
+.glass-violet {
+  background: linear-gradient(145deg, var(--violet-glass), rgba(255, 255, 255, 0.03));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--violet-edge);
+  /* brighter top/left edge reads as a specular highlight */
+  border-top-color: var(--violet-edge-bright);
+  border-left-color: rgba(221, 214, 254, 0.26);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 var(--violet-sheen), 0 12px 40px rgba(46, 16, 101, 0.28);
+}
+.pill-violet {
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.16), rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--violet-edge);
+  border-top-color: var(--violet-edge-bright);
+  border-radius: 9999px;
+  box-shadow: inset 0 1px 0 var(--violet-sheen);
+}
+/* full / out-of-stock keeps a red semantic, still glass */
+.pill-violet[data-tone="danger"] {
+  background: linear-gradient(145deg, rgba(239, 68, 68, 0.16), rgba(255, 255, 255, 0.03));
+  border-color: rgba(248, 113, 113, 0.42);
+  box-shadow: inset 0 1px 0 rgba(254, 202, 202, 0.2);
+}
+/* sticky storefront header */
+.glass-violet-bar {
+  background: linear-gradient(180deg, rgba(20, 12, 38, 0.72), rgba(12, 8, 22, 0.66));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-bottom: 1px solid rgba(196, 181, 253, 0.14);
+  box-shadow: inset 0 -1px 0 rgba(221, 214, 254, 0.06), inset 0 1px 0 rgba(221, 214, 254, 0.08);
+}
+.btn-violet {
+  @apply btn;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.66), rgba(109, 40, 217, 0.62));
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(196, 181, 253, 0.30);
+  color: #f5f5f7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 24px rgba(76, 29, 149, 0.30);
+}
+.btn-violet:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.80), rgba(109, 40, 217, 0.76));
+  border-color: rgba(221, 214, 254, 0.42);
+}
+.btn-violet-ghost {
+  @apply btn;
+  background: rgba(139, 92, 246, 0.10);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(196, 181, 253, 0.18);
+  color: #f5f5f7;
+  box-shadow: inset 0 1px 0 rgba(221, 214, 254, 0.14);
+}
+.btn-violet-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgba(139, 92, 246, 0.20); border-color: rgba(221, 214, 254, 0.32); }
+.btn-violet[aria-disabled="true"], .btn-violet-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
 }
 
 .glass-pill {
@@ -351,26 +420,115 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
+/* Storefront-only violet override for the stark white primary button. Unlayered, so it beats the @utility layer; dashboard/admin keep the global .btn-primary.
+   Reduced-transparency uses blur(0px) rather than none: the minifier drops an unprefixed `none` next to the prefixed one. */
+[data-storefront] .btn-primary {
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.66), rgba(109, 40, 217, 0.62));
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(196, 181, 253, 0.30);
+  color: #f5f5f7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 24px rgba(76, 29, 149, 0.30);
+}
+[data-storefront] .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.80), rgba(109, 40, 217, 0.76));
+  border-color: rgba(221, 214, 254, 0.42);
+  filter: none;
+}
+[data-storefront] .btn-primary:disabled, [data-storefront] .btn-primary[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; filter: none; }
+[data-storefront] .btn-primary:focus-visible { outline: 2px solid rgba(196, 181, 253, 0.85); outline-offset: 2px; }
+
+/* Storefront blue-indigo accent. Tokens exist only on [data-storefront]; the admin-customisable --brand/--accent are never touched, so dashboard and admin keep their look.
+   Everything below is unlayered, so it beats the @utility layer without changing the global classes. */
+[data-storefront] {
+  --sf-ice: #a5b4fc;
+  --sf-accent: #818cf8;
+  --sf-accent-strong: #6366f1;
+  --sf-border: rgba(165, 180, 252, 0.40);
+  --sf-border-strong: rgba(165, 180, 252, 0.55);
+  --sf-fill: rgba(129, 140, 248, 0.10);
+  --sf-fill-strong: rgba(129, 140, 248, 0.16);
+  --sf-ring: rgba(129, 140, 248, 0.30);
+  --sf-focus: rgba(165, 180, 252, 0.85);
+}
+/* secondary button: indigo-violet glass, same family as .btn-violet-ghost */
+[data-storefront] .btn-ghost {
+  background: var(--sf-fill);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--sf-border);
+  color: #f5f5f7;
+  box-shadow: inset 0 1px 0 rgba(224, 231, 255, 0.14);
+}
+[data-storefront] .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sf-fill-strong); border-color: var(--sf-border-strong); }
+[data-storefront] .btn-ghost:disabled, [data-storefront] .btn-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+[data-storefront] .btn-ghost:focus-visible { outline: 2px solid var(--sf-focus); outline-offset: 2px; }
+/* tabs: indigo tint on hover and when active */
+[data-storefront] .tab-pill:hover { background: var(--sf-fill); color: #e0e7ff; }
+[data-storefront] .tab-pill[aria-selected="true"], [data-storefront] .tab-pill[aria-current="page"], [data-storefront] .tab-pill[data-active="true"] {
+  background: var(--sf-fill-strong);
+  color: #e0e7ff;
+  box-shadow: inset 0 0 0 1px var(--sf-border);
+}
+/* fields: indigo border and ring instead of white (the white focus-visible outline is recoloured below) */
+[data-storefront] .input:focus { border-color: var(--sf-border-strong); box-shadow: 0 0 0 2px var(--sf-ring); }
+/* the colour is set on every element up front (outline-style stays none until focus), so a transitioning element never fades in from currentColor; explicit scoped and important outlines still win */
+[data-storefront] *, [data-storefront] :focus-visible { outline-color: var(--sf-focus); }
+[data-storefront] input[type="checkbox"], [data-storefront] input[type="radio"], [data-storefront] input[type="range"] { accent-color: #818cf8; }
+[data-storefront] [data-slider-thumb] { background: #e0e7ff; border-color: var(--sf-accent); box-shadow: 0 0 0 4px var(--sf-ring); }
+[data-storefront] * { scrollbar-color: rgba(165, 180, 252, 0.28) transparent; }
+[data-storefront] .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(165, 180, 252, 0.28); }
+[data-storefront] .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(165, 180, 252, 0.45); }
+
 /* Slow or unsupported blur: crisp opaque fallbacks */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-violet { background: rgb(24 17 43); }
+  .pill-violet { background: rgb(31 22 56); }
+  .pill-violet[data-tone="danger"] { background: rgb(52 20 30); }
+  .glass-violet-bar { background: rgb(14 10 26 / 0.97); }
+  .btn-violet { background: #6d28d9; }
+  .btn-violet:hover:not(:disabled):not([aria-disabled="true"]) { background: #7c3aed; }
+  [data-storefront] .btn-primary { background: #6d28d9; }
+  [data-storefront] .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) { background: #7c3aed; }
+  [data-storefront] .btn-ghost { background: rgb(30 27 75); }
+  [data-storefront] .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgb(49 46 129); }
+  .btn-violet-ghost { background: rgb(31 22 56); }
+  .btn-violet-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgb(44 30 80); }
   .glass-surface, .glass { background: rgb(20 20 24 / 0.92); }
   .glass-elevated, .glass-sheet, .glass-toast { background: rgb(18 18 22 / 0.97); }
   .glass-backdrop { background: rgba(0, 0, 0, 0.75); }
+  /* after .glass-sheet / .glass-backdrop (same specificity, later wins): the top-up modal stays dark violet, not neutral */
+  .topup-glass-panel { background: rgb(24 17 43); }
+  .topup-glass-backdrop { background: rgba(8, 4, 20, 0.78); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass-surface, .glass { background: rgb(20 20 24); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .glass-elevated, .glass-sheet, .glass-toast { background: rgb(18 18 22); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  .glass-backdrop { background: rgba(0, 0, 0, 0.8); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass-violet { background: rgb(24 17 43); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .pill-violet { background: rgb(31 22 56); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .pill-violet[data-tone="danger"] { background: rgb(52 20 30); }
+  .glass-violet-bar { background: rgb(14 10 26); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .btn-violet { background: #6d28d9; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .btn-violet:hover:not(:disabled):not([aria-disabled="true"]) { background: #7c3aed; }
+  [data-storefront] .btn-primary { background: #6d28d9; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  [data-storefront] .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) { background: #7c3aed; }
+  [data-storefront] .btn-ghost { background: rgb(30 27 75); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  [data-storefront] .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgb(49 46 129); }
+  .btn-violet-ghost { background: rgb(31 22 56); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .btn-violet-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgb(44 30 80); }
+  .glass-surface, .glass { background: rgb(20 20 24); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .glass-elevated, .glass-sheet, .glass-toast { background: rgb(18 18 22); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .glass-backdrop { background: rgba(0, 0, 0, 0.8); -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  .topup-glass-panel { background: rgb(24 17 43); }
+  .topup-glass-backdrop { background: rgba(8, 4, 20, 0.8); }
 }
 
 /* Purple liquid-glass buttons: same accessibility fallbacks as the glass layers (unlayered, so they beat the translucent utilities) */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   [data-glass="purple"] { background: #6d28d9; }
-  [data-glass="purple-selected"] { background: #3b2a6b; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  [data-glass="purple-selected"] { background: #3b2a6b; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  [data-glass="purple"] { background: #6d28d9; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  [data-glass="purple-selected"] { background: #3b2a6b; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  [data-glass="purple"] { background: #6d28d9; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
+  [data-glass="purple-selected"] { background: #3b2a6b; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }
 }
 
 /* Reduced motion: no entrances, staggers or countdown motion */

@@ -16,7 +16,7 @@ export function NetworkStatusPill({ modes, lang = "en", preview, className }: { 
   const label = up ? translate(lang, "net.serversOnline", { n: pill.onlineServers, total: pill.totalServers }) : translate(lang, "net.statusDown");
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)} data-testid="hero-network-status" data-state={pill.state}>
-      <span className={cn("inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold", up ? "text-zinc-100" : "text-ember")}>
+      <span className={cn("pill-violet inline-flex min-h-9 max-w-full items-center gap-2 px-3.5 text-sm font-semibold", up ? "text-zinc-100" : "text-ember")}>
         <span className={up ? "dot-live shrink-0" : "inline-block h-2 w-2 shrink-0 rounded-full bg-ember"} />
         <span className="min-w-0 truncate tabular-nums">{label}</span>
       </span>
@@ -24,7 +24,7 @@ export function NetworkStatusPill({ modes, lang = "en", preview, className }: { 
         <button
           type="button"
           onClick={() => !preview && copy(pill.address!)}
-          className="btn-ghost min-h-11 max-w-full rounded-full px-3.5 py-1.5 text-xs sm:min-h-9"
+          className="btn-violet-ghost min-h-11 max-w-full rounded-full px-3.5 py-1.5 text-xs sm:min-h-9"
           aria-label={`${translate(lang, "net.copyIp")}: ${pill.address}`}
           data-testid="hero-copy-ip"
         >

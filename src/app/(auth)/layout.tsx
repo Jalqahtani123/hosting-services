@@ -5,7 +5,7 @@ import { Brand } from "@/components/brand";
 export default async function AuthLayout({ children }: { children: ReactNode }) {
   const s = await getSettings();
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center px-4 py-10" data-storefront>
       <div className="w-full max-w-sm">
         <div className="mb-5 flex justify-center">
           <Brand name={s.brandName} logoUrl={s.logoUrl} />

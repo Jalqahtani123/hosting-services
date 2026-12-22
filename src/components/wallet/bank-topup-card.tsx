@@ -20,6 +20,10 @@ const STATUS_STYLE = {
 /** Translucent purple liquid glass: never an opaque fill. Unlayered fallbacks in globals.css ([data-glass="purple"]) keep it solid for reduced transparency. */
 export const PURPLE_GLASS_CLASS = "bg-[#7c3aed]/70 hover:bg-[#6d28d9]/85 text-[#f5f5f7] backdrop-blur-md border border-violet-300/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 
+/** Soft violet focus for the top-up card only. Important (`!`) because the global :focus-visible outline is unlayered and `.input` sets a white ring/border; the outline keeps a visible indicator for keyboard users. */
+export const TOPUP_BUTTON_FOCUS_CLASS = "focus-visible:ring-2 focus-visible:ring-violet-400/40 focus-visible:outline-violet-300/60!";
+export const TOPUP_FOCUS_CLASS = "focus:border-violet-300/50! focus:ring-2 focus:ring-violet-400/30! focus-visible:outline-violet-300/60!";
+
 const websiteTicketButtonClass = (selected: boolean) => selected
   ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
   : cn("w-full rounded-xl px-4 py-2.5 text-sm font-medium", PURPLE_GLASS_CLASS);
@@ -176,9 +180,9 @@ export function BankTopupCard({
         </div>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
-          <div className="inline-flex rounded-lg border border-white/[0.08] bg-black/30 p-1" role="group" aria-label="Method">
+          <div className="inline-flex rounded-lg border border-white/[0.08] sf:border-indigo-300/20 bg-black/30 p-1" role="group" aria-label="Method">
             {TOPUP_METHODS.map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white" : "text-white/58 hover:text-white")}>
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "text-white/58 hover:text-white sf:hover:text-indigo-100")}>
                 {TOPUP_METHOD_LABEL[m]}
               </button>
             ))}
@@ -186,11 +190,11 @@ export function BankTopupCard({
           {presets.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts" data-testid="topup-presets">
               {presets.map((p) => (
-                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
+                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                   {p} {currency}
                 </button>
               ))}
-              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", ask ? "border-white/40 bg-white/[0.12] text-white" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
+              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, ask ? "border-white/40 bg-white/[0.12] text-white sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                 Ask in ticket
               </button>
             </div>
@@ -198,7 +202,7 @@ export function BankTopupCard({
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block">
               <span className="label">Amount ({currency})</span>
-              <input className="input num" inputMode="decimal" value={amount} disabled={ask} onChange={(e) => setAmount(e.target.value)} placeholder={ask ? "We will agree it in the ticket" : `Minimum ${formatMoney(minTopUp, currency)}`} data-testid="topup-amount-input" aria-describedby="topup-hint" />
+              <input className={cn("input num", TOPUP_FOCUS_CLASS)} inputMode="decimal" value={amount} disabled={ask} onChange={(e) => setAmount(e.target.value)} placeholder={ask ? "We will agree it in the ticket" : `Minimum ${formatMoney(minTopUp, currency)}`} data-testid="topup-amount-input" aria-describedby="topup-hint" />
             </label>
             {presets.length === 0 && (
               <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-300">
@@ -206,7 +210,7 @@ export function BankTopupCard({
               </label>
             )}
           </div>
-          <p id="topup-hint" className="text-xs text-white/58">Not sure about the amount? Tick &ldquo;Ask in ticket&rdquo; and agree it with us {activeMethod === "BANK_TRANSFER" ? "in your Website Ticket" : "on Discord"}.</p>
+          <p id="topup-hint" className="text-xs text-white/58">Not sure about the amount? Tap &ldquo;Ask in ticket&rdquo; and agree it with us {activeMethod === "BANK_TRANSFER" ? "in your Website Ticket" : "on Discord"}.</p>
           <button className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium sm:w-auto", PURPLE_GLASS_CLASS)} data-glass="purple" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />} Request top-up
           </button>

@@ -34,7 +34,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="card" data-testid={`order-step-${n}`}>
       <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-        <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[0.07] text-xs font-semibold text-ice">{n}</span>
+        <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-indigo-300/20 bg-indigo-400/10 text-xs font-semibold text-indigo-100">{n}</span>
         <h2 className="font-semibold text-white">{title}</h2>
       </header>
       <div className="p-4 sm:p-5">{children}</div>
@@ -52,7 +52,7 @@ function Group({ label, children, first }: { label: string; children: ReactNode;
   );
 }
 
-const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-start transition", on ? "border-ice bg-ice/[0.07] ring-1 ring-ice/30" : "border-line bg-surface2/50 hover:border-white/20");
+const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-start transition", on ? "border-indigo-300/50 bg-indigo-400/[0.10] ring-1 ring-indigo-300/25" : "border-line bg-surface2/50 hover:border-indigo-300/30");
 
 /** Keys the start-from grid uses for the single selected tile. */
 function presetKeyOf(p: StorePreset): SoftwareKey | null {
@@ -340,7 +340,7 @@ export function OrderWizard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
         </div>
-        <WaitlistForm capacity={capacity} lang={lang} />
+        <WaitlistForm lang={lang} />
       </div>
     );
   }
@@ -348,14 +348,14 @@ export function OrderWizard({
   const stepIdentity = showSlider ? 3 : 2;
   // the Java badge sits with the hardware step when there is one, otherwise next to the version picker
   const javaBadge = nativeBedrock ? null : (
-    <span className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-xs text-zinc-300" data-testid="java-auto">
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300/20 bg-indigo-400/10 px-2.5 py-1.5 text-xs text-indigo-100" data-testid="java-auto">
       <Check className="h-3.5 w-3.5 text-ice" />
       {tr("cfg.javaAuto", { n: recommendedJava(version, SOFTWARE_CARDS[softwareKey].software) })}
     </span>
   );
 
   return (
-    <div className="grid gap-5 pb-24 lg:grid-cols-[1fr_360px] lg:pb-0">
+    <div className="grid gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_360px] lg:pb-0">
       <div className="min-w-0 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
@@ -377,11 +377,11 @@ export function OrderWizard({
                     onClick={() => setPkgId(p.id)}
                     data-testid={`package-card-${p.id}`}
                     data-soldout={soldOut}
-                    className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-ice bg-ice/[0.07] ring-1 ring-ice/30" : "border-line bg-surface2/50 hover:border-white/20", soldOut && "cursor-not-allowed opacity-50 hover:border-line")}
+                    className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-indigo-300/50 bg-indigo-400/[0.10] ring-1 ring-indigo-300/25" : "border-line bg-surface2/50 hover:border-indigo-300/30", soldOut && "cursor-not-allowed opacity-50 hover:border-line")}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 break-words font-semibold text-white">{lang === "ar" && p.nameAr ? p.nameAr : p.name}</div>
-                      {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ice text-canvas" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
+                      {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-300 text-[#08080a]" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
                     </div>
                     {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{p.description}</div>}
                     <div className="num mt-3 flex items-baseline gap-1.5" dir="ltr">
@@ -502,13 +502,13 @@ export function OrderWizard({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
-                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 bg-white/[0.08] text-zinc-300">{tr("cfg.recommended")}</span>}
+                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 border border-indigo-300/20 bg-indigo-400/10 text-indigo-100">{tr("cfg.recommended")}</span>}
                         </div>
                         <div className="mt-0.5 text-xs leading-snug text-zinc-500">{tr(`sw.${key}.d`)}</div>
                         {PROXY_KEYS.includes(key) && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             <span className="badge bg-amber-500/15 text-amber-200">{tr("cfg.requiresBackend")}</span>
-                            {locked && <span className="badge bg-white/[0.08] text-zinc-300">{tr("cfg.proxyLocked")}</span>}
+                            {locked && <span className="badge border border-indigo-300/20 bg-indigo-400/10 text-indigo-100">{tr("cfg.proxyLocked")}</span>}
                           </div>
                         )}
                       </button>
@@ -548,7 +548,7 @@ export function OrderWizard({
             <p className="mt-2 text-xs text-zinc-500">{tr("cfg.numericNote")}</p>
             {addressMode === "subdomain" && (
               <div className="mt-3">
-                <div className="flex items-center overflow-hidden rounded-xl border border-line bg-[#0c0e14] focus-within:border-ice/60" dir="ltr">
+                <div className="flex items-center overflow-hidden rounded-xl border border-line bg-[#0c0e14] focus-within:border-indigo-300/60" dir="ltr">
                   <input
                     className="num min-h-11 min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
                     value={subdomain}
@@ -608,7 +608,7 @@ export function OrderWizard({
         </Step>
       </div>
 
-      <aside className="lg:sticky lg:top-20 lg:self-start" data-testid="order-checkout">
+      <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start" data-testid="order-checkout">
         <OrderSummaryCard
           cfg={cfg}
           ram={specRam}
@@ -654,6 +654,7 @@ export function OrderWizard({
         </div>
       )}
       <TopUpModal
+        storefront
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
         initialAmount={topUpAmount}

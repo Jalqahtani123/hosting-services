@@ -84,7 +84,7 @@ export function RamSlider({
           >
             <div ref={track} className="relative h-2.5 w-full rounded-full bg-white/10">
               <div className="absolute inset-y-0 start-0 rounded-full bg-ice" style={{ width: `${pct}%` }} />
-              <div className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ice bg-white shadow-md transition-transform group-focus-visible:scale-110" style={{ left: `${pct}%` }} />
+              <div data-slider-thumb className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ice bg-white shadow-md transition-transform group-focus-visible:scale-110" style={{ left: `${pct}%` }} />
             </div>
           </div>
           <div className="relative mt-1 h-6">
@@ -168,7 +168,7 @@ export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram
       <div className="relative h-[4.25rem] w-[7.5rem] shrink-0" role="img" aria-label={`${tr("cfg.gaugeTitle")}: ${range}`}>
         <svg viewBox="0 0 100 56" className="h-full w-full" aria-hidden>
           <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="8" strokeLinecap="round" />
-          <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${fill} 100`} className="transition-all duration-300" />
+          <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="var(--sf-accent, var(--accent))" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${fill} 100`} className="transition-all duration-300" />
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center leading-none" dir="ltr">
           <div className="num text-xl font-semibold text-white">{range}</div>
@@ -240,34 +240,34 @@ export function OrderSummaryCard({
       <ul className="space-y-2 text-sm">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-zinc-400"><r.icon className="h-4 w-4 text-ice" />{r.label}</span>
-            <b className="num text-white" data-testid={`summary-${r.id}`} dir="ltr">{r.value}</b>
+            <span className="inline-flex min-w-0 items-center gap-2 text-zinc-400"><r.icon className="h-4 w-4 shrink-0 text-ice" />{r.label}</span>
+            <b className="num shrink-0 whitespace-nowrap text-end text-white" data-testid={`summary-${r.id}`} dir="ltr">{r.value}</b>
           </li>
         ))}
       </ul>
       )}
       <div className={cn(!limits && "border-t border-line pt-3")}>
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm text-zinc-300">{tr("cfg.monthlyLabel")}</span>
-          <span className="num text-3xl font-semibold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
+          <span className="min-w-0 text-sm text-zinc-300">{tr("cfg.monthlyLabel")}</span>
+          <span className="num shrink-0 whitespace-nowrap text-end text-3xl font-semibold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
-        <p className="num mt-1 text-xs text-zinc-500" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
+        <p className="num mt-1 break-words text-xs text-zinc-500" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
       {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} />}
       {lines.length > 0 && (
         <ul className="space-y-1.5 border-t border-line pt-3 text-sm">
           {lines.map((l, i) => (
             <li key={i} className={cn("flex justify-between gap-3", l.tone === "discount" && "text-ice")}>
-              <span className={l.tone === "discount" ? "" : "text-zinc-300"}>{l.label}</span>
-              <span className="tabular-nums" dir="ltr">{l.tone === "discount" ? "−" : ""}{formatMoney(Math.abs(l.amount), currency)}</span>
+              <span className={cn("min-w-0", l.tone !== "discount" && "text-zinc-300")}>{l.label}</span>
+              <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir="ltr">{l.tone === "discount" ? "−" : ""}{formatMoney(Math.abs(l.amount), currency)}</span>
             </li>
           ))}
         </ul>
       )}
       {total !== undefined && total !== monthly && (
-        <div className="flex items-end justify-between border-t border-line pt-3">
-          <span className="text-zinc-300">{tr("cfg.dueToday")}</span>
-          <span className="num text-2xl font-semibold text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
+        <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
+          <span className="min-w-0 text-zinc-300">{tr("cfg.dueToday")}</span>
+          <span className="num shrink-0 whitespace-nowrap text-end text-2xl font-semibold text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
         </div>
       )}
       {!hideGuidance && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} />}
@@ -292,12 +292,12 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: Lim
         {rows.map((r) => (
           <li key={r.id} className="min-w-0" data-testid={`limit-${r.id}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="text-zinc-200">{r.label}</span>
-              <b className="num text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {unitFor(r.qty, r.unit)}</b>
+              <span className="min-w-0 text-zinc-200">{r.label}</span>
+              <b className="num shrink-0 whitespace-nowrap text-end text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {unitFor(r.qty, r.unit)}</b>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span className="tabular-nums" dir="ltr">{r.min === r.max ? `fixed ${r.max}` : `${r.min} to ${r.max}`} {unitFor(r.max, r.unit)}</span>
-              <span className="tabular-nums" dir="ltr">
+              <span className="min-w-0 tabular-nums" dir="ltr">{r.min === r.max ? `fixed ${r.max}` : `${r.min} to ${r.max}`} {unitFor(r.max, r.unit)}</span>
+              <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir="ltr">
                 {r.included ? "Free / Included" : `${formatMoney(r.unitPrice, currency)} per ${r.unit === "cores" ? "core" : r.unit === "GB" ? "GB" : r.unit.replace(/s$/, "")} = ${formatMoney(r.subtotal, currency)}`}
               </span>
             </div>
@@ -313,12 +313,12 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: Lim
                   value={r.extraQty}
                   disabled={!onExtrasChange}
                   onChange={(e) => setExtra(r, e.target.value)}
-                  className="input !py-1 w-20 tabular-nums"
+                  className="input !py-1 w-20 max-w-full tabular-nums"
                   aria-label={`Extra ${r.label}`}
                   data-testid={`extra-input-${r.id}`}
                   dir="ltr"
                 />
-                <span className="text-zinc-500">of up to {r.extraMax} {r.unit}</span>
+                <span className="min-w-0 text-zinc-500">of up to {r.extraMax} {r.unit}</span>
               </label>
             )}
             {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-ember/15 px-2 py-0.5 text-xs font-semibold text-ember" data-testid={`cap-${r.id}`}>{r.capReason}</span>}
