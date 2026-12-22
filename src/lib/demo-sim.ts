@@ -4,33 +4,24 @@
  */
 import { diagnoseLog, type Diagnosis } from "./log-diagnosis";
 import { insertCode } from "./motd";
+import { toolsFor, type ToolDef, type ToolId } from "@/components/panel/tools";
 import { MAX_COORD, MAX_NETHER_INPUT, formatCoord, netherToOverworld, overworldToNether, parseCoord } from "./coords";
 
 export const DEMO_HOST = "demo-smp.driftpvp.fun";
 export const DEMO_PORT = 25601;
 export const DEMO_ADDRESS = `${DEMO_HOST}:${DEMO_PORT}`;
-export const DEMO_RAM_MB = 6144;
+export const DEMO_RAM_MB = 4096;
+export const DEMO_SERVER_NAME = "DriftPVP Practice";
 export const DEMO_PLAYERS = ["Steve", "Alex", "Notch", "Dream_PvP"] as const;
 export const DEMO_MAX_PLAYERS = 40;
 
-/* ── Power ─────────────────────────────────────────────────────────────── */
+/* ── Status ────────────────────────────────────────────────────────────── */
 
-export type DemoState = "OFFLINE" | "STARTING" | "ONLINE" | "STOPPING" | "RESTARTING" | "CRASHED";
-export type PowerAction = "start" | "restart" | "stop";
-
-const TRANSITIONS: Record<PowerAction, { from: DemoState[]; during: DemoState; after: DemoState }> = {
-  start: { from: ["OFFLINE", "CRASHED"], during: "STARTING", after: "ONLINE" },
-  restart: { from: ["ONLINE"], during: "RESTARTING", after: "ONLINE" },
-  stop: { from: ["ONLINE", "CRASHED"], during: "STOPPING", after: "OFFLINE" },
-};
-
-/** The transient state a power button moves to, and the state it settles on; null when the button is not allowed now. */
-export function powerTransition(state: DemoState, action: PowerAction): { during: DemoState; after: DemoState } | null {
-  const t = TRANSITIONS[action];
-  return t.from.includes(state) ? { during: t.during, after: t.after } : null;
-}
-
-export const isBusy = (s: DemoState) => s === "STARTING" || s === "STOPPING" || s === "RESTARTING";
+/**
+ * The demo server is always up. The only other states exist for the Crash Doctor's diagnosis simulation: a simulated
+ * crash and the restart that follows "Apply fix". There is no way to start or stop the demo server.
+ */
+export type DemoState = "ONLINE" | "STARTING" | "CRASHED";
 
 /* ── Telemetry ─────────────────────────────────────────────────────────── */
 
@@ -53,7 +44,7 @@ export function sampleMetrics(state: DemoState, tick: number): Metrics {
       players: DEMO_PLAYERS.length,
     };
   }
-  if (state === "STARTING" || state === "RESTARTING") return { cpu: Math.round(82 + jitter(tick) * 8), ramMb: 1400 + (Math.abs(tick) % 6) * 120, tps: 0, players: 0 };
+  if (state === "STARTING") return { cpu: Math.round(82 + jitter(tick) * 8), ramMb: 1400 + (Math.abs(tick) % 6) * 120, tps: 0, players: 0 };
   return { cpu: 0, ramMb: 0, tps: 0, players: 0 };
 }
 
@@ -71,14 +62,14 @@ export const HELP_LINES = [
   "  /say <message>   broadcast to all players",
 ];
 
-/** Handles one typed line. Offline servers answer nothing useful, exactly like the real console. */
+/** Handles one typed line. A server that is not running answers nothing useful, exactly like the real console. */
 export function runDemoCommand(input: string, state: DemoState, metrics: Metrics): ConsoleResult {
   const raw = input.trim().replace(/^\//, "");
   if (!raw) return { lines: [] };
   const [cmd, ...rest] = raw.split(/\s+/);
   const name = cmd.toLowerCase();
   if (name === "help" || name === "?") return { lines: HELP_LINES };
-  if (state !== "ONLINE") return { lines: ["[Demo] The server is not running. Press Start on the Power tab first."] };
+  if (state !== "ONLINE") return { lines: ["[Demo] The server is not running right now."] };
   switch (name) {
     case "list":
       return { lines: [`There are ${DEMO_PLAYERS.length} of a max of ${DEMO_MAX_PLAYERS} players online: ${DEMO_PLAYERS.join(", ")}`] };
@@ -106,7 +97,7 @@ export const DEMO_CRASH_LOG = [
   "[12:41:10] [Server thread/ERROR]: This crash report has been saved to: ./crash-reports/crash-demo-server.txt",
 ];
 
-/** How long STARTING / STOPPING / RESTARTING last before the server settles. */
+/** How long the STARTING state after "Apply fix" lasts before the server is online again. */
 export const TRANSITION_MS = 1600;
 
 /** The state a simulated crash moves to; only a running server can crash. */
@@ -114,7 +105,7 @@ export function crashTransition(state: DemoState): "CRASHED" | null {
   return state === "ONLINE" ? "CRASHED" : null;
 }
 
-/** "Apply fix" restarts a crashed server: STARTING, then ONLINE after TRANSITION_MS (the panel schedules it). */
+/** "Apply fix" restarts the crashed demo server: STARTING, then ONLINE after TRANSITION_MS (the panel schedules it). */
 export function fixTransition(): { during: DemoState; after: DemoState } {
   return { during: "STARTING", after: "ONLINE" };
 }
@@ -254,11 +245,20 @@ export function swatchTextColor(hex: string): "#000000" | "#ffffff" {
 
 /* ── Tabs / deep links ─────────────────────────────────────────────────── */
 
-export const DEMO_TAB_IDS = ["power", "console", "addons", "packs", "motd", "tools"] as const;
-export type DemoTabId = (typeof DEMO_TAB_IDS)[number];
+/** The demo server runs Paper, so its tab list is exactly what the real panel shows for a Paper server. */
+export const DEMO_SOFTWARE = "PAPER";
+export const DEMO_TOOLS: readonly ToolDef[] = toolsFor(DEMO_SOFTWARE);
+export type DemoTabId = Exclude<ToolId, "proxy">;
+export const DEMO_TAB_IDS: readonly DemoTabId[] = DEMO_TOOLS.map((t) => t.id as DemoTabId);
 
-/** `/demo?tab=addons` -> "addons". Anything unknown, repeated or missing falls back to the first tab. */
+/** Tab ids of the first demo, still used by old links (`/demo?tab=addons` on the landing page). */
+export const LEGACY_TAB_ALIASES: Readonly<Record<string, DemoTabId>> = { power: "console", addons: "plugins", packs: "resourcepack", tools: "mctools" };
+
+/** `/demo?tab=plugins` or a legacy alias -> a real tab id. Anything unknown, repeated or missing falls back to the console. */
 export function resolveDemoTab(raw: string | string[] | undefined | null): DemoTabId {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  return DEMO_TAB_IDS.find((id) => id === v) ?? "power";
+  if (typeof v !== "string") return "console";
+  const direct = DEMO_TAB_IDS.find((id) => id === v);
+  if (direct) return direct;
+  return Object.hasOwn(LEGACY_TAB_ALIASES, v) ? LEGACY_TAB_ALIASES[v] : "console";
 }

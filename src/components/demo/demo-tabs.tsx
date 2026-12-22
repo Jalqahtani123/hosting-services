@@ -54,7 +54,7 @@ export function PacksTab({ lang }: { lang: Lang }) {
             <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{tr(`demo.pack.${p.id}.d`)}</p>
             <div className="mt-auto flex items-center justify-between gap-2 text-xs text-zinc-400">
               <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(p.downloads)} · {p.size}</span>
-              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "border border-indigo-300/30 bg-indigo-400/[0.14] text-indigo-50" : "btn-primary")}>
+              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "border border-white/20 bg-white/[0.12] text-white" : "btn-primary")}>
                 {active === p.id ? <span className="inline-flex items-center gap-1"><Check className="h-4 w-4" aria-hidden /> {tr("demo.pack.active")}</span> : tr("demo.pack.use")}
               </button>
             </div>
@@ -65,7 +65,7 @@ export function PacksTab({ lang }: { lang: Lang }) {
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        className={cn("card-2 flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center transition motion-reduce:transition-none", over && "border-indigo-300/60 bg-indigo-400/[0.06]")}
+        className={cn("card-2 flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center transition motion-reduce:transition-none", over && "border-white/40 bg-white/[0.06]")}
         data-testid="demo-dropzone"
       >
         <UploadCloud className="h-6 w-6 text-zinc-400" />
@@ -109,7 +109,7 @@ export function MotdTab({ lang }: { lang: Lang }) {
       field.current?.setSelectionRange(r.caret, r.caret);
     });
   };
-  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-line text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-300 lg:h-9 lg:w-9";
+  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-line text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9";
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="min-w-0 space-y-3">

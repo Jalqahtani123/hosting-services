@@ -63,9 +63,19 @@ describe("app-shell scoped contrast lift", () => {
     }
   });
 
-  it("storefront, auth and demo trees never contain data-app", () => {
-    const files = ["src/app/(store)", "src/app/(auth)", "src/app/storefront", "src/app/demo", "src/components/storefront", "src/components/demo"].flatMap(walk);
+  it("storefront and auth trees never contain data-app", () => {
+    const files = ["src/app/(store)", "src/app/(auth)", "src/app/storefront", "src/app/demo", "src/components/storefront"].flatMap(walk);
     for (const f of files) expect(read(f), f).not.toContain("data-app");
+  });
+
+  it("the demo wears the real panel's app scope in exactly one place (its root), through the same provider", () => {
+    // /demo is a copy of the server panel (neutral colours, lifted helper text), not a storefront page
+    const files = walk("src/components/demo");
+    expect(files.filter((f) => read(f).includes("data-app"))).toEqual([expect.stringMatching(/demo-panel\.tsx$/)]);
+    const panel = read("src/components/demo/demo-panel.tsx");
+    expect(panel).toMatch(/<div className="min-h-screen bg-canvas text-zinc-200"[^>]*data-app="">/);
+    expect(panel).toContain("<AppScopeProvider>");
+    expect(panel).not.toContain("data-storefront");
   });
 
   it("Modal and Drawer scope via context only, never with storefront", () => {

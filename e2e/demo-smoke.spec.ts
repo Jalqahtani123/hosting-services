@@ -22,34 +22,68 @@
 import type { Page } from "@playwright/test";
 import { BASE, expect, test } from "./fixtures";
 
-const TABS = ["power", "console", "addons", "packs", "motd", "tools"] as const;
-const TAB_LABEL_EN: Record<(typeof TABS)[number], string> = {
-  power: "Power & Telemetry",
-  console: "Console & Crash Doctor",
-  addons: "Plugins & Mods",
-  packs: "Resource Pack",
-  motd: "Visual Settings & MOTD",
-  tools: "Minecraft Tools",
+/** The tab ids are the real panel's tool ids (a Paper server's tool list, in rail order). */
+const TABS = ["console", "files", "versions", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler", "mctools", "schedules", "users", "activity", "billing"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_LABEL_EN: Record<Tab, string> = {
+  console: "Console",
+  files: "Files",
+  versions: "Versions",
+  world: "World Manager",
+  properties: "Properties",
+  motd: "MOTD Studio",
+  players: "Player Manager",
+  icon: "Server Icon",
+  resourcepack: "Resource Pack",
+  plugins: "Plugins",
+  bedrock: "Enable Bedrock / PE",
+  backups: "Backups",
+  java: "Java Runtime",
+  profiler: "Lag Profiler",
+  mctools: "Minecraft Tools",
+  schedules: "Schedules",
+  users: "Sub-users",
+  activity: "Activity",
+  billing: "Billing & Domain",
 };
-const TAB_LABEL_AR: Record<(typeof TABS)[number], string> = {
-  power: "التشغيل والمراقبة",
-  console: "الكونسول وطبيب الأعطال",
-  addons: "الإضافات والمودات",
-  packs: "حزمة الموارد",
-  motd: "الإعدادات المرئية والـ MOTD",
-  tools: "أدوات ماينكرافت",
+const TAB_LABEL_AR: Record<Tab, string> = {
+  console: "الكونسول",
+  files: "الملفات",
+  versions: "الإصدارات",
+  world: "إدارة العالم",
+  properties: "الخصائص",
+  motd: "استوديو MOTD",
+  players: "إدارة اللاعبين",
+  icon: "أيقونة السيرفر",
+  resourcepack: "حزمة الموارد",
+  plugins: "الإضافات",
+  bedrock: "تفعيل Bedrock / PE",
+  backups: "النسخ الاحتياطية",
+  java: "بيئة Java",
+  profiler: "محلل التأخر",
+  mctools: "أدوات ماينكرافت",
+  schedules: "الجداول",
+  users: "المستخدمون الفرعيون",
+  activity: "النشاط",
+  billing: "الفوترة والنطاق",
 };
 /** Namespaces of the demo i18n keys: if one of these shows up as visible text, a translation is missing. */
-const RAW_KEY = /\bdemo\.(tab|banner|files|pack|doc|dx|nether|rs|motd|meter|btn|pw|con|status|hdr|reset|deploy|copy|kind|addon|color|fmt)\b/i;
+const RAW_KEY = /\bdemo\.(tab|banner|files|fm|ro|d|group|rail|sandbox|sum|pack|doc|dx|nether|rs|motd|meter|btn|con|status|hdr|reset|deploy|copy|kind|addon|color|fmt)\b/i;
 
 test.use({ serviceWorkers: "block" });
+
+/**
+ * The tab buttons exist twice: the desktop rail (lg and up, ids demo-tab-<id>) and the phone strip (below lg, ids
+ * demo-tab-m-<id>). Only one set is displayed at a time, so tests address "the visible tab".
+ */
+const tabBtn = (page: Page, id: Tab) => page.locator(`[data-demo-tab="${id}"]:visible`);
 
 async function openDemo(page: Page, query = "") {
   await page.goto(`${BASE}/demo${query}`);
   await expect(page.getByTestId("demo-banner")).toBeVisible();
   // The banner is in the SSR HTML: wait until React attached its props to the tab buttons, or early clicks/taps are lost.
   await page.waitForFunction(() => {
-    const el = document.querySelector("#demo-tab-power");
+    const el = document.querySelector('[data-demo-tab="console"]');
     return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
   });
 }
@@ -82,40 +116,64 @@ function watchWrites(page: Page) {
   return seen;
 }
 
-test("desktop EN: loads with the banner, no console errors, and every tab switches", async ({ page }) => {
+test("desktop EN: loads with the banner and the rail layout, no console errors, and all 19 tabs switch", async ({ page }) => {
   await openDemo(page);
   await expect(page.getByTestId("demo-banner-note")).toContainText(/never saved to a real server/i);
-  await expect(page.getByTestId("demo-status")).toHaveText("Online");
-  for (const id of ["cpu", "ram", "tps", "players"]) await expect(page.getByTestId(`demo-${id}`)).toBeVisible();
-  await expect(page.getByTestId("demo-tps")).toHaveText(/^TPS\s*(19\.[5-9]|20\.0)$/);
+  await expect(page.getByTestId("demo-status")).toHaveText("Running");
+  for (const id of ["cpu", "ram", "tps", "players", "disk", "uptime"]) await expect(page.getByTestId(`demo-${id}`)).toBeVisible();
+  await expect(page.getByTestId("demo-tps")).toContainText(/TPS[\s\S]*(19\.[5-9]|20\.0)/);
+  // same layout as the real panel: sticky left rail with SERVER / MANAGEMENT groups, no phone strip on desktop
+  await expect(page.getByTestId("demo-rail")).toBeVisible();
+  await expect(page.getByTestId("tool-tabs")).toBeHidden();
+  await expect(page.getByTestId("demo-rail").getByRole("tab")).toHaveCount(TABS.length);
+  await expect(page.getByTestId("demo-rail").getByText("Server", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("demo-rail").getByText("Management", { exact: true })).toBeVisible();
 
   for (const id of TABS) {
-    const tab = page.locator(`#demo-tab-${id}`);
-    await expect(tab).toHaveText(TAB_LABEL_EN[id]);
+    const tab = tabBtn(page, id);
+    await expect(tab).toContainText(TAB_LABEL_EN[id]);
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(`#demo-panel-${id}`)).toBeVisible();
-    for (const other of TABS.filter((t) => t !== id)) {
-      await expect(page.locator(`#demo-tab-${other}`)).toHaveAttribute("aria-selected", "false");
-      await expect(page.locator(`#demo-panel-${other}`)).toBeHidden();
-    }
+    await expect(page.locator('[role="tabpanel"]:visible[id^="demo-panel-"]')).toHaveCount(1);
     expect(await page.locator("body").innerText(), `raw i18n key on ${id}`).not.toMatch(RAW_KEY);
   }
 });
 
-test("desktop EN: ?tab= deep links open the matching tab and unknown values fall back to the first", async ({ page }) => {
-  await openDemo(page, "?tab=addons");
-  await expect(page.locator("#demo-tab-addons")).toHaveAttribute("aria-selected", "true");
+test("desktop EN: Start, Restart and Stop are visible but disabled and explained; the page makes no write request", async ({ page }) => {
+  await openDemo(page);
+  const writes = watchWrites(page);
+  for (const id of ["start", "restart", "stop"]) {
+    const btn = page.getByTestId(`demo-power-${id}`);
+    await expect(btn).toBeVisible();
+    await expect(btn).toBeDisabled();
+    await expect(btn).toHaveAttribute("aria-disabled", "true");
+    await expect(btn).toHaveAttribute("title", /can't be started or stopped/);
+    await btn.click({ force: true }); // a disabled button swallows the click
+  }
+  await expect(page.getByTestId("demo-power-note")).toContainText("Sandbox: servers can't be started or stopped in the demo.");
+  await expect(page.getByTestId("demo-status")).toHaveText("Running");
+  await expect(page.getByText("Force stop")).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test("desktop EN: ?tab= deep links take real tool ids and the first demo's aliases; unknown values open the console", async ({ page }) => {
+  await openDemo(page, "?tab=plugins");
+  await expect(tabBtn(page, "plugins")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByTestId("demo-files")).toBeVisible();
-  await openDemo(page, "?tab=tools");
-  await expect(page.locator("#demo-tab-tools")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("demo-restart-steps")).toBeVisible();
   await openDemo(page, "?tab=files");
-  await expect(page.locator("#demo-tab-power")).toHaveAttribute("aria-selected", "true");
+  await expect(tabBtn(page, "files")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("demo-fm-table")).toBeVisible();
+  for (const [query, tab] of [["addons", "plugins"], ["tools", "mctools"], ["packs", "resourcepack"], ["power", "console"], ["motd", "motd"], ["nope", "console"], ["proxy", "console"]] as const) {
+    await openDemo(page, `?tab=${query}`);
+    await expect(tabBtn(page, tab), `?tab=${query}`).toHaveAttribute("aria-selected", "true");
+  }
+  await openDemo(page, "?tab=mctools");
+  await expect(page.getByTestId("demo-restart-steps")).toBeVisible();
 });
 
 test("desktop EN: crash doctor cycle (simulate crash -> diagnosis -> fix -> online) and sample fix -> applied -> undo", async ({ page }) => {
-  await openDemo(page, "?tab=console");
+  await openDemo(page);
   await expect(page.getByTestId("demo-doctor")).toBeVisible();
 
   await page.getByTestId("demo-simulate-crash").click();
@@ -124,7 +182,7 @@ test("desktop EN: crash doctor cycle (simulate crash -> diagnosis -> fix -> onli
   await expect(page.getByTestId("demo-simulate-crash")).toBeDisabled();
   await page.getByTestId("demo-fix").click();
   await expect(page.getByTestId("demo-diagnosis")).toHaveCount(0);
-  await expect(page.getByTestId("demo-status")).toHaveText("Online"); // auto-waits through STARTING (1.6 s)
+  await expect(page.getByTestId("demo-status")).toHaveText("Running"); // auto-waits through STARTING (1.6 s)
   await expect(page.getByTestId("demo-simulate-crash")).toBeEnabled();
 
   await expect(page.getByTestId("demo-doctor-result")).toBeVisible();
@@ -137,14 +195,14 @@ test("desktop EN: crash doctor cycle (simulate crash -> diagnosis -> fix -> onli
 });
 
 test("desktop EN: Nether converter (1200, -800 -> 150, -100) and restart planner render on the tools tab", async ({ page }) => {
-  await openDemo(page, "?tab=tools");
+  await openDemo(page, "?tab=mctools");
   await expect(page.getByTestId("demo-nether-out")).toHaveText("150, -100");
   await expect(page.getByTestId("demo-restart-steps").locator("li").first()).toBeVisible();
 });
 
-test("desktop EN: server files toggle, mock file add / remove, install from catalogue, privacy note", async ({ page }) => {
-  await openDemo(page, "?tab=addons");
-  await expect(page.getByTestId("demo-files-privacy")).toContainText(/nothing is uploaded/i);
+test("desktop EN: plugins toggle, mock file add / remove, install from catalogue, and the jars show up in the file manager", async ({ page }) => {
+  await openDemo(page, "?tab=plugins");
+  await expect(page.getByTestId("demo-plugins-privacy")).toContainText(/nothing is uploaded/i);
   const summary = page.getByTestId("demo-files-summary");
   await expect(summary).toContainText("3 of 4 enabled");
 
@@ -154,6 +212,13 @@ test("desktop EN: server files toggle, mock file add / remove, install from cata
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("demo-file-base-luckperms")).toContainText(".disabled");
   await expect(summary).toContainText("2 of 4 enabled");
+
+  // the same jar is renamed in /plugins of the file manager (it is managed there: no rename or delete)
+  await tabBtn(page, "files").click();
+  await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+  await expect(page.getByTestId("demo-fm-row-LuckPerms-5.4.jar.disabled")).toBeVisible();
+  await expect(page.getByTestId("demo-fm-rename-LuckPerms-5.4.jar.disabled")).toHaveAttribute("aria-disabled", "true");
+  await tabBtn(page, "plugins").click();
   await toggle.click();
   await expect(summary).toContainText("3 of 4 enabled");
 
@@ -171,6 +236,213 @@ test("desktop EN: server files toggle, mock file add / remove, install from cata
   await expect(page.getByTestId(`demo-addon-installed-${id}`)).toBeVisible();
 });
 
+test.describe("file manager", () => {
+  const row = (page: Page, name: string) => page.getByTestId(`demo-fm-row-${name}`);
+  const name = async (page: Page, value: string) => {
+    await page.getByTestId("demo-fm-name-input").fill(value);
+    await page.getByTestId("demo-fm-dialog-ok").click();
+  };
+
+  test("desktop EN: opens at the root of a Paper server, navigates into plugins/ and back with the breadcrumb and '..'", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    for (const n of ["server.properties", "eula.txt", "ops.json", "whitelist.json", "bukkit.yml", "spigot.yml", "config", "plugins", "world", "logs", "backups"]) await expect(row(page, n)).toHaveCount(1);
+    await expect(page.getByTestId("demo-files-privacy")).toHaveText("Files stay in your browser and are never uploaded.");
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    await expect(row(page, "LuckPerms")).toBeVisible();
+    await expect(row(page, "WorldEdit-7.3.jar")).toBeVisible();
+    await expect(page.getByTestId("demo-crumb-plugins")).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Open LuckPerms", exact: true }).click();
+    await expect(row(page, "config.yml")).toBeVisible();
+    await page.getByTestId("demo-fm-up").click();
+    await expect(row(page, "WorldEdit-7.3.jar")).toBeVisible();
+    await page.getByTestId("demo-crumb-root").click();
+    await expect(row(page, "server.properties")).toBeVisible();
+    await expect(page.getByTestId("demo-fm-up")).toHaveCount(0);
+  });
+
+  test("desktop EN: new folder, rename, delete (with confirm) and a name that tries to leave the folder", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByTestId("demo-fm-new-folder").click();
+    await name(page, "mods");
+    await expect(row(page, "mods")).toBeVisible();
+    // duplicates are refused inside the dialog
+    await page.getByTestId("demo-fm-new-folder").click();
+    await name(page, "MODS");
+    await expect(page.getByTestId("demo-fm-dialog-error")).toContainText(/already exists/i);
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await page.getByTestId("demo-fm-rename-mods").click();
+    await name(page, "../../old-mods");
+    await expect(row(page, "old-mods")).toBeVisible();
+    await expect(row(page, "mods")).toHaveCount(0);
+
+    await page.getByTestId("demo-fm-delete-old-mods").click();
+    await expect(page.getByRole("dialog")).toContainText(/Delete 1 item/);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(row(page, "old-mods")).toBeVisible();
+    await page.getByTestId("demo-fm-delete-old-mods").click();
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(row(page, "old-mods")).toHaveCount(0);
+  });
+
+  test("desktop EN: edit a config, Ctrl+S saves in memory, closing with unsaved edits asks first, Reset restores the fixture", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    const writes = watchWrites(page);
+    await page.getByTestId("demo-fm-edit-server.properties").click();
+    const area = page.getByRole("textbox", { name: "Edit server.properties" });
+    await expect(area).toHaveValue(/motd=Demo SMP/);
+    await area.fill("motd=Edited in the demo\n");
+    await expect(page.getByTestId("demo-fm-editor-state")).toContainText(/Unsaved changes/);
+    await area.press("Control+s");
+    await expect(page.getByTestId("demo-fm-editor-state")).toHaveText("Saved");
+
+    // closing with unsaved changes asks
+    await area.fill("motd=Not saved\n");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Discard unsaved changes?" })).toBeVisible();
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(page.getByTestId("demo-fm-editor")).toHaveCount(0);
+
+    await page.getByTestId("demo-fm-edit-server.properties").click();
+    await expect(page.getByRole("textbox", { name: "Edit server.properties" })).toHaveValue("motd=Edited in the demo\n");
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("demo-fm-new-file").click();
+    await name(page, "extra.yml");
+    await expect(page.getByRole("textbox", { name: "Edit extra.yml" })).toHaveValue("");
+    await page.keyboard.press("Escape");
+    await expect(row(page, "extra.yml")).toBeVisible();
+
+    await page.getByTestId("demo-fm-reset").click();
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(row(page, "extra.yml")).toHaveCount(0);
+    await page.getByTestId("demo-fm-edit-server.properties").click();
+    await expect(page.getByRole("textbox", { name: "Edit server.properties" })).toHaveValue(/motd=Demo SMP/);
+    expect(writes).toEqual([]);
+  });
+
+  test("desktop EN: the editor keeps focus across the 1.5 s telemetry tick, so typing is never lost", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByTestId("demo-fm-edit-eula.txt").click();
+    const area = page.getByRole("textbox", { name: "Edit eula.txt" });
+    await area.fill("");
+    await area.focus();
+    await page.waitForTimeout(1700); // longer than one tick of the simulated metrics
+    expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')), "focus stays inside the dialog").toBe(true);
+    await page.keyboard.type("abc");
+    await page.waitForTimeout(1700);
+    await page.keyboard.type("def");
+    await expect(area).toHaveValue("abcdef");
+  });
+
+  test("desktop EN: select all in plugins/ skips the managed jars, and delete removes only unmanaged items", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    await page.getByLabel("Select all").check();
+    await expect(page.getByTestId("demo-fm-delete-selected")).toContainText("Delete (1)"); // only the LuckPerms folder
+    await page.getByTestId("demo-fm-delete-selected").click();
+    await expect(page.getByRole("dialog")).toContainText("Delete 1 item(s)?");
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(row(page, "LuckPerms")).toHaveCount(0);
+    await expect(row(page, "WorldEdit-7.3.jar")).toHaveCount(1);
+    await expect(page.getByLabel("Select all")).toBeDisabled(); // nothing selectable is left
+    await expect(page.getByTestId("demo-fm-notice")).toHaveText("Deleted 1 item(s)");
+  });
+
+  test("desktop EN: a new folder, a rename or an upload cannot take the name of a plugin jar, and the jar rows stay unique", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    await page.getByTestId("demo-fm-new-folder").click();
+    await name(page, "luckperms-5.4.jar");
+    await expect(page.getByTestId("demo-fm-dialog-error")).toContainText(/already exists/i);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByTestId("demo-fm-new-folder").click();
+    await name(page, "tmp");
+    await page.getByTestId("demo-fm-rename-tmp").click();
+    await name(page, "WorldEdit-7.3.jar.disabled");
+    await expect(page.getByTestId("demo-fm-dialog-error")).toContainText(/already exists/i);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await dragFile(page, "demo-files-drop", { name: "LuckPerms-5.4.jar", size: 50 }, ["drop"]);
+    await expect(row(page, "LuckPerms-5.4 (2).jar")).toHaveCount(1);
+    await expect(row(page, "LuckPerms-5.4.jar")).toHaveCount(1);
+  });
+
+  test("desktop EN: a file made in plugins/ keeps its name away from the Plugins tab, and /plugins itself is locked", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await expect(row(page, "plugins").getByRole("button", { name: "Rename plugins" })).toHaveAttribute("aria-disabled", "true");
+    await expect(row(page, "plugins").getByRole("button", { name: "Delete plugins" })).toHaveAttribute("aria-disabled", "true");
+    await row(page, "plugins").getByRole("button", { name: "Delete plugins" }).click({ force: true });
+    await expect(page.getByTestId("demo-files-error")).toContainText("required by the Plugins tab");
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    await dragFile(page, "demo-files-drop", { name: "MyPlugin-1.0.jar", size: 50 }, ["drop"]);
+    await expect(row(page, "MyPlugin-1.0.jar")).toHaveCount(1);
+    await tabBtn(page, "plugins").click();
+    await page.getByTestId("demo-files-mock").click();
+    await expect(page.getByTestId("demo-files").locator("li", { hasText: "MyPlugin-1.1.jar" })).toHaveCount(1);
+    await expect(page.getByTestId("demo-files").locator("li", { hasText: "MyPlugin-1.0.jar" })).toHaveCount(0);
+  });
+
+  test("desktop EN: dropping a file while the editor is open adds nothing and does not navigate", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    const url = page.url();
+    await page.getByTestId("demo-fm-edit-eula.txt").click();
+    await expect(page.getByTestId("demo-fm-editor")).toBeVisible();
+    const [, prevented] = await dragFile(page, "demo-files-drop", { name: "late.jar", size: 20 }, ["dragover", "drop"]);
+    expect(prevented, "the browser must still be stopped from opening the file").toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("demo-fm-editor")).toHaveCount(0);
+    await expect(row(page, "late.jar")).toHaveCount(0);
+    expect(page.url()).toBe(url);
+  });
+
+  test("desktop EN: Download and Snapshot are disabled with a reason, selected rows can be deleted together", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    const dl = row(page, "eula.txt").getByRole("button", { name: "Download eula.txt" });
+    await expect(dl).toHaveAttribute("aria-disabled", "true");
+    await dl.click({ force: true });
+    await expect(page.getByTestId("demo-sandbox-toast")).toContainText("Sandbox: not available in the demo.");
+    await row(page, "eula.txt").getByLabel("Select eula.txt").check();
+    await row(page, "ops.json").getByLabel("Select ops.json").check();
+    await page.getByTestId("demo-fm-delete-selected").click();
+    await expect(page.getByRole("dialog")).toContainText("Delete 2 item(s)?");
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(row(page, "eula.txt")).toHaveCount(0);
+    await expect(row(page, "ops.json")).toHaveCount(0);
+    await expect(row(page, "bukkit.yml")).toHaveCount(1);
+  });
+
+  test("desktop EN: the banner Reset restores the whole sandbox including the files", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await row(page, "eula.txt").getByRole("button", { name: "Delete eula.txt" }).click();
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(row(page, "eula.txt")).toHaveCount(0);
+    await page.getByTestId("demo-banner").getByRole("button").first().click();
+    await expect(row(page, "eula.txt")).toHaveCount(1);
+  });
+});
+
+test("desktop EN: read-only tabs explain every disabled action and keep harmless settings in memory", async ({ page }) => {
+  await openDemo(page, "?tab=properties");
+  const writes = watchWrites(page);
+  const pvp = page.getByTestId("demo-prop-pvp");
+  await expect(pvp).toHaveAttribute("aria-checked", "true");
+  await pvp.click();
+  await expect(pvp).toHaveAttribute("aria-checked", "false");
+  await page.getByTestId("demo-prop-difficulty").selectOption("hard");
+  await tabBtn(page, "players").click();
+  await expect(page.getByTestId("demo-readonly-players")).toContainText("Herobrine");
+  await page.getByRole("button", { name: "Kick" }).first().click({ force: true });
+  await expect(page.getByTestId("demo-sandbox-toast")).toContainText("Sandbox: not available in the demo.");
+  await tabBtn(page, "backups").click();
+  await expect(page.getByRole("button", { name: "Create backup" })).toHaveAttribute("aria-disabled", "true");
+  await tabBtn(page, "bedrock").click();
+  await page.getByTestId("demo-prop-bedrock").click({ force: true });
+  await expect(page.getByTestId("demo-prop-bedrock")).toHaveAttribute("aria-checked", "false"); // locked: only the notice
+  await tabBtn(page, "properties").click();
+  await expect(pvp).toHaveAttribute("aria-checked", "false"); // memory survives switching tabs
+  expect(writes).toEqual([]);
+});
+
 test("desktop EN: MOTD preview and counter react to a preset", async ({ page }) => {
   await openDemo(page, "?tab=motd");
   await expect(page.getByTestId("demo-motd-preview")).toContainText("Demo SMP");
@@ -186,51 +458,63 @@ test("desktop AR cookie: dir=rtl, Arabic tab labels, no raw demo.* keys", async 
   await expect(page.locator("[data-lang]").first()).toHaveAttribute("dir", "rtl");
   await expect(page.locator("[data-lang]").first()).toHaveAttribute("lang", "ar");
   for (const id of TABS) {
-    await expect(page.locator(`#demo-tab-${id}`)).toHaveText(TAB_LABEL_AR[id]);
-    await page.locator(`#demo-tab-${id}`).click();
+    await expect(tabBtn(page, id)).toContainText(TAB_LABEL_AR[id]);
+    await tabBtn(page, id).click();
     await expect(page.locator(`#demo-panel-${id}`)).toBeVisible();
     expect(await page.locator("body").innerText()).not.toMatch(RAW_KEY);
   }
 });
 
 test.describe("synthetic file drops (no navigation, no network writes)", () => {
-  test("files tab: a dropped .jar adds a temp row and updates the summary; highlight on dragover/dragleave", async ({ page }) => {
-    await openDemo(page, "?tab=addons");
+  test("files tab: a dropped .jar adds a temporary row in the current folder; highlight on dragover/dragleave", async ({ page }) => {
+    await openDemo(page, "?tab=files");
     const writes = watchWrites(page);
     const url = page.url();
     const zone = page.getByTestId("demo-files-drop");
 
     await dragFile(page, "demo-files-drop", { name: "test-plugin.jar", size: 2048 }, ["dragenter", "dragover"]);
-    await expect(zone).toHaveClass(/border-indigo-300\/60/);
+    await expect(zone).toHaveClass(/border-white\/40/);
     await dragFile(page, "demo-files-drop", { name: "test-plugin.jar", size: 2048 }, ["dragleave"]);
-    await expect(zone).not.toHaveClass(/border-indigo-300\/60/);
+    await expect(zone).not.toHaveClass(/border-white\/40/);
 
     const [prevented] = await dragFile(page, "demo-files-drop", { name: "test-plugin.jar", size: 2048 }, ["drop"]);
     expect(prevented, "drop handler must preventDefault so the browser does not open/download the file").toBe(true);
-    await expect(page.getByTestId("demo-files").locator("li", { hasText: "test-plugin.jar" })).toHaveCount(1);
-    await expect(page.getByTestId("demo-files-summary")).toContainText("4 of 5 enabled");
+    await expect(page.getByTestId("demo-fm-row-test-plugin.jar")).toHaveCount(1);
     await expect(page.getByTestId("demo-files-error")).toHaveText("");
-    await expect(zone).not.toHaveClass(/border-indigo-300\/60/);
+    await expect(zone).not.toHaveClass(/border-white\/40/);
+    // it landed in the folder that was open (root), and a drop while inside plugins/ lands there
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    await expect(page.getByTestId("demo-fm-row-test-plugin.jar")).toHaveCount(0);
+    await dragFile(page, "demo-files-drop", { name: "inside.jar", size: 100 }, ["drop"]);
+    await expect(page.getByTestId("demo-fm-row-inside.jar")).toHaveCount(1);
     expect(page.url()).toBe(url);
     expect(writes, "no server action / API request while dropping").toEqual([]);
   });
 
-  test("files tab: empty and over-10 MB files are rejected with the error message (the demo has no extension filter, only size/count caps)", async ({ page }) => {
-    await openDemo(page, "?tab=addons");
+  test("files tab: empty and over-10 MB files are rejected with the error message, and the ninth temporary file is refused", async ({ page }) => {
+    await openDemo(page, "?tab=files");
     const error = page.getByTestId("demo-files-error");
     await dragFile(page, "demo-files-drop", { name: "empty.jar", size: 0 }, ["drop"]);
     await expect(error).toContainText(/empty/i);
     await dragFile(page, "demo-files-drop", { name: "huge.jar", size: 10 * 1024 * 1024 + 1 }, ["drop"]);
     await expect(error).toContainText(/larger than 10/i);
-    await expect(page.getByTestId("demo-files").locator("li", { hasText: /huge\.jar|empty\.jar/ })).toHaveCount(0);
-    await expect(page.getByTestId("demo-files-summary")).toContainText("3 of 4 enabled");
+    await expect(page.locator('[data-testid^="demo-fm-row-"]', { hasText: /huge\.jar|empty\.jar/ })).toHaveCount(0);
+    for (let i = 0; i < 8; i++) await dragFile(page, "demo-files-drop", { name: `f${i}.jar`, size: 10 }, ["drop"]);
+    await expect(page.getByTestId("demo-fm-row-f7.jar")).toHaveCount(1);
+    await dragFile(page, "demo-files-drop", { name: "f8.jar", size: 10 }, ["drop"]);
+    await expect(error).toContainText(/up to 8 temporary files/i);
+    await expect(page.getByTestId("demo-fm-row-f8.jar")).toHaveCount(0);
   });
 
-  test("files tab: the sr-only file input adds files too", async ({ page }) => {
-    await openDemo(page, "?tab=addons");
-    await page.getByLabel("Choose files to add").setInputFiles({ name: "picked.jar", mimeType: "application/java-archive", buffer: Buffer.alloc(4096) });
-    await expect(page.getByTestId("demo-files").locator("li", { hasText: "picked.jar" })).toHaveCount(1);
-    await expect(page.getByTestId("demo-files-summary")).toContainText("4 of 5 enabled");
+  test("files tab: the sr-only file input adds files too, and a small text upload can be viewed as plain text", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByLabel("Choose files to upload").setInputFiles({ name: "picked.jar", mimeType: "application/java-archive", buffer: Buffer.alloc(4096) });
+    await expect(page.getByTestId("demo-fm-row-picked.jar")).toHaveCount(1);
+    await expect(page.getByTestId("demo-fm-edit-picked.jar")).toHaveCount(0); // binary: no editor
+    await page.getByLabel("Choose files to upload").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("<b>not html</b> hello") });
+    await page.getByTestId("demo-fm-edit-notes.txt").click();
+    await expect(page.getByRole("textbox", { name: "Edit notes.txt" })).toHaveValue("<b>not html</b> hello");
+    await expect(page.getByTestId("demo-fm-editor").locator("b")).toHaveCount(0);
   });
 
   test("packs tab: a dropped .zip shows the preview and the nothing-uploaded line; a non-zip is rejected; highlight toggles", async ({ page }) => {
@@ -241,9 +525,9 @@ test.describe("synthetic file drops (no navigation, no network writes)", () => {
     await expect(zone).toContainText(/nothing is uploaded/i);
 
     await dragFile(page, "demo-dropzone", { name: "test-pack.zip", size: 4096, type: "application/zip" }, ["dragenter", "dragover"]);
-    await expect(zone).toHaveClass(/border-indigo-300\/60/);
+    await expect(zone).toHaveClass(/border-white\/40/);
     await dragFile(page, "demo-dropzone", { name: "test-pack.zip", size: 4096, type: "application/zip" }, ["dragleave"]);
-    await expect(zone).not.toHaveClass(/border-indigo-300\/60/);
+    await expect(zone).not.toHaveClass(/border-white\/40/);
 
     const [prevented] = await dragFile(page, "demo-dropzone", { name: "test-pack.zip", size: 4096, type: "application/zip" }, ["drop"]);
     expect(prevented).toBe(true);
@@ -290,7 +574,7 @@ test.describe("mobile 390x844 touch", () => {
       if (lang === "ar") await expect(page.locator("[data-lang]").first()).toHaveAttribute("dir", "rtl");
 
       for (const id of TABS) {
-        await page.locator(`#demo-tab-${id}`).tap();
+        await tabBtn(page, id).tap();
         await expect(page.locator(`#demo-panel-${id}`)).toBeVisible();
         if (id === "console") {
           await page.getByTestId("demo-simulate-crash").tap();
@@ -306,7 +590,7 @@ test.describe("mobile 390x844 touch", () => {
    *   @media (pointer: coarse) { .btn.btn-sm, .btn-sm { min-height: 2.5rem } }
    * which beats the layered utility `min-h-11`, so a `.btn-sm` with a plain `min-h-11` is only guaranteed 40px (it is
    * usually taller because of its content/line-height). Only `min-h-11!` (the banner Reset / Deploy buttons) keeps 44px.
-   * Thresholds used: 44px for everything else (tabs, switches, power buttons, swatches, links, `tab-pill`s, the copy
+   * Thresholds used: 44px for everything else (tabs, switches, power buttons, swatches, links, `tab-pill`s, file-manager row buttons, the copy
    * button) and 40px for `.btn-sm` controls without `min-h-11!`. Controls below their threshold are listed in the
    * failure message; the sr-only <input type=file> (1px by design, opened through a visible button) is not in the selector.
    */
@@ -319,7 +603,7 @@ test.describe("mobile 390x844 touch", () => {
       const summary: string[] = [];
       let tabsSeen = 0;
       for (const id of TABS) {
-        await page.locator(`#demo-tab-${id}`).tap();
+        await tabBtn(page, id).tap();
         await expect(page.locator(`#demo-panel-${id}`)).toBeVisible();
         const res = await page.evaluate(() => {
           const out: string[] = [];
@@ -346,15 +630,15 @@ test.describe("mobile 390x844 touch", () => {
           }
           return { out, min, count, banner: reset && deploy };
         });
-        // Not vacuous: banner Reset+Deploy, 6 tabs, copy button and 3 power buttons are always visible.
-        expect(res.count, `audited controls on ${id}`).toBeGreaterThanOrEqual(11);
+        // Not vacuous: banner Reset+Deploy, 19 phone-strip tabs, copy button and 3 power buttons are always visible.
+        expect(res.count, `audited controls on ${id}`).toBeGreaterThanOrEqual(25);
         expect(res.banner, `banner Reset and Deploy (min-h-11!) audited on ${id}`).toBe(true);
         tabsSeen++;
         summary.push(`${id}: n=${res.count} min=${JSON.stringify(res.min)}`);
         small.push(...res.out.map((f) => `${id}: ${f}`));
       }
       test.info().annotations.push({ type: "touch-audit", description: summary.join("\n") });
-      expect(tabsSeen, "all six tabs audited").toBe(TABS.length);
+      expect(tabsSeen, "all 19 tabs audited").toBe(TABS.length);
       // Known inconsistency: unlayered `@media (pointer: coarse) { .btn-sm { min-height: 2.5rem } }` beats `min-h-11`, hence 40px for .btn-sm.
       expect(small, "controls below the touch-target threshold").toEqual([]);
     });

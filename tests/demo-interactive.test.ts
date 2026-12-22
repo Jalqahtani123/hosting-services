@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DICT, translate } from "@/lib/i18n-dict";
-import { DEMO_ADDONS, DEMO_PACKS, DEMO_TAB_IDS, TRANSITION_MS, crashTransition, fixTransition, powerTransition, smartRestartPreview, previewPackFile, diagnoseDemoCrash, type DemoState, type PackReason, DEFAULT_DEMO_MOTD, MOTD_PRESETS, MOTD_MAX, contrastRatio, insertMotdCode, netherCalc, resolveDemoTab, swatchTextColor } from "@/lib/demo-sim";
+import { DEMO_ADDONS, DEMO_PACKS, DEMO_TAB_IDS, LEGACY_TAB_ALIASES, crashTransition, fixTransition, smartRestartPreview, previewPackFile, diagnoseDemoCrash, type DemoState, type PackReason, DEFAULT_DEMO_MOTD, MOTD_PRESETS, MOTD_MAX, contrastRatio, insertMotdCode, netherCalc, resolveDemoTab, swatchTextColor } from "@/lib/demo-sim";
 import { resetDemoFiles } from "@/lib/demo-files";
-import { FilesTab } from "@/components/demo/demo-files-tab";
+import { PluginsTab } from "@/components/demo/demo-plugins-tab";
 import { COLOR_CODES, parseMotd } from "@/lib/motd";
 import type { DemoFileError } from "@/lib/demo-files";
 import { formatCoord, netherToOverworld, overworldToNether } from "@/lib/coords";
@@ -19,12 +19,23 @@ const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 const ARABIC = /[\u0600-\u06FF]/;
 
 describe("/demo?tab= deep link", () => {
-  it("accepts every tab id and falls back to power otherwise", () => {
+  it("accepts every real tool id and falls back to the console otherwise", () => {
     for (const id of DEMO_TAB_IDS) expect(resolveDemoTab(id)).toBe(id);
-    expect(resolveDemoTab("addons")).toBe("addons");
-    for (const bad of [undefined, null, "", "nope", "ADDONS", "__proto__", "addons ", "../x"]) expect(resolveDemoTab(bad)).toBe("power");
-    expect(resolveDemoTab(["motd", "tools"])).toBe("motd");
-    expect(resolveDemoTab([])).toBe("power");
+    expect(resolveDemoTab("plugins")).toBe("plugins");
+    for (const bad of [undefined, null, "", "nope", "ADDONS", "__proto__", "constructor", "addons ", "../x", "proxy"]) expect(resolveDemoTab(bad), String(bad)).toBe("console");
+    expect(resolveDemoTab(["motd", "mctools"])).toBe("motd");
+    expect(resolveDemoTab([])).toBe("console");
+  });
+  it("keeps the first demo's tab ids working as aliases (the landing page links to /demo?tab=addons)", () => {
+    expect(LEGACY_TAB_ALIASES).toEqual({ power: "console", addons: "plugins", packs: "resourcepack", tools: "mctools" });
+    expect(resolveDemoTab("power")).toBe("console");
+    expect(resolveDemoTab("addons")).toBe("plugins");
+    expect(resolveDemoTab("packs")).toBe("resourcepack");
+    expect(resolveDemoTab("tools")).toBe("mctools");
+    expect(resolveDemoTab("motd")).toBe("motd");
+    expect(resolveDemoTab("console")).toBe("console");
+    expect(resolveDemoTab(["addons", "motd"])).toBe("plugins");
+    for (const target of Object.values(LEGACY_TAB_ALIASES)) expect(DEMO_TAB_IDS).toContain(target);
   });
   it("the page reads searchParams and the lang cookie, validates both, and passes them on", () => {
     const src = read("src/app/demo/page.tsx");
@@ -33,11 +44,14 @@ describe("/demo?tab= deep link", () => {
     expect(src).toMatch(/get\("lang"\)\?\.value === "ar" \? "ar" : "en"/);
     expect(src).toMatch(/<DemoPanel initialTab=\{[^}]+\} lang=\{lang\} \/>/);
   });
-  it("the panel opens on the requested tab", () => {
+  it("the panel opens on the requested tab, a legacy alias or the console", () => {
     const html = renderToStaticMarkup(createElement(DemoPanel, { initialTab: "motd" }));
     expect(html).toMatch(/id="demo-tab-motd"[^>]*aria-selected="true"/);
     expect(html).toMatch(/id="demo-panel-motd"(?![^>]*hidden)/);
-    expect(html).toMatch(/id="demo-panel-power"[^>]*hidden/);
+    expect(html).toMatch(/id="demo-panel-console"[^>]*hidden/);
+    const def = renderToStaticMarkup(createElement(DemoPanel, {}));
+    expect(def).toMatch(/id="demo-tab-console"[^>]*aria-selected="true"/);
+    expect(def).toMatch(/id="demo-panel-console"(?![^>]*hidden)/);
   });
 });
 
@@ -55,7 +69,7 @@ describe("demo i18n and banner", () => {
   it("keys used by the demo components exist", () => {
     const used = new Set<string>();
     const literal = new Set<string>();
-    for (const f of ["src/components/demo/demo-panel.tsx", "src/components/demo/demo-tabs.tsx", "src/components/demo/demo-files-tab.tsx", "src/components/demo/demo-doctor.tsx", "src/components/demo/nether-converter.tsx", "src/components/storefront/platform-features.tsx"]) {
+    for (const f of ["src/components/demo/demo-panel.tsx", "src/components/demo/demo-chrome.tsx", "src/components/demo/demo-tabs.tsx", "src/components/demo/demo-plugins-tab.tsx", "src/components/demo/demo-file-manager.tsx", "src/components/demo/demo-readonly-tab.tsx", "src/lib/demo-readonly.ts", "src/components/demo/demo-doctor.tsx", "src/components/demo/nether-converter.tsx", "src/components/storefront/platform-features.tsx"]) {
       for (const m of read(f).matchAll(/\b(?:tr|trv|translate)\((?:lang, )?"(demo\.[\w.-]+)"/g)) used.add(m[1]);
       // keys held in arrays / objects are caught by a plain quoted-literal scan
       for (const m of read(f).matchAll(/"((?:demo|feat|pf)\.[a-z][\w.-]*)"/g)) literal.add(m[1]);
@@ -65,7 +79,7 @@ describe("demo i18n and banner", () => {
       expect(DICT[k], k).toBeDefined();
       expect(DICT[k].ar.trim(), k).not.toBe("");
     }
-    for (const k of ["demo.copy.label", "demo.pw.online", "demo.nether.toNether", "demo.nether.toOverworld", "demo.cta.l1", "demo.cta.l2", "demo.cta.l3"]) expect(used.has(k) || literal.has(k), k).toBe(true);
+    for (const k of ["demo.copy.label", "demo.sandbox.power", "demo.sandbox.toast", "demo.nether.toNether", "demo.nether.toOverworld", "demo.cta.l1", "demo.cta.l2", "demo.cta.l3"]) expect(used.has(k) || literal.has(k), k).toBe(true);
     for (const id of DEMO_TAB_IDS) expect(DICT[`demo.tab.${id}`]).toBeDefined();
     for (const c of COLOR_CODES) expect(DICT[`demo.color.${c.code}`], c.code).toBeDefined();
   });
@@ -74,6 +88,7 @@ describe("demo i18n and banner", () => {
     expect(en).toContain('data-testid="demo-banner"');
     expect(en).toContain("Interactive Demo Mode — Simulated Server (No Account Required)");
     expect(en).toContain("live temporary sandbox");
+    expect(en).toContain("Sandbox: servers can&#x27;t be started or stopped in the demo.");
     expect(en).toContain("never saved to a real server");
     const ar = html("ar");
     expect(ar).toContain('data-testid="demo-banner"');
@@ -81,13 +96,15 @@ describe("demo i18n and banner", () => {
     expect(ar).toContain(translate("ar", "demo.banner"));
     expect(translate("ar", "demo.banner.note")).toMatch(/مؤقتة/);
   });
-  it("Arabic sets rtl and data-lang on the wrapper, English stays ltr", () => {
-    expect(html("ar")).toMatch(/dir="rtl" lang="ar" data-lang="ar" data-storefront/);
-    expect(html("en")).toMatch(/dir="ltr" lang="en" data-lang="en" data-storefront/);
+  it("Arabic sets rtl and data-lang on the wrapper, English stays ltr; the demo wears the real panel's app scope", () => {
+    expect(html("ar")).toMatch(/dir="rtl" lang="ar" data-lang="ar" data-app=""/);
+    expect(html("en")).toMatch(/dir="ltr" lang="en" data-lang="en" data-app=""/);
+    expect(html("en")).not.toContain("data-storefront");
+    expect(read("src/components/demo/demo-panel.tsx")).toContain("<AppScopeProvider>");
   });
   it("Arabic panel renders translated tab labels and files tab", () => {
     const ar = html("ar");
-    for (const id of ["addons", "motd", "tools"]) expect(ar).toContain(translate("ar", `demo.tab.${id}`));
+    for (const id of DEMO_TAB_IDS) expect(ar).toContain(translate("ar", `demo.tab.${id}`));
     expect(ar).toContain(translate("ar", "demo.files.title"));
     expect(ar).toContain(translate("ar", "demo.doc.title"));
   });
@@ -99,11 +116,10 @@ describe("demo panel content", () => {
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="LuckPerms-5\.4\.jar"/);
     expect(html).toMatch(/aria-checked="false"[^>]*aria-label="Geyser-Spigot\.jar\.disabled"/);
     expect(html).toContain("3 of 4 enabled. Changes apply on restart.");
-    expect(html).toContain('data-testid="demo-files-add"');
-    expect(html).toContain('data-testid="demo-files-mock"');
-    expect(html).toContain("<input");
+    expect(html).toContain('data-testid="demo-files-add"'); // the file manager's Upload button
+    expect(html).toContain('data-testid="demo-files-mock"'); // the Plugins tab's sample file
     expect(html).toMatch(/type="file"[^>]*multiple|multiple[^>]*type="file"/);
-    expect(html).toContain("kept in your browser&#x27;s memory only; nothing is uploaded");
+    expect(html).toContain("Files stay in your browser and are never uploaded.");
     expect(html).toMatch(/role="alert"[^>]*data-testid="demo-files-error"/);
   });
   it("renders the doctor with the three samples and a log role", () => {
@@ -185,7 +201,7 @@ describe("landing page: See Demo call to action", () => {
     expect(html).toMatch(/<a [^>]*href="\/demo\?tab=addons"[^>]*>/);
     expect(html).toContain("See Demo");
     expect(html.match(/data-testid="demo-cta-lines".*?<\/ul>/s)?.[0].match(/<li /g)).toHaveLength(3);
-    expect(resolveDemoTab("addons")).toBe("addons");
+    expect(resolveDemoTab("addons")).toBe("plugins"); // the landing link keeps working through the legacy alias
   });
   it("renders the Arabic call to action", () => {
     const html = renderToStaticMarkup(createElement(PlatformFeatures, { lang: "ar" }));
@@ -213,20 +229,54 @@ describe("Reset Demo resets everything", () => {
     const outer = panel.slice(panel.indexOf("export function DemoPanel"));
     expect(outer.match(/useState\(/g)).toHaveLength(1); // only the run counter
     const sim = panel.slice(panel.indexOf("function Sim("), panel.indexOf("export function DemoPanel"));
-    for (const c of ["<FilesTab", "<DoctorSection", "<MotdTab", "<ToolsTab", "<PacksTab"]) expect(sim).toContain(c);
-    for (const f of ["src/components/demo/demo-files-tab.tsx", "src/components/demo/demo-doctor.tsx", "src/components/demo/nether-converter.tsx"]) {
+    for (const c of ["<PluginsTab", "<DemoFileManager", "<ReadOnlyTab", "<DoctorSection", "<MotdTab", "<ToolsTab", "<PacksTab", "<DemoRail", "<DemoHeader"]) expect(sim).toContain(c);
+    for (const f of ["src/components/demo/demo-plugins-tab.tsx", "src/components/demo/demo-file-manager.tsx", "src/components/demo/demo-readonly-tab.tsx", "src/components/demo/demo-doctor.tsx", "src/components/demo/nether-converter.tsx"]) {
       const src = read(f);
-      expect(src, f).toMatch(/useState\(/);
+      expect(src, f).toMatch(/useState[<(]/);
       expect(src, f).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie/);
     }
   });
 });
 
-describe("demo files never read or send file contents", () => {
-  it("only File.name and File.size are used", () => {
-    const src = read("src/components/demo/demo-files-tab.tsx");
-    expect(src).toContain("name: f.name, size: f.size");
-    expect(src).not.toMatch(/FileReader|\.text\(\)|arrayBuffer|\.stream\(|FormData|XMLHttpRequest|URL\.createObjectURL/);
+describe("no power controls: the panel is browse and sandbox only", () => {
+  const html = renderToStaticMarkup(createElement(DemoPanel, {}));
+  it("Start, Restart and Stop are all disabled, aria-disabled, explained and carry no handler", () => {
+    for (const id of ["start", "restart", "stop"]) {
+      const btn = html.match(new RegExp(`<button[^>]*data-testid="demo-power-${id}"[^>]*>`))?.[0] ?? "";
+      expect(btn, id).toMatch(/\sdisabled(=""|\s|>)/);
+      expect(btn, id).toContain('aria-disabled="true"');
+      expect(btn, id).toContain('title="Sandbox: servers can&#x27;t be started or stopped in the demo."');
+      expect(btn, id).toContain('aria-describedby="demo-power-note"');
+    }
+    expect(html).toContain('data-testid="demo-power-note"');
+    expect(html).not.toMatch(/Force stop/);
+  });
+  it("the source has no onClick on the power buttons and no power state machine", () => {
+    const chrome = read("src/components/demo/demo-chrome.tsx");
+    for (const id of ["start", "restart", "stop"]) {
+      const tag = chrome.match(new RegExp(`<button[^>]*data-testid="demo-power-${id}"[^>]*>`))?.[0] ?? "";
+      expect(tag, id).not.toContain("onClick");
+    }
+    expect(read("src/components/demo/demo-panel.tsx")).not.toMatch(/\bpower\(|powerTransition|setState\("OFFLINE|"STOPPING"|"RESTARTING"/);
+    expect(read("src/components/demo/demo-panel.tsx")).not.toMatch(/serverPower|@\/actions/);
+  });
+  it("the status stays Running until the crash simulation says otherwise", () => {
+    expect(html).toMatch(/data-testid="demo-status">Running</);
+    expect(html).not.toMatch(/Server started|Server stopped/);
+  });
+});
+
+describe("demo files never read or send file contents beyond a small text preview", () => {
+  it("the Plugins tab only handles names and sizes", () => {
+    const src = read("src/components/demo/demo-plugins-tab.tsx");
+    expect(src).not.toMatch(/FileReader|\.text\(\)|arrayBuffer|\.stream\(|FormData|XMLHttpRequest|URL\.createObjectURL|type="file"/);
+  });
+  it("the file manager reads only small text files, only as plain text, and never as HTML", () => {
+    const src = read("src/components/demo/demo-file-manager.tsx");
+    expect(src).toContain("name: f.name, size: f.size, text: await readText(f)");
+    expect(src).toMatch(/f\.size <= 0 \|\| f\.size > MAX_VIEW_BYTES \|\| !isEditableName\(f\.name\)/);
+    expect(src.match(/await f\.text\(\)/g)).toHaveLength(1);
+    expect(src).not.toMatch(/FileReader|arrayBuffer|\.stream\(|FormData|XMLHttpRequest|URL\.createObjectURL|dangerouslySetInnerHTML|innerHTML|fetch\(/);
   });
 });
 
@@ -253,20 +303,19 @@ describe("round 2: swatches, banner, files tab, translated strings", () => {
       if (seg.text.trim()) expect(contrastRatio(seg.color, "#1a1a1a"), seg.text).toBeGreaterThanOrEqual(4.5);
     }
   });
-  it("banner is not a live region, holds the sandbox note in EN and AR, and is only sticky from sm up", () => {
+  it("banner is not a live region, holds the sandbox note in EN and AR, and is never sticky (the panel header is the sticky bar)", () => {
     for (const lang of ["en", "ar"] as const) {
       const html = renderToStaticMarkup(createElement(DemoPanel, { lang }));
       const banner = html.match(/<div class="[^"]*"[^>]*data-testid="demo-banner">/)?.[0] ?? "";
       expect(banner, lang).not.toContain("role=");
-      expect(banner).toContain("sm:sticky");
-      expect(banner).not.toMatch(/(^|[ "])sticky/);
+      expect(banner).not.toMatch(/sticky/);
       const inner = html.slice(html.indexOf('data-testid="demo-banner"'), html.indexOf('data-testid="demo-panel-header"'));
       expect(inner).not.toContain('role="status"');
       expect(inner).toContain(translate(lang, "demo.banner.note").replace(/'/g, "&#x27;"));
     }
   });
   it("the Plugins tab starts with switches true/true/true/false in list order", () => {
-    const html = renderToStaticMarkup(createElement(FilesTab, { lang: "en" }));
+    const html = renderToStaticMarkup(createElement(PluginsTab, { lang: "en", files: resetDemoFiles(), setFiles: () => {} }));
     const states = [...html.matchAll(/role="switch" aria-checked="(true|false)"/g)].map((m) => m[1]);
     expect(states).toEqual(resetDemoFiles().map((f) => String(!f.name.endsWith(".disabled"))));
     expect(states).toEqual(["true", "true", "true", "false"]);
@@ -276,16 +325,16 @@ describe("round 2: swatches, banner, files tab, translated strings", () => {
     for (const [k, v] of Object.entries(DICT)) if (k.startsWith("demo.")) expect(vars(v.ar), k).toBe(vars(v.en));
   });
   it("the Arabic panel has no leftover English UI labels", () => {
-    const ar = renderToStaticMarkup(createElement(DemoPanel, { lang: "ar", initialTab: "packs" }));
+    const ar = renderToStaticMarkup(createElement(DemoPanel, { lang: "ar", initialTab: "resourcepack" }));
     const text = ar.replace(/<[^>]*>/g, "|");
-    for (const en of ["Start", "Restart", "Stop", "Online", "Players", "Send", "Reset Demo", "Use pack", "Choose file", "Smart Restart", "Simulate crash", "Demo panel tools"]) {
+    for (const en of ["Start", "Restart", "Stop", "Running", "Players", "Send", "Reset Demo", "Use pack", "Choose file", "Smart Restart", "Simulate crash", "Demo panel tools", "Server", "Management", "Back to site", "Upload", "Name", "Size", "Modified", "Actions", "Disk", "Uptime"]) {
       expect(text, en).not.toMatch(new RegExp(`\\|${en}\\|`));
     }
     expect(ar).not.toMatch(/aria-label="(Console output|Console command|Copy server address)/);
   });
   it("components no longer hard-code the strings that were translated", () => {
-    const src = ["demo-panel", "demo-tabs", "demo-doctor", "demo-files-tab"].map((f) => read(`src/components/demo/${f}.tsx`)).join("\n");
-    for (const lit of ["Smart Restart preview", "Warn players", "Use pack", "Choose file", "Console output", "Telemetry follows", "Crash Doctor", "min before", "Simulate Crash", "Paper 1.21.4 · Doha"]) {
+    const src = ["demo-panel", "demo-chrome", "demo-tabs", "demo-doctor", "demo-plugins-tab", "demo-file-manager", "demo-readonly-tab"].map((f) => read(`src/components/demo/${f}.tsx`)).join("\n");
+    for (const lit of ["Smart Restart preview", "Warn players", "Use pack", "Choose file", "Console output", "Telemetry follows", "Crash Doctor", "min before", "Simulate Crash", "Paper 1.21.4 · Doha", "Sandbox:", "New folder", "Reset files", "Parent folder"]) {
       expect(src, lit).not.toContain(lit);
     }
     expect(src).not.toMatch(/>\s*(Start|Restart|Stop|Send)\s*</);
@@ -301,7 +350,7 @@ describe("round 2: swatches, banner, files tab, translated strings", () => {
 });
 
 describe("round 3: dynamic i18n keys, live crash machine, uppercase suffix", () => {
-  const STATES: DemoState[] = ["OFFLINE", "STARTING", "ONLINE", "STOPPING", "RESTARTING", "CRASHED"];
+  const STATES: DemoState[] = ["STARTING", "ONLINE", "CRASHED"];
   const FILE_ERRORS: DemoFileError[] = ["empty", "tooLarge", "tooMany", "tooManyTemp"];
   const REASONS: PackReason[] = ["ok", "notZip", "empty", "tooLarge"];
   const vars = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
@@ -337,20 +386,17 @@ describe("round 3: dynamic i18n keys, live crash machine, uppercase suffix", () 
   it("live crash state machine", () => {
     for (const s of STATES) expect(crashTransition(s), s).toBe(s === "ONLINE" ? "CRASHED" : null);
     expect(fixTransition()).toEqual({ during: "STARTING", after: "ONLINE" });
-    expect(powerTransition("CRASHED", "start")).toEqual({ during: "STARTING", after: "ONLINE" });
-    expect(powerTransition("CRASHED", "stop")).toEqual({ during: "STOPPING", after: "OFFLINE" });
-    expect(powerTransition("CRASHED", "restart")).toBeNull();
     const panel = read("src/components/demo/demo-panel.tsx");
     expect(panel).toContain("crashTransition(state)");
     expect(panel).toContain("fixTransition()");
-    expect(panel).toMatch(/const power = [\s\S]*?setCrashed\(false\)/); // start/stop from CRASHED clear the flag
+    expect(panel).toMatch(/const applyFix = [\s\S]*?setCrashed\(false\)/); // the fix clears the flag
   });
   it("panel has no dead imports left", () => {
     const panel = read("src/components/demo/demo-panel.tsx");
     expect(panel).not.toMatch(/DEMO_FIX_LABEL|diagnoseDemoCrash/);
   });
   it("upper-case .DISABLED files show their real suffix, struck-through base only", () => {
-    const src = read("src/components/demo/demo-files-tab.tsx");
+    const src = read("src/components/demo/demo-plugins-tab.tsx");
     expect(src).toContain("splitDisabledName(f)");
     expect(src).toContain("inline-block text-ember");
     expect(src).not.toContain('".disabled"');
