@@ -237,7 +237,7 @@ Buttons only appear when both variables of a provider are set.
 
 Staff-only servers (internal or test worlds) never use a customer spot. Toggle the eye icon in **Admin → Servers**, or use **Mark Staff Only** in the Crafty monitor.
 
-**Spend limits.** You can also cap the **max order amount** and the **max wallet balance**, either globally (Command center) or per customer (**Users & wallets → user → Spend limits**). Top-up tickets, top-up approvals and manual credits that would exceed the cap are refused with a clear message.
+**Spend limits.** You can also cap the **max order amount** and the **max wallet balance**, either globally (Command center) or per customer (**Users & wallets → user → Spend limits**). Customer top-ups (gateway, bank transfer, Discord ticket approvals), manual top-up logging and customer-to-customer transfers that would exceed the cap are refused with a clear message. The ADMIN's free direct credits (**Add free credit** on the Admin page, the wallet page and the user drawer) bypass the cap, up to an absolute ceiling of 10,000,000 per wallet, and are logged with `overCap` in the audit log.
 
 **Unpaid servers: 5-day grace period.** When a server's paid month ends and the wallet can't renew it:
 

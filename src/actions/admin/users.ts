@@ -15,13 +15,16 @@ import { diffStaffAccess, isEmptyDiff } from "@/lib/staff-preview";
 import { audit } from "@/lib/audit";
 import { classifyDeletion, DELETION_DEFAULT_REASON } from "@/lib/deletion-request";
 import { loadDeletionFacts, performAccountDeletion } from "@/lib/account-deletion-service";
-import { adjustWallet, InsufficientFundsError } from "@/lib/wallet";
+import { InsufficientFundsError } from "@/lib/wallet";
+import { applyAdminWalletChange, AdminWalletCeilingError, AdminWalletDuplicateError, DUPLICATE_MESSAGE } from "@/lib/admin-wallet";
+import { serializableTx } from "@/lib/wallet-tx";
+import { getSettings } from "@/lib/settings";
+import { cleanNote, MAX_ADMIN_WALLET_MINOR, parseAmountMinor } from "@/lib/wallet-transfer";
 import { createResetLink } from "@/lib/reset";
 import { sendMail } from "@/lib/mail";
 import { assertCanDeleteUser, normalizeDeletionReason } from "@/lib/account-deletion";
 import { suspendServer } from "@/lib/servers";
 import { formatMoney, toMinor } from "@/lib/money";
-import { effectiveLimits } from "@/lib/limits";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
 
 export type UserDetail = UserDetailDTO;
@@ -70,36 +73,27 @@ async function assertNotAdminTarget(userId: string) {
   return target;
 }
 
+/** ADMIN only. Same shared core as the Admin dashboard card: free, uncapped (absolute ceiling only), serializable, audited. */
 export async function adminAdjustWallet(userId: string, amountMajor: number, direction: "credit" | "debit", note: string): Promise<ActionResult> {
   return safe(async () => {
     const admin = await requireAdmin();
-    const amount = toMinor(Math.abs(amountMajor));
-    if (!(amount > 0)) return fail("Enter an amount greater than zero");
-    if (!note.trim()) return fail("A reason note is required for wallet adjustments");
-    if (direction === "credit") {
-      const [target, settings] = await Promise.all([prisma.user.findUniqueOrThrow({ where: { id: userId } }), prisma.siteSettings.findUniqueOrThrow({ where: { id: "default" } })]);
-      const { maxWalletCap } = effectiveLimits(target, settings);
-      if (maxWalletCap !== null && target.walletBalance + amount > maxWalletCap) {
-        return fail(`This would put the wallet above its cap of ${formatMoney(maxWalletCap, settings.currency)}. Raise this customer's wallet cap below first.`);
-      }
-    }
+    const amount = parseAmountMinor(typeof amountMajor === "number" ? Math.abs(amountMajor) : amountMajor, MAX_ADMIN_WALLET_MINOR);
+    if (!amount.ok) return fail(amount.error);
+    const reason = cleanNote(note);
+    if (!reason) return fail("A reason note is required for wallet adjustments");
+    const dir = direction === "debit" ? "debit" : "credit";
+    const settings = await getSettings();
     try {
-      await prisma.$transaction(async (tx) => {
-        await adjustWallet(tx, {
-          userId,
-          amount: direction === "credit" ? amount : -amount,
-          type: direction === "credit" ? "DEPOSIT" : "ADMIN_ADJUSTMENT",
-          note: note.trim(),
-          actorId: admin.id,
-        });
-        await audit(admin.id, direction === "credit" ? "wallet.credit" : "wallet.debit", { type: "user", id: userId }, { amount, note }, tx);
-      });
+      await serializableTx((tx) => applyAdminWalletChange(tx, { adminId: admin.id, userId, direction: dir, amountMinor: amount.minor, note: reason, settings }));
     } catch (err) {
       if (err instanceof InsufficientFundsError) return fail("Cannot deduct more than the user's current balance");
+      if (err instanceof AdminWalletCeilingError) return fail(`A wallet cannot hold more than ${formatMoney(MAX_ADMIN_WALLET_MINOR, settings.currency)}.`);
+      if (err instanceof AdminWalletDuplicateError) return fail(DUPLICATE_MESSAGE);
       throw err;
     }
+    revalidatePath("/admin");
     revalidatePath("/admin/users");
-    return ok(undefined, direction === "credit" ? "Credit added" : "Credit deducted");
+    return ok(undefined, dir === "credit" ? "Credit added" : "Credit deducted");
   });
 }
 

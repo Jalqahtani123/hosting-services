@@ -18,7 +18,8 @@ import { BankTopupCard } from "@/components/wallet/bank-topup-card";
 import { TransferCard } from "@/components/wallet/transfer-card";
 import { listSavedRecipients } from "@/lib/wallet-recipients";
 import { topupTicketIds } from "@/lib/topup-tickets";
-import { ledgerTotals } from "@/lib/wallet-transfer";
+import { ledgerTotals, isAdminFreeCredit } from "@/lib/wallet-transfer";
+import { WalletCreditCard } from "@/components/admin/wallet-credit-card";
 
 export const metadata: Metadata = { title: "Wallet" };
 
@@ -50,6 +51,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
     listSavedRecipients(user.id),
   ]);
   const { deposits, spent } = ledgerTotals(txs);
+  const isAdmin = user.role === "ADMIN";
+  const hasPendingTopup = recentTopups.some((r) => r.status === "PENDING");
   const ticketIds = await topupTicketIds(user.id, recentTopups.map((r) => r.code));
   return (
     <div className="space-y-6">
@@ -60,7 +63,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         </p>
       )}
       {sp.cancelled && <p className="rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-amber-200">Checkout was cancelled, nothing was charged.</p>}
-      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+      <div className={cn("grid gap-4", !isAdmin && "lg:grid-cols-[3fr_2fr]")}>
         <div className="glass-surface card-pad">
           <div className="eyebrow">Account balance</div>
           <div className="num mt-1 text-4xl font-semibold tracking-tight text-white sm:text-5xl">{formatMoney(user.walletBalance, s.currency)}</div>
@@ -68,27 +71,34 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
             <div><dt className="eyebrow">Total added</dt><dd className="num mt-0.5 font-medium text-zinc-100">{formatMoney(deposits, s.currency)}</dd></div>
             <div><dt className="eyebrow">Total spent</dt><dd className="num mt-0.5 font-medium text-zinc-100">{formatMoney(spent, s.currency)}</dd></div>
           </dl>
-          <div className="mt-5">
-            <WalletTopUpButton config={topUpConfig(user, s)} />
+          {!isAdmin && (
+            <div className="mt-5">
+              <WalletTopUpButton config={topUpConfig(user, s)} />
+            </div>
+          )}
+        </div>
+        {!isAdmin && (
+          <div className="lg:border-s lg:border-white/[0.08] lg:ps-6">
+            <h2 className="eyebrow mb-3">Payment methods</h2>
+            <ul className="space-y-2 text-sm text-zinc-300" data-testid="wallet-methods">
+              <li><b className="text-white">Bank transfer</b>, send a request and pay by transfer</li>
+              <li><b className="text-white">Discord ticket</b>, agree the amount and payment with our team</li>
+            </ul>
+            <p className="mt-4 text-xs text-white/58">Your wallet is credited once we confirm your payment, and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>
+            <p className="mt-3 border-t border-white/[0.08] pt-3 text-sm text-white/58" data-testid="missing-credit-help">
+              Paid but your balance did not change? <Link href="/dashboard/support" className="font-semibold text-white underline-offset-2 hover:underline">Open a support ticket</Link> and we will credit you.
+            </p>
           </div>
-        </div>
-        <div className="lg:border-s lg:border-white/[0.08] lg:ps-6">
-          <h2 className="eyebrow mb-3">Payment methods</h2>
-          <ul className="space-y-2 text-sm text-zinc-300" data-testid="wallet-methods">
-            <li><b className="text-white">Bank transfer</b>, send a request and pay by transfer</li>
-            <li><b className="text-white">Discord ticket</b>, agree the amount and payment with our team</li>
-          </ul>
-          <p className="mt-4 text-xs text-white/58">Your wallet is credited once we confirm your payment, and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>
-          <p className="mt-3 border-t border-white/[0.08] pt-3 text-sm text-white/58" data-testid="missing-credit-help">
-            Paid but your balance did not change? <Link href="/dashboard/support" className="font-semibold text-white underline-offset-2 hover:underline">Open a support ticket</Link> and we will credit you.
-          </p>
-        </div>
+        )}
       </div>
-      <BankTopupCard
-        currency={s.currency}
-        minTopUp={s.minTopUp}
-        recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString(), ticketId: ticketIds[r.code] ?? null }))}
-      />
+      {isAdmin && <div className="glass-surface card-pad" data-testid="admin-free-credit"><WalletCreditCard currency={s.currency} defaultEmail={user.email} /></div>}
+      {(!isAdmin || hasPendingTopup) && (
+        <BankTopupCard
+          currency={s.currency}
+          minTopUp={s.minTopUp}
+          recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString(), ticketId: ticketIds[r.code] ?? null }))}
+        />
+      )}
       <TransferCard currency={s.currency} balance={user.walletBalance} recipients={savedRecipients} />
       <ReferralCard {...referral} origin={await linkBase()} />
       <div className="overflow-hidden border-t border-white/[0.08]">
@@ -100,7 +110,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
               {txs.map((t) => (
                 <tr key={t.id}>
                   <td className="num whitespace-nowrap text-xs text-white/58">{dateTime(t.createdAt)}</td>
-                  <td><span className="badge border border-white/10 bg-white/[0.05] text-white/70">{TYPE_LABEL[t.type] ?? t.type}</span></td>
+                  <td><span className="badge border border-white/10 bg-white/[0.05] text-white/70">{isAdminFreeCredit(t) ? "Admin credit (free)" : TYPE_LABEL[t.type] ?? t.type}</span></td>
                   <td className="text-zinc-300">{t.note ?? "-"}</td>
                   <td className={cn("num text-right", t.amount >= 0 ? "text-zinc-100" : "text-zinc-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</td>
                   <td className="num text-right text-zinc-400">{formatMoney(t.balanceAfter, s.currency)}</td>
@@ -112,7 +122,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           {txs.length === 0 && (
             <div className="p-5">
               <EmptyState testId="empty-transactions" icon={<Receipt className="h-7 w-7" />} title="No transactions yet">
-                Add funds to deploy or renew a server. Every charge and credit shows up here.
+                {isAdmin ? "Use Add free credit above. Every credit and charge shows up here." : "Add funds to deploy or renew a server. Every charge and credit shows up here."}
               </EmptyState>
             </div>
           )}
