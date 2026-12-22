@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import type { ToastLink } from "@/lib/action";
+import { translate } from "@/lib/i18n-dict";
 
 type Kind = "success" | "error" | "info";
 type Toast = { id: number; kind: Kind; text: string; link?: ToastLink };
@@ -21,6 +22,9 @@ const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info };
 /** Stacked toasts (max 4) with optional action link; errors stay longer. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  // The provider sits in the root layout (always LTR); storefront pages set their own direction, so follow the [data-storefront] wrapper when a toast fires.
+  const [dir, setDir] = useState<"ltr" | "rtl">("ltr");
+  const [dismissLabel, setDismissLabel] = useState("Dismiss notification");
   const recent = useRef(new Map<string, number>());
   const push = useCallback<Push>((kind, text, link) => {
     // An identical notification fired twice in a row (double tap, duplicate refresh) is shown once.
@@ -28,6 +32,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     if (now - (recent.current.get(key) ?? 0) < 1500) return;
     recent.current.set(key, now);
+    const rtl = document.querySelector("[data-storefront]")?.getAttribute("dir") === "rtl";
+    setDir(rtl ? "rtl" : "ltr");
+    setDismissLabel(translate(rtl ? "ar" : "en", "toast.dismiss"));
     const id = Date.now() + Math.random();
     setToasts((t) => [...t.slice(-3), { id, kind, text, link }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "error" ? 7000 : link ? 6500 : 4500);
@@ -35,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed bottom-3 end-3 sm:bottom-4 sm:end-4 z-[100] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-3 end-3 sm:bottom-4 sm:end-4 z-[100] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2" aria-live="polite" dir={dir}>
         {toasts.map((t) => {
           const Icon = ICON[t.kind];
           return (
@@ -69,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   </Link>
                 )}
               </span>
-              <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label="Dismiss notification">
+              <button onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} aria-label={dismissLabel}>
                 <X className="h-3.5 w-3.5 opacity-60" />
               </button>
               <i className="glass-toast-bar" aria-hidden="true" />

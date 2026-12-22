@@ -8,6 +8,7 @@ import { clampRam, monthlyPriceMinor, nvmeFor, priceMath, ramStops, vcpuFor, typ
 import { capacityGuidance } from "@/lib/capacity-guidance";
 import { formatMoney } from "@/lib/money";
 import { translate, type Lang } from "@/lib/i18n-dict";
+import { limitLabel, limitUnit, localizeCapReason } from "@/lib/checkout-message-i18n";
 import { cn } from "@/lib/utils";
 
 /** Accessible RAM slider: glowing fill, clickable GB ticks, −/+ buttons and keyboard support. */
@@ -148,13 +149,6 @@ export function WorkloadChips({ cfg, available, value, onChange, lang = "en" }: 
 }
 
 const BAND_ORDER = ["tiny", "small", "medium", "large", "huge"] as const;
-const BAND_PACK: Record<(typeof BAND_ORDER)[number], { en: string; ar: string }> = {
-  tiny: { en: "Vanilla", ar: "Vanilla" },
-  small: { en: "Plugins", ar: "إضافات" },
-  medium: { en: "Fabric / Paper", ar: "Fabric / Paper" },
-  large: { en: "Light modpacks", ar: "مودباكات خفيفة" },
-  huge: { en: "Heavy modpacks", ar: "مودباكات ثقيلة" },
-};
 
 /** Recommended-players and modpack-capacity gauge for the RAM picked, plus the one-line "what it suits" sentence. */
 export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram: number; cfg: Pick<PlanConfig, "maxPlayersPerGb">; lang?: Lang; className?: string }) {
@@ -172,12 +166,12 @@ export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center leading-none" dir="ltr">
           <div className="num text-xl font-semibold text-white">{range}</div>
-          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-500 sf:text-zinc-400">{lang === "ar" ? "لاعب" : "players"}</div>
+          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-500 sf:text-zinc-400">{tr("cfg.gaugeUnit")}</div>
         </div>
       </div>
       <div className="min-w-0 flex-1 text-xs">
         <div className="eyebrow">{tr("cfg.gaugeTitle")}</div>
-        <div className="mt-1 font-semibold text-ice">{lang === "ar" ? BAND_PACK[g.band].ar : BAND_PACK[g.band].en}</div>
+        <div className="mt-1 font-semibold text-ice">{tr(`cfg.band.${g.band}`)}</div>
         <span className="mt-0.5 block min-w-0 break-words text-zinc-400">{lang === "ar" ? g.textAr : g.text}</span>
       </div>
     </div>
@@ -253,7 +247,7 @@ export function OrderSummaryCard({
         </div>
         <p className="num mt-1 break-words text-xs text-zinc-500 sf:text-zinc-400" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
-      {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} />}
+      {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} lang={lang} />}
       {lines.length > 0 && (
         <ul className="space-y-1.5 border-t border-line pt-3 text-sm">
           {lines.map((l, i) => (
@@ -277,7 +271,10 @@ export function OrderSummaryCard({
 }
 
 /** Itemized builder limits: quantity, selectable range, unit QAR price, line subtotal, cap badges and the monthly total. */
-function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: LimitRow[]; cfg: PlanConfig; currency: string; extras?: BuilderExtras; onExtrasChange?: (next: BuilderExtras) => void }) {
+function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }: { rows: LimitRow[]; cfg: PlanConfig; currency: string; extras?: BuilderExtras; onExtrasChange?: (next: BuilderExtras) => void; lang?: Lang }) {
+  const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
+  // numbers stay LTR in English; Arabic rows mix words with numbers, so they follow the page direction (digits still render LTR)
+  const flow = lang === "ar" ? "rtl" : "ltr";
   const setExtra = (row: LimitRow, raw: string) => {
     const key: ExtraKey | null = EXTRA_FOR_ROW[row.id];
     if (!key || !extras || !onExtrasChange) return;
@@ -287,23 +284,25 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: Lim
   };
   return (
     <div className="border-t border-line pt-3" data-testid="limits-card">
-      <h4 className="eyebrow mb-2">Limits &amp; unit prices</h4>
+      <h4 className="eyebrow mb-2">{tr("cfg.lim.title")}</h4>
       <ul className="space-y-2.5 text-sm">
-        {rows.map((r) => (
+        {rows.map((r) => {
+          const label = limitLabel(lang, r.id, r.label);
+          return (
           <li key={r.id} className="min-w-0" data-testid={`limit-${r.id}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="min-w-0 text-zinc-200">{r.label}</span>
-              <b className="num shrink-0 whitespace-nowrap text-end text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {unitFor(r.qty, r.unit)}</b>
+              <span className="min-w-0 text-zinc-200">{label}</span>
+              <b className="num shrink-0 whitespace-nowrap text-end text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {limitUnit(lang, r.qty, r.unit)}</b>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400">
-              <span className="min-w-0 tabular-nums" dir="ltr">{r.min === r.max ? `fixed ${r.max}` : `${r.min} to ${r.max}`} {unitFor(r.max, r.unit)}</span>
-              <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir="ltr">
-                {r.included ? "Free / Included" : `${formatMoney(r.unitPrice, currency)} per ${r.unit === "cores" ? "core" : r.unit === "GB" ? "GB" : r.unit.replace(/s$/, "")} = ${formatMoney(r.subtotal, currency)}`}
+              <span className="min-w-0 tabular-nums" dir={flow}>{r.min === r.max ? tr("cfg.lim.fixed", { n: r.max }) : tr("cfg.lim.range", { min: r.min, max: r.max })} {limitUnit(lang, r.max, r.unit)}</span>
+              <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir={flow}>
+                {r.included ? tr("cfg.lim.free") : tr("cfg.lim.per", { price: formatMoney(r.unitPrice, currency), unit: limitUnit(lang, 1, r.unit), total: formatMoney(r.subtotal, currency) })}
               </span>
             </div>
             {r.extraMax > 0 && (
               <label className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
-                <span>Extra</span>
+                <span>{tr("cfg.lim.extra")}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -314,18 +313,19 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange }: { rows: Lim
                   disabled={!onExtrasChange}
                   onChange={(e) => setExtra(r, e.target.value)}
                   className="input !py-1 w-20 max-w-full tabular-nums"
-                  aria-label={`Extra ${r.label}`}
+                  aria-label={tr("cfg.lim.extraAria", { label })}
                   data-testid={`extra-input-${r.id}`}
                   dir="ltr"
                 />
-                <span className="min-w-0 text-zinc-500 sf:text-zinc-400">of up to {r.extraMax} {r.unit}</span>
+                <span className="min-w-0 text-zinc-500 sf:text-zinc-400">{tr("cfg.lim.upTo", { n: r.extraMax, unit: limitUnit(lang, r.extraMax, r.unit) })}</span>
               </label>
             )}
-            {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-ember/15 px-2 py-0.5 text-xs font-semibold text-ember" data-testid={`cap-${r.id}`}>{r.capReason}</span>}
+            {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-ember/15 px-2 py-0.5 text-xs font-semibold text-ember" data-testid={`cap-${r.id}`}>{localizeCapReason(r.capReason, lang)}</span>}
           </li>
-        ))}
+          );
+        })}
       </ul>
-      <p className="mt-3 border-t border-line pt-3 text-xs text-zinc-500 sf:text-zinc-400">RAM is billed at {formatMoney(Math.round(cfg.pricePerGbQar * 100), currency)} per GB / month. vCPU, disk, player slots and backups follow your RAM. Extras above are priced per unit, and Free / Included means no charge.</p>
+      <p className="mt-3 border-t border-line pt-3 text-xs text-zinc-500 sf:text-zinc-400">{tr("cfg.lim.foot", { price: formatMoney(Math.round(cfg.pricePerGbQar * 100), currency) })}</p>
     </div>
   );
 }

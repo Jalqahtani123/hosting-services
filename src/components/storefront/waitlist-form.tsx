@@ -32,11 +32,11 @@ export function WaitlistForm({ preview, compact, lang = "en" }: { preview?: bool
             setBusy(true);
             const r = await joinWaitlist({ email, name: name || undefined });
             setBusy(false);
-            setState(r.ok ? { ok: true, text: r.message ?? "You're on the list!" } : { ok: false, text: r.error });
+            setState(r.ok ? { ok: true, text: r.message ?? translate(lang, "waitlist.ok") } : { ok: false, text: r.error });
           }}
         >
-          <input className="input min-h-11 min-w-40 flex-1" placeholder={translate(lang, "waitlist.name")} value={name} onChange={(e) => setName(e.target.value)} aria-label="Name" />
-          <input className="input min-h-11 min-w-52 flex-[2]" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email for waitlist" />
+          <input className="input min-h-11 min-w-40 flex-1" placeholder={translate(lang, "waitlist.name")} value={name} onChange={(e) => setName(e.target.value)} aria-label={translate(lang, "waitlist.nameLabel")} />
+          <input className="input min-h-11 min-w-52 flex-[2]" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={translate(lang, "waitlist.emailLabel")} />
           <button className="btn-violet min-h-11" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
           {state && !state.ok && <p className="w-full text-sm text-red-300">{state.text}</p>}
         </form>
