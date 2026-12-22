@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { ChevronRight, Download, File as FileIcon, FilePlus, Folder, FolderPlus, Home, Pencil, RefreshCw, RotateCcw, Save, Trash2, Upload, UploadCloud, Camera } from "lucide-react";
+import { ChevronRight, Download, File as FileIcon, FilePlus, Folder, FolderPlus, Home, Pencil, RefreshCw, RotateCcw, Save, Trash2, Upload, UploadCloud, Camera, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/primitives";
 import { CodeEditor } from "@/components/server/code-editor";
@@ -20,6 +20,7 @@ import {
   getNode,
   initialFs,
   isEditableName,
+  opensInEditor,
   listDir,
   parentOf,
   renameNode,
@@ -32,6 +33,7 @@ import {
   type FsNode,
 } from "@/lib/demo-fs";
 import type { DemoFile } from "@/lib/demo-files";
+import { matchesFilter } from "@/lib/demo-search";
 import { useDemo } from "./demo-context";
 
 type Dialog =
@@ -41,6 +43,8 @@ type Dialog =
   | { kind: "delete"; paths: string[] }
   | { kind: "reset" }
   | { kind: "discard" };
+/** Sent by the command palette: show this path (open its folder, open a text file in the editor, or highlight its row). `seq` makes a repeated request for the same path count. */
+export type FileNavRequest = { path: string; seq: number };
 type Editor = { path: string; content: string; original: string; /** an uploaded text file too large to show */ noPreview: boolean };
 
 const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9";
@@ -91,11 +95,13 @@ function ConfirmDialog({ title, body, okLabel, danger = true, onOk, onClose }: {
  * no storage. Uploads are temporary files; a small text upload is read once with File.text() so it can be viewed, and is
  * only ever shown as plain text inside the editor's textarea.
  */
-function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned by the panel so the Plugins tab can see which names /plugins already uses */ fs: DemoFs; setFs: (next: DemoFs) => void }) {
+function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /** owned by the panel so the Plugins tab can see which names /plugins already uses */ fs: DemoFs; setFs: (next: DemoFs) => void; request: FileNavRequest | null }) {
   const { tr, lang, sandbox } = useDemo();
   const fsRef = useRef(fs);
   fsRef.current = fs;
   const [dir, setDir] = useState("/");
+  const [filter, setFilter] = useState("");
+  const [flash, setFlash] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +113,8 @@ function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned 
 
   const view = useMemo(() => withPluginJars(fs, jars), [fs, jars]);
   const reserved = useMemo(() => reservedJarNames(jars), [jars]);
-  const entries = listDir(view, dir);
+  const all = listDir(view, dir);
+  const entries = filter.trim() ? all.filter((e) => matchesFilter(baseName(e.path), filter)) : all;
   const crumbs = breadcrumbs(dir);
   // Managed plugin jars belong to the Plugins tab: they can neither be selected nor deleted here. `sel` drops paths that no longer exist or became managed (e.g. after a Plugins-tab toggle).
   const selectable = entries.filter((e) => !e.managed && !e.locked);
@@ -129,6 +136,8 @@ function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned 
   };
   const go = (d: string) => {
     setDir(d);
+    setFilter("");
+    setFlash(null);
     setSelected(new Set());
     setError(null);
   };
@@ -175,10 +184,25 @@ function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned 
   /* ── editor ── */
   const open = (n: FsNode) => {
     if (n.kind === "dir") return go(n.path);
-    if (!isEditableName(baseName(n.path)) || n.managed) return;
+    if (!opensInEditor(n)) return;
     setEditError("");
     setEditor({ path: n.path, content: n.content ?? "", original: n.content ?? "", noPreview: n.content === undefined });
   };
+  const showRef = useRef<(path: string) => void>(() => {});
+  showRef.current = (path: string) => {
+    const n = getNode(view, path);
+    if (!n) return;
+    if (n.kind === "dir") return go(n.path);
+    go(parentOf(n.path));
+    if (opensInEditor(n)) open(n);
+    else setFlash(n.path);
+  };
+  useEffect(() => {
+    if (request) showRef.current(request.path);
+  }, [request]);
+  useEffect(() => {
+    if (flash) tableBox.current?.querySelector('[data-flash="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [flash, dir]);
   const save = () => {
     if (!editor || editor.noPreview) return;
     const r = saveFile(fsRef.current, editor.path, editor.content);
@@ -210,6 +234,8 @@ function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned 
   const doReset = () => {
     commit(initialFs());
     setDir("/");
+    setFilter("");
+    setFlash(null);
     setSelected(new Set());
     setEditor(null);
     setError(null);
@@ -276,6 +302,36 @@ function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned 
         </div>
       </div>
 
+      <div className="relative border-b border-line px-3 py-2">
+        <Search className="pointer-events-none absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+        <input
+          type="text"
+          className="input min-h-11 w-full ps-9 pe-11 text-start lg:min-h-9"
+          value={filter}
+          onChange={(e) => {
+            const v = e.target.value;
+            setFilter(v);
+            // rows the new filter hides stop being selected, so they never come back checked
+            setSelected((s) => new Set([...s].filter((p) => matchesFilter(baseName(p), v))));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && filter) {
+              e.preventDefault();
+              setFilter("");
+            }
+          }}
+          placeholder={tr("demo.fm.filter")}
+          aria-label={tr("demo.fm.filter")}
+          maxLength={64}
+          autoComplete="off"
+          spellCheck={false}
+          data-testid="demo-fm-filter"
+        />
+        {filter && (
+          <button type="button" onClick={(e) => { setFilter(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }} className="absolute end-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9" aria-label={tr("demo.fm.filter.clear")} data-testid="demo-fm-filter-clear"><X className="h-4 w-4" aria-hidden /></button>
+        )}
+      </div>
+
       <div className="space-y-0.5 border-b border-line px-4 py-2 text-xs text-zinc-400">
         <p>{tr("demo.fm.drop", { max: MAX_UPLOAD_FILES, size: formatBytes(MAX_UPLOAD_BYTES) })}</p>
         <p data-testid="demo-files-privacy">{tr("demo.fm.privacy")}</p>
@@ -307,15 +363,15 @@ function DemoFileManagerImpl({ jars, fs, setFs }: { jars: DemoFile[]; /** owned 
             {entries.length === 0 && (
               <tr>
                 <td />
-                <td colSpan={4} className="py-6 text-sm text-zinc-400" data-testid="demo-fm-empty">{tr("demo.fm.empty")}</td>
+                <td colSpan={4} className="py-6 text-sm text-zinc-400">{all.length ? <span role="status" data-testid="demo-fm-filter-empty">{tr("demo.fm.filter.none")}</span> : <span data-testid="demo-fm-empty">{tr("demo.fm.empty")}</span>}</td>
               </tr>
             )}
             {entries.map((e) => {
               const name = baseName(e.path);
-              const editable = e.kind === "file" && isEditableName(name) && !e.managed;
+              const editable = opensInEditor(e);
               const label = e.kind === "dir" ? <Folder className="h-4 w-4 shrink-0 text-amber-400" aria-hidden /> : <FileIcon className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />;
               return (
-                <tr key={e.path} className={cn(sel.has(e.path) && "bg-white/[0.08]")} data-testid={`demo-fm-row-${name}`}>
+                <tr key={e.path} className={cn(sel.has(e.path) && "bg-white/[0.08]", flash === e.path && "bg-white/[0.08] outline outline-2 -outline-offset-2 outline-white/40")} data-flash={flash === e.path ? "true" : undefined} data-testid={`demo-fm-row-${name}`}>
                   <td><input type="checkbox" className="h-5 w-5" checked={sel.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={tr("demo.fm.select", { name })} disabled={guarded(e)} /></td>
                   <td>
                     <div className="flex items-center gap-2">

@@ -19,13 +19,15 @@ import {
   type DemoState,
   type DemoTabId,
 } from "@/lib/demo-sim";
-import { initialFs, unmanagedJarKeys, type DemoFs } from "@/lib/demo-fs";
+import { getNode, initialFs, opensInEditor, unmanagedJarKeys, withPluginJars, type DemoFs } from "@/lib/demo-fs";
+import { buildSearchItems, type SearchItem } from "@/lib/demo-search";
 import { resetDemoFiles, type DemoFile } from "@/lib/demo-files";
 import { translate, type Lang } from "@/lib/i18n-dict";
 import { DemoProvider } from "./demo-context";
 import { DemoHeader, DemoPills, DemoRail, DemoSummary } from "./demo-chrome";
 import { DoctorSection } from "./demo-doctor";
-import { DemoFileManager } from "./demo-file-manager";
+import { DemoFileManager, type FileNavRequest } from "./demo-file-manager";
+import { DemoSearch } from "./demo-search";
 import { PluginsTab } from "./demo-plugins-tab";
 import { ReadOnlyTab } from "./demo-readonly-tab";
 import { MotdTab, PacksTab, ToolsTab } from "./demo-tabs";
@@ -38,7 +40,7 @@ const BOOT_LINES = [
 const MAX_LINES = 200;
 const NOTICE_MS = 4000;
 
-function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
+function Sim({ lang, initialTab, onReset }: { lang: Lang; initialTab: DemoTabId; onReset: () => void }) {
   const tr = useCallback((k: string, vars?: Record<string, string | number>) => translate(lang, k, vars), [lang]);
   const [tab, setTab] = useState<DemoTabId>(initialTab);
   const [state, setState] = useState<DemoState>("ONLINE");
@@ -50,6 +52,8 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
   const [files, setFiles] = useState<DemoFile[]>(resetDemoFiles);
   const [fs, setFs] = useState<DemoFs>(initialFs);
   const [notice, setNotice] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [fileNav, setFileNav] = useState<FileNavRequest | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const logEnd = useRef<HTMLDivElement>(null);
@@ -82,7 +86,38 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
     noticeTimer.current = setTimeout(() => setNotice(""), NOTICE_MS);
   }, [lang]);
   const fsTaken = useMemo(() => unmanagedJarKeys(fs), [fs]);
+  const searchItems = useMemo(() => {
+    const tabs = DEMO_TOOLS.map((t) => ({ id: t.id, label: translate(lang, `demo.tab.${t.id}`), keywords: t.keywords }));
+    const actions = [
+      { action: "reset" as const, label: translate(lang, "demo.search.action.reset"), keywords: "restart clear fresh start over" },
+      { action: "doctor" as const, label: translate(lang, "demo.search.action.doctor"), keywords: "crash diagnose fix error log" },
+    ];
+    return buildSearchItems(tabs, actions, withPluginJars(fs, files));
+  }, [lang, fs, files]);
   const ctx = useMemo(() => ({ lang, tr, sandbox }), [lang, tr, sandbox]);
+
+  /** Moves focus to a tab's panel after a menu / search pick (once the dialog has handed focus back), so keyboard and screen-reader users land on the content. */
+  const focusPanel = (id: DemoTabId) => {
+    timers.current.push(setTimeout(() => document.getElementById(`demo-panel-${id}`)?.focus({ preventScroll: true }), 80));
+  };
+  const pickFromMenu = (id: DemoTabId) => {
+    setTab(id);
+    focusPanel(id);
+  };
+  const selectResult = (item: SearchItem) => {
+    setSearchOpen(false);
+    const t = item.target;
+    if (t.type === "tab") return pickFromMenu(t.tab as DemoTabId);
+    if (t.type === "action") {
+      if (t.action === "reset") return onReset();
+      return pickFromMenu("console");
+    }
+    setTab("files");
+    setFileNav((r) => ({ path: t.path, seq: (r?.seq ?? 0) + 1 }));
+    // a text file opens in the editor dialog, which takes focus itself
+    const node = getNode(withPluginJars(fs, files), t.path);
+    if (!node || !opensInEditor(node)) focusPanel("files");
+  };
 
   const copy = async () => {
     try {
@@ -140,7 +175,7 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
           </div>
         );
       case "files":
-        return <DemoFileManager jars={files} fs={fs} setFs={setFs} />;
+        return <DemoFileManager jars={files} fs={fs} setFs={setFs} request={fileNav} />;
       case "plugins":
         return <PluginsTab lang={lang} files={files} setFiles={setFiles} fsTaken={fsTaken} />;
       case "resourcepack":
@@ -157,9 +192,9 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
   return (
     <DemoProvider value={ctx}>
       <div className="flex">
-        <div className="sticky top-0 hidden h-screen shrink-0 lg:block"><DemoRail tab={tab} state={state} onPick={setTab} /></div>
+        <div className="sticky top-0 hidden h-screen shrink-0 lg:block"><DemoRail tab={tab} state={state} onPick={setTab} onSearch={() => setSearchOpen(true)} /></div>
         <div className="relative min-w-0 flex-1">
-          <DemoHeader state={state} copied={copied} onCopy={copy} />
+          <DemoHeader state={state} copied={copied} onCopy={copy} tab={tab} onPick={pickFromMenu} onReset={onReset} onSearch={() => setSearchOpen(true)} />
           <DemoSummary state={state} metrics={metrics} />
           <DemoPills tab={tab} onPick={setTab} />
           <div className="space-y-4 p-3 sm:p-4 lg:p-6">
@@ -167,7 +202,7 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
               {DEMO_TOOLS.map((t) => {
                 const Icon = TOOL_ICONS[t.icon];
                 return (
-                  <section key={t.id} id={`demo-panel-${t.id}`} role="tabpanel" aria-labelledby={`demo-tab-${t.id}`} hidden={tab !== t.id} className="tab-pane min-w-0 space-y-5" data-testid={tab === t.id ? "tab-pane" : undefined}>
+                  <section key={t.id} id={`demo-panel-${t.id}`} role="tabpanel" aria-labelledby={`demo-tab-${t.id}`} hidden={tab !== t.id} tabIndex={-1} className="tab-pane min-w-0 space-y-5 outline-none" data-testid={tab === t.id ? "tab-pane" : undefined}>
                     <ToolHeader icon={<Icon className="h-5 w-5" aria-hidden />} title={tr(`demo.tab.${t.id}`)}>{tr(`demo.d.${t.id}`)}</ToolHeader>
                     {panel(t.id as DemoTabId)}
                   </section>
@@ -177,6 +212,7 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
           </div>
         </div>
       </div>
+      <DemoSearch open={searchOpen} onOpen={() => setSearchOpen(true)} onClose={() => setSearchOpen(false)} items={searchItems} onSelect={selectResult} />
       <p className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3" role="status" aria-live="polite" data-testid="demo-sandbox-toast">
         {notice && <span className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-line bg-surface2 px-4 py-2.5 text-sm text-zinc-100 shadow-lg"><Info className="h-4 w-4 shrink-0 text-ice" aria-hidden /> {notice}</span>}
       </p>
@@ -203,7 +239,7 @@ export function DemoPanel({ initialTab = "console", lang = "en" }: { initialTab?
             </div>
           </div>
         </div>
-        <Sim key={run} lang={lang} initialTab={initialTab} />
+        <Sim key={run} lang={lang} initialTab={initialTab} onReset={() => setRun((n) => n + 1)} />
       </div>
     </AppScopeProvider>
   );
