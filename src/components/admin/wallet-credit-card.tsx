@@ -7,10 +7,10 @@ import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
 /** ADMIN only: credit or deduct any customer's wallet by email, no top-up request needed. A reason is required and audit-logged. */
-export function WalletCreditCard({ currency }: { currency: string }) {
+export function WalletCreditCard({ currency, defaultEmail = "" }: { currency: string; defaultEmail?: string }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(defaultEmail);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [direction, setDirection] = useState<"credit" | "debit">("credit");
@@ -28,7 +28,7 @@ export function WalletCreditCard({ currency }: { currency: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const verb = direction === "credit" ? "Credit" : "Deduct";
-    if (!(await confirm({ title: `${verb} ${amount} ${currency} ${direction === "credit" ? "to" : "from"} ${email.trim()}?`, body: "Applied immediately and written to the audit log with your reason.", confirmLabel: verb }))) return;
+    if (!(await confirm({ title: `${verb} ${amount} ${currency} ${direction === "credit" ? "to" : "from"} ${email.trim()}?`, body: "Free credit: applied immediately, customer limits do not apply, and it is written to the audit log with your reason.", confirmLabel: verb }))) return;
     const r = await run(() => adminCreditWalletAction({ email, amountMajor: amount, direction, note }), { refresh: true });
     if (r.ok) {
       setAmount("");
@@ -37,11 +37,12 @@ export function WalletCreditCard({ currency }: { currency: string }) {
   }
 
   return (
-    <section className="mb-4 space-y-3 border-b border-white/[0.08] pb-4" data-testid="wallet-credit" aria-labelledby="wallet-credit-title">
-      <h2 id="wallet-credit-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-white"><Wallet className="h-4 w-4 text-zinc-400" /> Adjust a customer wallet</h2>
+    <section className="space-y-3" data-testid="wallet-credit" aria-labelledby="wallet-credit-title">
+      <h2 id="wallet-credit-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-white"><Wallet className="h-4 w-4 text-zinc-400" /> Add free credit</h2>
+      <p className="text-xs text-white/58">Admins can credit any wallet, including their own, for free. Customer limits do not apply. Every change is logged.</p>
       <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]" data-testid="wallet-credit-form">
         <label className="block">
-          <span className="label">Customer email</span>
+          <span className="label">Account email</span>
           <input className="input" type="text" list="wallet-credit-hits" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" data-testid="wallet-credit-email" />
           <datalist id="wallet-credit-hits">
             {hits.map((h) => <option key={h.email} value={h.email}>{h.name ?? ""}</option>)}

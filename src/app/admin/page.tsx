@@ -14,6 +14,7 @@ import { formatMoney } from "@/lib/money";
 import { ADMIN_KPIS, orderedIds } from "@/lib/widgets";
 import { DeployServerCard } from "@/components/admin/deploy-server-card";
 import { TopupRequestsCard } from "@/components/admin/topup-requests-card";
+import { ADMIN_DIRECT_REFERENCE } from "@/lib/wallet-transfer";
 import { WalletCreditCard } from "@/components/admin/wallet-credit-card";
 import { getPackages, getPlanConfig } from "@/lib/plan-config-server";
 import { CommandCenter, type Kpi } from "@/components/admin/command-center";
@@ -31,7 +32,7 @@ export default async function AdminHome() {
     getSettings(),
     getCapacity(),
     prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { amount: { gt: 0 }, type: { in: ["DEPOSIT", "ADMIN_ADJUSTMENT"] } } }),
+    prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { amount: { gt: 0 }, type: { in: ["DEPOSIT", "ADMIN_ADJUSTMENT"] }, OR: [{ reference: null }, { reference: { not: ADMIN_DIRECT_REFERENCE } }] } }),
     prisma.walletTransaction.aggregate({ _sum: { amount: true }, where: { type: { in: ["SERVER_PURCHASE", "RENEWAL", "UPGRADE"] }, createdAt: { gte: since30 } } }),
     prisma.server.aggregate({ _count: true, _sum: { monthlyPrice: true }, where: { status: { notIn: ["TERMINATED", "ARCHIVED"] }, billingState: "ACTIVE", staffOnly: false, ...serverScope(user) } }),
     prisma.server.count({ where: { status: "RUNNING", ...serverScope(user) } }),
@@ -87,7 +88,7 @@ export default async function AdminHome() {
         requests={pendingTopups.map((t) => ({ id: t.id, code: t.code, name: t.user.name, email: t.user.email, amount: t.amount, method: t.method, createdAt: t.createdAt.toISOString() }))}
       />
     )}
-    {user.role === "ADMIN" && <WalletCreditCard currency={s.currency} />}
+    {user.role === "ADMIN" && <div className="mb-4 border-b border-white/[0.08] pb-4"><WalletCreditCard currency={s.currency} /></div>}
     {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     <CommandCenter
       isAdmin={user.role === "ADMIN"}
