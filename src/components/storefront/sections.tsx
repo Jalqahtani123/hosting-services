@@ -354,7 +354,7 @@ function renderSection(s: HomepageSection, props: Ctx, heroHasIp: boolean) {
     case "CustomRamBuilder":
       return <CustomRamBuilder key={s.id} s={s} ctx={props} />;
     case "PlatformFeatures":
-      return <PlatformFeatures key={s.id} title={s.props.title} subtitle={s.props.subtitle} lang={props.lang} />;
+      return <PlatformFeatures key={s.id} title={s.props.title} subtitle={s.props.subtitle} lang={props.lang} preview={props.preview} />;
     case "PlansStrip":
       return <PlansStrip key={s.id} data={props} title={s.props.title} subtitle={s.props.subtitle} preview={props.preview} />;
     case "AnnouncementBar":

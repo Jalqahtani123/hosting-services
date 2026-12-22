@@ -26,7 +26,8 @@ const root = path.resolve(__dirname, "..");
 const read = (p: string) => readFileSync(path.join(root, p), "utf8");
 const demoFiles = [
   "src/app/demo/page.tsx",
-  "src/lib/demo-sim.ts",
+  // every pure demo module and every component in the demo folder (src/lib/demo-mode.ts is the unrelated server-side switch)
+  ...["demo-sim", "demo-files", "demo-doctor"].map((f) => `src/lib/${f}.ts`),
   ...readdirSync(path.join(root, "src/components/demo")).map((f) => `src/components/demo/${f}`),
 ];
 
@@ -38,6 +39,16 @@ describe("demo module is isolated", () => {
         expect(line, f).not.toMatch(/prisma|@\/actions|\/actions\/|server-only|@\/auth|\/settings|\/db["']/);
       }
       expect(read(f), f).not.toMatch(/\bfetch\(|Math\.random|Date\.now|new Date\(/);
+    }
+  });
+  it("scans every new demo module", () => {
+    for (const f of ["src/lib/demo-sim.ts", "src/lib/demo-files.ts", "src/lib/demo-doctor.ts", "src/components/demo/nether-converter.tsx", "src/components/demo/demo-files-tab.tsx", "src/components/demo/demo-doctor.tsx"]) {
+      expect(demoFiles, f).toContain(f);
+    }
+  });
+  it("the shared converter and the page only import client-safe modules", () => {
+    for (const f of ["src/components/demo/nether-converter.tsx", "src/app/demo/page.tsx"]) {
+      expect(read(f), f).not.toMatch(/@\/lib\/i18n["']/); // that module is server-only; use i18n-dict
     }
   });
   it("is not covered by the auth middleware matcher", () => {
