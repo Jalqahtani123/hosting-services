@@ -122,8 +122,8 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
 export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4";
 export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh] w-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 scrollbar-thin";
 
-/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site indigo scope (the portal sits outside any page wrapper). */
-export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean }) {
+/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site indigo scope (the portal sits outside any page wrapper). `dir` / `lang` re-apply the page direction on the portaled root; `closeLabel` names the close button (default "Close"). */
+export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront, dir, lang, closeLabel = "Close" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean; dir?: "ltr" | "rtl"; lang?: string; closeLabel?: string }) {
   const [mounted, setMounted] = useState(false);
   const appScope = useAppScope() && !storefront;
   const box = useRef<HTMLDivElement>(null);
@@ -131,7 +131,7 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} onMouseDown={onClose}>
+    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} dir={dir} lang={lang} onMouseDown={onClose}>
       <div
         ref={box}
         role="dialog"
@@ -142,7 +142,7 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="display min-w-0 text-lg">{title}</h2>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Close">
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label={closeLabel}>
             <X className="h-5 w-5" />
           </button>
         </div>

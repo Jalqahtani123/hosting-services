@@ -44,7 +44,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </div>
         </div>
         <div className="hidden border-t border-violet-300/10 sm:block lg:hidden">
-          <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label="Storefront">
+          <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label={t(lang, "nav.aria.storefront")}>
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
             <Link href="/demo" className="tab-pill text-ice" data-testid="nav-demo">{t(lang, "demo.try")}</Link>
           </nav>
@@ -58,7 +58,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <div className="font-semibold text-white">{s.brandName}</div>
             <p className="mt-1 max-w-xs text-zinc-400">{t(lang, "footer.text", { currency: s.currency })}</p>
           </div>
-          <nav aria-label="Product" className="flex flex-col gap-2 text-zinc-400">
+          <nav aria-label={t(lang, "nav.aria.product")} className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "nav.plansBuilder")}</span>
             <Link href="/plans" className="hover:text-indigo-100">{t(lang, "mode.plans")}</Link>
             <Link href="/configure" className="hover:text-indigo-100">{t(lang, "mode.custom")}</Link>
@@ -66,7 +66,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/status" className="hover:text-indigo-100">{t(lang, "nav.status")}</Link>
             <Link href="/demo" className="hover:text-indigo-100">{t(lang, "demo.try")}</Link>
           </nav>
-          <nav aria-label="Policies" className="flex flex-col gap-2 text-zinc-400">
+          <nav aria-label={t(lang, "nav.aria.policies")} className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "footer.legal")}</span>
             <Link href="/terms" className="hover:text-indigo-100">{t(lang, "footer.terms")}</Link>
             <Link href="/privacy" className="hover:text-indigo-100">{t(lang, "footer.privacy")}</Link>

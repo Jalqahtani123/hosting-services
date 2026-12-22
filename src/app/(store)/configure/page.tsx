@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getStoreData } from "@/lib/store-data";
 import { getSessionUser } from "@/lib/session";
-import { getLocale } from "@/lib/i18n";
+import { getLocale, t } from "@/lib/i18n";
 import { prisma } from "@/lib/prisma";
 import { clientPortPool } from "@/lib/ports";
 import { OrderWizard } from "@/components/order/order-wizard";
@@ -10,7 +10,9 @@ import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
 import { packagesEnabled, sliderEnabled } from "@/lib/packages";
 import { ModeSwitch } from "@/components/order/mode-switch";
 
-export const metadata: Metadata = { title: "Custom server" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t(await getLocale(), "cfg.page.title") };
+}
 export const dynamic = "force-dynamic";
 
 export default async function ConfigurePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -26,8 +28,8 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
   const custom = sliderEnabled(data.planConfig.packageMode);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="display text-2xl sm:text-3xl">Deploy your server</h1>
-      <p className="mb-5 mt-1 text-sm text-zinc-400">Pick your RAM, we size the rest.</p>
+      <h1 className="display text-2xl sm:text-3xl">{t(lang, "order.deploy")}</h1>
+      <p className="mb-5 mt-1 text-sm text-zinc-400">{t(lang, "order.subCustom")}</p>
       <ModeSwitch active="custom" lang={lang} showPlans={packagesEnabled(data.planConfig.packageMode) && data.packages.length > 0} showCustom={custom} />
       {custom ? (
         <OrderWizard
@@ -42,8 +44,8 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
         />
       ) : (
         <div className="card card-pad text-center" data-testid="no-custom">
-          <p className="text-zinc-300">Custom sizes are switched off. Pick one of our plans instead.</p>
-          <Link href="/plans" className="btn-primary mt-4 inline-flex min-h-11">View plans</Link>
+          <p className="text-zinc-300">{t(lang, "order.customOff")}</p>
+          <Link href="/plans" className="btn-primary mt-4 inline-flex min-h-11">{t(lang, "order.viewPlans")}</Link>
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { Modal } from "@/components/ui/primitives";
 import { BankTopupCard } from "@/components/wallet/bank-topup-card";
 import { PolicyNotice } from "@/components/policy-page";
 import type { GatewayId } from "@/lib/gateways";
+import { translate, type Lang } from "@/lib/i18n-dict";
 
 /** True liquid glass for the Add funds modal: translucent backdrop and panel, no opaque wall. Merged after the shared Modal defaults. */
 export const TOPUP_MODAL_BACKDROP_CLASS = "topup-glass-backdrop bg-[radial-gradient(60%_50%_at_50%_0%,rgba(124,58,237,0.16),transparent_70%)] bg-black/45 backdrop-blur-md";
@@ -34,6 +35,7 @@ export function TopUpModal({
   config,
   initialAmount,
   storefront,
+  lang = "en",
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,9 +45,11 @@ export function TopUpModal({
   initialAmount?: number;
   /** Public order pages only: scopes the portaled modal to the storefront indigo accent. The dashboard wallet leaves it off. */
   storefront?: boolean;
+  /** Storefront language: titles the modal, flips it to RTL and translates the policy line. Defaults to English. */
+  lang?: Lang;
 }) {
   return (
-    <Modal open={open} onClose={onClose} title="Add funds to your wallet" wide storefront={storefront} backdropClassName={TOPUP_MODAL_BACKDROP_CLASS} panelClassName={TOPUP_MODAL_PANEL_CLASS}>
+    <Modal open={open} onClose={onClose} title={translate(lang, "topup.title")} closeLabel={translate(lang, "common.close")} dir={lang === "ar" ? "rtl" : undefined} lang={lang === "ar" ? "ar" : undefined} wide storefront={storefront} backdropClassName={TOPUP_MODAL_BACKDROP_CLASS} panelClassName={TOPUP_MODAL_PANEL_CLASS}>
       <div className="space-y-5" data-testid="topup-modal">
         <BankTopupCard
           embedded
@@ -55,7 +59,7 @@ export function TopUpModal({
           presets={TOPUP_PRESETS}
           initialAmount={initialAmount}
         />
-        <PolicyNotice className="text-center text-xs text-zinc-400" />
+        <PolicyNotice className="text-center text-xs text-zinc-400" lang={lang} />
       </div>
     </Modal>
   );
