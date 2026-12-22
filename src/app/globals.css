@@ -3,6 +3,21 @@
 /* storefront-only variant: sf:bg-indigo-400 applies only inside a [data-storefront] root, so components shared with admin previews keep their default look */
 @custom-variant sf ([data-storefront] &);
 
+/* touch-only variant: coarse:min-h-11 applies on touch screens only, so the desktop layout keeps its height */
+@custom-variant coarse (@media (pointer: coarse));
+
+/* touch-target: on touch screens, grows the tap area of a small control to at least 44x44 without changing its look or layout (invisible ::after, logical insets so it is RTL-safe). The element must already be positioned (add `relative` unless it is absolute/fixed). */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block: min(0px, calc((100% - 2.75rem) / 2));
+      inset-inline: min(0px, calc((100% - 2.75rem) / 2));
+    }
+  }
+}
+
 @theme inline {
   --color-brand: var(--brand);
   --color-accent: var(--accent);
@@ -261,8 +276,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
 
 /* Touch screens: comfortable tap targets, and nothing may push the page wider than the viewport. */
 @media (pointer: coarse) {
-    .btn { min-height: 2.75rem; }
-    .btn.btn-sm, .btn-sm { min-height: 2.5rem; }
+    .btn, .btn-primary, .btn-accent, .btn-ghost, .btn-danger { min-height: 2.75rem; } /* the btn-* utilities only @apply .btn, so they need the floor too */
+    .btn.btn-sm, .btn-sm { min-height: 2.75rem; }
     .input { min-height: 2.75rem; }
     select.input { min-height: 2.75rem; }
 }

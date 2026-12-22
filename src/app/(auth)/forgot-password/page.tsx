@@ -11,7 +11,7 @@ export default function ForgotPage() {
       <p className="mb-6 text-sm text-zinc-400">We&apos;ll email you a link that is valid for one hour.</p>
       <ForgotForm />
       <p className="mt-6 text-center text-sm text-zinc-400">
-        <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Back to sign in</Link>
+        <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300 coarse:inline-flex coarse:min-h-11 coarse:items-center">Back to sign in</Link>
       </p>
     </>
   );

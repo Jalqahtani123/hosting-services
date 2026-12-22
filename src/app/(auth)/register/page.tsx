@@ -13,7 +13,7 @@ export default function RegisterPage() {
       <OAuthButtons callbackUrl="/dashboard" />
       <RegisterForm />
       <p className="mt-6 text-center text-sm text-zinc-400">
-        Already have an account? <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Sign in</Link>
+        Already have an account? <Link href="/login" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300 coarse:inline-flex coarse:min-h-11 coarse:items-center">Sign in</Link>
       </p>
     </>
   );
