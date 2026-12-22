@@ -10,7 +10,7 @@ export function ModeSwitch({ active, lang = "en", showPlans = true, showCustom =
   ].filter((i) => i.show);
   if (items.length < 2) return null;
   return (
-    <nav aria-label="Order mode" data-testid="mode-switch" className="mb-6 inline-grid w-full auto-cols-fr grid-flow-col gap-1 rounded-xl border border-indigo-300/15 bg-surface p-1 sm:w-auto">
+    <nav aria-label={translate(lang, "mode.aria")} data-testid="mode-switch" className="mb-6 inline-grid w-full auto-cols-fr grid-flow-col gap-1 rounded-xl border border-indigo-300/15 bg-surface p-1 sm:w-auto">
       {items.map((i) => (
         <Link
           key={i.id}

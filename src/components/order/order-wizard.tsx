@@ -26,7 +26,15 @@ import { useToast } from "@/components/ui/toast";
 import { validateSubdomain } from "@/lib/subdomain-rules";
 import { slugFromName } from "@/lib/server-slug";
 import { PolicyNotice } from "@/components/policy-page";
+import { localizePortMessage } from "@/lib/port-message-i18n";
+import { limitLabel, localizeCheckoutMessage } from "@/lib/checkout-message-i18n";
 import { checkPort, checkServerName, checkSubdomain, placeOrder, validatePromo } from "@/actions/order";
+
+/** Renders `text` with its `{token}` placeholder swapped for `value`, isolated LTR so Latin runs and numbers keep their order inside Arabic. */
+function withLtr(text: string, token: string, value: string) {
+  const [before, after = ""] = text.split(`{${token}}`);
+  return <>{before}<bdi dir="ltr">{value}</bdi>{after}</>;
+}
 
 export type OrderInitial = { ramGb?: number; software?: string; version?: string; presetId?: string; name?: string };
 
@@ -82,6 +90,8 @@ export function OrderWizard({
   const toast = useToast();
   const lang = data.lang ?? "en";
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
+  /** server-side reasons and errors are English; known ones are mapped to dictionary keys here */
+  const lm = (m: string) => localizeCheckoutMessage(m, lang);
   const { settings, capacity, planConfig: cfg } = data;
   const currency = settings.currency;
   const available = capacity.remainingRamGb;
@@ -212,7 +222,7 @@ export function OrderWizard({
   const quote = useMemo(() => {
     const base = pkg ? { label: tr("cfg.pkgPackage", { name: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name }), amount: pkg.priceMinor } : { label: tr("cfg.line.ram", { gb: ram }), amount: monthlyPriceMinor(ram, cfg) };
     // Custom builds: priced extras (vCPU, disk, backups, databases, player slots) from the same formula the server uses
-    const builderExtra = pkg ? [] : builderBreakdown(cfg, ram, available, { isAdmin, extras }).rows.filter((r) => r.id !== "ram" && r.subtotal > 0).map((r) => ({ label: `${r.label} × ${r.extraQty}`, amount: r.subtotal }));
+    const builderExtra = pkg ? [] : builderBreakdown(cfg, ram, available, { isAdmin, extras }).rows.filter((r) => r.id !== "ram" && r.subtotal > 0).map((r) => ({ label: `${limitLabel(lang, r.id, r.label)} × ${r.extraQty}`, amount: r.subtotal }));
     const lines = [
       ...builderExtra,
       ...(addressMode === "subdomain" && subFee > 0 ? [{ label: tr("cfg.line.sub"), amount: subFee }] : []),
@@ -238,9 +248,9 @@ export function OrderWizard({
   const formError =
     capacityProblem ??
     (name.trim().length < 3 ? tr("cfg.fixName") : null) ??
-    (nameStatus.state !== "ok" ? (nameStatus.state === "bad" && nameStatus.reason ? nameStatus.reason : tr("cfg.fixName")) : null) ??
+    (nameStatus.state !== "ok" ? (nameStatus.state === "bad" && nameStatus.reason ? lm(nameStatus.reason) : tr("cfg.fixName")) : null) ??
     (addressMode === "subdomain" && subStatus.state !== "ok" ? tr("cfg.fixSub") : null) ??
-    (portInput && portStatus.state !== "available" ? (portStatus.state === "checking" ? "Checking the port…" : portStatus.message ?? "Choose an available port or leave the port empty") : null);
+    (portInput && portStatus.state !== "available" ? (portStatus.state === "checking" ? tr("cfg.portChecking") : portStatus.message ? localizePortMessage(portStatus.message, lang) : tr("cfg.portChoose")) : null);
   const topUpAmount = Math.max(Math.ceil(toMajor(missing) * 100) / 100, toMajor(settings.minTopUp));
 
   // The sticky mobile bar steps aside while the in-page checkout (or the site footer) is on screen, so two deploy buttons never sit side by side.
@@ -282,10 +292,10 @@ export function OrderWizard({
     const res = await validatePromo(promoInput);
     if (res.ok && res.data) {
       setPromo(res.data);
-      toast("success", `Promo ${res.data.code} applied`);
+      toast("success", tr("cfg.promoApplied", { code: res.data.code }));
     } else if (!res.ok) {
       setPromo(null);
-      toast("error", res.error);
+      toast("error", lm(res.error));
     }
   }
 
@@ -307,10 +317,10 @@ export function OrderWizard({
     });
     setPlacing(false);
     if (res.ok && res.data) {
-      toast("success", res.message ?? "Server ordered");
+      toast("success", res.message ?? tr("cfg.ordered"));
       router.push(`/dashboard/servers/${res.data.serverId}?welcome=1`);
       router.refresh();
-    } else if (!res.ok) toast("error", res.error);
+    } else if (!res.ok) toast("error", lm(res.error));
   }
 
   /** The primary action for the current state; the in-page button and the sticky mobile bar share it so they never drift apart. */
@@ -469,7 +479,7 @@ export function OrderWizard({
               <div className="mt-1.5 min-h-5 text-xs" data-testid="server-name-status" data-state={nameStatus.state}>
                 {nameStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
                 {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
-                {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {nameStatus.reason}</span>}
+                {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {lm(nameStatus.reason ?? "")}</span>}
               </div>
               <p className="mt-1 text-xs text-zinc-400">{tr("cfg.namePermanent")}</p>
             </label>
@@ -523,9 +533,9 @@ export function OrderWizard({
             )}
             <div className="mt-3 flex flex-wrap items-end gap-3">
               {proxySelected ? (
-                <p className="text-sm text-zinc-400" data-testid="proxy-version-note">Version: always the newest stable build.</p>
+                <p className="text-sm text-zinc-400" data-testid="proxy-version-note">{tr("cfg.proxyVersion")}</p>
               ) : (
-                <VersionPicker software={SOFTWARE_CARDS[softwareKey].software} value={version} onChange={setVersion} label={tr("cfg.version")} />
+                <VersionPicker software={SOFTWARE_CARDS[softwareKey].software} value={version} onChange={setVersion} label={tr("cfg.version")} lang={lang} />
               )}
               {!showSlider && javaBadge}
             </div>
@@ -563,26 +573,26 @@ export function OrderWizard({
                 <div className="mt-1.5 min-h-5 text-xs" data-testid="subdomain-status" data-state={subStatus.state}>
                   {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
                   {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
-                  {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {tr("cfg.taken")}{subStatus.reason ? `, ${subStatus.reason}` : ""}</span>}
+                  {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {subStatus.reason ? tr("cfg.takenWhy", { reason: lm(subStatus.reason) }) : tr("cfg.taken")}</span>}
                 </div>
               </div>
             )}
             <label className="mt-3 block" data-testid="port-choice">
-              <span className="label">Preferred port <span className="font-normal normal-case text-zinc-400">(optional, {nativeBedrock ? "UDP 19130+" : "TCP 25600+"})</span></span>
+              <span className="label">{tr("cfg.portLabel")} <span className="font-normal normal-case text-zinc-400">{withLtr(tr("cfg.portOpt"), "hint", nativeBedrock ? "UDP 19130+" : "TCP 25600+")}</span></span>
               <input
                 className="input num min-h-11 w-full sm:w-48"
                 inputMode="numeric"
                 dir="ltr"
-                placeholder={nativeBedrock ? "e.g. 19170" : "e.g. 25610"}
+                placeholder={tr("cfg.eg", { n: nativeBedrock ? 19170 : 25610 })}
                 value={portInput}
                 onChange={(e) => setPortInput(e.target.value.replace(/\D/g, "").slice(0, 5))}
                 data-testid="port-input"
               />
               <div className="mt-1.5 min-h-5 text-xs" data-testid="port-status" data-state={portStatus.state}>
-                {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
-                {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {sharedIp}:{portInput} is available</span>}
-                {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message}</span>}
-                {portStatus.state === "idle" && <span className="text-zinc-400">Leave empty and we pick the next free port.</span>}
+                {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
+                {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {withLtr(tr("cfg.portAvail"), "addr", `${sharedIp}:${portInput}`)}</span>}
+                {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message ? localizePortMessage(portStatus.message, lang) : ""}</span>}
+                {portStatus.state === "idle" && <span className="text-zinc-400">{tr("cfg.portIdle")}</span>}
               </div>
             </label>
           </Group>
@@ -632,7 +642,7 @@ export function OrderWizard({
               {deployAction("deploy-button", false)}
               {formError && <p className="text-center text-xs leading-snug text-ember">{formError}</p>}
               {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-ember">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
-              <PolicyNotice className="text-center text-xs text-zinc-400" />
+              <PolicyNotice className="text-center text-xs text-zinc-400" lang={lang} />
             </>
           )}
           <p className="text-center text-[11px] text-zinc-400">{tr("cfg.walletOnly")}</p>
@@ -658,6 +668,7 @@ export function OrderWizard({
         open={topUpOpen}
         onClose={() => setTopUpOpen(false)}
         initialAmount={topUpAmount}
+        lang={lang}
         config={{
           currency,
           minTopUp: settings.minTopUp,

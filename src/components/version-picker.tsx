@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type { Software } from "@prisma/client";
 import { checkJava, imageJava, recommendedJava } from "@/lib/java";
+import { translate, type Lang } from "@/lib/i18n-dict";
+import { localizeJavaMessage } from "@/lib/checkout-message-i18n";
 import { defaultVersionOf, filterVersions, staticVersions, type CatalogBuild, type VersionCatalog } from "@/lib/version-catalog-core";
 
 type Remote = VersionCatalog & { builds?: CatalogBuild[]; officialJava?: number | null };
@@ -20,6 +22,7 @@ export function VersionPicker({
   label = "Version",
   testId = "version-select",
   canRefresh = true,
+  lang = "en",
 }: {
   software: Software;
   value: string;
@@ -27,7 +30,10 @@ export function VersionPicker({
   label?: string;
   testId?: string;
   canRefresh?: boolean;
+  /** Language of the labels around the picker (default English; the panel switcher keeps English). */
+  lang?: Lang;
 }) {
+  const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
   const [remote, setRemote] = useState<Remote | null>(null);
   const [query, setQuery] = useState("");
   const [older, setOlder] = useState(false);
@@ -42,10 +48,10 @@ export function VersionPicker({
       const url = `/api/catalog/versions?software=${software}${version ? `&version=${encodeURIComponent(version)}` : ""}`;
       const res = await fetch(url, init);
       const body = (await res.json().catch(() => null)) as (Remote & { error?: string }) | null;
-      if (!res.ok || !body || body.error) throw new Error(body?.error ?? "Could not load the version list");
+      if (!res.ok || !body || body.error) throw new Error(body?.error ?? translate(lang, "ver.loadFail"));
       return body;
     },
-    [software],
+    [software, lang],
   );
 
   // the list follows the software ...
@@ -103,7 +109,7 @@ export function VersionPicker({
     try {
       setRemote(await load(undefined, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ software }) }));
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not refresh");
+      setMessage(e instanceof Error ? e.message : tr("ver.refreshFail"));
     } finally {
       setBusy(false);
     }
@@ -121,51 +127,51 @@ export function VersionPicker({
             {shown.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.id}
-                {v.channel === "snapshot" ? " (snapshot)" : v.channel === "old" ? " (very old)" : ""}
+                {v.channel === "snapshot" ? ` (${tr("ver.snapshot")})` : v.channel === "old" ? ` (${tr("ver.old")})` : ""}
               </option>
             ))}
           </select>
         </label>
         {list.length > 12 && (
           <label className="block w-full sm:w-40">
-            <span className="label">Search</span>
-            <input className="input min-h-11" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. 1.20" dir="ltr" data-testid="version-search" />
+            <span className="label">{tr("ver.search")}</span>
+            <input className="input min-h-11" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("cfg.eg", { n: "1.20" })} dir="ltr" data-testid="version-search" />
           </label>
         )}
         {canRefresh && (
-          <button type="button" className="btn-ghost min-h-11" onClick={refresh} disabled={busy} aria-label="Refresh version list" data-testid="version-refresh">
-            <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> Refresh
+          <button type="button" className="btn-ghost min-h-11" onClick={refresh} disabled={busy} aria-label={tr("ver.refreshAria")} data-testid="version-refresh">
+            <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> {tr("ver.refresh")}
           </button>
         )}
       </div>
       {(hasOlder || hasSnapshots) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
           {hasOlder && (
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={older} onChange={(e) => setOlder(e.target.checked)} data-testid="toggle-older" /> Older versions</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={older} onChange={(e) => setOlder(e.target.checked)} data-testid="toggle-older" /> {tr("ver.older")}</label>
           )}
           {hasSnapshots && (
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={snapshots} onChange={(e) => setSnapshots(e.target.checked)} data-testid="toggle-snapshots" /> Snapshots / experimental</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={snapshots} onChange={(e) => setSnapshots(e.target.checked)} data-testid="toggle-snapshots" /> {tr("ver.snapshots")}</label>
           )}
         </div>
       )}
       <p className="text-xs" data-testid="catalog-state">
         <span
           className={`badge border border-line ${remote?.state === "live" ? "bg-emerald-500/10 text-emerald-300" : remote?.state === "cache" ? "bg-white/[0.10] text-zinc-100 border-white/25" : "border-dashed bg-transparent text-white/58"}`}
-          title={remote?.state === "live" ? "Fetched from the official source just now" : remote?.state === "cache" ? "Recently fetched list, refreshed regularly" : "Built-in list, shown while the live list loads or is unreachable"}
+          title={remote?.state === "live" ? tr("ver.tipLive") : remote?.state === "cache" ? tr("ver.tipCache") : tr("ver.tipStatic")}
         >
-          {remote?.state === "live" ? "Live catalog" : remote?.state === "cache" ? "Cached catalog" : "Built-in catalog"}
+          {remote?.state === "live" ? tr("ver.live") : remote?.state === "cache" ? tr("ver.cache") : tr("ver.static")}
         </span>
       </p>
       {latestStable && (
         <p className="text-xs text-zinc-500 sf:text-zinc-400" data-testid="build-line">
-          Build: the newest stable build (#{latestStable.id}) is installed automatically.
+          {tr("ver.build", { id: latestStable.id })}
         </p>
       )}
       {(remote?.note || message) && <p className="text-xs text-amber-300" data-testid="catalog-note">{message ?? remote?.note}</p>}
       {official && java && official > recommendedJava(value, software) && (
-        <p className="text-xs text-amber-300">Mojang lists Java {official} for this version. Pick Java {official} under Java Runtime after creating the server.</p>
+        <p className="text-xs text-amber-300">{tr("ver.mojang", { n: official })}</p>
       )}
-      {java && java.level !== "ok" && <p className="text-xs text-amber-300">{java.message}</p>}
+      {java && java.level !== "ok" && <p className="text-xs text-amber-300">{localizeJavaMessage(java.message, lang)}</p>}
     </div>
   );
 }

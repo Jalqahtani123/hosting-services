@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
+import { translate, type Lang } from "@/lib/i18n-dict";
 
 export const POLICY_UPDATED = "15 December 2026";
 
@@ -31,13 +32,17 @@ export function PolicySection({ title, children }: { title: string; children: Re
   );
 }
 
-/** One line under checkout buttons and top-up forms. */
-export function PolicyNotice({ className }: { className?: string }) {
+/** One line under checkout buttons and top-up forms. `lang` translates the sentence and link labels (default English). */
+export function PolicyNotice({ className, lang = "en" }: { className?: string; lang?: Lang }) {
+  const link = "text-zinc-300 underline underline-offset-2 hover:text-white";
+  const parts: Record<string, ReactNode> = {
+    terms: <Link href="/terms" target="_blank" className={link}>{translate(lang, "policy.terms")}</Link>,
+    privacy: <Link href="/privacy" target="_blank" className={link}>{translate(lang, "policy.privacy")}</Link>,
+    refunds: <Link href="/refunds" target="_blank" className={link}>{translate(lang, "policy.refunds")}</Link>,
+  };
   return (
     <p className={className ?? "text-xs text-zinc-400"} data-testid="policy-notice">
-      By paying you agree to our <Link href="/terms" target="_blank" className="text-zinc-300 underline underline-offset-2 hover:text-white">Terms</Link>,{" "}
-      <Link href="/privacy" target="_blank" className="text-zinc-300 underline underline-offset-2 hover:text-white">Privacy Policy</Link> and{" "}
-      <Link href="/refunds" target="_blank" className="text-zinc-300 underline underline-offset-2 hover:text-white">Refund Policy</Link>.
+      {translate(lang, "policy.notice").split(/(\{terms\}|\{privacy\}|\{refunds\})/).map((seg, i) => (seg.startsWith("{") ? <Fragment key={i}>{parts[seg.slice(1, -1)]}</Fragment> : seg))}
     </p>
   );
 }
