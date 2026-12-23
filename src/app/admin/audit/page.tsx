@@ -70,47 +70,47 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <div className="card card-pad space-y-3" data-testid="staff-activity">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-semibold text-white">{actorRow.name ?? actorRow.email}</h2>
-              <p className="text-xs text-zinc-400">{actorRow.role === "ADMIN" ? "Owner" : actorRow.staffTitle ?? "Staff member"}{actorRow.isActive ? "" : " · suspended"} · activity summary</p>
+              <h2 className="font-semibold text-text-primary">{actorRow.name ?? actorRow.email}</h2>
+              <p className="text-xs text-text-secondary">{actorRow.role === "ADMIN" ? "Owner" : actorRow.staffTitle ?? "Staff member"}{actorRow.isActive ? "" : " · suspended"} · activity summary</p>
             </div>
-            <span className="badge bg-white/10 tabular-nums">{total} event(s)</span>
+            <span className="badge bg-bg-elevated tabular-nums">{total} event(s)</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {activity.map((a) => (
-              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-line px-3 py-1.5 text-xs hover:bg-white/5">
-                <span className="font-mono text-zinc-200">{a.action}</span> <span className="tabular-nums text-zinc-300">×{a._count._all}</span>
+              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-line px-3 py-1.5 text-xs hover:bg-bg-elevated">
+                <span className="font-mono text-text-primary">{a.action}</span> <span className="tabular-nums text-text-secondary">×{a._count._all}</span>
               </Link>
             ))}
-            {activity.length === 0 && <span className="text-sm text-zinc-500">No recorded activity yet.</span>}
+            {activity.length === 0 && <span className="text-sm text-text-secondary">No recorded activity yet.</span>}
           </div>
         </div>
       )}
-      <div className="card table-scroll">
+      <div className="card table-scroll table-scroll-sticky">
         <table className="data-table min-w-[48rem]">
           <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="whitespace-nowrap text-xs text-zinc-400">{dateTime(r.createdAt)}</td>
-                <td className="whitespace-nowrap text-sm">{r.actor ? r.actor.name ?? r.actor.email : <span className="text-zinc-500">system</span>}</td>
-                <td className="whitespace-nowrap"><span className="font-mono text-xs text-zinc-200">{r.action}</span></td>
-                <td className="whitespace-nowrap font-mono text-xs text-zinc-400">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 12)}` : ""}</td>
+                <td className="whitespace-nowrap text-xs text-text-secondary">{dateTime(r.createdAt)}</td>
+                <td className="whitespace-nowrap text-sm">{r.actor ? r.actor.name ?? r.actor.email : <span className="text-text-secondary">system</span>}</td>
+                <td className="whitespace-nowrap"><span className="font-mono text-xs text-text-primary">{r.action}</span></td>
+                <td className="whitespace-nowrap font-mono text-xs text-text-secondary">{r.targetType}{r.targetId ? `:${r.targetId.slice(0, 12)}` : ""}</td>
                 <td>
                   {/* The deleted account has no row anymore, so the entry is rendered from its stored details. */}
                   {r.action === "ADMIN_DELETED_USER" && r.details && typeof r.details === "object" && !Array.isArray(r.details) && (
-                    <div className="mb-1 text-xs text-red-300" data-testid="audit-deleted-user">
+                    <div className="mb-1 text-xs text-status-offline" data-testid="audit-deleted-user">
                       Deleted account <b>{String((r.details as Record<string, unknown>).email ?? "unknown")}</b>, {String((r.details as Record<string, unknown>).reason ?? "")}
                     </div>
                   )}
-                  <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-zinc-300">{r.details ? JSON.stringify(r.details) : ""}</pre>
+                  <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-text-secondary">{r.details ? JSON.stringify(r.details) : ""}</pre>
                 </td>
-                <td className="font-mono text-xs text-zinc-500">{r.ip ?? ""}</td>
+                <td className="font-mono text-xs text-text-secondary">{r.ip ?? ""}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="flex items-center justify-between text-sm text-zinc-400">
+      <div className="flex items-center justify-between text-sm text-text-secondary">
         <span>Page {page} of {pages}</span>
         <div className="flex gap-2">
           {page > 1 && <Link className="btn-ghost btn-sm" href={qs(page - 1)}>← Newer</Link>}

@@ -13,11 +13,11 @@ export function DemoModeCard({ state }: { state: DemoState }) {
   const confirm = useConfirm();
   if (!state.active && !state.disabledByAdmin) return null;
   return (
-    <section className="card card-pad border-amber-500/20" data-testid="demo-mode-card">
+    <section className="card card-pad border-status-pending/30" data-testid="demo-mode-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="flex flex-wrap items-center gap-2 font-semibold text-white"><FlaskConical className="h-4 w-4 text-white/50" /> Demo Mode</h2>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+          <h2 className="flex flex-wrap items-center gap-2 font-semibold text-text-primary"><FlaskConical className="h-4 w-4 text-text-secondary" /> Demo Mode</h2>
+          <p className="mt-1 max-w-2xl text-sm text-text-secondary">
             {state.active
               ? "Test payments are active (Stripe sandbox / SkipCash sandbox) and starter plans tagged as demo are listed. No real money is charged. Disabling removes only those demo plans. Accounts, wallet transactions and servers are never touched."
               : "Demo Mode was disabled here. Banners are hidden and the site runs as live production."}

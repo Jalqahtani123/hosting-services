@@ -40,30 +40,30 @@ function LiveStatus({ status, players, max }: { status: string; players: number 
   const online = status === "RUNNING";
   return (
     <div className="flex items-center gap-2 text-xs" data-testid="live-status">
-      <span className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-emerald-300" : "text-zinc-400")}>
-        <span className={cn("h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-zinc-600")} aria-hidden /> {online ? "Online" : "Offline"}
+      <span className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-status-online" : "text-text-secondary")}>
+        <span className={cn("h-2 w-2 rounded-full", online ? "bg-status-online" : "bg-text-muted")} aria-hidden /> {online ? "Online" : "Offline"}
       </span>
-      <span className="text-zinc-400 tabular-nums" data-testid="live-players">{online ? `${players ?? 0}${max ? `/${max}` : ""} players` : "-"}</span>
+      <span className="text-text-secondary tabular-nums" data-testid="live-players">{online ? `${players ?? 0}${max ? `/${max}` : ""} players` : "-"}</span>
     </div>
   );
 }
 
 function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   return (
-    <div className="rounded-xl border border-line bg-zinc-900 p-3 shadow">
+    <div className="rounded-xl border border-line bg-bg-surface p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-sm font-semibold text-white">{s.name}</span>
+        <span className="truncate text-sm font-semibold text-text-primary">{s.name}</span>
         <StatusBadge status={s.status} />
       </div>
-      <div className="mt-1 truncate font-mono text-[11px] text-zinc-400">{s.subdomain ? `${s.subdomain}.${domainSuffix}` : `${s.numericIp ?? "-"}:${s.port ?? ""}`}</div>
-      <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-zinc-400">
+      <div className="mt-1 truncate font-mono text-[11px] text-text-secondary">{s.subdomain ? `${s.subdomain}.${domainSuffix}` : `${s.numericIp ?? "-"}:${s.port ?? ""}`}</div>
+      <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-text-secondary">
         <span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" />{s.ramGb} GB</span>
         <span>{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version}</span>
-        {s.isExternal && <span className="badge bg-white/10">{s.countsTowardPool ? "External · in pool" : "External"}</span>}
-        {s.staffOnly && <span className="badge bg-white/[0.08] text-zinc-300">Staff only</span>}
+        {s.isExternal && <span className="badge bg-bg-elevated">{s.countsTowardPool ? "External · in pool" : "External"}</span>}
+        {s.staffOnly && <span className="badge bg-bg-elevated text-text-secondary">Staff only</span>}
       </div>
       {s.billingState === "GRACE_PERIOD" && s.graceEndsAt && (
-        <div className="mt-2 rounded-md bg-red-500/10 px-2 py-1 text-[11px] text-red-300">Unpaid · deletes in <Countdown to={s.graceEndsAt} className="font-mono font-semibold" /></div>
+        <div className="mt-2 rounded-lg bg-status-offline/15 px-2 py-1 text-[11px] text-status-offline">Unpaid · deletes in <Countdown to={s.graceEndsAt} className="font-mono font-semibold" /></div>
       )}
     </div>
   );
@@ -152,7 +152,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="display text-2xl">Servers & nodes</h1>
-          <p className="text-sm text-zinc-400">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
+          <p className="text-sm text-text-secondary">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {perms.broadcast && <button className="btn-ghost" data-testid="broadcast-node" onClick={() => setCast({ id: nodes[0]?.id ?? "", text: "Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", maintenance: false })}><Megaphone className="h-4 w-4" /> Broadcast to node</button>}
@@ -171,7 +171,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
           onChange={(v) => setView(v as View)}
         />
         <div className="relative min-w-56 flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-secondary" />
           <input className="input pl-9" placeholder="Search servers, owners, IPs…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
         </div>
         <select className="input !w-auto" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Status filter">
@@ -183,15 +183,15 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
 
       {servers.length === 0 && view !== "archived" && (
         <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="servers-empty">
-          <ServerIcon className="h-8 w-8 text-zinc-600" />
-          <p className="text-base font-semibold text-white">No customer servers deployed yet, ready for your first player order</p>
-          <p className="max-w-md text-sm text-zinc-400">Orders from the storefront appear here the moment they are paid. Staff can also import an existing server.</p>
+          <ServerIcon className="h-8 w-8 text-text-muted" />
+          <p className="text-base font-semibold text-text-primary">No customer servers deployed yet, ready for your first player order</p>
+          <p className="max-w-md text-sm text-text-secondary">Orders from the storefront appear here the moment they are paid. Staff can also import an existing server.</p>
         </div>
       )}
 
       {view === "table" && selectedIds.length > 0 && (
-        <div className="card card-pad flex flex-wrap items-center gap-2 border-white/30" data-testid="bulk-toolbar" role="toolbar" aria-label="Bulk server actions">
-          <span className="text-sm font-semibold text-white tabular-nums">{selectedIds.length} selected</span>
+        <div className="card card-pad flex flex-wrap items-center gap-2 border-border-strong" data-testid="bulk-toolbar" role="toolbar" aria-label="Bulk server actions">
+          <span className="text-sm font-semibold text-text-primary tabular-nums">{selectedIds.length} selected</span>
           {perms.power && (
             <button
               className="btn-ghost btn-sm"
@@ -211,50 +211,50 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       )}
 
       {view === "table" && servers.length > 0 && (
-        <div className="card table-scroll">
+        <div className="card table-scroll table-scroll-sticky">
           <table className="data-table min-w-[48rem]">
             <thead><tr><th className="w-8"><input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(visibleIds))} aria-label="Select all servers" data-testid="bulk-select-all" /></th><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
             <tbody>
               {filtered.map((s) => (
                 <tr key={s.id}>
                   <td><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name}`} data-testid={`bulk-select-${s.id}`} /></td>
-                  <td><div className="font-medium text-white">{s.name}</div><div className="text-xs text-zinc-500">{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version} · {s.provisioner}{s.isExternal ? " · imported" : ""}</div></td>
-                  <td className="text-zinc-300">{s.ownerLabel}</td>
-                  <td className="text-zinc-300">{s.nodeLabel ?? <span className="text-zinc-500">external</span>}</td>
+                  <td><div className="font-medium text-text-primary">{s.name}</div><div className="text-xs text-text-secondary">{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version} · {s.provisioner}{s.isExternal ? " · imported" : ""}</div></td>
+                  <td className="text-text-secondary">{s.ownerLabel}</td>
+                  <td className="text-text-secondary">{s.nodeLabel ?? <span className="text-text-secondary">external</span>}</td>
                   <td className="font-mono text-xs">
                     {s.numericIp}:{s.port}
-                    {s.bedrockPort && <div className="text-zinc-500">bedrock udp {s.bedrockPort}</div>}
+                    {s.bedrockPort && <div className="text-text-secondary">bedrock udp {s.bedrockPort}</div>}
                     {s.subdomain && (
                       <div className="flex items-center gap-1">
-                        <span className="text-zinc-200">{s.subdomain}.{domainSuffix}</span>
+                        <span className="text-text-primary">{s.subdomain}.{domainSuffix}</span>
                         <span
                           title={s.dnsError ?? (s.dnsStatus === "ACTIVE" ? "A + SRV live" : s.dnsStatus === "PENDING" ? "DNS sync in progress" : "DNS not automated")}
-                          className={cn("badge whitespace-nowrap !px-1.5", s.dnsStatus === "ACTIVE" ? "bg-emerald-500/15 text-emerald-300" : s.dnsStatus === "ERROR" ? "bg-red-500/15 text-red-300" : "bg-amber-500/15 text-amber-300")}
+                          className={cn("badge whitespace-nowrap !px-1.5", s.dnsStatus === "ACTIVE" ? "bg-status-online/15 text-status-online" : s.dnsStatus === "ERROR" ? "bg-status-offline/15 text-status-offline" : "bg-status-pending/15 text-status-pending")}
                         >
                           {s.dnsStatus === "ACTIVE" ? "DNS" : s.dnsStatus === "ERROR" ? "DNS!" : s.dnsStatus === "PENDING" ? "DNS…" : "no DNS"}
                         </span>
-                        <button className="rounded p-0.5 text-zinc-500 hover:text-white" title="Re-sync DNS" aria-label={`Re-sync DNS for ${s.name}`} onClick={() => run(() => resyncDns(s.id))}>
+                        <button className="rounded p-0.5 text-text-secondary hover:text-text-primary" title="Re-sync DNS" aria-label={`Re-sync DNS for ${s.name}`} onClick={() => run(() => resyncDns(s.id))}>
                           <RotateCw className="h-3 w-3" />
                         </button>
                       </div>
                     )}
                   </td>
-                  <td className="text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB
-                    {s.vcpu.state === "enforced" && <div><span className="badge bg-emerald-500/15 text-emerald-300 !px-1.5" data-testid="vcpu-enforced">vCPU Enforced ({s.vcpu.vcpu} vCPU)</span></div>}
-                    {s.vcpu.state === "not-enforced" && <div><span className="badge bg-amber-500/15 text-amber-300 !px-1.5" data-testid="vcpu-not-enforced">vCPU not enforced</span></div>}
-                    {!s.countsTowardPool && <div className="text-zinc-500">excluded from pool</div>}</td>
+                  <td className="font-mono text-xs">{s.ramGb} GB · {s.cpuCores} vCPU · {s.storageGb} GB
+                    {s.vcpu.state === "enforced" && <div><span className="badge bg-status-online/15 text-status-online !px-1.5" data-testid="vcpu-enforced">vCPU Enforced ({s.vcpu.vcpu} vCPU)</span></div>}
+                    {s.vcpu.state === "not-enforced" && <div><span className="badge bg-status-pending/15 text-status-pending !px-1.5" data-testid="vcpu-not-enforced">vCPU not enforced</span></div>}
+                    {!s.countsTowardPool && <div className="text-text-secondary">excluded from pool</div>}</td>
                   <td className="text-xs">
                     {s.monthlyPrice ? formatMoney(s.monthlyPrice, currency) : "-"}
                     {s.billingState === "GRACE_PERIOD" && s.graceEndsAt ? (
-                      <div className="mt-1 inline-flex items-center gap-1 rounded bg-red-500/15 px-1.5 py-0.5 text-red-300" title="Unpaid, server is paused and will be deleted when the countdown ends">
+                      <div className="mt-1 inline-flex items-center gap-1 rounded bg-status-offline/15 px-1.5 py-0.5 text-status-offline" title="Unpaid, server is paused and will be deleted when the countdown ends">
                         <AlertOctagon className="h-3 w-3" /> <Countdown to={s.graceEndsAt} className="font-mono font-semibold" /> left
                       </div>
                     ) : (
-                      <div className="text-zinc-500">{shortDate(s.expiresAt)}</div>
+                      <div className="text-text-secondary">{shortDate(s.expiresAt)}</div>
                     )}
-                    {s.staffOnly && <div className="mt-1"><span className="badge bg-white/[0.08] text-zinc-300">Staff only</span></div>}
+                    {s.staffOnly && <div className="mt-1"><span className="badge bg-bg-elevated text-text-secondary">Staff only</span></div>}
                   </td>
-                  <td><LiveStatus status={s.status} players={s.lastPlayers} max={s.lastMaxPlayers} /><div className="mt-1"><StatusBadge status={s.status} /></div>{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-orange-300" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
+                  <td><LiveStatus status={s.status} players={s.lastPlayers} max={s.lastMaxPlayers} /><div className="mt-1"><StatusBadge status={s.status} /></div>{s.suspendedReason && <div className="mt-1 max-w-40 truncate text-[11px] text-status-pending" title={s.suspendedReason}>{s.suspendedReason}</div>}</td>
                   <td className="text-right">
                     <div className="inline-flex flex-wrap justify-end gap-1">
                       <Link href={`/dashboard/servers/${s.id}`} className="btn-primary btn-sm" data-testid={`manage-server-${s.id}`} title="Open this server's control panel"><ExternalLink className="h-3.5 w-3.5" /> Manage Server</Link>
@@ -266,14 +266,14 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         </>
                       )}
                       {isAdmin && <button
-                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-zinc-300")}
+                        className={cn("btn-ghost btn-sm", s.staffOnly && "text-text-secondary")}
                         title={s.staffOnly ? "Staff only, click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
                       </button>}
                       {isAdmin && s.status !== "TERMINATED" && s.status !== "ARCHIVED" && <button
-                        className={cn("btn-ghost btn-sm", s.showOnStatus && "text-zinc-200")}
+                        className={cn("btn-ghost btn-sm", s.showOnStatus && "text-text-primary")}
                         title={s.showOnStatus ? "Listed on the public status page, click to hide it" : "List on the public status page (needs a subdomain)"}
                         aria-pressed={s.showOnStatus}
                         aria-label={`${s.showOnStatus ? "Hide" : "Show"} ${s.name} on the public status page`}
@@ -290,22 +290,22 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         <>
                           <button className="btn-ghost btn-sm" title="Edit" onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
                           {s.status === "SUSPENDED" ? (
-                            <button className="btn-ghost btn-sm text-zinc-200" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
+                            <button className="btn-ghost btn-sm text-text-primary" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
                           ) : (
-                            <button className="btn-ghost btn-sm text-orange-300" title="Suspend" onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
+                            <button className="btn-ghost btn-sm text-status-pending" title="Suspend" onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
                           )}
                           {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
-                          {s.ghost && <button className="btn-ghost btn-sm text-red-300" title="Delete record (external / unlinked server)" data-testid={`delete-record-${s.id}`} onClick={async () => { if (await confirm({ title: `Delete the record for ${s.name}?`, body: "Hard-deletes this external / unlinked server's record, its Cloudflare DNS records and its port. A linked Crafty server is deleted too (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: s.name })) void run(() => adminDeleteServerRecordAction(s.id, s.name)); }}><Trash2 className="h-3.5 w-3.5" /> Delete record</button>}
+                          {s.ghost && <button className="btn-ghost btn-sm text-status-offline" title="Delete record (external / unlinked server)" data-testid={`delete-record-${s.id}`} onClick={async () => { if (await confirm({ title: `Delete the record for ${s.name}?`, body: "Hard-deletes this external / unlinked server's record, its Cloudflare DNS records and its port. A linked Crafty server is deleted too (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: s.name })) void run(() => adminDeleteServerRecordAction(s.id, s.name)); }}><Trash2 className="h-3.5 w-3.5" /> Delete record</button>}
                           {s.hasFolder && <a className="btn-ghost btn-sm" title="Download server ZIP" aria-label={`Download ${s.name} as ZIP`} href={`/api/admin/servers/${s.id}/download`} data-testid={`download-zip-${s.id}`}><Download className="h-3.5 w-3.5" /></a>}
-                          {!s.ghost && s.provisioner !== "CRAFTY" && <button className="btn-ghost btn-sm text-amber-300" title="Archive & delete" data-testid={`archive-${s.id}`} onClick={async () => { if (await confirm({ title: `Archive ${s.name}?`, body: "Stops and removes the container, frees its port and Cloudflare records, and moves the data folder to the archive. The name stays reserved and you can restore it later.", confirmLabel: "Archive & delete", typed: s.name })) void run(() => archiveServerAction(s.id, s.name)); }}><Archive className="h-3.5 w-3.5" /></button>}
-                          <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                          {!s.ghost && s.provisioner !== "CRAFTY" && <button className="btn-ghost btn-sm text-status-pending" title="Archive & delete" data-testid={`archive-${s.id}`} onClick={async () => { if (await confirm({ title: `Archive ${s.name}?`, body: "Stops and removes the container, frees its port and Cloudflare records, and moves the data folder to the archive. The name stays reserved and you can restore it later.", confirmLabel: "Archive & delete", typed: s.name })) void run(() => archiveServerAction(s.id, s.name)); }}><Archive className="h-3.5 w-3.5" /></button>}
+                          <button className="btn-ghost btn-sm text-status-offline" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
                       )}
                     </div>
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-zinc-500">No servers match.</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={9} className="py-8 text-center text-text-secondary">No servers match.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -335,13 +335,13 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                 const items = filtered.filter((s) => s.ownerId === u.id);
                 return (
                   <Droppable key={u.id} id={`user:${u.id}`} className="w-72 shrink-0 rounded-2xl border border-line bg-canvas transition">
-                    <div className="border-b border-white/5 p-3">
-                      <div className="truncate font-semibold text-white">{u.name ?? u.email}</div>
-                      <div className="truncate text-xs text-zinc-500">{u.email} · {items.length} server(s) · {items.reduce((a, s) => a + s.ramGb, 0)} GB</div>
+                    <div className="border-b border-border-subtle p-3">
+                      <div className="truncate font-semibold text-text-primary">{u.name ?? u.email}</div>
+                      <div className="truncate text-xs text-text-secondary">{u.email} · {items.length} server(s) · {items.reduce((a, s) => a + s.ramGb, 0)} GB</div>
                     </div>
                     <div className="min-h-24 space-y-2 p-3">
                       {items.map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
-                      {items.length === 0 && <p className="py-6 text-center text-xs text-zinc-600">Drop a server to assign it</p>}
+                      {items.length === 0 && <p className="py-6 text-center text-xs text-text-muted">Drop a server to assign it</p>}
                     </div>
                   </Droppable>
                 );
@@ -354,26 +354,26 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                   const ram = pool.reduce((a, s) => a + s.ramGb, 0);
                   return (
                     <Droppable key={n.id} id={`node:${n.id}`} className="w-80 shrink-0 rounded-2xl border border-line bg-canvas transition">
-                      <div className="space-y-2 border-b border-white/5 p-3">
+                      <div className="space-y-2 border-b border-border-subtle p-3">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-white">{n.flag} {n.name}</span>
+                          <span className="font-semibold text-text-primary">{n.flag} {n.name}</span>
                           <StatusBadge status={n.status} />
                         </div>
-                        <div className="text-xs text-zinc-500">{n.region} · {n.provisioner}</div>
-                        <div className="text-xs text-zinc-400">Slots {pool.length}/{n.maxSlots}</div>
+                        <div className="text-xs text-text-secondary">{n.region} · {n.provisioner}</div>
+                        <div className="text-xs text-text-secondary">Slots {pool.length}/{n.maxSlots}</div>
                         <ProgressBar value={pool.length} max={n.maxSlots || 1} />
-                        <div className="text-xs text-zinc-400">RAM {ram}/{n.maxRamGb} GB</div>
+                        <div className="text-xs text-text-secondary">RAM {ram}/{n.maxRamGb} GB</div>
                         <ProgressBar value={ram} max={n.maxRamGb || 1} tone="accent" />
                       </div>
                       <div className="min-h-24 space-y-2 p-3">
                         {items.map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
-                        {items.length === 0 && <p className="py-6 text-center text-xs text-zinc-600">Drop a server to migrate it here</p>}
+                        {items.length === 0 && <p className="py-6 text-center text-xs text-text-muted">Drop a server to migrate it here</p>}
                       </div>
                     </Droppable>
                   );
                 })}
                 <div className="w-72 shrink-0 rounded-2xl border border-dashed border-line p-3">
-                  <div className="mb-2 font-semibold text-zinc-300">External / unassigned</div>
+                  <div className="mb-2 font-semibold text-text-secondary">External / unassigned</div>
                   <div className="space-y-2">
                     {filtered.filter((s) => !s.nodeId).map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
                   </div>
@@ -388,7 +388,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       <Modal open={!!confirmMove} onClose={() => setConfirmMove(null)} title={confirmMove?.kind === "user" ? "Reassign ownership?" : "Migrate to another node?"}>
         {confirmMove && (
           <>
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-text-secondary">
               {confirmMove.kind === "user" ? (
                 <>Transfer <strong>{confirmMove.server.name}</strong> from {confirmMove.server.ownerLabel} to <strong>{confirmMove.label}</strong>? The new owner gets full control and billing.</>
               ) : (
@@ -422,7 +422,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
               if (r.ok) setCast(null);
             }}
           >
-            <p className="text-sm text-zinc-400">Sent as <code>/say [Maintenance] …</code> to every running server on the node.</p>
+            <p className="text-sm text-text-secondary">Sent as <code>/say [Maintenance] …</code> to every running server on the node.</p>
             <select className="input" value={cast.id} onChange={(e) => setCast({ ...cast, id: e.target.value })} aria-label="Node">
               {nodes.map((n) => <option key={n.id} value={n.id}>{n.flag} {n.name}</option>)}
             </select>
@@ -442,7 +442,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
               if (await bulk("say", sayOpen)) setSayOpen(null);
             }}
           >
-            <p className="text-sm text-zinc-400">Sent as <code>/say …</code> to each selected server that is running; stopped servers are reported as failed.</p>
+            <p className="text-sm text-text-secondary">Sent as <code>/say …</code> to each selected server that is running; stopped servers are reported as failed.</p>
             <textarea className="input min-h-20" maxLength={200} value={sayOpen} onChange={(e) => setSayOpen(e.target.value)} aria-label="Broadcast message" data-testid="bulk-say-message" />
             <button className="btn-primary w-full" disabled={pending || !sayOpen.trim()}><MessageSquare className="h-4 w-4" /> Send to selected</button>
           </form>
@@ -458,7 +458,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
               if (r.ok) setSuspendFor(null);
             }}
           >
-            <p className="text-sm text-zinc-400">The server is stopped immediately and its owner sees the reason below.</p>
+            <p className="text-sm text-text-secondary">The server is stopped immediately and its owner sees the reason below.</p>
             <input className="input" value={suspendFor.reason} onChange={(e) => setSuspendFor({ ...suspendFor, reason: e.target.value })} aria-label="Suspension reason" maxLength={200} />
             <button className="btn-danger w-full" disabled={pending}><Ban className="h-4 w-4" /> Suspend server</button>
           </form>
@@ -484,7 +484,7 @@ function portWarning(port: number, view: PortPoolView, nodeId: string | null) {
   const text = outsidePoolWarning(port, view, nodeId);
   if (!text) return null;
   return (
-    <span className="badge max-w-full items-start whitespace-normal !rounded-xl bg-amber-500/15 py-1 text-left leading-snug text-amber-300" role="status" data-testid="port-pool-warning">
+    <span className="badge max-w-full items-start whitespace-normal !rounded-xl bg-status-pending/15 py-1 text-left leading-snug text-status-pending" role="status" data-testid="port-pool-warning">
       <AlertTriangle className="mt-px h-3 w-3 shrink-0" /> {text}
     </span>
   );
@@ -561,7 +561,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
             </label>
           </div>
           <textarea className="input h-56 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} placeholder={format === "csv" ? CSV_EXAMPLE : JSON_EXAMPLE} />
-          <p className="text-xs text-zinc-500">Columns: name, numericIp, port, subdomain, ramGb, cpuCores, storageGb, software, version, ownerEmail or ownerId, nodeId, containerId, pterodactylId, pterodactylUuid, countsTowardPool (true/false), monthlyPrice.</p>
+          <p className="text-xs text-text-secondary">Columns: name, numericIp, port, subdomain, ramGb, cpuCores, storageGb, software, version, ownerEmail or ownerId, nodeId, containerId, pterodactylId, pterodactylUuid, countsTowardPool (true/false), monthlyPrice.</p>
           <button
             className="btn-primary"
             disabled={pending || !text.trim()}
@@ -575,7 +575,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           {results && (
             <ul className="max-h-48 space-y-1 overflow-y-auto text-xs scrollbar-thin">
               {results.map((r) => (
-                <li key={r.row} className={cn(r.ok ? "text-zinc-200" : "text-red-400")}>Row {r.row} · {r.name || "-"}: {r.ok ? "imported" : r.error}</li>
+                <li key={r.row} className={cn(r.ok ? "text-text-primary" : "text-status-offline")}>Row {r.row} · {r.name || "-"}: {r.ok ? "imported" : r.error}</li>
               ))}
             </ul>
           )}

@@ -133,9 +133,9 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
         <div className="flex items-center gap-2">
           <input className="input font-mono" value={f.slug} maxLength={32} data-testid="mode-slug" onChange={(e) => { setSlugTouched(true); set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); }} />
           <span className="inline-flex w-28 shrink-0 items-center gap-1 text-xs" data-testid="mode-slug-status" data-state={slugState.s}>
-            {slugState.s === "checking" && <><Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" /> Checking</>}
-            {slugState.s === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> Available</span>}
-            {slugState.s === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400" title={slugState.reason}><XCircle className="h-3.5 w-3.5" /> {slugState.reason === "Already used" ? "Taken" : "Invalid"}</span>}
+            {slugState.s === "checking" && <><Loader2 className="h-3.5 w-3.5 animate-spin text-text-secondary" /> Checking</>}
+            {slugState.s === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-text-primary"><CheckCircle2 className="h-3.5 w-3.5" /> Available</span>}
+            {slugState.s === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-status-offline" title={slugState.reason}><XCircle className="h-3.5 w-3.5" /> {slugState.reason === "Already used" ? "Taken" : "Invalid"}</span>}
           </span>
         </div>
       </Field>
@@ -149,7 +149,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
       <Field label="Accent color">
         <div className="flex flex-wrap items-center gap-2">
           {ACCENT_SWATCHES.map((c) => (
-            <button key={c} type="button" aria-label={c} onClick={() => set("accentColor", c)} className={cn("h-7 w-7 rounded-full border-2 transition", f.accentColor.toLowerCase() === c ? "border-white" : "border-transparent")} style={{ background: c }} />
+            <button key={c} type="button" aria-label={c} onClick={() => set("accentColor", c)} className={cn("h-7 w-7 rounded-full border-2 transition", f.accentColor.toLowerCase() === c ? "border-border-strong" : "border-transparent")} style={{ background: c }} />
           ))}
           <input className="input w-28 font-mono" value={f.accentColor} maxLength={7} onChange={(e) => set("accentColor", e.target.value)} aria-label="Accent hex" data-testid="mode-accent" />
           <input type="color" className="h-9 w-9 cursor-pointer rounded border border-line bg-transparent" value={safeAccent(f.accentColor)} onChange={(e) => set("accentColor", e.target.value)} aria-label="Pick color" />
@@ -159,7 +159,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
       <Field label="Icon">
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
           {NETWORK_ICON_LIST.map((n) => (
-            <button key={n} type="button" title={n} aria-label={n} aria-pressed={f.iconName === n} onClick={() => set("iconName", n)} className={cn("flex h-10 items-center justify-center rounded-lg border transition", f.iconName === n ? "border-white/40 bg-white/[0.07] text-zinc-200" : "border-line text-zinc-400 hover:text-white")}>
+            <button key={n} type="button" title={n} aria-label={n} aria-pressed={f.iconName === n} onClick={() => set("iconName", n)} className={cn("flex h-10 items-center justify-center rounded-lg border transition", f.iconName === n ? "border-border-strong bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:text-text-primary")}>
               <NetworkIcon name={n} className="h-5 w-5" />
             </button>
           ))}
@@ -196,7 +196,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
             <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
               <Field label="Host"><input className="input font-mono" dir="ltr" value={f.pingHost} placeholder="play.driftpvp.fun" onChange={(e) => set("pingHost", e.target.value)} data-testid="mode-ping-host" /></Field>
               <Field label="Port"><input className="input font-mono" dir="ltr" inputMode="numeric" value={f.pingPort} placeholder="25565" onChange={(e) => set("pingPort", e.target.value.replace(/\D/g, "").slice(0, 5))} data-testid="mode-ping-port" /></Field>
-              <p className="text-xs text-zinc-500 sm:col-span-2">The panel pings with Minecraft Server List Ping every ~30 s (1.5 s timeout). Unreachable = shown as Maintenance.</p>
+              <p className="text-xs text-text-secondary sm:col-span-2">The panel pings with Minecraft Server List Ping every ~30 s (1.5 s timeout). Unreachable = shown as Maintenance.</p>
             </div>
           )}
           {f.pingSource === "MANUAL" && (
@@ -219,7 +219,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
           <span className="label !mb-0">Live preview</span>
           <div className="inline-flex rounded-lg border border-line p-0.5 text-xs">
             {(["en", "ar"] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setPreviewLang(l)} className={cn("rounded-md px-2.5 py-1 font-semibold", previewLang === l ? "bg-brand text-zinc-950" : "text-zinc-300")}>{l === "en" ? "EN" : "عربي"}</button>
+              <button key={l} type="button" onClick={() => setPreviewLang(l)} className={cn("rounded-lg px-2.5 py-1 font-semibold", previewLang === l ? "bg-brand text-accent-text" : "text-text-secondary")}>{l === "en" ? "EN" : "عربي"}</button>
             ))}
           </div>
         </div>
@@ -228,8 +228,8 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
         </div>
       </div>
 
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-zinc-950/90 px-1 py-3 backdrop-blur">
-        {problem && <span className="me-auto text-xs text-amber-300">{problem}</span>}
+      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-bg-surface px-1 py-3">
+        {problem && <span className="me-auto text-xs text-status-pending">{problem}</span>}
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
         <button type="button" className="btn-primary" disabled={pending || !!problem} onClick={save} data-testid="mode-save">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {editing ? "Save changes" : "Add mode"}
@@ -273,13 +273,13 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
           <h1 className="display text-2xl">Network showcase</h1>
-          <p className="max-w-2xl text-sm text-zinc-400">The live game modes shown on the homepage and /servers. Drag to reorder, the order saves as soon as you drop. Online counts refresh about every 30 seconds.</p>
+          <p className="max-w-2xl text-sm text-text-secondary">The live game modes shown on the homepage and /servers. Drag to reorder, the order saves as soon as you drop. Online counts refresh about every 30 seconds.</p>
         </div>
         <button className="btn-primary shrink-0" onClick={() => setAdding(true)} data-testid="add-network-mode"><Plus className="h-4 w-4" /> Add server / game mode</button>
       </div>
 
       {modes.length === 0 ? (
-        <div className="card card-pad text-center text-zinc-400">No modes yet, add your first game mode.</div>
+        <div className="card card-pad text-center text-text-secondary">No modes yet, add your first game mode.</div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -290,23 +290,23 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
                     {(h) => (
                       <div className={cn("card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap", !m.isVisible && "opacity-60")} data-testid={`network-row-${m.slug}`}>
                         <DragHandle {...h} />
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 text-ice"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 text-accent-primary"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1 basis-40">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="truncate font-semibold text-white">{m.nameEn}</span>
-                            <span className="truncate text-sm text-zinc-500" dir="rtl">{m.nameAr}</span>
-                            {m.isFeatured && <span className="badge bg-white/[0.07] text-zinc-200">Featured</span>}
+                            <span className="truncate font-semibold text-text-primary">{m.nameEn}</span>
+                            <span className="truncate text-sm text-text-secondary" dir="rtl">{m.nameAr}</span>
+                            {m.isFeatured && <span className="badge bg-bg-elevated text-text-primary">Featured</span>}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
+                          <div className="flex flex-wrap items-center gap-x-3 text-xs text-text-secondary">
                             <code>{m.slug}</code>
-                            <span className="inline-flex items-center gap-1.5 tabular-nums"><span className={cn("h-2 w-2 rounded-full", m.cachedOnline ? "bg-emerald-400" : "bg-white/25")} />{m.cachedOnline ? `${m.cachedOnlinePlayers} / ${m.cachedMaxPlayers}` : "Maintenance"}</span>
+                            <span className="inline-flex items-center gap-1.5 tabular-nums"><span className={cn("h-2 w-2 rounded-full", m.cachedOnline ? "bg-status-online" : "bg-bg-elevated")} />{m.cachedOnline ? `${m.cachedOnlinePlayers} / ${m.cachedMaxPlayers}` : "Maintenance"}</span>
                             <span>{m.pingSource === "CRAFTY" ? "Crafty" : m.pingSource === "PING" ? `Ping ${m.pingHost}:${m.pingPort}` : "Manual"}</span>
                             {m.lastPingedAt && <span>pinged <TimeAgo date={m.lastPingedAt} /></span>}
                           </div>
                         </div>
                         <OptimisticToggle checked={m.isVisible} action={(v) => setNetworkModeVisible(m.id, v)} label={<span className="text-xs">Visible</span>} />
                         <button className="btn-ghost btn-sm" onClick={() => setEditing(m)} data-testid={`network-edit-${m.slug}`}><Pencil className="h-3.5 w-3.5" /> Edit</button>
-                        <button className="btn-ghost btn-sm text-red-400" onClick={() => setDeleting(m)} aria-label={`Delete ${m.nameEn}`} data-testid={`network-delete-${m.slug}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm text-status-offline" onClick={() => setDeleting(m)} aria-label={`Delete ${m.nameEn}`} data-testid={`network-delete-${m.slug}`}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     )}
                   </SortableItem>
@@ -328,7 +328,7 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
       <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete this mode?">
         {deleting && (
           <div className="space-y-4">
-            <p className="text-sm text-zinc-300">“{deleting.nameEn}” will be removed from the storefront and /servers. This can&apos;t be undone.</p>
+            <p className="text-sm text-text-secondary">“{deleting.nameEn}” will be removed from the storefront and /servers. This can&apos;t be undone.</p>
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={() => setDeleting(null)}>Cancel</button>
               <button

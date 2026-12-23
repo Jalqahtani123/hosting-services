@@ -25,7 +25,7 @@ export default async function AdminSettingsPage() {
         }))}
       />
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-white">Growth &amp; alerts</h2>
+        <h2 className="text-base font-semibold text-text-primary">Growth &amp; alerts</h2>
         <GrowthSettingsCard
           currency={s.currency}
           initial={{

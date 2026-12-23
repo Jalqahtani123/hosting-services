@@ -24,34 +24,34 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
   if (rows.length === 0) {
     return (
       <div className="card card-pad flex flex-col items-center gap-2 py-12 text-center" data-testid="archived-empty">
-        <Archive className="h-8 w-8 text-zinc-600" />
-        <p className="text-base font-semibold text-white">No archived servers</p>
-        <p className="max-w-md text-sm text-zinc-400">Servers you archive keep their data folder and name reserved here until you restore or purge them.</p>
+        <Archive className="h-8 w-8 text-text-muted" />
+        <p className="text-base font-semibold text-text-primary">No archived servers</p>
+        <p className="max-w-md text-sm text-text-secondary">Servers you archive keep their data folder and name reserved here until you restore or purge them.</p>
       </div>
     );
   }
 
   return (
     <>
-      <div className="card table-scroll" data-testid="archived-list">
+      <div className="card table-scroll table-scroll-sticky" data-testid="archived-list">
         <table className="data-table">
           <thead><tr><th>Server</th><th>Owner</th><th>Archived</th><th>Folder</th><th className="text-right">Actions</th></tr></thead>
           <tbody>
             {rows.map((s) => (
               <tr key={s.id} data-testid={`archived-row-${s.id}`}>
                 <td>
-                  <div className="font-medium text-white">{s.name}</div>
-                  <div className="text-xs text-zinc-500">{s.ramGb} GB · {s.software} {s.version}</div>
+                  <div className="font-medium text-text-primary">{s.name}</div>
+                  <div className="text-xs text-text-secondary">{s.ramGb} GB · {s.software} {s.version}</div>
                 </td>
-                <td className="text-sm text-zinc-300">{s.ownerLabel}</td>
-                <td className="text-sm text-zinc-300 tabular-nums">{s.archivedAt ? shortDate(s.archivedAt) : "-"}</td>
-                <td className="font-mono text-xs text-zinc-400">{s.hasFolder ? (s.slug ? `customer_${s.slug}` : "legacy folder") : "no folder"}</td>
+                <td className="text-sm text-text-secondary">{s.ownerLabel}</td>
+                <td className="text-sm text-text-secondary tabular-nums">{s.archivedAt ? shortDate(s.archivedAt) : "-"}</td>
+                <td className="font-mono text-xs text-text-secondary">{s.hasFolder ? (s.slug ? `customer_${s.slug}` : "legacy folder") : "no folder"}</td>
                 <td>
                   <div className="flex flex-wrap justify-end gap-1.5">
                     {s.hasFolder && <a className="btn-ghost btn-sm" href={`/api/admin/servers/${s.id}/download`} data-testid={`archived-download-${s.id}`}><Download className="h-3.5 w-3.5" /> ZIP</a>}
-                    <button className="btn-ghost btn-sm text-zinc-200" data-testid={`archived-restore-${s.id}`} onClick={() => { setStart(false); setBilling("KEEP"); setRestoring(s); }}><RotateCcw className="h-3.5 w-3.5" /> Restore</button>
+                    <button className="btn-ghost btn-sm text-text-primary" data-testid={`archived-restore-${s.id}`} onClick={() => { setStart(false); setBilling("KEEP"); setRestoring(s); }}><RotateCcw className="h-3.5 w-3.5" /> Restore</button>
                     <button
-                      className="btn-ghost btn-sm text-red-300"
+                      className="btn-ghost btn-sm text-status-offline"
                       data-testid={`archived-purge-${s.id}`}
                       disabled={pending}
                       onClick={async () => {
@@ -73,7 +73,7 @@ export function ArchivedServers({ rows }: { rows: ArchivedRow[] }) {
       <Modal open={!!restoring} onClose={() => setRestoring(null)} title={`Restore ${restoring?.name ?? ""}`}>
         {restoring && (
           <div className="space-y-4" data-testid="restore-dialog">
-            <p className="text-sm text-zinc-300">The folder moves back to its permanent name, a fresh port is allocated, the container is recreated and DNS is re-synced.</p>
+            <p className="text-sm text-text-secondary">The folder moves back to its permanent name, a fresh port is allocated, the container is recreated and DNS is re-synced.</p>
             <Toggle checked={start} onChange={setStart} label="Start the server after restoring" />
             <Field label="Billing state" hint={restoring.expiresAt && new Date(restoring.expiresAt).getTime() <= Date.now() ? "The paid term already expired, keeping the previous state puts it in grace period." : undefined}>
               <select className="input" value={billing} onChange={(e) => setBilling(e.target.value as "KEEP" | "ACTIVE")} data-testid="restore-billing">

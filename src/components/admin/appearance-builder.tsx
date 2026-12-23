@@ -27,8 +27,8 @@ function SectionEditor({ section, onChange, arabic }: { section: HomepageSection
   const p = section.props;
   const fields = arabic ? SECTION_FIELDS[section.type].filter((k) => (LOCALIZED_FIELDS as readonly string[]).includes(k)) : SECTION_FIELDS[section.type];
   return (
-    <div className="space-y-3 border-t border-white/5 px-3 pb-3 pt-3" dir={arabic ? "rtl" : undefined}>
-      {arabic && <p className="text-xs text-zinc-500" dir="ltr">Arabic copy for visitors who pick عربي. Leave a field empty to use our default Arabic text.</p>}
+    <div className="space-y-3 border-t border-border-subtle px-3 pb-3 pt-3" dir={arabic ? "rtl" : undefined}>
+      {arabic && <p className="text-xs text-text-secondary" dir="ltr">Arabic copy for visitors who pick عربي. Leave a field empty to use our default Arabic text.</p>}
       {fields.map((key) => {
         if (key === "items")
           return (
@@ -119,11 +119,11 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
 
   return (
     <div className="-mx-3 -my-6 grid sm:-mx-4 grid-cols-[minmax(0,1fr)] lg:-mx-8 lg:h-[calc(100vh-57px)] lg:grid-cols-[440px_minmax(0,1fr)]">
-      <div className="flex h-[85vh] min-h-0 min-w-0 flex-col border-b border-line bg-zinc-950 lg:h-auto lg:border-b-0 lg:border-r">
+      <div className="flex h-[85vh] min-h-0 min-w-0 flex-col border-b border-line bg-bg-canvas lg:h-auto lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-2 border-b border-line p-4">
           <div>
             <h1 className="display text-lg">Storefront builder</h1>
-            <p className="text-xs text-zinc-500">{dirty ? "Unsaved changes, preview is live" : "All changes published"}</p>
+            <p className="text-xs text-text-secondary">{dirty ? "Unsaved changes, preview is live" : "All changes published"}</p>
           </div>
           <div className="flex gap-1">
             <button className="btn-ghost btn-sm" disabled={!dirty} onClick={() => setDraft(saved)} title="Discard changes"><Undo2 className="h-3.5 w-3.5" /></button>
@@ -135,10 +135,10 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           {tab === "layout" && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-zinc-500">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
+                <p className="text-xs text-text-secondary">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
                 <div className="flex shrink-0 rounded-lg border border-line p-0.5 text-xs" role="group" aria-label="Content language">
                   {(["en", "ar"] as const).map((l) => (
-                    <button key={l} className={cn("rounded-md px-2 py-1", editLang === l ? "bg-brand text-zinc-950" : "text-zinc-400")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
+                    <button key={l} className={cn("rounded-lg px-2 py-1", editLang === l ? "bg-brand text-accent-text" : "text-text-secondary")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
                   ))}
                 </div>
               </div>
@@ -147,16 +147,16 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                   {sections.map((s) => (
                     <SortableItem key={s.id} id={s.id}>
                       {(h) => (
-                        <div className={cn("rounded-xl border bg-zinc-900", open === s.id ? "border-white/30" : "border-line", !s.visible && "opacity-60")}>
+                        <div className={cn("rounded-xl border bg-bg-surface", open === s.id ? "border-border-strong" : "border-line", !s.visible && "opacity-60")}>
                           <div className="flex items-center gap-1 px-2 py-2">
                             <DragHandle {...h} />
-                            <button className="flex flex-1 items-center gap-2 text-left text-sm font-semibold text-white" onClick={() => setOpen(open === s.id ? null : s.id)}>
+                            <button className="flex flex-1 items-center gap-2 text-left text-sm font-semibold text-text-primary" onClick={() => setOpen(open === s.id ? null : s.id)}>
                               {SECTION_LABELS[s.type]}
-                              <ChevronDown className={cn("h-4 w-4 text-zinc-500 transition", open === s.id && "rotate-180")} />
+                              <ChevronDown className={cn("h-4 w-4 text-text-secondary transition", open === s.id && "rotate-180")} />
                             </button>
-                            <button className="rounded p-1 text-zinc-400 hover:text-white" onClick={() => setSections(sections.map((x) => (x.id === s.id ? { ...x, visible: !x.visible } : x)))} title={s.visible ? "Hide" : "Show"}>{s.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>
-                            <button className="rounded p-1 text-zinc-400 hover:text-white" onClick={() => { const i = sections.findIndex((x) => x.id === s.id); const copy = { ...s, id: uid("sec"), props: structuredClone(s.props) }; setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]); }} title="Duplicate"><Copy className="h-4 w-4" /></button>
-                            <button className="rounded p-1 text-zinc-400 hover:text-red-400" onClick={async () => { if (await confirm({ title: `Remove ${SECTION_LABELS[s.type]}?`, body: "The section disappears from the storefront once you publish.", confirmLabel: "Remove section" })) setSections(sections.filter((x) => x.id !== s.id)); }} title="Remove"><Trash2 className="h-4 w-4" /></button>
+                            <button className="rounded p-1 text-text-secondary hover:text-text-primary" onClick={() => setSections(sections.map((x) => (x.id === s.id ? { ...x, visible: !x.visible } : x)))} title={s.visible ? "Hide" : "Show"}>{s.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>
+                            <button className="rounded p-1 text-text-secondary hover:text-text-primary" onClick={() => { const i = sections.findIndex((x) => x.id === s.id); const copy = { ...s, id: uid("sec"), props: structuredClone(s.props) }; setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]); }} title="Duplicate"><Copy className="h-4 w-4" /></button>
+                            <button className="rounded p-1 text-text-secondary hover:text-status-offline" onClick={async () => { if (await confirm({ title: `Remove ${SECTION_LABELS[s.type]}?`, body: "The section disappears from the storefront once you publish.", confirmLabel: "Remove section" })) setSections(sections.filter((x) => x.id !== s.id)); }} title="Remove"><Trash2 className="h-4 w-4" /></button>
                           </div>
                           {open === s.id &&
                             (editLang === "ar" ? (
@@ -211,7 +211,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-zinc-500">Tip: the second swatch is Qatar maroon & gold.</p>
+              <p className="text-[11px] text-text-secondary">Tip: the second swatch is Qatar maroon & gold.</p>
               <Field label="Default currency" hint="Amounts are stored as-is; changing currency relabels prices, it does not convert them.">
                 <select className="input" value={draft.currency} onChange={(e) => set("currency", e.target.value)}>
                   {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
@@ -224,26 +224,26 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           {tab === "topup" && (
             <div className="space-y-4">
               <MoneyInput label="Minimum top-up" value={draft.minTopUp} onChange={(v) => set("minTopUp", v)} currency={draft.currency} />
-              <p className="rounded-xl border border-line bg-white/5 p-4 text-xs text-zinc-400">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
+              <p className="rounded-xl border border-line bg-bg-elevated p-4 text-xs text-text-secondary">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
             </div>
           )}
         </div>
       </div>
-      <div className="flex h-[75vh] min-h-0 min-w-0 flex-col bg-zinc-900/40 lg:h-auto">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs text-zinc-400">
+      <div className="flex h-[75vh] min-h-0 min-w-0 flex-col bg-bg-inset lg:h-auto">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs text-text-secondary">
           <span>Live preview</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
             <label className="flex items-center gap-2">Zoom <input type="range" min={0.4} max={1} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Preview zoom" /></label>
-            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-white">Open storefront <ExternalLink className="h-3 w-3" /></a>
+            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-text-primary">Open storefront <ExternalLink className="h-3 w-3" /></a>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-4 scrollbar-thin">
           <div
-            className="mx-auto overflow-hidden rounded-2xl border border-line bg-zinc-950 shadow-2xl"
+            className="mx-auto overflow-hidden rounded-2xl border border-line bg-bg-canvas"
             style={{ ...themeVars(draft.primaryColor, draft.accentColor), zoom } as CSSProperties}
           >
-            <div className="flex items-center justify-between border-b border-white/5 px-6 py-3">
-              <span className="flex items-center gap-2 font-extrabold text-white">
+            <div className="flex items-center justify-between border-b border-border-subtle px-6 py-3">
+              <span className="flex items-center gap-2 font-extrabold text-text-primary">
                 {draft.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={draft.logoUrl} alt="" className="h-8 w-8 rounded-lg object-cover" />

@@ -84,7 +84,7 @@ export function TrialServerCreator() {
       <SectionCard title="Owner" icon={<Search className="h-4 w-4" />}>
         {owner ? (
           <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="min-w-0 truncate text-zinc-100">{owner.label} <span className="text-zinc-500">{owner.email}</span></span>
+            <span className="min-w-0 truncate text-text-primary">{owner.label} <span className="text-text-secondary">{owner.email}</span></span>
             <button type="button" className="btn-ghost btn-sm" onClick={() => setOwner(null)}>Change</button>
           </div>
         ) : (
@@ -94,9 +94,9 @@ export function TrialServerCreator() {
               <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
                 {hits.map((h) => (
                   <li key={h.id}>
-                    <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-start text-sm hover:bg-white/5" onClick={() => setOwner(h)}>
-                      <span className="truncate text-zinc-100">{h.label}</span>
-                      <span className="truncate text-xs text-zinc-500">{h.email}</span>
+                    <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-start text-sm hover:bg-bg-elevated" onClick={() => setOwner(h)}>
+                      <span className="truncate text-text-primary">{h.label}</span>
+                      <span className="truncate text-xs text-text-secondary">{h.email}</span>
                     </button>
                   </li>
                 ))}
@@ -146,7 +146,7 @@ export function TrialServerCreator() {
               </Field>
             </div>
           ) : (
-            <p className="text-xs text-zinc-500">Created at 0 QAR for the first 30 days, then it renews from the owner&apos;s wallet like any server.</p>
+            <p className="text-xs text-text-secondary">Created at 0 QAR for the first 30 days, then it renews from the owner&apos;s wallet like any server.</p>
           )}
         </div>
       </SectionCard>

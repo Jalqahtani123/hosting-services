@@ -73,13 +73,13 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
   if (done) {
     return (
       <div className="space-y-4" data-testid="staff-credentials">
-        <p className="text-sm text-zinc-400">Account created. Share these sign-in details securely, the password is not stored anywhere readable and will not be shown again.</p>
-        <div className="space-y-2 rounded-2xl border border-line bg-zinc-950 p-4">
+        <p className="text-sm text-text-secondary">Account created. Share these sign-in details securely, the password is not stored anywhere readable and will not be shown again.</p>
+        <div className="space-y-2 rounded-2xl border border-line bg-bg-canvas p-4">
           {([["Login URL", done.loginUrl], ["Email", done.email], ["Password", done.password]] as const).map(([label, value]) => (
             <div key={label} className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs uppercase tracking-wide text-zinc-500">{label}</div>
-                <div className="break-all font-mono text-sm text-white" data-testid={`cred-${label.toLowerCase().replace(" ", "-")}`}>{value}</div>
+                <div className="text-xs uppercase tracking-wide text-text-secondary">{label}</div>
+                <div className="break-all font-mono text-sm text-text-primary" data-testid={`cred-${label.toLowerCase().replace(" ", "-")}`}>{value}</div>
               </div>
               <CopyButton value={value} label={`Copy ${label.toLowerCase()}`} />
             </div>
@@ -105,7 +105,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
       </div>
 
       <div>
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Presets, drag to reorder</div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">Presets, drag to reorder</div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={order} strategy={rectSortingStrategy}>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="staff-preset-cards">
@@ -115,11 +115,11 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
                 return (
                   <SortableItem key={k} id={k}>
                     {(handle) => (
-                      <div className={cn("flex items-start gap-2 rounded-2xl border p-3 transition", active ? "border-white/40 bg-white/[0.07]" : "border-line hover:bg-white/5")} data-testid={`preset-card-${k}`}>
+                      <div className={cn("flex items-start gap-2 rounded-2xl border p-3 transition", active ? "border-border-strong bg-bg-elevated" : "border-line hover:bg-bg-elevated")} data-testid={`preset-card-${k}`}>
                         <DragHandle attributes={handle.attributes} listeners={handle.listeners} />
                         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPerms(permissionsForPreset(k, perms))}>
-                          <span className="block text-sm font-semibold text-white">{info.label}</span>
-                          <span className="block text-xs text-zinc-400">{info.description}</span>
+                          <span className="block text-sm font-semibold text-text-primary">{info.label}</span>
+                          <span className="block text-xs text-text-secondary">{info.description}</span>
                         </button>
                       </div>
                     )}

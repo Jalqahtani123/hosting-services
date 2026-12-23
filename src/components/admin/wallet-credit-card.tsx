@@ -38,8 +38,8 @@ export function WalletCreditCard({ currency, defaultEmail = "" }: { currency: st
 
   return (
     <section className="space-y-3" data-testid="wallet-credit" aria-labelledby="wallet-credit-title">
-      <h2 id="wallet-credit-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-white"><Wallet className="h-4 w-4 text-zinc-400" /> Add free credit</h2>
-      <p className="text-xs text-white/58">Admins can credit any wallet, including their own, for free. Customer limits do not apply. Every change is logged.</p>
+      <h2 id="wallet-credit-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-text-primary"><Wallet className="h-4 w-4 text-text-secondary" /> Add free credit</h2>
+      <p className="text-xs text-text-secondary">Admins can credit any wallet, including their own, for free. Customer limits do not apply. Every change is logged.</p>
       <form onSubmit={(e) => void submit(e)} className="grid gap-3 sm:grid-cols-[2fr_1fr_auto]" data-testid="wallet-credit-form">
         <label className="block">
           <span className="label">Account email</span>
@@ -53,9 +53,9 @@ export function WalletCreditCard({ currency, defaultEmail = "" }: { currency: st
           <input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="wallet-credit-amount" />
         </label>
         <div className="flex items-end">
-          <div className="inline-flex rounded-xl border border-line bg-black/20 p-1" role="group" aria-label="Direction">
+          <div className="inline-flex rounded-xl border border-line bg-bg-inset p-1" role="group" aria-label="Direction">
             {(["credit", "debit"] as const).map((d) => (
-              <button key={d} type="button" aria-pressed={direction === d} onClick={() => setDirection(d)} data-testid={`wallet-credit-${d}`} className={direction === d ? "min-h-10 rounded-lg bg-white/[0.12] px-3 text-sm font-medium text-white" : "min-h-10 rounded-lg px-3 text-sm text-zinc-400 hover:text-white"}>
+              <button key={d} type="button" aria-pressed={direction === d} onClick={() => setDirection(d)} data-testid={`wallet-credit-${d}`} className={direction === d ? "min-h-10 rounded-lg bg-bg-elevated px-3 text-sm font-medium text-text-primary" : "min-h-10 rounded-lg px-3 text-sm text-text-secondary hover:text-text-primary"}>
                 {d === "credit" ? "Credit" : "Deduct"}
               </button>
             ))}

@@ -41,8 +41,8 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
     <div className="card card-pad space-y-3" data-testid="dns-drift">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-white">DNS drift detector</h2>
-          <p className="text-xs text-zinc-400">Compares every server&apos;s subdomain in the database with the A + SRV records in Cloudflare.</p>
+          <h2 className="text-base font-semibold text-text-primary">DNS drift detector</h2>
+          <p className="text-xs text-text-secondary">Compares every server&apos;s subdomain in the database with the A + SRV records in Cloudflare.</p>
         </div>
         {!off && (
           <div className="flex flex-wrap gap-2">
@@ -64,38 +64,38 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
         )}
       </div>
       {off ? (
-        <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200" data-testid="dns-off">DNS automation is off, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID to enable it.</p>
+        <p className="rounded-xl border border-status-pending/30 bg-status-pending/15 px-3 py-2 text-sm text-status-pending" data-testid="dns-off">DNS automation is off, set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID to enable it.</p>
       ) : report ? (
         report.rows.length ? (
-          <div className="table-scroll">
+          <div className="table-scroll table-scroll-sticky">
             <table className="data-table w-full text-sm">
               <thead><tr><th>Problem</th><th>Server</th><th>Host</th><th>Detail</th></tr></thead>
               <tbody>
                 {report.rows.map((r, i) => (
                   <tr key={`${r.kind}-${r.recordId ?? r.serverId}-${i}`} data-testid="dns-drift-row">
-                    <td><span className={cn("badge", r.kind === "orphan" ? "bg-zinc-500/15 text-zinc-300" : "bg-red-500/15 text-red-300")}>{DRIFT_LABEL[r.kind]}</span></td>
-                    <td className="text-zinc-200">{r.serverName ?? "-"}</td>
-                    <td className="font-mono text-xs text-zinc-300">{r.host}</td>
-                    <td className="text-xs text-zinc-400">{r.detail}</td>
+                    <td><span className={cn("badge", r.kind === "orphan" ? "bg-text-secondary/15 text-text-secondary" : "bg-status-offline/15 text-status-offline")}>{DRIFT_LABEL[r.kind]}</span></td>
+                    <td className="text-text-primary">{r.serverName ?? "-"}</td>
+                    <td className="font-mono text-xs text-text-secondary">{r.host}</td>
+                    <td className="text-xs text-text-secondary">{r.detail}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="text-sm text-zinc-300">All {report.checked} server record(s) match Cloudflare.</p>
+          <p className="text-sm text-text-secondary">All {report.checked} server record(s) match Cloudflare.</p>
         )
       ) : (
-        <p className="text-sm text-zinc-500">Not scanned yet.</p>
+        <p className="text-sm text-text-secondary">Not scanned yet.</p>
       )}
     </div>
   );
 }
 
 const PILL_STYLE: Record<Pill["status"], string> = {
-  green: "bg-surface2 text-zinc-200 border border-line",
-  amber: "bg-ember/15 text-amber-300",
-  red: "bg-red-500/15 text-red-300",
+  green: "bg-surface2 text-text-primary border border-line",
+  amber: "bg-status-pending/15 text-status-pending",
+  red: "bg-status-offline/15 text-status-offline",
 };
 
 function HealthPills({ pills }: { pills: (Pill & { key: string })[] }) {
@@ -103,7 +103,7 @@ function HealthPills({ pills }: { pills: (Pill & { key: string })[] }) {
     <div className="flex flex-wrap gap-2 text-xs" data-testid="health-pills">
       {pills.map((p) => (
         <span key={p.key} data-testid={`health-${p.key}`} data-status={p.status} title={p.tooltip} className={cn("badge cursor-help", PILL_STYLE[p.status])}>
-          <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-emerald-400" : p.status === "amber" ? "bg-amber-400" : "bg-red-400")} />
+          <span aria-hidden className={cn("inline-block h-1.5 w-1.5 rounded-full", p.status === "green" ? "bg-status-online" : p.status === "amber" ? "bg-status-pending" : "bg-status-offline")} />
           {p.label}
           <span className="sr-only">, {p.tooltip}</span>
         </span>
@@ -133,20 +133,20 @@ export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode
         <div className="space-y-3">
           <HealthPills pills={health} />
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="badge border border-line bg-surface2 text-zinc-300">PROVISIONER_MODE = <span className="num">{env.mode}</span></span>
-            <span className={cn("badge border border-line", env.docker ? "bg-surface2 text-zinc-200" : "text-zinc-500")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
-            <span className={cn("badge border border-line", env.pterodactyl ? "bg-surface2 text-zinc-200" : "text-zinc-500")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
+            <span className="badge border border-line bg-surface2 text-text-secondary">PROVISIONER_MODE = <span className="num">{env.mode}</span></span>
+            <span className={cn("badge border border-line", env.docker ? "bg-surface2 text-text-primary" : "text-text-secondary")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
+            <span className={cn("badge border border-line", env.pterodactyl ? "bg-surface2 text-text-primary" : "text-text-secondary")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
           </div>
         </div>
       </SectionCard>
       <DemoModeCard state={demo} />
       <div className="card card-pad flex flex-wrap items-end gap-3" data-testid="csv-export">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-white">Export CSV</h2>
-          <p className="text-xs text-zinc-400">Excel-ready (UTF-8 with BOM). Admin only.</p>
+          <h2 className="text-sm font-semibold text-text-primary">Export CSV</h2>
+          <p className="text-xs text-text-secondary">Excel-ready (UTF-8 with BOM). Admin only.</p>
         </div>
-        <label className="text-xs text-zinc-400">From<input className="input mt-1" type="date" value={exp.from} onChange={(e) => setExp({ ...exp, from: e.target.value })} aria-label="Export from" /></label>
-        <label className="text-xs text-zinc-400">To<input className="input mt-1" type="date" value={exp.to} onChange={(e) => setExp({ ...exp, to: e.target.value })} aria-label="Export to" /></label>
+        <label className="text-xs text-text-secondary">From<input className="input mt-1" type="date" value={exp.from} onChange={(e) => setExp({ ...exp, from: e.target.value })} aria-label="Export from" /></label>
+        <label className="text-xs text-text-secondary">To<input className="input mt-1" type="date" value={exp.to} onChange={(e) => setExp({ ...exp, to: e.target.value })} aria-label="Export to" /></label>
         <a className="btn-ghost" href={txHref} download data-testid="export-transactions"><Download className="h-4 w-4" /> Export CSV · transactions</a>
         <a className="btn-ghost" href="/api/admin/export/servers.csv" download data-testid="export-servers"><Download className="h-4 w-4" /> Export CSV · servers</a>
       </div>
@@ -186,16 +186,16 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
           <div key={n.id} className="card card-pad space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-base font-semibold text-white">{n.flag} {n.name}</div>
-                <div className="text-xs text-zinc-400">{n.region} · {n.provisioner} · <span className="num">{n.publicIp}</span></div>
+                <div className="text-base font-semibold text-text-primary">{n.flag} {n.name}</div>
+                <div className="text-xs text-text-secondary">{n.region} · {n.provisioner} · <span className="num">{n.publicIp}</span></div>
               </div>
               <StatusBadge status={n.status} />
             </div>
-            <div className="num text-xs text-zinc-400">Slots {n.usedSlots}/{sellableLimit(n.maxSlots)}</div>
+            <div className="num text-xs text-text-secondary">Slots {n.usedSlots}/{sellableLimit(n.maxSlots)}</div>
             <ProgressBar value={n.usedSlots ?? 0} max={sellableLimit(n.maxSlots) || 1} />
-            <div className="text-xs text-zinc-400">RAM {n.usedRamGb}/{n.maxRamGb} GB</div>
+            <div className="text-xs text-text-secondary">RAM {n.usedRamGb}/{n.maxRamGb} GB</div>
             <ProgressBar value={n.usedRamGb ?? 0} max={n.maxRamGb || 1} tone="accent" />
-            <div className="text-xs text-zinc-500">Ports {n.portRangeFrom}–{n.portRangeTo}</div>
+            <div className="text-xs text-text-secondary">Ports {n.portRangeFrom}–{n.portRangeTo}</div>
             <div className="flex flex-wrap gap-2">
               <button className="btn-ghost btn-sm" onClick={() => setEdit(n)}><Pencil className="h-3.5 w-3.5" /> Edit</button>
               <button className="btn-ghost btn-sm" onClick={async () => {
@@ -203,7 +203,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
                 void run(() => saveNode({ ...n, status: n.status === "ONLINE" ? "MAINTENANCE" : "ONLINE" }));
               }}>{n.status === "ONLINE" ? "Set maintenance" : "Set online"}</button>
               <button className="btn-ghost btn-sm" onClick={() => setCast({ id: n.id!, name: n.name, text: "Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", maintenance: n.status === "ONLINE" })}><Megaphone className="h-3.5 w-3.5" /> Broadcast</button>
-              <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => { if (await confirm({ title: `Delete node ${n.name}?`, body: "The node record is removed. Servers must be moved off it first.", confirmLabel: "Delete node", typed: n.name })) void run(() => deleteNode(n.id!)); }} aria-label={`Delete node ${n.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
+              <button className="btn-ghost btn-sm hover:!text-status-offline" onClick={async () => { if (await confirm({ title: `Delete node ${n.name}?`, body: "The node record is removed. Servers must be moved off it first.", confirmLabel: "Delete node", typed: n.name })) void run(() => deleteNode(n.id!)); }} aria-label={`Delete node ${n.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
             </div>
           </div>
         ))}
@@ -218,10 +218,10 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
               if (r.ok) setCast(null);
             }}
           >
-            <p className="text-sm text-zinc-400">Sent as <code>/say [Maintenance] …</code> to every running server on this node.</p>
+            <p className="text-sm text-text-secondary">Sent as <code>/say [Maintenance] …</code> to every running server on this node.</p>
             <div className="flex flex-wrap gap-1.5">
               {["Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", "Node rebooting in 1 minute, log off now to avoid losing progress.", "Maintenance finished, thanks for your patience!"].map((t) => (
-                <button type="button" key={t} className="rounded-full border border-line px-2 py-0.5 text-xs text-zinc-300 hover:border-white/40" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
+                <button type="button" key={t} className="rounded-full border border-line px-2 py-0.5 text-xs text-text-secondary hover:border-border-strong" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
               ))}
             </div>
             <textarea className="input min-h-20" maxLength={200} value={cast.text} onChange={(e) => setCast({ ...cast, text: e.target.value })} aria-label="Broadcast message" />
@@ -295,7 +295,7 @@ function WebhookForm({ initial }: { initial: Webhooks }) {
   const [w, setW] = useState(initial);
   return (
     <form className="card card-pad space-y-4" onSubmit={(e) => { e.preventDefault(); void run(() => saveWebhooks(w)); }}>
-      <p className="text-sm text-zinc-400">Paste Discord channel webhook URLs (Channel settings → Integrations → Webhooks). Rich embeds are sent for each event.</p>
+      <p className="text-sm text-text-secondary">Paste Discord channel webhook URLs (Channel settings → Integrations → Webhooks). Rich embeds are sent for each event.</p>
       {HOOKS.map((h) => (
         <Field key={h.key} label={h.label} hint={h.hint}>
           <div className="flex gap-2">

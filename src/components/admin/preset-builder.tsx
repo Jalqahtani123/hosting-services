@@ -21,9 +21,9 @@ type Preset = {
 };
 
 const KIND_ICON: Record<PresetItemKind, React.ReactNode> = {
-  PLUGIN: <Puzzle className="h-4 w-4 text-zinc-200" />,
-  MOD: <Package className="h-4 w-4 text-ice" />,
-  CONFIG: <FileCode2 className="h-4 w-4 text-amber-300" />,
+  PLUGIN: <Puzzle className="h-4 w-4 text-text-primary" />,
+  MOD: <Package className="h-4 w-4 text-accent-primary" />,
+  CONFIG: <FileCode2 className="h-4 w-4 text-status-pending" />,
 };
 
 const collision: CollisionDetection = (args) => {
@@ -86,7 +86,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="display text-2xl">Modpack & preset builder</h1>
-          <p className="text-sm text-zinc-400">Drag plugins, mods and config snippets from the library into a bundle. Customers install it in one click at checkout.</p>
+          <p className="text-sm text-text-secondary">Drag plugins, mods and config snippets from the library into a bundle. Customers install it in one click at checkout.</p>
         </div>
         <button className="btn-ghost" onClick={() => { setSelectedIdx(-1); setDraft(blank()); }}><Plus className="h-4 w-4" /> New preset</button>
       </div>
@@ -94,7 +94,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_minmax(0,1fr)_300px]">
         {/* preset list */}
         <div className="card p-3">
-          <div className="mb-2 px-1 text-xs uppercase tracking-wide text-zinc-500">Presets (drag to reorder)</div>
+          <div className="mb-2 px-1 text-xs uppercase tracking-wide text-text-secondary">Presets (drag to reorder)</div>
           <DndContext
             sensors={sensors}
             onDragEnd={(e) => {
@@ -112,13 +112,13 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                 {presets.map((p, i) => (
                   <SortableItem key={p.id} id={p.id!}>
                     {(h) => (
-                      <div className={cn("flex items-center gap-2 rounded-xl px-2 py-2", selectedIdx === i ? "bg-white/[0.07]" : "hover:bg-white/5")}>
+                      <div className={cn("flex items-center gap-2 rounded-xl px-2 py-2", selectedIdx === i ? "bg-bg-elevated" : "hover:bg-bg-elevated")}>
                         <DragHandle {...h} />
                         <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => select(i)}>
                           <span className="text-xl">{p.icon}</span>
                           <span className="min-w-0">
-                            <span className={cn("block truncate text-sm font-semibold", p.active ? "text-white" : "text-zinc-500 line-through")}>{p.name}</span>
-                            <span className="text-xs text-zinc-500">{p.items.length} items · {SOFTWARE_INFO[p.software].label}</span>
+                            <span className={cn("block truncate text-sm font-semibold", p.active ? "text-text-primary" : "text-text-secondary line-through")}>{p.name}</span>
+                            <span className="text-xs text-text-secondary">{p.items.length} items · {SOFTWARE_INFO[p.software].label}</span>
                           </span>
                         </button>
                       </div>
@@ -166,7 +166,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
 
             <div>
               <span className="label">Bundle contents</span>
-              <Droppable id="bundle" className="min-h-40 rounded-2xl border-2 border-dashed border-line p-3 transition" activeClassName="border-white/40 bg-white/[0.07]">
+              <Droppable id="bundle" className="min-h-40 rounded-2xl border-2 border-dashed border-line p-3 transition" activeClassName="border-border-strong bg-bg-elevated">
                 <SortableContext items={draft.items.map((i) => `item:${i.id}`)} strategy={verticalListSortingStrategy}>
                   <div className="space-y-2">
                     {draft.items.map((item) => (
@@ -176,9 +176,9 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                             <div className="flex min-w-0 items-center gap-2">
                               <DragHandle {...h} />
                               {KIND_ICON[item.kind]}
-                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{item.name}</span>
-                              <span className="hidden max-w-[40%] truncate font-mono text-[11px] text-zinc-500 sm:inline">{item.modrinth ? `modrinth:${item.modrinth}` : item.url ? "url" : item.path}</span>
-                              <button className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-400" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
+                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">{item.name}</span>
+                              <span className="hidden max-w-[40%] truncate font-mono text-[11px] text-text-secondary sm:inline">{item.modrinth ? `modrinth:${item.modrinth}` : item.url ? "url" : item.path}</span>
+                              <button className="shrink-0 rounded p-1 text-text-secondary hover:text-status-offline" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
                             </div>
                             {item.kind === "CONFIG" && (
                               <div className="mt-2 space-y-1 pl-8">
@@ -193,12 +193,12 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                   </div>
                 </SortableContext>
                 {draft.items.length === 0 && (
-                  <div className="flex h-32 flex-col items-center justify-center text-sm text-zinc-500">
+                  <div className="flex h-32 flex-col items-center justify-center text-sm text-text-secondary">
                     <Boxes className="mb-2 h-8 w-8" /> Drag plugins, mods and configs here
                   </div>
                 )}
               </Droppable>
-              <p className="mt-1 text-xs text-zinc-500">Plugins/mods with a Modrinth slug are resolved for the server version automatically (itzg MODRINTH_PROJECTS). Configs named <code>server.properties.preset</code> are merged into server.properties.</p>
+              <p className="mt-1 text-xs text-text-secondary">Plugins/mods with a Modrinth slug are resolved for the server version automatically (itzg MODRINTH_PROJECTS). Configs named <code>server.properties.preset</code> are merged into server.properties.</p>
             </div>
 
             <div>
@@ -226,7 +226,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               </div>
               <div className="flex gap-2">
                 {draft.id && (
-                  <button className="btn-ghost text-red-300" onClick={async () => { if (await confirm({ title: `Delete preset ${draft.name}?`, confirmLabel: "Delete preset" })) { const r = await run(() => deletePreset(draft.id!)); if (r.ok) select(0); } }}>
+                  <button className="btn-ghost text-status-offline" onClick={async () => { if (await confirm({ title: `Delete preset ${draft.name}?`, confirmLabel: "Delete preset" })) { const r = await run(() => deletePreset(draft.id!)); if (r.ok) select(0); } }}>
                     <Trash2 className="h-4 w-4" /> Delete
                   </button>
                 )}
@@ -238,12 +238,12 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
           {/* library */}
           <div className="card flex min-w-0 max-h-[calc(100vh-10rem)] flex-col p-3">
             <div className="mb-2 flex items-center justify-between px-1">
-              <span className="text-xs uppercase tracking-wide text-zinc-500">Library</span>
-              <button className="text-xs text-zinc-200 hover:underline" onClick={() => setNewItem({ id: uid("lib_custom"), kind: "PLUGIN", name: "", modrinth: "", url: "" })}>+ Custom item</button>
+              <span className="text-xs uppercase tracking-wide text-text-secondary">Library</span>
+              <button className="text-xs text-text-primary hover:underline" onClick={() => setNewItem({ id: uid("lib_custom"), kind: "PLUGIN", name: "", modrinth: "", url: "" })}>+ Custom item</button>
             </div>
             <div className="mb-2 flex gap-1">
               {(["ALL", "PLUGIN", "MOD", "CONFIG"] as const).map((k) => (
-                <button key={k} onClick={() => setFilter(k)} className={cn("rounded-md px-2 py-0.5 text-xs", filter === k ? "bg-white/[0.07] text-zinc-200" : "text-zinc-400 hover:bg-white/10")}>{k}</button>
+                <button key={k} onClick={() => setFilter(k)} className={cn("rounded-lg px-2 py-0.5 text-xs", filter === k ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated")}>{k}</button>
               ))}
             </div>
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto scrollbar-thin">
@@ -252,18 +252,18 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                 return (
                   <div key={item.id} className="flex min-w-0 items-center gap-1">
                     <Draggable id={`lib:${item.id}`} data={{ label: item.name }} className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas px-2.5 py-2 hover:border-white/30">
+                      <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas px-2.5 py-2 hover:border-border-strong">
                         {KIND_ICON[item.kind]}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm text-white">{item.name}</span>
-                          {item.description && <span className="block truncate text-[11px] text-zinc-500">{item.description}</span>}
+                          <span className="block truncate text-sm text-text-primary">{item.name}</span>
+                          {item.description && <span className="block truncate text-[11px] text-text-secondary">{item.description}</span>}
                         </span>
                       </div>
                     </Draggable>
-                    <button className="shrink-0 rounded p-1 text-zinc-500 hover:text-zinc-200" onClick={() => addItem(item)} aria-label={`Add ${item.name}`}><Plus className="h-4 w-4" /></button>
+                    <button className="shrink-0 rounded p-1 text-text-secondary hover:text-text-primary" onClick={() => addItem(item)} aria-label={`Add ${item.name}`}><Plus className="h-4 w-4" /></button>
                     {custom && (
                       <button
-                        className="shrink-0 rounded p-1 text-zinc-500 hover:text-red-400"
+                        className="shrink-0 rounded p-1 text-text-secondary hover:text-status-offline"
                         onClick={async () => {
                           const next = library.filter((l) => l.id !== item.id);
                           const r = await run(() => saveLibrary(next), { refresh: false });
@@ -279,7 +279,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               })}
             </div>
           </div>
-          <DragOverlay>{dragLabel && <div className="card px-3 py-2 text-sm text-white shadow-2xl">{dragLabel}</div>}</DragOverlay>
+          <DragOverlay>{dragLabel && <div className="card px-3 py-2 text-sm text-text-primary">{dragLabel}</div>}</DragOverlay>
         </DndContext>
       </div>
 

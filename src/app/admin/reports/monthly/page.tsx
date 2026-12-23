@@ -46,7 +46,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
           <h1 className="display text-2xl">Monthly report</h1>
-          <p className="text-sm text-zinc-400">Revenue, server growth and utilization for one calendar month (UTC).</p>
+          <p className="text-sm text-text-secondary">Revenue, server growth and utilization for one calendar month (UTC).</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`?month=${shiftMonth(key, -1)}`} className="btn-ghost btn-sm">← Prev</Link>
@@ -59,10 +59,10 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
         </div>
       </div>
 
-      <div id="monthly-report-sheet" className="card card-pad space-y-6 print:border-0 print:bg-white print:p-0 print:text-black">
+      <div id="monthly-report-sheet" className="card card-pad space-y-6 print:border-0 print:bg-transparent print:p-0 print:text-text-primary">
         <header>
-          <h2 className="text-xl font-semibold text-white print:text-black">{s.brandName}, monthly report</h2>
-          <p className="text-sm text-zinc-400 print:text-zinc-700">{label} · amounts in {s.currency}</p>
+          <h2 className="text-xl font-semibold text-text-primary print:text-text-primary">{s.brandName}, monthly report</h2>
+          <p className="text-sm text-text-secondary print:text-text-secondary">{label} · amounts in {s.currency}</p>
         </header>
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -73,15 +73,15 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <h3 className="mb-2 font-semibold text-white print:text-black">Revenue by type</h3>
+          <h3 className="mb-2 font-semibold text-text-primary print:text-text-primary">Revenue by type</h3>
           <div className="table-scroll">
-            <table className="data-table w-full print:text-black">
+            <table className="data-table w-full print:text-text-primary">
               <thead><tr><th>Type</th><th className="text-right">Transactions</th><th className="text-right">Revenue</th></tr></thead>
               <tbody>
                 {rev.rows.map((r) => (
                   <tr key={r.type}><td>{TYPE_LABEL[r.type] ?? r.type}</td><td className="text-right tabular-nums">{r.count}</td><td className="text-right tabular-nums">{formatMoney(r.revenue, s.currency)}</td></tr>
                 ))}
-                {!rev.rows.length && <tr><td colSpan={3} className="py-4 text-center text-zinc-500">No revenue recorded this month.</td></tr>}
+                {!rev.rows.length && <tr><td colSpan={3} className="py-4 text-center text-text-secondary">No revenue recorded this month.</td></tr>}
               </tbody>
               {rev.rows.length > 0 && <tfoot><tr><td className="font-semibold">Total</td><td /><td className="text-right font-semibold tabular-nums">{formatMoney(rev.total, s.currency)}</td></tr></tfoot>}
             </table>
@@ -89,15 +89,15 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
         </section>
 
         <section>
-          <h3 className="mb-2 font-semibold text-white print:text-black">Top customers by spend</h3>
+          <h3 className="mb-2 font-semibold text-text-primary print:text-text-primary">Top customers by spend</h3>
           <div className="table-scroll">
-            <table className="data-table w-full print:text-black">
+            <table className="data-table w-full print:text-text-primary">
               <thead><tr><th>#</th><th>Customer</th><th className="text-right">Orders</th><th className="text-right">Spend</th></tr></thead>
               <tbody>
                 {top.map((c, i) => (
                   <tr key={c.userId}><td className="tabular-nums">{i + 1}</td><td>{c.email}</td><td className="text-right tabular-nums">{c.orders}</td><td className="text-right tabular-nums">{formatMoney(c.spend, s.currency)}</td></tr>
                 ))}
-                {!top.length && <tr><td colSpan={4} className="py-4 text-center text-zinc-500">No customer spend this month.</td></tr>}
+                {!top.length && <tr><td colSpan={4} className="py-4 text-center text-text-secondary">No customer spend this month.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -109,9 +109,9 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
 function Stat({ label, value, testid }: { label: string; value: string; testid: string }) {
   return (
-    <div className="rounded-xl border border-line p-4 print:border-zinc-400">
-      <div className="text-xs uppercase tracking-wide text-zinc-400 print:text-zinc-700">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums text-white print:text-black" data-testid={testid}>{value}</div>
+    <div className="rounded-xl border border-line p-4 print:border-border-strong">
+      <div className="text-xs uppercase tracking-wide text-text-secondary print:text-text-secondary">{label}</div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums text-text-primary print:text-text-primary" data-testid={testid}>{value}</div>
     </div>
   );
 }

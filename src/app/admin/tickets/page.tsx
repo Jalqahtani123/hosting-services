@@ -39,11 +39,11 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="display text-2xl">Support desk</h1>
-            <p className="text-sm text-zinc-400">Triage board, drag tickets between columns.</p>
+            <p className="text-sm text-text-secondary">Triage board, drag tickets between columns.</p>
           </div>
           <div className="flex rounded-lg border border-line text-sm" role="group" aria-label="View">
-            <Link href="/admin/tickets" className="rounded-l-lg px-3 py-1.5 text-zinc-400 hover:bg-white/10" data-testid="view-list">List</Link>
-            <span className="rounded-r-lg bg-white/[0.07] px-3 py-1.5 text-zinc-200" data-testid="view-board" aria-current="true">Board</span>
+            <Link href="/admin/tickets" className="rounded-l-lg px-3 py-1.5 text-text-secondary hover:bg-bg-elevated" data-testid="view-list">List</Link>
+            <span className="rounded-r-lg bg-bg-elevated px-3 py-1.5 text-text-primary" data-testid="view-board" aria-current="true">Board</span>
           </div>
         </div>
         <TicketBoard tickets={desk.tickets} currency={s.currency} canReply={perms.canReplyTickets} basePath="/admin/tickets" />

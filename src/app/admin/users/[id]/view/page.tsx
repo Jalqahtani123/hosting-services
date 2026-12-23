@@ -15,7 +15,7 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 export const metadata: Metadata = { title: "Inspect customer panel" };
 
 function Hidden() {
-  return <span className="badge border border-line bg-white/5 text-zinc-400"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
+  return <span className="badge border border-line bg-bg-elevated text-text-secondary"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
 }
 
 export default async function InspectCustomerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,67 +39,67 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
   const walletVisible = perms.canViewWalletBalances;
   return (
     <div className="space-y-6" data-testid="inspect-view">
-      <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Back to users</Link>
-      <div role="note" className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" data-testid="readonly-banner">
+      <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm text-text-secondary hover:text-text-primary"><ArrowLeft className="h-4 w-4" /> Back to users</Link>
+      <div role="note" className="flex items-center gap-3 rounded-2xl border border-status-pending/30 bg-status-pending/15 px-4 py-3 text-sm text-status-pending" data-testid="readonly-banner">
         <ShieldAlert className="h-5 w-5 shrink-0" />
         <span><b>Read-only view</b>, nothing here can be changed.</span>
       </div>
       <div>
         <h1 className="display text-2xl">{u.name ?? email}</h1>
-        <p className="text-sm text-zinc-400">{email} · joined {shortDate(u.createdAt)}</p>
+        <p className="text-sm text-text-secondary">{email} · joined {shortDate(u.createdAt)}</p>
       </div>
 
       <section className="card card-pad space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-white">Servers ({u.servers.length})</h2>
-          <span className="text-sm text-zinc-400">Wallet {balance === null ? <Hidden /> : <b className="text-white">{formatMoney(balance, s.currency)}</b>}</span>
+          <h2 className="font-semibold text-text-primary">Servers ({u.servers.length})</h2>
+          <span className="text-sm text-text-secondary">Wallet {balance === null ? <Hidden /> : <b className="text-text-primary">{formatMoney(balance, s.currency)}</b>}</span>
         </div>
-        <div className="table-scroll">
+        <div className="table-scroll table-scroll-sticky">
           <table className="data-table">
             <thead><tr><th>Server</th><th>Status</th><th>Address</th><th>Plan</th><th>Expires</th></tr></thead>
             <tbody>
               {u.servers.map((x) => (
                 <tr key={x.id}>
-                  <td><div className="font-medium text-white">{x.name}</div><div className="text-xs text-zinc-500">{SOFTWARE_INFO[x.software as keyof typeof SOFTWARE_INFO]?.label} {x.version} · {x.ramGb} GB</div></td>
+                  <td><div className="font-medium text-text-primary">{x.name}</div><div className="text-xs text-text-secondary">{SOFTWARE_INFO[x.software as keyof typeof SOFTWARE_INFO]?.label} {x.version} · {x.ramGb} GB</div></td>
                   <td><StatusBadge status={x.status} /></td>
                   <td className="font-mono text-xs">{maskIp(x.numericIp, perms) ?? "-"}:{x.port ?? "-"}</td>
-                  <td className="text-sm text-zinc-300">{x.plan?.name ?? `${x.ramGb} GB custom`}</td>
-                  <td className="text-xs text-zinc-400">{shortDate(x.expiresAt)}</td>
+                  <td className="text-sm text-text-secondary">{x.plan?.name ?? `${x.ramGb} GB custom`}</td>
+                  <td className="text-xs text-text-secondary">{shortDate(x.expiresAt)}</td>
                 </tr>
               ))}
-              {u.servers.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-zinc-500">No servers.</td></tr>}
+              {u.servers.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-text-secondary">No servers.</td></tr>}
             </tbody>
           </table>
         </div>
       </section>
 
       <section className="card card-pad space-y-3">
-        <h2 className="font-semibold text-white">Wallet ledger</h2>
+        <h2 className="font-semibold text-text-primary">Wallet ledger</h2>
         {!walletVisible ? (
-          <p className="text-sm text-zinc-400"><Hidden /> <span className="ms-2">Your Admin has not granted access to wallet details.</span></p>
+          <p className="text-sm text-text-secondary"><Hidden /> <span className="ms-2">Your Admin has not granted access to wallet details.</span></p>
         ) : (
           <ul className="divide-y divide-line text-sm">
             {u.walletTransactions.map((t) => (
               <li key={t.id} className="flex items-start justify-between gap-3 py-2">
-                <span className="min-w-0"><span className="block text-zinc-200">{t.note ?? t.type}</span><span className="text-xs text-zinc-500">{t.type} · {dateTime(t.createdAt)}</span></span>
-                <span className={`shrink-0 font-mono tabular-nums ${t.amount >= 0 ? "text-zinc-200" : "text-red-400"}`}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</span>
+                <span className="min-w-0"><span className="block text-text-primary">{t.note ?? t.type}</span><span className="text-xs text-text-secondary">{t.type} · {dateTime(t.createdAt)}</span></span>
+                <span className={`shrink-0 font-mono tabular-nums ${t.amount >= 0 ? "text-text-primary" : "text-status-offline"}`}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</span>
               </li>
             ))}
-            {u.walletTransactions.length === 0 && <li className="py-3 text-zinc-500">No transactions.</li>}
+            {u.walletTransactions.length === 0 && <li className="py-3 text-text-secondary">No transactions.</li>}
           </ul>
         )}
       </section>
 
       <section className="card card-pad space-y-3">
-        <h2 className="font-semibold text-white">Open tickets ({u.tickets.length})</h2>
+        <h2 className="font-semibold text-text-primary">Open tickets ({u.tickets.length})</h2>
         <ul className="divide-y divide-line text-sm">
           {u.tickets.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2">
-              <span className="min-w-0 truncate text-zinc-200">#{t.id} {t.subject}<span className="ms-2 text-xs text-zinc-500">{t.category}</span></span>
-              <span className="flex shrink-0 items-center gap-2 text-xs text-zinc-500"><StatusBadge status={t.status} />{dateTime(t.updatedAt)}</span>
+              <span className="min-w-0 truncate text-text-primary">#{t.id} {t.subject}<span className="ms-2 text-xs text-text-secondary">{t.category}</span></span>
+              <span className="flex shrink-0 items-center gap-2 text-xs text-text-secondary"><StatusBadge status={t.status} />{dateTime(t.updatedAt)}</span>
             </li>
           ))}
-          {u.tickets.length === 0 && <li className="py-3 text-zinc-500">No open tickets.</li>}
+          {u.tickets.length === 0 && <li className="py-3 text-text-secondary">No open tickets.</li>}
         </ul>
       </section>
     </div>

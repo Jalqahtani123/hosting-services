@@ -24,17 +24,17 @@ export function PurgeDemoCard() {
   const [text, setText] = useState("");
   const total = report ? Object.values(report).reduce((a, b) => a + b, 0) : 0;
   return (
-    <section className="card card-pad border-red-500/20" data-testid="purge-demo">
+    <section className="card card-pad border-status-offline/30" data-testid="purge-demo">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold text-white"><ShieldAlert className="h-4 w-4 text-red-300" /> Clean slate: purge demo / test data</h2>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+          <h2 className="flex items-center gap-2 font-semibold text-text-primary"><ShieldAlert className="h-4 w-4 text-status-offline" /> Clean slate: purge demo / test data</h2>
+          <p className="mt-1 max-w-2xl text-sm text-text-secondary">
             Removes accounts and servers left behind by older demo seeds (player@example.com, staff@example.com, “DriftPVP Practice”, “Lobby Proxy”…), with their tickets and ledger rows.
             Real customers, their servers, wallet deposits and your owner account are never touched.
           </p>
         </div>
         <button
-          className="btn-ghost hover:!text-red-300"
+          className="btn-ghost hover:!text-status-offline"
           onClick={async () => {
             setText("");
             setReport(null);
@@ -49,19 +49,19 @@ export function PurgeDemoCard() {
       <Modal open={open} onClose={() => setOpen(false)} title="Purge demo / test data">
         <div className="space-y-4">
           {!report ? (
-            <p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Checking…</p>
+            <p className="flex items-center gap-2 text-sm text-text-secondary"><Loader2 className="h-4 w-4 animate-spin" /> Checking…</p>
           ) : (
             <dl className="grid grid-cols-2 gap-2 text-sm">
               {LABELS.map(([k, label]) => (
-                <div key={k} className="flex justify-between rounded-lg bg-white/5 px-3 py-2">
-                  <dt className="text-zinc-400">{label}</dt>
-                  <dd className="font-semibold tabular-nums text-white">{report[k]}</dd>
+                <div key={k} className="flex justify-between rounded-lg bg-bg-elevated px-3 py-2">
+                  <dt className="text-text-secondary">{label}</dt>
+                  <dd className="font-semibold tabular-nums text-text-primary">{report[k]}</dd>
                 </div>
               ))}
             </dl>
           )}
           {report && total === 0 ? (
-            <p className="rounded-xl bg-white/[0.08] px-3 py-2 text-sm text-zinc-200">No demo data found, your database is already clean.</p>
+            <p className="rounded-xl bg-bg-elevated px-3 py-2 text-sm text-text-primary">No demo data found, your database is already clean.</p>
           ) : (
             <form
               className="space-y-3"

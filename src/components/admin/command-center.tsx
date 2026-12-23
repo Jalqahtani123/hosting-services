@@ -30,11 +30,11 @@ function GaugeRow({ id, icon, title, g }: { id: string; icon: React.ReactNode; t
   return (
     <div data-testid={`gauge-${id}`}>
       <div className="mb-1 flex items-center justify-between gap-2 text-sm">
-        <span className="flex items-center gap-1.5 font-medium text-zinc-200">{icon}{title}</span>
-        <span className={cn("tabular-nums text-xs", g?.tone === "bad" ? "text-red-300" : g?.tone === "warn" ? "text-amber-300" : "text-zinc-400")}>{g ? `${g.percent}%` : "n/a"}</span>
+        <span className="flex items-center gap-1.5 font-medium text-text-primary">{icon}{title}</span>
+        <span className={cn("tabular-nums text-xs", g?.tone === "bad" ? "text-status-offline" : g?.tone === "warn" ? "text-status-pending" : "text-text-secondary")}>{g ? `${g.percent}%` : "n/a"}</span>
       </div>
-      {g ? <ProgressBar value={g.percent} max={100} tone={TONE_BAR[g.tone]} /> : <div className="h-2 rounded-full bg-white/5" />}
-      <div className="mt-1 text-xs tabular-nums text-zinc-500">{g ? g.label : "Disk usage is not readable from this container"}</div>
+      {g ? <ProgressBar value={g.percent} max={100} tone={TONE_BAR[g.tone]} /> : <div className="h-2 rounded-full bg-bg-elevated" />}
+      <div className="mt-1 text-xs tabular-nums text-text-secondary">{g ? g.label : "Disk usage is not readable from this container"}</div>
     </div>
   );
 }
@@ -43,11 +43,11 @@ function GaugeRow({ id, icon, title, g }: { id: string; icon: React.ReactNode; t
 function HostGaugesCard({ host }: { host: { ram: Gauge; cpu: Gauge; disk: Gauge | null } }) {
   return (
     <section className="card card-pad" data-testid="host-gauges">
-      <h2 className="mb-4 text-sm font-semibold text-white">ZimaOS host <span className="text-xs font-normal text-zinc-500">· physical hardware, not the sellable pool</span></h2>
+      <h2 className="mb-4 text-sm font-semibold text-text-primary">ZimaOS host <span className="text-xs font-normal text-text-secondary">· physical hardware, not the sellable pool</span></h2>
       <div className="grid gap-5 md:grid-cols-3">
-        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-ice" />} title="Host memory (ZimaOS)" g={host.ram} />
-        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-ice" />} title="CPU load" g={host.cpu} />
-        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-ice" />} title="Disk" g={host.disk} />
+        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-accent-primary" />} title="Host memory (ZimaOS)" g={host.ram} />
+        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-accent-primary" />} title="CPU load" g={host.cpu} />
+        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-accent-primary" />} title="Disk" g={host.disk} />
       </div>
     </section>
   );
@@ -110,14 +110,14 @@ export function CommandCenter({
               return (
                 <SortableItem key={id} id={id}>
                   {(h) => (
-                    <div data-testid={`kpi-${id}`} className={cn("card relative h-full min-w-0 p-3 sm:p-4", k.tone === "warn" && "border-ember/40", k.tone === "alert" && "border-red-500/50")}>
+                    <div data-testid={`kpi-${id}`} className={cn("card relative h-full min-w-0 p-3 sm:p-4", k.tone === "warn" && "border-status-pending/40", k.tone === "alert" && "border-status-offline/30")}>
                       <div className="flex items-start justify-between gap-1">
                         <span data-testid="kpi-label" className="eyebrow min-w-0 leading-tight">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-ice" : k.tone === "alert" ? "text-red-300" : k.tone === "warn" ? "text-ember" : "text-white")}>{k.hidden ? <span className="badge border border-line bg-surface2 text-sm font-medium text-zinc-400" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
-                      <div className="mt-1 text-xs text-zinc-500">{k.sub}</div>
-                      {k.href && <Link href={k.href} className="mt-2 inline-flex min-h-8 items-center text-xs text-zinc-400 hover:text-white">Open →</Link>}
+                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-primary" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-line bg-surface2 text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
+                      <div className="mt-1 text-xs text-text-secondary">{k.sub}</div>
+                      {k.href && <Link href={k.href} className="mt-2 inline-flex min-h-8 items-center text-xs text-text-secondary hover:text-text-primary">Open →</Link>}
                     </div>
                   )}
                 </SortableItem>
@@ -131,21 +131,21 @@ export function CommandCenter({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card card-pad">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><UserPlus className="h-4 w-4 text-zinc-500" /> Recent signups</h3>
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary"><UserPlus className="h-4 w-4 text-text-secondary" /> Recent signups</h3>
           <ul className="divide-y divide-line text-sm">
             {recentUsers.map((u) => (
-              <li key={u.id} className="flex justify-between gap-3 py-2"><span className="min-w-0 truncate text-zinc-200">{u.name ?? u.email}<span className="ms-2 text-xs text-zinc-500">{u.email}</span></span><span className="text-xs text-zinc-500"><TimeAgo date={u.createdAt} /></span></li>
+              <li key={u.id} className="flex justify-between gap-3 py-2"><span className="min-w-0 truncate text-text-primary">{u.name ?? u.email}<span className="ms-2 text-xs text-text-secondary">{u.email}</span></span><span className="text-xs text-text-secondary"><TimeAgo date={u.createdAt} /></span></li>
             ))}
           </ul>
         </div>
         <div className="card card-pad">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-white"><ScrollText className="h-4 w-4 text-zinc-500" /> Latest audit events</h3>
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary"><ScrollText className="h-4 w-4 text-text-secondary" /> Latest audit events</h3>
           <ul className="divide-y divide-line text-sm">
             {audit.map((a) => (
-              <li key={a.id} className="flex justify-between gap-3 py-2"><span><span className="font-mono text-xs text-zinc-200">{a.action}</span><span className="ml-2 text-zinc-400">by {a.actor}</span></span><span className="shrink-0 text-xs text-zinc-500"><TimeAgo date={a.createdAt} /></span></li>
+              <li key={a.id} className="flex justify-between gap-3 py-2"><span><span className="font-mono text-xs text-text-primary">{a.action}</span><span className="ml-2 text-text-secondary">by {a.actor}</span></span><span className="shrink-0 text-xs text-text-secondary"><TimeAgo date={a.createdAt} /></span></li>
             ))}
           </ul>
-          {isAdmin && <Link href="/admin/audit" className="mt-3 inline-block text-xs text-zinc-300 hover:text-zinc-200">Full audit log →</Link>}
+          {isAdmin && <Link href="/admin/audit" className="mt-3 inline-block text-xs text-text-secondary hover:text-text-primary">Full audit log →</Link>}
         </div>
       </div>
     </div>

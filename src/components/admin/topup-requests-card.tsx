@@ -39,8 +39,8 @@ export function TopupRequestsCard({ requests, currency }: { requests: PendingTop
   return (
     <section className="glass-panel card-pad mb-4 space-y-3" data-testid="topup-requests" aria-labelledby="topup-requests-title">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="topup-requests-title" className="flex items-center gap-2 font-semibold text-white"><Landmark className="h-4 w-4 text-ice" /> Pending top-up requests</h2>
-        <span className="badge border border-line bg-white/[0.06] text-zinc-300" data-testid="topup-pending-count">{requests.length}</span>
+        <h2 id="topup-requests-title" className="flex items-center gap-2 font-semibold text-text-primary"><Landmark className="h-4 w-4 text-accent-primary" /> Pending top-up requests</h2>
+        <span className="badge border border-line bg-bg-elevated text-text-secondary" data-testid="topup-pending-count">{requests.length}</span>
       </div>
       {requests.length === 0 ? (
         <EmptyState testId="topup-empty" icon={<Landmark className="h-6 w-6" />} title="No pending top-ups">Bank-transfer and Discord-ticket requests from customers show up here for approval.</EmptyState>
@@ -50,17 +50,17 @@ export function TopupRequestsCard({ requests, currency }: { requests: PendingTop
             <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3" data-testid="topup-row" data-code={r.code}>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="num font-semibold text-white">{r.code}</span>
-                  <span className="badge border border-amber-500/30 bg-amber-500/10 text-amber-200">Pending</span>
-                  <span className="text-xs text-zinc-500">{TOPUP_METHOD_LABEL[r.method]} · <TimeAgo date={r.createdAt} /></span>
+                  <span className="num font-semibold text-text-primary">{r.code}</span>
+                  <span className="badge border border-status-pending/30 bg-status-pending/15 text-status-pending">Pending</span>
+                  <span className="text-xs text-text-secondary">{TOPUP_METHOD_LABEL[r.method]} · <TimeAgo date={r.createdAt} /></span>
                 </div>
-                <div className="truncate text-sm text-zinc-300">{r.name ? `${r.name} · ` : ""}{r.email}</div>
+                <div className="truncate text-sm text-text-secondary">{r.name ? `${r.name} · ` : ""}{r.email}</div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {r.amount === null ? (
                   <input className="input num !w-28 !py-1.5" inputMode="decimal" placeholder={`Amount (${currency})`} aria-label={`Amount to credit for ${r.code}`} value={amounts[r.id] ?? ""} onChange={(e) => setAmounts({ ...amounts, [r.id]: e.target.value })} data-testid="topup-amount-override" />
                 ) : (
-                  <span className="num font-semibold text-white">{amountLabel(r.amount, currency)}</span>
+                  <span className="num font-semibold text-text-primary">{amountLabel(r.amount, currency)}</span>
                 )}
                 <button className="btn-primary btn-sm min-h-10" disabled={pending} onClick={() => void approve(r)} data-testid="topup-approve"><Check className="h-3.5 w-3.5" /> Approve</button>
                 <button className="btn-ghost btn-sm min-h-10" disabled={pending} onClick={() => void reject(r)} data-testid="topup-reject"><X className="h-3.5 w-3.5" /> Reject</button>

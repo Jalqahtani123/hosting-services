@@ -68,17 +68,17 @@ export default async function AdminHome() {
   return (
     <>
     {cap.ramPaused && (
-      <div role="alert" data-testid="ram-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+      <div role="alert" data-testid="ram-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-status-offline/30 bg-status-offline/15 px-4 py-3 text-sm text-status-offline">
         <MemoryStick className="h-4 w-4" /> <b>Host RAM Guard: new orders are paused.</b> Only {freeRamGb} GB of host RAM is free (floor {s.ramGuardMinFreeGb} GB). Stop an idle server or lower the floor in Promos &amp; growth settings.
       </div>
     )}
     {cap.diskPaused && disk && (
-      <div role="alert" data-testid="disk-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+      <div role="alert" data-testid="disk-guard-banner" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-status-offline/30 bg-status-offline/15 px-4 py-3 text-sm text-status-offline">
         <HardDrive className="h-4 w-4" /> <b>Host Disk Guard: new orders are paused.</b> Only {disk.freeGb} GB free on <code>{disk.path}</code> (floor {s.diskGuardMinGb} GB). Delete old backups or archives, or lower the floor in Promos & growth settings.
       </div>
     )}
     {!cap.diskPaused && disk && s.diskGuardMinGb > 0 && disk.freeGb < s.diskGuardMinGb * 2 && (
-      <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">
+      <div className="mb-4 flex items-center gap-2 rounded-xl border border-status-pending/30 bg-status-pending/15 px-4 py-2 text-sm text-status-pending">
         <HardDrive className="h-4 w-4" /> Host disk is getting low: {disk.freeGb} GB free (orders pause below {s.diskGuardMinGb} GB).
       </div>
     )}
@@ -88,7 +88,7 @@ export default async function AdminHome() {
         requests={pendingTopups.map((t) => ({ id: t.id, code: t.code, name: t.user.name, email: t.user.email, amount: t.amount, method: t.method, createdAt: t.createdAt.toISOString() }))}
       />
     )}
-    {user.role === "ADMIN" && <div className="mb-4 border-b border-white/[0.08] pb-4"><WalletCreditCard currency={s.currency} /></div>}
+    {user.role === "ADMIN" && <div className="mb-4 border-b border-border-subtle pb-4"><WalletCreditCard currency={s.currency} /></div>}
     {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     <CommandCenter
       isAdmin={user.role === "ADMIN"}

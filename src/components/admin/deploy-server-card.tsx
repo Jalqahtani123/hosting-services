@@ -71,29 +71,29 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
     <form onSubmit={submit} className="glass-panel mb-6 space-y-4 p-4 sm:p-5" data-testid="deploy-card" aria-labelledby="deploy-title">
       <div className="flex items-center gap-2">
         <Rocket className="h-4 w-4 text-brand" aria-hidden />
-        <h2 id="deploy-title" className="font-semibold text-white">Deploy server for customer</h2>
+        <h2 id="deploy-title" className="font-semibold text-text-primary">Deploy server for customer</h2>
       </div>
 
       <div>
         <span className="label">Customer</span>
         {customer ? (
           <div className="flex min-h-11 items-center justify-between gap-2 text-sm">
-            <span className="min-w-0 truncate text-zinc-100">{customer.name ?? customer.email} <span className="text-zinc-500">{customer.email}</span> <span className="tabular-nums text-zinc-400">· {formatMoney(customer.walletMinor, currency)}</span></span>
+            <span className="min-w-0 truncate text-text-primary">{customer.name ?? customer.email} <span className="text-text-secondary">{customer.email}</span> <span className="tabular-nums text-text-secondary">· {formatMoney(customer.walletMinor, currency)}</span></span>
             <button type="button" className="btn-ghost btn-sm min-h-11" onClick={() => setCustomer(null)}>Change</button>
           </div>
         ) : (
           <div>
             <div className="relative">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden />
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
               <input className="input ps-9" placeholder="Search by email or name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search customer" autoComplete="off" data-testid="deploy-search" />
             </div>
             {hits.length > 0 && (
               <ul className="mt-2 divide-y divide-line rounded-xl border border-line" data-testid="deploy-hits">
                 {hits.map((h) => (
                   <li key={h.id}>
-                    <button type="button" className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 px-3 text-start text-sm hover:bg-white/5" onClick={() => setCustomer(h)}>
-                      <span className="truncate text-zinc-100">{h.name ?? h.email}</span>
-                      <span className="truncate text-xs text-zinc-500">{h.email}</span>
+                    <button type="button" className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 px-3 text-start text-sm hover:bg-bg-elevated" onClick={() => setCustomer(h)}>
+                      <span className="truncate text-text-primary">{h.name ?? h.email}</span>
+                      <span className="truncate text-xs text-text-secondary">{h.email}</span>
                     </button>
                   </li>
                 ))}
@@ -131,7 +131,7 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
         <Field label="Subdomain (optional)"><input className="input" maxLength={40} value={f.subdomain} onChange={(e) => setF({ ...f, subdomain: e.target.value })} data-testid="deploy-subdomain" /></Field>
         <Field label="Internal note (audit log only)"><input className="input" maxLength={200} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} data-testid="deploy-note" /></Field>
       </div>
-      {proxy && <p className="flex items-center gap-2 text-xs text-amber-300" role="note"><TriangleAlert className="h-3.5 w-3.5 flex-none" aria-hidden /> {PROXY_WARNING}</p>}
+      {proxy && <p className="flex items-center gap-2 text-xs text-status-pending" role="note"><TriangleAlert className="h-3.5 w-3.5 flex-none" aria-hidden /> {PROXY_WARNING}</p>}
 
       <div>
         <span className="label" id="deploy-billing-label">Billing</span>
@@ -142,7 +142,7 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
               type="button"
               role="radio"
               aria-checked={f.billingMode === m}
-              className={cn("min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors motion-reduce:transition-none", f.billingMode === m ? "bg-brand/20 text-white" : "text-zinc-400 hover:bg-white/5")}
+              className={cn("min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors motion-reduce:transition-none", f.billingMode === m ? "bg-brand/20 text-text-primary" : "text-text-secondary hover:bg-bg-elevated")}
               onClick={() => setF({ ...f, billingMode: m })}
               data-testid={`deploy-mode-${m}`}
             >
@@ -150,18 +150,18 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
             </button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-zinc-500">{BILLING_MODE_HINT[f.billingMode]}</p>
+        <p className="mt-1 text-xs text-text-secondary">{BILLING_MODE_HINT[f.billingMode]}</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm" aria-live="polite">
           {quote.ok ? (
-            <span className="text-zinc-300">
-              {f.billingMode === "COMP" ? "Free" : <>Price <b className="tabular-nums text-white">{formatMoney(quote.spec.monthlyMinor, currency)}</b> / 30 days</>}
-              <span className="text-zinc-500"> · {quote.spec.ramGb} GB, {quote.spec.cpuCores} vCPU, {quote.spec.storageGb} GB</span>
+            <span className="text-text-secondary">
+              {f.billingMode === "COMP" ? "Free" : <>Price <b className="tabular-nums text-text-primary">{formatMoney(quote.spec.monthlyMinor, currency)}</b> / 30 days</>}
+              <span className="text-text-secondary"> · {quote.spec.ramGb} GB, {quote.spec.cpuCores} vCPU, {quote.spec.storageGb} GB</span>
             </span>
-          ) : <span className="text-zinc-500">{quote.error}</span>}
-          {short > 0 && <div className="mt-1 text-xs text-red-300" role="alert">Insufficient funds: the wallet is short by <span className="tabular-nums">{formatMoney(short, currency)}</span>.</div>}
+          ) : <span className="text-text-secondary">{quote.error}</span>}
+          {short > 0 && <div className="mt-1 text-xs text-status-offline" role="alert">Insufficient funds: the wallet is short by <span className="tabular-nums">{formatMoney(short, currency)}</span>.</div>}
         </div>
         <button className="btn-primary min-h-11" disabled={pending || !customer || !quote.ok || short > 0} data-testid="deploy-submit">Deploy server</button>
       </div>
