@@ -11,6 +11,7 @@ import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
 import { packagesEnabled, sliderEnabled } from "@/lib/packages";
 import { pageMetadata, siteDescription } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { effectiveLimits } from "@/lib/limits";
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
@@ -28,6 +29,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     orderInitialFromQuery(sp),
   ]);
   const qs = queryString(sp);
+  // The customer's own cap (per-user override, else the global one): what the server enforces. Anonymous visitors keep the global value.
+  const walletCap = user ? effectiveLimits(user, await getSettings()).maxWalletCap : undefined;
   const hasPlans = packagesEnabled(data.planConfig.packageMode) && data.packages.length > 0;
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -39,6 +42,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           view="plans"
           data={data}
           wallet={user ? user.walletBalance : null}
+          walletCap={walletCap}
           sharedIp={node?.publicIp ?? "0.0.0.0"}
           portPool={clientPortPool()}
           initial={initial}

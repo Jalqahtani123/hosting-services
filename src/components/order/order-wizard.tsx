@@ -78,6 +78,7 @@ export function OrderWizard({
   loginHref,
   view = "all",
   isAdmin = false,
+  walletCap,
 }: {
   data: StoreData;
   wallet: number | null;
@@ -90,6 +91,8 @@ export function OrderWizard({
   view?: "all" | "plans" | "custom";
   /** ADMIN viewers get the admin caps in the builder (server re-checks the role on every order) */
   isAdmin?: boolean;
+  /** The signed-in customer's effective wallet cap (minor units; null = unlimited). undefined = fall back to the global `settings.maxWalletCap`. */
+  walletCap?: number | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -688,7 +691,7 @@ export function OrderWizard({
           minTopUp: settings.minTopUp,
           gateways: settings.gateways,
           sandbox: settings.sandbox,
-          maxWalletCap: settings.maxWalletCap,
+          maxWalletCap: walletCap !== undefined ? walletCap : settings.maxWalletCap,
           maxOrderAmount: settings.maxOrderAmount,
           balance: wallet ?? undefined,
         }}

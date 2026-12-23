@@ -58,6 +58,9 @@ export function TopUpModal({
           recent={[]}
           presets={TOPUP_PRESETS}
           initialAmount={initialAmount}
+          balance={config.balance}
+          maxWalletCap={config.maxWalletCap}
+          lang={lang}
         />
         <PolicyNotice className="text-center text-xs text-zinc-400" lang={lang} />
       </div>

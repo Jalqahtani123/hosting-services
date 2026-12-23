@@ -7,6 +7,7 @@ import { dateTime, cn } from "@/lib/utils";
 import { WalletTopUpButton } from "@/components/wallet/topup-button";
 import { skipCashKeysPresent } from "@/lib/gateways";
 import { topUpConfig } from "@/lib/topup";
+import { effectiveLimits } from "@/lib/limits";
 import { Receipt } from "lucide-react";
 import { EmptyState } from "@/components/ui/primitives";
 import Link from "next/link";
@@ -96,6 +97,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         <BankTopupCard
           currency={s.currency}
           minTopUp={s.minTopUp}
+          balance={user.walletBalance}
+          maxWalletCap={effectiveLimits(user, s).maxWalletCap}
           recent={recentTopups.map((r) => ({ id: r.id, code: r.code, amount: r.amount, method: r.method, status: r.status, createdAt: r.createdAt.toISOString(), ticketId: ticketIds[r.code] ?? null }))}
         />
       )}
