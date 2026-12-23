@@ -9,9 +9,12 @@ import { OrderWizard } from "@/components/order/order-wizard";
 import { orderInitialFromQuery, queryString } from "@/lib/order-initial";
 import { packagesEnabled, sliderEnabled } from "@/lib/packages";
 import { ModeSwitch } from "@/components/order/mode-switch";
+import { pageMetadata, siteDescription } from "@/lib/seo";
+import { getSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: t(await getLocale(), "cfg.page.title") };
+  const s = await getSettings();
+  return pageMetadata({ title: t(await getLocale(), "cfg.page.title"), description: siteDescription(s.brandName), siteName: s.brandName });
 }
 export const dynamic = "force-dynamic";
 

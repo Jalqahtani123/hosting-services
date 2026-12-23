@@ -6,8 +6,12 @@ import { getLocale, t } from "@/lib/i18n";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { CopyButton } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
+import { pageMetadata, siteDescription } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Server directory" };
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return pageMetadata({ title: "Server directory", description: siteDescription(s.brandName), siteName: s.brandName });
+}
 export const dynamic = "force-dynamic";
 
 export default async function ServersDirectoryPage() {

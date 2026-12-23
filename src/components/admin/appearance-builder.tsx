@@ -118,7 +118,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
   }
 
   return (
-    <div className="-mx-4 -my-6 grid grid-cols-[minmax(0,1fr)] lg:-mx-8 lg:h-[calc(100vh-57px)] lg:grid-cols-[440px_minmax(0,1fr)]">
+    <div className="-mx-3 -my-6 grid sm:-mx-4 grid-cols-[minmax(0,1fr)] lg:-mx-8 lg:h-[calc(100vh-57px)] lg:grid-cols-[440px_minmax(0,1fr)]">
       <div className="flex h-[85vh] min-h-0 min-w-0 flex-col border-b border-line bg-zinc-950 lg:h-auto lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-2 border-b border-line p-4">
           <div>
@@ -234,7 +234,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
           <span>Live preview</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
             <label className="flex items-center gap-2">Zoom <input type="range" min={0.4} max={1} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Preview zoom" /></label>
-            <a href="/" target="_blank" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-white">Open storefront <ExternalLink className="h-3 w-3" /></a>
+            <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-white">Open storefront <ExternalLink className="h-3 w-3" /></a>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-4 scrollbar-thin">

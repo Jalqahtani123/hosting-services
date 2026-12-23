@@ -265,7 +265,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
 .pill-slide { transition: transform 150ms ease, width 150ms ease, height 150ms ease; will-change: transform, width, height; }
 .route-bar { opacity: 0; transition: opacity 150ms ease-out; pointer-events: none; }
 .route-bar[data-active="true"] { opacity: 1; transition-delay: 80ms; }
-.route-bar > i { display: block; height: 100%; width: 40%; border-radius: 9999px; background: rgba(255, 255, 255, 0.7); animation: route-bar 1100ms ease-in-out infinite; }
+.route-bar > i { display: block; height: 100%; width: 40%; border-radius: 9999px; background: rgba(255, 255, 255, 0.7); }
+.route-bar[data-active="true"] > i { animation: route-bar 1100ms ease-in-out infinite; }
 
 /* ── Neutral focus ring everywhere ── */
 :where(a, button, input, select, textarea, summary, [role="slider"], [role="switch"], [role="tab"], [tabindex]):focus-visible {
@@ -559,7 +560,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: #e4e4e7; }
   .glass-backdrop, .glass-sheet, .toast-in, .modal-in, .fade-in, .stagger-in > *, .tab-pane[data-dir] { animation: none !important; }
   .glass-toast-bar { animation: none; transform: scaleX(0.5); }
   .glass-toast, .glass-switch-thumb, .glass-hover, .pill-slide { transition: none; }
-  .route-bar > i { animation: none; width: 100%; opacity: 0.7; }
+  .route-bar > i, .route-bar[data-active="true"] > i { animation: none; width: 100%; opacity: 0.7; }
   details::details-content { transition: none; }
 }
 

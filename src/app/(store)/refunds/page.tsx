@@ -4,8 +4,12 @@ import { formatMoney } from "@/lib/money";
 import { MIN_ONLINE_PAYMENT } from "@/lib/gateways";
 import { PolicyPage, PolicySection } from "@/components/policy-page";
 import { PAYMENT_PROOFS } from "@/lib/payment-proof";
+import { pageMetadata, siteDescription } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Refund Policy" };
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return pageMetadata({ title: "Refund Policy", description: siteDescription(s.brandName), siteName: s.brandName });
+}
 export const dynamic = "force-dynamic";
 
 export default async function RefundsPage() {
