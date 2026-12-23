@@ -12,10 +12,10 @@ import { TimeAgo } from "@/components/time-ago";
 import type { DashNotice } from "./types";
 
 const STYLE: Record<string, { box: string; icon: React.ReactNode }> = {
-  danger: { box: "border-red-500/40 bg-red-500/10", icon: <AlertOctagon className="h-5 w-5 text-red-400" /> },
-  warning: { box: "border-amber-500/40 bg-amber-500/10", icon: <AlertOctagon className="h-5 w-5 text-amber-400" /> },
-  success: { box: "border-line bg-surface", icon: <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ice" /> },
-  info: { box: "border-line bg-surface", icon: <Info className="mt-0.5 h-4 w-4 shrink-0 text-ice" /> },
+  danger: { box: "border-status-offline bg-bg-inset", icon: <AlertOctagon className="h-5 w-5 text-status-offline" /> },
+  warning: { box: "border-status-pending bg-bg-inset", icon: <AlertOctagon className="h-5 w-5 text-status-pending" /> },
+  success: { box: "border-border-subtle bg-bg-surface", icon: <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-text-secondary" /> },
+  info: { box: "border-border-subtle bg-bg-surface", icon: <Info className="mt-0.5 h-4 w-4 shrink-0 text-text-secondary" /> },
 };
 
 /** Unread in-app notices (payment overdue, renewals, deletions) shown on top of the dashboard. */
@@ -30,15 +30,15 @@ export function NoticeList({ notices }: { notices: DashNotice[] }) {
           <div key={n.id} role={n.level === "danger" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-2xl border p-4", st.box)}>
             {st.icon}
             <div className="min-w-0 flex-1">
-              <div className="font-semibold text-white">{plainNoticeTitle(n.title)}</div>
-              <p className="mt-0.5 whitespace-pre-line text-sm text-zinc-300">{n.body.split("\n\n")[0]}</p>
-              <div className="mt-2 flex items-center gap-3 text-xs text-zinc-400">
+              <div className="font-semibold text-text-primary">{plainNoticeTitle(n.title)}</div>
+              <p className="mt-0.5 whitespace-pre-line text-sm text-text-secondary">{n.body.split("\n\n")[0]}</p>
+              <div className="mt-2 flex items-center gap-3 text-xs text-text-secondary">
                 <TimeAgo date={n.createdAt} />
-                {n.link && <Link href={n.link} className="font-semibold text-white underline-offset-2 hover:underline">Open →</Link>}
+                {n.link && <Link href={n.link} className="font-semibold text-text-primary underline-offset-2 hover:underline">Open →</Link>}
               </div>
             </div>
             <button
-              className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+              className="rounded-lg p-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary"
               aria-label="Dismiss notice"
               onClick={() => {
                 setItems((x) => x.filter((y) => y.id !== n.id));
@@ -160,18 +160,18 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
 
   return (
     <div className="relative" ref={box}>
-      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white/5 text-zinc-300 hover:text-white lg:h-9 lg:w-9" aria-label={`${count} unread notices`}>
+      <button type="button" data-testid="notification-bell" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle bg-bg-inset text-text-secondary hover:text-text-primary lg:h-9 lg:w-9" aria-label={`${count} unread notices`}>
         <Bell className="h-4 w-4" />
-        {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold tabular-nums text-white">{count > 99 ? "99+" : count}</span>}
+        {count > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-offline px-1 text-[10px] font-semibold tabular-nums text-text-primary">{count > 99 ? "99+" : count}</span>}
       </button>
       {open && (
         <div data-testid="notification-popover" className="absolute end-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden glass-elevated rounded-xl">
-          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-            <span className="text-sm font-semibold text-white">Notifications</span>
+          <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
+            <span className="text-sm font-semibold text-text-primary">Notifications</span>
             {count > 0 && (
               <button
                 type="button"
-                className="text-xs text-zinc-200 hover:underline"
+                className="text-xs text-text-primary hover:underline"
                 onClick={() => {
                   setItems([]);
                   setCount(0);
@@ -184,23 +184,23 @@ export function NotificationBell({ count: initialCount }: { count: number }) {
           </div>
           <ul className="max-h-72 overflow-y-auto scrollbar-thin">
             {collapseReadyNotices(items).map((n) => (
-              <li key={n.id} className="border-b border-white/5 px-4 py-2.5 last:border-0">
-                <div className="text-sm font-medium text-white">{plainNoticeTitle(n.title)}</div>
-                <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{browserBody(n, 160)}</p>
-                <div className="mt-1 flex items-center gap-3 text-[11px] text-zinc-500">
+              <li key={n.id} className="border-b border-border-subtle px-4 py-2.5 last:border-0">
+                <div className="text-sm font-medium text-text-primary">{plainNoticeTitle(n.title)}</div>
+                <p className="mt-0.5 line-clamp-2 text-xs text-text-secondary">{browserBody(n, 160)}</p>
+                <div className="mt-1 flex items-center gap-3 text-[11px] text-text-muted">
                   <TimeAgo date={n.createdAt} />
-                  {n.link && <Link href={n.link} onClick={() => setOpen(false)} className="text-zinc-200 hover:underline">Open →</Link>}
+                  {n.link && <Link href={n.link} onClick={() => setOpen(false)} className="text-text-primary hover:underline">Open →</Link>}
                 </div>
               </li>
             ))}
-            {!items.length && <li className="px-4 py-6 text-center text-sm text-zinc-500">You&apos;re all caught up.</li>}
+            {!items.length && <li className="px-4 py-6 text-center text-sm text-text-muted">You&apos;re all caught up.</li>}
           </ul>
-          <div className="space-y-2.5 border-t border-line bg-black/20 px-4 py-3" data-testid="notification-settings">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500"><Settings2 className="h-3 w-3" /> Alerts</div>
+          <div className="space-y-2.5 border-t border-border-subtle bg-bg-inset px-4 py-3" data-testid="notification-settings">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted"><Settings2 className="h-3 w-3" /> Alerts</div>
             <Toggle checked={prefs.sound} onChange={(v) => { save({ ...prefs, sound: v }); if (v) playChime(); }} label="Play a sound for new notifications" />
             <Toggle checked={prefs.browser && perm === "granted"} disabled={perm === "unsupported" || perm === "denied"} onChange={(v) => void toggleBrowser(v)} label="Browser notifications" />
-            {perm === "denied" && <p className="text-[11px] text-amber-300">Notifications are blocked in your browser settings for this site.</p>}
-            {perm === "unsupported" && <p className="text-[11px] text-zinc-500">This browser does not support notifications.</p>}
+            {perm === "denied" && <p className="text-[11px] text-status-pending">Notifications are blocked in your browser settings for this site.</p>}
+            {perm === "unsupported" && <p className="text-[11px] text-text-muted">This browser does not support notifications.</p>}
           </div>
         </div>
       )}

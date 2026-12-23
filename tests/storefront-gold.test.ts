@@ -127,13 +127,12 @@ describe("storefront-only files no longer use stark white or silver controls", (
 });
 
 describe("top-up modal on public pages", () => {
-  it("only the order wizard opts in, and the card retints selected states via sf: only", () => {
+  it("only the order wizard opts in, and the card selected states use accent tokens", () => {
     expect(read("src/components/order/order-wizard.tsx")).toMatch(/<TopUpModal\s+storefront\b/);
     const card = read("src/components/wallet/bank-topup-card.tsx");
-    expect(card).toContain("sf:border-amber-300/50 sf:bg-amber-400/[0.16] sf:text-amber-50");
-    expect(card).toContain("sf:bg-amber-400/[0.16]");
-    // default (dashboard) selected look is still there
-    expect(card).toContain("border-white/40 bg-white/[0.12] text-white");
+    // selected states use the shared accent tokens, so no per-surface sf: retint is needed
+    expect(card).not.toMatch(/sf:|amber-/);
+    expect(card).toContain("border-accent-primary bg-accent-muted text-text-primary");
     expect(read("src/components/dashboard/dashboard-board.tsx")).not.toContain("storefront");
     expect(read("src/components/wallet/topup-button.tsx")).not.toContain("storefront");
   });

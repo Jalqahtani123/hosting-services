@@ -29,26 +29,26 @@ export function TransferCard({ currency, balance, recipients }: { currency: stri
   }
 
   return (
-    <section className="space-y-3 border-t border-white/[0.08] pt-4" data-testid="wallet-transfer" aria-labelledby="wallet-transfer-title">
+    <section className="space-y-3 border-t border-border-subtle pt-4" data-testid="wallet-transfer" aria-labelledby="wallet-transfer-title">
       <div>
-        <h2 id="wallet-transfer-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-white"><Send className="h-4 w-4 text-zinc-400" /> Send to another account</h2>
-        <p className="mt-1 text-xs text-white/58">Available <span className="num">{formatMoney(balance, currency)}</span>. The recipient needs an account on this site.</p>
+        <h2 id="wallet-transfer-title" className="flex items-center gap-2 text-sm font-medium tracking-tight text-text-primary"><Send className="h-4 w-4 text-text-secondary" /> Send to another account</h2>
+        <p className="mt-1 text-xs text-text-secondary">Available <span className="num">{formatMoney(balance, currency)}</span>. The recipient needs an account on this site.</p>
       </div>
       {recipients.length > 0 && (
         <div className="space-y-1.5" data-testid="transfer-recipients">
           <div className="eyebrow">Saved recipients</div>
           <ul className="flex flex-wrap gap-2">
             {matches.map((r) => (
-              <li key={r.id} className="inline-flex items-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-sm">
-                <button type="button" className="min-h-9 px-3 text-zinc-200 hover:text-white" onClick={() => setEmail(r.email)} data-testid="transfer-recipient">
-                  {r.name ? <>{r.name} <span className="text-white/58">· {r.email}</span></> : r.email}
+              <li key={r.id} className="inline-flex items-center rounded-xl border border-border-subtle bg-bg-inset text-sm">
+                <button type="button" className="min-h-9 px-3 text-text-primary hover:text-text-primary" onClick={() => setEmail(r.email)} data-testid="transfer-recipient">
+                  {r.name ? <>{r.name} <span className="text-text-secondary">· {r.email}</span></> : r.email}
                 </button>
-                <button type="button" aria-label={`Remove ${r.email}`} className="min-h-9 px-2 text-white/58 hover:text-white" onClick={() => void run(() => removeSavedRecipientAction(r.id), { refresh: true })} data-testid="transfer-recipient-remove">
+                <button type="button" aria-label={`Remove ${r.email}`} className="min-h-9 px-2 text-text-secondary hover:text-text-primary" onClick={() => void run(() => removeSavedRecipientAction(r.id), { refresh: true })} data-testid="transfer-recipient-remove">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </li>
             ))}
-            {matches.length === 0 && <li className="text-xs text-white/58">No saved recipient matches.</li>}
+            {matches.length === 0 && <li className="text-xs text-text-secondary">No saved recipient matches.</li>}
           </ul>
         </div>
       )}

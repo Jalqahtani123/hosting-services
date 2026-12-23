@@ -44,7 +44,7 @@ describe("headroom line (English)", () => {
     const out = render({ balance: 4000, maxWalletCap: 10000, initialAmount: 80 });
     expect(out).toContain("That is more than your wallet can hold right now. You can add up to 60 QAR.");
     expect(out).toContain('aria-invalid="true"');
-    expect(out).toContain("text-amber-200");
+    expect(out).toContain("text-status-pending");
     expect(out).toContain('data-testid="topup-submit"');
     expect(out).not.toMatch(/data-testid="topup-submit"[^>]*disabled/);
     expect(render({ balance: 4000, maxWalletCap: 10000, initialAmount: 60 })).toContain("You can add up to 60 QAR before");
@@ -80,7 +80,7 @@ describe("language", () => {
     expect(out).toContain('<bdi dir="ltr">DP-AAAA</bdi>');
     expect(out).toContain("تمت الموافقة");
     expect(render({ recent: [{ ...recent[0], status: "REJECTED" }], lang: "ar" })).toContain("تم الرفض");
-    expect(render({ recent: [recent[0]] })).toContain('<span class="num font-medium text-white">DP-AAAA</span>');
+    expect(render({ recent: [recent[0]] })).toContain('<span class="num font-medium text-text-primary">DP-AAAA</span>');
     expect(out).toContain('<bdi dir="ltr">60 QAR</bdi>');
     expect(out).toContain('<bdi dir="ltr">100 QAR</bdi>');
     expect(out).toContain(DICT["topup.headroom.ok"].ar.split("{headroom}")[0]);

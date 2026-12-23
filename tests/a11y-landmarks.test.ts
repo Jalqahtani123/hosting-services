@@ -56,7 +56,7 @@ describe("landmarks and headings", () => {
   });
   it("dashboard widget titles are h2 (no h1 -> h3 skip)", () => {
     const s = read("src/components/dashboard/dashboard-board.tsx");
-    expect(s).toContain('<h2 className="flex-1 text-sm font-medium tracking-tight text-white">{title}</h2>');
+    expect(s).toContain('<h2 className="flex-1 text-sm font-medium tracking-tight text-text-primary">{title}</h2>');
   });
   it("panel and demo are standalone pages: each has exactly one <main id=main> and a skip link", () => {
     for (const f of ["src/components/panel/server-panel.tsx", "src/components/demo/demo-panel.tsx"]) {

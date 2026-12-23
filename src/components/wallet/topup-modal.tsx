@@ -7,9 +7,9 @@ import type { GatewayId } from "@/lib/gateways";
 import { translate, type Lang } from "@/lib/i18n-dict";
 
 /** Flat surface for the Add funds modal. Merged after the shared Modal defaults. */
-export const TOPUP_MODAL_BACKDROP_CLASS = "topup-glass-backdrop bg-black/60";
+export const TOPUP_MODAL_BACKDROP_CLASS = "topup-glass-backdrop bg-bg-canvas/80";
 export const TOPUP_MODAL_PANEL_CLASS =
-  "topup-glass-panel bg-[#11151b] border border-[#232a35]";
+  "topup-glass-panel bg-bg-surface border border-border-subtle";
 
 export const TOPUP_PRESETS = [10, 25, 50, 100, 250];
 
@@ -62,7 +62,7 @@ export function TopUpModal({
           maxWalletCap={config.maxWalletCap}
           lang={lang}
         />
-        <PolicyNotice className="text-center text-xs text-zinc-400" lang={lang} />
+        <PolicyNotice className="text-center text-xs text-text-secondary" lang={lang} />
       </div>
     </Modal>
   );

@@ -264,9 +264,9 @@ describe("top-up card flow rule (rendered)", () => {
   describe("gold spec classes, per button", () => {
     const T = "transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
     const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium ${GOLD_GLASS_CLASS}`;
-    const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#d9a441]/15 text-[#f3f4f6] border border-[#d9a441]/45 ${T}`;
-    const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#d9a441]/12 text-[#f3f4f6] border border-[#d9a441]/40 ${T}`;
-    const COPY = `w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] ${T}`;
+    const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-accent-muted text-text-primary border border-accent-primary ${T}`;
+    const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-accent-muted text-text-primary border border-accent-primary ${T}`;
+    const COPY = `w-full rounded-xl px-3 py-2 text-xs font-medium text-text-secondary hover:text-text-primary bg-bg-inset hover:bg-bg-elevated border border-border-subtle ${T}`;
     const tag = (out: string, testid: string) => out.match(new RegExp(`<button[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
     const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
 
@@ -309,9 +309,9 @@ describe("gold button contrast", () => {
   const surfaces = { card: card0, canvas, elevated: rgb("#171c24") };
   const DARK = rgb("#090b0e");
   it("class is the flat gold fill with dark text and no blur", () => {
-    expect(GOLD_GLASS_CLASS).toContain("bg-[#d9a441]");
-    expect(GOLD_GLASS_CLASS).toContain("hover:bg-[#e6b555]");
-    expect(GOLD_GLASS_CLASS).toContain("text-[#090b0e]");
+    expect(GOLD_GLASS_CLASS).toContain("bg-accent-primary");
+    expect(GOLD_GLASS_CLASS).toContain("hover:bg-accent-hover");
+    expect(GOLD_GLASS_CLASS).toContain("text-accent-text");
     expect(GOLD_GLASS_CLASS).not.toContain("backdrop-blur");
   });
   it("dark text on the gold fill (rest and hover) is >= 4.5:1", () => {
@@ -331,10 +331,10 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
   const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
   it("modal constants are flat surfaces with a hairline, no blur and no purple", () => {
     expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("topup-glass-backdrop");
-    expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("bg-black/60");
+    expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("bg-bg-canvas/80");
     expect(TOPUP_MODAL_PANEL_CLASS).toContain("topup-glass-panel");
-    expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-[#11151b]");
-    expect(TOPUP_MODAL_PANEL_CLASS).toContain("border-[#232a35]");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-bg-surface");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("border-border-subtle");
     for (const c of [TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS, GOLD_GLASS_CLASS]) expect(c).not.toMatch(PURPLE);
   });
   it("submit, View ticket and fallback Open Website Ticket carry the gold class and no btn-primary", () => {
