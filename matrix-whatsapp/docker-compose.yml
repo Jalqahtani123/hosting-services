@@ -1,0 +1,38 @@
+name: matrix-whatsapp
+
+services:
+  continuwuity:
+    image: forgejo.ellis.link/continuwuation/continuwuity:latest
+    container_name: continuwuity
+    hostname: continuwuity
+    restart: unless-stopped
+    environment:
+      CONTINUWUITY_SERVER_NAME: matrix.n8nbot.bid
+      CONTINUWUITY_DATABASE_PATH: /var/lib/continuwuity
+      CONTINUWUITY_ADDRESS: 0.0.0.0
+      CONTINUWUITY_ALLOW_FEDERATION: "false"
+      CONTINUWUITY_REGISTRATION_TOKEN: ${CONTINUWUITY_REGISTRATION_TOKEN:?set CONTINUWUITY_REGISTRATION_TOKEN in .env}
+    ports:
+      - "25002:8008"
+    volumes:
+      - /DATA/AppData/matrix-whatsapp/continuwuity:/var/lib/continuwuity
+    networks:
+      - matrix-net
+
+  mautrix-whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    container_name: mautrix-whatsapp
+    hostname: mautrix-whatsapp
+    restart: unless-stopped
+    volumes:
+      - /DATA/AppData/matrix-whatsapp/mautrix-whatsapp:/data
+    depends_on:
+      continuwuity:
+        condition: service_started
+    networks:
+      - matrix-net
+
+networks:
+  matrix-net:
+    name: matrix-net
+    driver: bridge
