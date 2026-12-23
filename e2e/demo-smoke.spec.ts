@@ -587,15 +587,15 @@ test.describe("mobile 390x844 touch", () => {
 
   /*
    * Touch-target audit. On a coarse pointer globals.css has an UNLAYERED rule
-   *   @media (pointer: coarse) { .btn.btn-sm, .btn-sm { min-height: 2.5rem } }
-   * which beats the layered utility `min-h-11`, so a `.btn-sm` with a plain `min-h-11` is only guaranteed 40px (it is
-   * usually taller because of its content/line-height). Only `min-h-11!` (the banner Reset / Deploy buttons) keeps 44px.
+   *   @media (pointer: coarse) { .btn.btn-sm, .btn-sm { min-height: 2.75rem } }
+   * which beats the layered utility `min-h-11`, so a `.btn-sm` with a plain `min-h-11` is now also 44px (it is
+   * usually taller because of its content/line-height). `min-h-11!` on the banner Reset / Deploy buttons is now belt-and-braces.
    * Thresholds used: 44px for everything else (tabs, switches, power buttons, swatches, links, `tab-pill`s, file-manager row buttons, the copy
-   * button) and 40px for `.btn-sm` controls without `min-h-11!`. Controls below their threshold are listed in the
+   * button) and 44px for `.btn-sm` controls too (the coarse rule is now 2.75rem). Controls below their threshold are listed in the
    * failure message; the sr-only <input type=file> (1px by design, opened through a visible button) is not in the selector.
    */
   for (const lang of ["en", "ar"] as const) {
-    test(`${lang.toUpperCase()}: touch targets: visible buttons, tabs, switches and links meet 44px (40px for .btn-sm), on every tab`, async ({ page }) => {
+    test(`${lang.toUpperCase()}: touch targets: visible buttons, tabs, switches and links meet 44px (.btn-sm included), on every tab`, async ({ page }) => {
       if (lang === "ar") await useArabic(page);
       await openDemo(page);
       expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "emulated touch device must report a coarse pointer").toBe(true);
@@ -616,7 +616,7 @@ test.describe("mobile 390x844 touch", () => {
             if (r.width === 0 || r.height === 0 || el.closest("[hidden]")) continue;
             const cls = typeof el.className === "string" ? el.className : "";
             const strict = cls.includes("min-h-11!");
-            const need = cls.includes("btn-sm") && !strict ? 40 : 44;
+            const need = 44;
             const role = el.getAttribute("role");
             const group = role === "tab" ? "tab" : role === "switch" ? "switch" : el.tagName === "A" ? "link" : strict ? "banner-btn" : cls.includes("btn-sm") ? "btn-sm" : "button";
             min[group] = Math.min(min[group] ?? 1e9, Math.round(r.height * 10) / 10);
@@ -639,7 +639,7 @@ test.describe("mobile 390x844 touch", () => {
       }
       test.info().annotations.push({ type: "touch-audit", description: summary.join("\n") });
       expect(tabsSeen, "all 19 tabs audited").toBe(TABS.length);
-      // Known inconsistency: unlayered `@media (pointer: coarse) { .btn-sm { min-height: 2.5rem } }` beats `min-h-11`, hence 40px for .btn-sm.
+      // Known inconsistency: unlayered `@media (pointer: coarse) { .btn-sm { min-height: 2.75rem } }` used to beat `min-h-11` (40px for .btn-sm); it is now 44px too.
       expect(small, "controls below the touch-target threshold").toEqual([]);
     });
   }

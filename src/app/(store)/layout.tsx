@@ -60,17 +60,17 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </div>
           <nav aria-label={t(lang, "nav.aria.product")} className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "nav.plansBuilder")}</span>
-            <Link href="/plans" className="hover:text-indigo-100">{t(lang, "mode.plans")}</Link>
-            <Link href="/configure" className="hover:text-indigo-100">{t(lang, "mode.custom")}</Link>
-            <Link href="/servers" className="hover:text-indigo-100">{t(lang, "nav.servers")}</Link>
-            <Link href="/status" className="hover:text-indigo-100">{t(lang, "nav.status")}</Link>
-            <Link href="/demo" className="hover:text-indigo-100">{t(lang, "demo.try")}</Link>
+            <Link href="/plans" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "mode.plans")}</Link>
+            <Link href="/configure" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "mode.custom")}</Link>
+            <Link href="/servers" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "nav.servers")}</Link>
+            <Link href="/status" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "nav.status")}</Link>
+            <Link href="/demo" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "demo.try")}</Link>
           </nav>
           <nav aria-label={t(lang, "nav.aria.policies")} className="flex flex-col gap-2 text-zinc-400">
             <span className="eyebrow mb-1">{t(lang, "footer.legal")}</span>
-            <Link href="/terms" className="hover:text-indigo-100">{t(lang, "footer.terms")}</Link>
-            <Link href="/privacy" className="hover:text-indigo-100">{t(lang, "footer.privacy")}</Link>
-            <Link href="/refunds" className="hover:text-indigo-100">{t(lang, "footer.refunds")}</Link>
+            <Link href="/terms" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "footer.terms")}</Link>
+            <Link href="/privacy" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "footer.privacy")}</Link>
+            <Link href="/refunds" className="hover:text-indigo-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "footer.refunds")}</Link>
           </nav>
         </div>
         <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-400">© {new Date().getFullYear()} {s.brandName}</div>

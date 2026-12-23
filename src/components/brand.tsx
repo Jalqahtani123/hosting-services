@@ -18,7 +18,7 @@ function Wordmark({ name }: { name: string }) {
 
 export function Brand({ name, logoUrl, href = "/" }: { name: string; logoUrl: string | null; href?: string }) {
   return (
-    <Link href={href} className="flex min-w-0 items-center gap-2 font-extrabold tracking-tight text-white" aria-label={name}>
+    <Link href={href} className="flex min-w-0 items-center gap-2 font-extrabold tracking-tight text-white coarse:min-h-11" aria-label={name}>
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />

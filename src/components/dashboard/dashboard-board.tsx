@@ -243,7 +243,7 @@ export function DashboardBoard(props: Props) {
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <div className="flex min-h-11 flex-1 items-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.10] bg-white/[0.04] ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
             <Wallet className="h-4 w-4 shrink-0 text-zinc-500" />
-            <Link href="/dashboard/wallet" className="num text-sm font-medium text-white hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
+            <Link href="/dashboard/wallet" className="num coarse:inline-flex coarse:min-h-11 coarse:items-center text-sm font-medium text-white hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
             <button className="btn-ghost ms-auto min-h-11 shrink-0 whitespace-nowrap px-3 py-1 text-xs sm:min-h-9" onClick={() => setTopUp(true)} aria-label="Add funds">
               <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Add funds</span>
             </button>
@@ -331,7 +331,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
   switch (id) {
     case "wallet":
       return (
-        <WidgetFrame title="Recent transactions" icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="text-xs text-zinc-400 hover:text-white hover:underline">Full ledger</Link>}>
+        <WidgetFrame title="Recent transactions" icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-zinc-400 hover:text-white hover:underline">Full ledger</Link>}>
           <ul className="divide-y divide-white/[0.06] text-sm">
             {p.transactions.slice(0, 5).map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-3 py-2">
@@ -383,7 +383,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       return <QuickConsole handle={handle} servers={[...p.servers, ...p.shared].filter((s) => !s.isExternal && s.status !== "SUSPENDED" && s.status !== "INSTALLING")} />;
     case "tickets":
       return (
-        <WidgetFrame title="Recent tickets" icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="text-xs text-zinc-400 hover:text-white hover:underline">Support desk</Link>}>
+        <WidgetFrame title="Recent tickets" icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-zinc-400 hover:text-white hover:underline">Support desk</Link>}>
           <ul className="divide-y divide-white/[0.06] text-sm">
             {p.tickets.map((t) => (
               <li key={t.id}>

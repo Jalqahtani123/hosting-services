@@ -29,7 +29,7 @@ export function DragHandle({ attributes, listeners, className }: HandleProps & {
   return (
     <button
       type="button"
-      className={cn("cursor-grab touch-none rounded-md p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 active:cursor-grabbing", className)}
+      className={cn("inline-flex items-center justify-center cursor-grab coarse:min-h-11 coarse:min-w-11 touch-none rounded-md p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 active:cursor-grabbing", className)}
       aria-label="Drag to reorder"
       {...attributes}
       {...listeners}

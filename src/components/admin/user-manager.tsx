@@ -53,7 +53,7 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
       </div>
       <div className="flex flex-wrap gap-2" data-testid="role-chips">
         {([["", "All"], ["USER", "Customers"], ["STAFF", "Staff"]] as const).map(([v, label]) => (
-          <button key={label} type="button" onClick={() => { const next = { ...f, role: v }; setF(next); apply(next); }} className={cn("rounded-full border px-3.5 py-1 text-sm font-medium transition", f.role === v ? "border-white/40 bg-white/[0.07] text-zinc-200" : "border-line text-zinc-300 hover:bg-white/5")}>{label}</button>
+          <button key={label} type="button" onClick={() => { const next = { ...f, role: v }; setF(next); apply(next); }} className={cn("rounded-full border px-3.5 py-1 text-sm font-medium transition coarse:min-h-11", f.role === v ? "border-white/40 bg-white/[0.07] text-zinc-200" : "border-line text-zinc-300 hover:bg-white/5")}>{label}</button>
         ))}
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>

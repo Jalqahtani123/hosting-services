@@ -194,8 +194,8 @@ export function TicketDesk({
           <h2 className="text-sm font-medium tracking-tight text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
           {mode === "staff" && (
             <div className="flex rounded-lg border border-line text-xs" role="group" aria-label="View">
-              <span className="rounded-l-lg bg-white/[0.07] px-2 py-1 text-zinc-200" data-testid="view-list" aria-current="true">List</span>
-              <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-zinc-400 hover:bg-white/10" data-testid="view-board">Board</Link>
+              <span className="rounded-l-lg bg-white/[0.07] px-2 py-1 text-zinc-200 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-list" aria-current="true">List</span>
+              <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-zinc-400 hover:bg-white/10 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-board">Board</Link>
             </div>
           )}
           {mode === "user" && (
@@ -205,11 +205,11 @@ export function TicketDesk({
         {mode === "staff" && (
           <div className="flex flex-wrap items-center gap-1 border-b border-line p-2">
             {filters.map((f) => (
-              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs", (filter ?? "OPEN") === f ? "bg-white/[0.07] text-zinc-200" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
+              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs coarse:inline-flex coarse:min-h-11 coarse:items-center", (filter ?? "OPEN") === f ? "bg-white/[0.07] text-zinc-200" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
             ))}
             <Link
               href={`${basePath}?filter=${showClosed && filter === "CLOSED" ? "OPEN" : filter ?? "OPEN"}${showClosed ? "" : "&archived=1"}`}
-              className="ms-auto rounded-md px-2 py-0.5 text-xs text-zinc-500 hover:bg-white/10 hover:text-zinc-300"
+              className="ms-auto rounded-md px-2 py-0.5 text-xs coarse:inline-flex coarse:min-h-11 coarse:items-center text-zinc-500 hover:bg-white/10 hover:text-zinc-300"
               data-testid="toggle-archived"
             >
               {showClosed ? "Hide archived / closed" : "Show archived / closed"}

@@ -147,10 +147,10 @@ export function VersionPicker({
       {(hasOlder || hasSnapshots) && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
           {hasOlder && (
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={older} onChange={(e) => setOlder(e.target.checked)} data-testid="toggle-older" /> {tr("ver.older")}</label>
+            <label className="flex items-center gap-1.5 coarse:min-h-11"><input type="checkbox" checked={older} onChange={(e) => setOlder(e.target.checked)} data-testid="toggle-older" /> {tr("ver.older")}</label>
           )}
           {hasSnapshots && (
-            <label className="flex items-center gap-1.5"><input type="checkbox" checked={snapshots} onChange={(e) => setSnapshots(e.target.checked)} data-testid="toggle-snapshots" /> {tr("ver.snapshots")}</label>
+            <label className="flex items-center gap-1.5 coarse:min-h-11"><input type="checkbox" checked={snapshots} onChange={(e) => setSnapshots(e.target.checked)} data-testid="toggle-snapshots" /> {tr("ver.snapshots")}</label>
           )}
         </div>
       )}

@@ -410,7 +410,7 @@ describe("round 3: dynamic i18n keys, live crash machine, uppercase suffix", () 
   it("banner buttons are 44px at every width", () => {
     const banner = read("src/components/demo/demo-panel.tsx").match(/data-testid="demo-banner"[\s\S]*?<Sim /)?.[0] ?? "";
     expect(banner).toContain("min-h-11");
-    // globals.css has an unlayered `@media (pointer: coarse) { .btn-sm { min-height: 2.5rem } }`, so the banner buttons force 44px
+    // globals.css has an unlayered `@media (pointer: coarse) { .btn-sm { min-height: 2.75rem } }` (44px); the banner buttons keep `min-h-11!` as belt-and-braces
     expect(banner.match(/min-h-11!/g)).toHaveLength(2);
     expect(banner).not.toContain("lg:min-h-9");
   });

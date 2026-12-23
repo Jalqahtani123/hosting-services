@@ -25,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <OAuthButtons callbackUrl={cb} />
       <LoginForm callbackUrl={cb} />
       <p className="mt-6 text-center text-sm text-zinc-400">
-        New here? <Link href="/register" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Create an account</Link>
+        New here? <Link href="/register" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300 coarse:inline-flex coarse:min-h-11 coarse:items-center">Create an account</Link>
       </p>
     </>
   );

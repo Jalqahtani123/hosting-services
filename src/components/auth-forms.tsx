@@ -32,9 +32,9 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         <input className="input min-h-11" name="email" type="email" autoComplete="email" required />
       </label>
       <label className="block">
-        <span className="label flex justify-between">
+        <span className="label flex justify-between coarse:items-center">
           Password
-          <Link href="/forgot-password" className="normal-case tracking-normal text-zinc-300 underline underline-offset-2 hover:text-white">Forgot?</Link>
+          <Link href="/forgot-password" className="coarse:inline-flex coarse:min-h-11 coarse:items-center normal-case tracking-normal text-zinc-300 underline underline-offset-2 hover:text-white">Forgot?</Link>
         </span>
         <input className="input min-h-11" name="password" type="password" autoComplete="current-password" required />
       </label>
