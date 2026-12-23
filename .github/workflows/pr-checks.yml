@@ -1,0 +1,43 @@
+name: PR checks
+
+# Fast, fork-safe validation for pull requests: typecheck and unit tests only.
+# Docker image publishing stays in docker.yml and runs ONLY on push to main.
+# End-to-end (Playwright) specs are not run here: they need a database and a standalone build.
+# Uses the pull_request trigger (never pull_request_target) with a read-only token and no secrets.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck & unit tests
+    if: github.event.pull_request.draft == false || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # postinstall runs `prisma generate`, so the Prisma client exists before tsc.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test
