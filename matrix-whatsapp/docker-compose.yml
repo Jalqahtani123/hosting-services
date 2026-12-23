@@ -1,0 +1,57 @@
+name: matrix-whatsapp
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: matrix-whatsapp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: matrix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - /DATA/AppData/matrix-whatsapp/postgres:/var/lib/postgresql/data
+      - /DATA/AppData/matrix-whatsapp/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -h 127.0.0.1: the temporary server used during first-time init has no TCP listener.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "matrix", "-d", "mautrix"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - matrix-net
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: synapse
+    hostname: synapse
+    restart: unless-stopped
+    ports:
+      - "25002:8008"
+    volumes:
+      - /DATA/AppData/matrix-whatsapp/synapse:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - matrix-net
+
+  mautrix-whatsapp:
+    image: dock.mau.dev/mautrix/whatsapp:latest
+    container_name: mautrix-whatsapp
+    hostname: mautrix-whatsapp
+    restart: unless-stopped
+    volumes:
+      - /DATA/AppData/matrix-whatsapp/mautrix-whatsapp:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      synapse:
+        condition: service_started
+    networks:
+      - matrix-net
+
+networks:
+  matrix-net:
+    name: matrix-net
+    driver: bridge
