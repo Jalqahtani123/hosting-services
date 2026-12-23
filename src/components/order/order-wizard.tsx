@@ -403,10 +403,10 @@ export function OrderWizard({
                     className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-indigo-300/50 bg-indigo-400/[0.10] ring-1 ring-indigo-300/25" : "border-line bg-surface2/50 hover:border-indigo-300/30", soldOut && "cursor-not-allowed opacity-50 hover:border-line")}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 break-words font-semibold text-white">{lang === "ar" && p.nameAr ? p.nameAr : p.name}</div>
+                      <div className="min-w-0 break-words font-semibold text-white"><bdi>{lang === "ar" && p.nameAr ? p.nameAr : p.name}</bdi></div>
                       {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-300 text-[#08080a]" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
                     </div>
-                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-400">{p.description}</div>}
+                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-400"><bdi>{p.description}</bdi></div>}
                     <div className="num mt-3 flex items-baseline gap-1.5" dir="ltr">
                       <span className="text-2xl font-semibold text-white">{formatMoney(p.priceMinor, currency)}</span>
                       <span className="text-xs text-zinc-400">{tr("cfg.perMonth")}</span>
@@ -443,7 +443,7 @@ export function OrderWizard({
                     className={tile(selectedStart === `tier:${t.key}`)}
                   >
                     <div className="font-semibold text-white">{lang === "ar" ? t.labelAr : t.label}</div>
-                    <div className="mt-0.5 text-xs leading-snug text-zinc-400">{lang === "ar" ? t.blurbAr : t.blurb}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-zinc-400"><bdi>{lang === "ar" ? t.blurbAr : t.blurb}</bdi></div>
                     <div className="num mt-1.5 text-xs text-ice">{tr("cfg.tierMeta", { gb: t.ramGb, n: t.players })}</div>
                   </button>
                 ))}
@@ -462,7 +462,7 @@ export function OrderWizard({
                 ))}
                 {startPresets.map((p) => (
                   <button key={p.id} type="button" onClick={() => pickPreset(p)} aria-pressed={selectedStart === `preset:${p.id}`} className={tile(selectedStart === `preset:${p.id}`)}>
-                    <div className="flex min-w-0 items-start gap-2 font-semibold text-white"><span aria-hidden>{p.icon}</span><span className="min-w-0 break-words leading-tight">{p.name}</span></div>
+                    <div className="flex min-w-0 items-start gap-2 font-semibold text-white"><span aria-hidden>{p.icon}</span><span className="min-w-0 break-words leading-tight"><bdi>{p.name}</bdi></span></div>
                     <div className="num mt-1.5 text-xs text-ice">{p.recommendedRamGb} GB+</div>
                   </button>
                 ))}
