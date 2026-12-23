@@ -73,7 +73,7 @@ describe("app-shell scoped contrast lift", () => {
     const files = walk("src/components/demo");
     expect(files.filter((f) => read(f).includes("data-app"))).toEqual([expect.stringMatching(/demo-panel\.tsx$/)]);
     const panel = read("src/components/demo/demo-panel.tsx");
-    expect(panel).toMatch(/<div className="min-h-screen bg-canvas text-zinc-200"[^>]*data-app="">/);
+    expect(panel).toMatch(/<div className="min-h-screen bg-bg-canvas text-text-primary"[^>]*data-app="">/);
     expect(panel).toContain("<AppScopeProvider>");
     expect(panel).not.toContain("data-storefront");
   });

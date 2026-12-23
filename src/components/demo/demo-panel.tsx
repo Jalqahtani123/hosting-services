@@ -177,9 +177,9 @@ function Sim({ lang, initialTab, onReset }: { lang: Lang; initialTab: DemoTabId;
       case "console":
         return (
           <div className="space-y-4">
-            <div className="card overflow-hidden">
-              <div className="num h-64 overflow-y-auto bg-canvas/60 px-3 py-2 text-[12px] leading-relaxed text-zinc-400" dir="ltr" role="log" aria-label={tr("demo.con.output")} data-testid="demo-console">
-                {lines.map((l, i) => <div key={i} className={cn("break-words", /ERROR|OutOfMemory/.test(l) && "text-red-300", /WARN/.test(l) && "text-amber-300", l.startsWith(">") && "text-ice")}>{l}</div>)}
+            <div className="overflow-hidden rounded-2xl border border-line bg-bg-inset">
+              <div className="num h-64 overflow-y-auto bg-bg-inset px-3 py-2 font-mono text-[12px] leading-relaxed text-text-secondary" dir="ltr" role="log" aria-label={tr("demo.con.output")} data-testid="demo-console">
+                {lines.map((l, i) => <div key={i} className={cn("break-words", /ERROR|OutOfMemory/.test(l) && "text-status-offline", /WARN/.test(l) && "text-status-pending", l.startsWith(">") && "text-accent-primary")}>{l}</div>)}
                 <div ref={logEnd} />
               </div>
               <form onSubmit={submit} className="flex gap-2 border-t border-line p-2">
@@ -231,7 +231,7 @@ function Sim({ lang, initialTab, onReset }: { lang: Lang; initialTab: DemoTabId;
       </div>
       <DemoSearch open={searchOpen} onOpen={() => setSearchOpen(true)} onClose={() => setSearchOpen(false)} items={searchItems} onSelect={selectResult} />
       <p className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3" role="status" aria-live="polite" data-testid="demo-sandbox-toast">
-        {notice && <span className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-line bg-surface2 px-4 py-2.5 text-sm text-zinc-100 shadow-lg"><Info className="h-4 w-4 shrink-0 text-ice" aria-hidden /> {notice}</span>}
+        {notice && <span className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 py-2.5 text-sm text-text-primary"><Info className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden /> {notice}</span>}
       </p>
     </DemoProvider>
   );
@@ -242,13 +242,13 @@ export function DemoPanel({ initialTab = "console", lang = "en" }: { initialTab?
   const [run, setRun] = useState(0);
   return (
     <AppScopeProvider>
-      <div className="min-h-screen bg-canvas text-zinc-200" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-app="">
+      <div className="min-h-screen bg-bg-canvas text-text-primary" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-app="">
         <SkipLink label={tr("nav.skip")} />
-        <div className="border-b border-line bg-canvas px-3 py-1.5 sm:px-6 sm:py-2" data-testid="demo-banner">
+        <div className="border-b border-line bg-bg-surface px-3 py-1.5 sm:px-6 sm:py-2" data-testid="demo-banner">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold leading-snug text-ice sm:text-sm">{tr("demo.banner")}</p>
-              <p role="note" className="text-[11px] leading-snug text-zinc-300 sm:mt-0.5 sm:text-xs" data-testid="demo-banner-note">{tr("demo.banner.note")}</p>
+              <p className="text-xs font-semibold leading-snug text-accent-primary sm:text-sm">{tr("demo.banner")}</p>
+              <p role="note" className="text-[11px] leading-snug text-text-secondary sm:mt-0.5 sm:text-xs" data-testid="demo-banner-note">{tr("demo.banner.note")}</p>
             </div>
             <div className="flex min-w-0 gap-2 sm:shrink-0">
               {/* Remounting <Sim> throws away every piece of demo state (files, jars, doctor, MOTD, converter, tab, console). */}

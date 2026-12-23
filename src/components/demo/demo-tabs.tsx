@@ -48,13 +48,13 @@ export function PacksTab({ lang }: { lang: Lang }) {
         {DEMO_PACKS.map((p) => (
           <li key={p.id} className="card flex min-w-0 flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex min-w-0 items-center gap-2 font-semibold text-white"><Package className="h-4 w-4 shrink-0 text-ice" /><span className="truncate">{p.name}</span></h3>
+              <h3 className="flex min-w-0 items-center gap-2 font-semibold text-text-primary"><Package className="h-4 w-4 shrink-0 text-accent-primary" /><span className="truncate">{p.name}</span></h3>
               <SourceBadge source={p.source} />
             </div>
-            <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{tr(`demo.pack.${p.id}.d`)}</p>
-            <div className="mt-auto flex items-center justify-between gap-2 text-xs text-zinc-400">
+            <p className="line-clamp-2 text-sm leading-snug text-text-secondary">{tr(`demo.pack.${p.id}.d`)}</p>
+            <div className="mt-auto flex items-center justify-between gap-2 text-xs text-text-secondary">
               <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" />{formatDownloads(p.downloads)} · {p.size}</span>
-              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "border border-white/20 bg-white/[0.12] text-white" : "btn-primary")}>
+              <button type="button" onClick={() => setActive(active === p.id ? null : p.id)} className={cn("min-h-11 rounded-xl px-3 text-sm font-semibold transition lg:min-h-9", active === p.id ? "border border-border-subtle bg-bg-elevated text-text-primary" : "btn-primary")}>
                 {active === p.id ? <span className="inline-flex items-center gap-1"><Check className="h-4 w-4" aria-hidden /> {tr("demo.pack.active")}</span> : tr("demo.pack.use")}
               </button>
             </div>
@@ -65,21 +65,21 @@ export function PacksTab({ lang }: { lang: Lang }) {
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        className={cn("card-2 flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center transition motion-reduce:transition-none", over && "border-white/40 bg-white/[0.06]")}
+        className={cn("card-2 flex flex-col items-center gap-2 border-dashed px-4 py-8 text-center transition motion-reduce:transition-none", over && "border-border-strong bg-bg-elevated")}
         data-testid="demo-dropzone"
       >
-        <UploadCloud className="h-6 w-6 text-zinc-400" />
-        <p className="text-sm text-zinc-300">{tr("demo.pack.drop")}</p>
-        <p className="text-xs text-zinc-400">{tr("demo.pack.only")}</p>
+        <UploadCloud className="h-6 w-6 text-text-secondary" />
+        <p className="text-sm text-text-secondary">{tr("demo.pack.drop")}</p>
+        <p className="text-xs text-text-secondary">{tr("demo.pack.only")}</p>
         <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => input.current?.click()}>{tr("demo.pack.choose")}</button>
         <input ref={input} type="file" accept=".zip,application/zip" className="sr-only" tabIndex={-1} aria-label={tr("demo.pack.pick")} onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
       </div>
       {preview && (
-        <div className={cn("card-2 flex min-w-0 items-start gap-3 p-4", preview.ok ? "border-white/20" : "border-red-500/30")} role="status" data-testid="demo-pack-preview">
-          <FileArchive className={cn("mt-0.5 h-5 w-5 shrink-0", preview.ok ? "text-zinc-200" : "text-red-300")} />
+        <div className={cn("card-2 flex min-w-0 items-start gap-3 p-4", preview.ok ? "border-border-subtle" : "border-status-offline/30")} role="status" data-testid="demo-pack-preview">
+          <FileArchive className={cn("mt-0.5 h-5 w-5 shrink-0", preview.ok ? "text-text-primary" : "text-status-offline")} />
           <div className="min-w-0">
-            <div className="num truncate text-sm font-semibold text-white" dir="ltr">{preview.name} <span className="font-normal text-zinc-400">· {preview.sizeLabel}</span></div>
-            <p className={cn("mt-0.5 text-sm", preview.ok ? "text-zinc-400" : "text-red-300")}>{tr(`demo.pack.${preview.reason}`, { max: formatBytes(MAX_PACK_BYTES) })}</p>
+            <div className="num truncate text-sm font-semibold text-text-primary" dir="ltr">{preview.name} <span className="font-normal text-text-secondary">· {preview.sizeLabel}</span></div>
+            <p className={cn("mt-0.5 text-sm", preview.ok ? "text-text-secondary" : "text-status-offline")}>{tr(`demo.pack.${preview.reason}`, { max: formatBytes(MAX_PACK_BYTES) })}</p>
           </div>
         </div>
       )}
@@ -109,7 +109,7 @@ export function MotdTab({ lang }: { lang: Lang }) {
       field.current?.setSelectionRange(r.caret, r.caret);
     });
   };
-  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-line text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9";
+  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-line text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9";
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="min-w-0 space-y-3">
@@ -133,15 +133,15 @@ export function MotdTab({ lang }: { lang: Lang }) {
       </div>
       <div className="min-w-0">
         <div className="eyebrow mb-2">{tr("demo.motd.preview")}</div>
-        <div className="rounded-xl border border-line bg-[#1a1a1a] p-3" data-testid="demo-motd-preview" aria-live="polite">
-          <div className="flex items-center justify-between gap-2 text-[13px] text-white"><span className="truncate">Demo SMP</span><span className="num text-xs text-zinc-400" dir="ltr">{DEMO_PLAYERS.length}/{DEMO_MAX_PLAYERS}</span></div>
+        <div className="rounded-xl border border-line bg-bg-inset p-3" data-testid="demo-motd-preview" aria-live="polite">
+          <div className="flex items-center justify-between gap-2 text-[13px] text-text-primary"><span className="truncate">Demo SMP</span><span className="num text-xs text-text-secondary" dir="ltr">{DEMO_PLAYERS.length}/{DEMO_MAX_PLAYERS}</span></div>
           <div className="num break-words text-[13px] leading-snug" dir="ltr">
-            {segs.length === 0 ? <span className="text-zinc-400">{tr("demo.motd.empty")}</span> : segs.map((s, n) => (
+            {segs.length === 0 ? <span className="text-text-secondary">{tr("demo.motd.empty")}</span> : segs.map((s, n) => (
               <span key={n} style={{ color: s.color, fontWeight: s.bold ? 700 : 400, fontStyle: s.italic ? "italic" : "normal", textDecoration: [s.underline && "underline", s.strike && "line-through"].filter(Boolean).join(" ") || undefined }}>{s.text}</span>
             ))}
           </div>
         </div>
-        <p className="num mt-2 text-xs text-zinc-400" data-testid="demo-motd-count">{tr("demo.motd.count", { n: text.length, max: MOTD_MAX })}</p>
+        <p className="num mt-2 text-xs text-text-secondary" data-testid="demo-motd-count">{tr("demo.motd.count", { n: text.length, max: MOTD_MAX })}</p>
       </div>
     </div>
   );
@@ -156,13 +156,13 @@ export function ToolsTab({ lang }: { lang: Lang }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card min-w-0 p-4" aria-labelledby="demo-nether">
-        <h3 id="demo-nether" className="font-semibold text-white">{translate(lang, "demo.nether.title")}</h3>
+        <h3 id="demo-nether" className="font-semibold text-text-primary">{translate(lang, "demo.nether.title")}</h3>
         <div className="mt-3">
           <NetherConverter lang={lang} />
         </div>
       </section>
       <section className="card min-w-0 p-4" aria-labelledby="demo-restart">
-        <h3 id="demo-restart" className="font-semibold text-white">{translate(lang, "demo.rs.title")}</h3>
+        <h3 id="demo-restart" className="font-semibold text-text-primary">{translate(lang, "demo.rs.title")}</h3>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <label className="block min-w-0">
             <span className="eyebrow">{translate(lang, "demo.rs.at")}</span>
@@ -178,10 +178,10 @@ export function ToolsTab({ lang }: { lang: Lang }) {
         <ol className="mt-3 space-y-1.5" data-testid="demo-restart-steps">
           {steps ? steps.map((s) => (
             <li key={s.at + s.kind} className="card-2 flex items-start gap-3 px-3 py-2 text-sm">
-              <span className="num shrink-0 text-ice" dir="ltr">{s.at}</span>
-              <span className="min-w-0 text-zinc-300">{translate(lang, `demo.rs.step.${s.kind}`, { n: s.minutes })}</span>
+              <span className="num shrink-0 text-accent-primary" dir="ltr">{s.at}</span>
+              <span className="min-w-0 text-text-secondary">{translate(lang, `demo.rs.step.${s.kind}`, { n: s.minutes })}</span>
             </li>
-          )) : <li className="text-sm text-zinc-400">{translate(lang, "demo.rs.enter")}</li>}
+          )) : <li className="text-sm text-text-secondary">{translate(lang, "demo.rs.enter")}</li>}
         </ol>
       </section>
     </div>

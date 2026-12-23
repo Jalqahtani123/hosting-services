@@ -36,10 +36,10 @@ export function Switch({ on, label, onToggle, testId, locked = false }: { on: bo
       aria-disabled={locked || undefined}
       onClick={onToggle}
       data-testid={testId}
-      className={cn("-me-1 flex h-11 w-12 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60", locked && "cursor-not-allowed opacity-60")}
+      className={cn("-me-1 flex h-11 w-12 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary", locked && "cursor-not-allowed opacity-60")}
     >
-      <span className={cn("relative h-6 w-11 rounded-full transition motion-reduce:transition-none", on ? "bg-zinc-200" : "bg-white/15")}>
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all motion-reduce:transition-none", on ? "start-[22px]" : "start-0.5")} />
+      <span className={cn("relative h-6 w-11 rounded-full transition motion-reduce:transition-none", on ? "bg-accent-primary" : "bg-bg-elevated border border-border-strong")}>
+        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-text-primary transition-all motion-reduce:transition-none", on ? "start-[22px]" : "start-0.5")} />
       </span>
     </button>
   );
@@ -74,12 +74,12 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
       <section className="card min-w-0 p-4" aria-labelledby="demo-files-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="demo-files-title" className="font-semibold text-white">{tr("demo.files.title")}</h2>
-            <p className="mt-1 text-sm text-zinc-400">{tr("demo.files.hint")}</p>
+            <h2 id="demo-files-title" className="font-semibold text-text-primary">{tr("demo.files.title")}</h2>
+            <p className="mt-1 text-sm text-text-secondary">{tr("demo.files.hint")}</p>
           </div>
           <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => apply(createMockFile(files, undefined, fsTaken))} data-testid="demo-files-mock"><Sparkles className="h-4 w-4" aria-hidden /> {tr("demo.files.mock")}</button>
         </div>
-        <ul className="glass-sand mt-3 divide-y divide-amber-200/10 rounded-lg" data-testid="demo-files">
+        <ul className="glass-sand mt-3 divide-y divide-border-subtle rounded-lg" data-testid="demo-files">
           {files.map((f) => {
             const on = isEnabled(f);
             const toggleable = isToggleable(f);
@@ -87,13 +87,13 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
             return (
               <li key={f.id} className="flex min-h-11 items-center justify-between gap-2 px-3 py-1.5" data-testid={`demo-file-${f.id}`}>
                 <div className="min-w-0">
-                  <div className={cn("num break-all text-[13px]", !toggleable || on ? "text-zinc-100" : "text-zinc-300 line-through decoration-zinc-400/60")} dir="ltr">
+                  <div className={cn("num break-all text-[13px]", !toggleable || on ? "text-text-primary" : "text-text-secondary line-through decoration-text-muted/60")} dir="ltr">
                     {base}
-                    {suffix && <span className="inline-block text-ember">{suffix}</span>}
+                    {suffix && <span className="inline-block text-status-pending">{suffix}</span>}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-400">
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-text-secondary">
                     <span className="num" dir="ltr">{formatBytes(f.size)}</span>
-                    {f.temp && <span className="rounded border border-white/15 bg-white/[0.06] px-1.5 text-zinc-200">{tr("demo.fm.temp")}</span>}
+                    {f.temp && <span className="rounded border border-border-subtle bg-bg-elevated px-1.5 text-text-primary">{tr("demo.fm.temp")}</span>}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -106,7 +106,7 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
                       }}
                       aria-label={tr("demo.files.remove", { name: f.name })}
                       data-testid={`demo-file-remove-${f.id}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60"
+                      className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
@@ -117,16 +117,16 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
             );
           })}
         </ul>
-        <p className="num mt-2 text-xs text-zinc-400" aria-live="polite" data-testid="demo-files-summary">{tr("demo.files.summary", { on: enabled, total })}</p>
-        <p className="mt-2 text-xs leading-snug text-zinc-400" data-testid="demo-plugins-privacy">{tr("demo.files.pluginsPrivacy")}</p>
-        <p className="mt-2 min-h-5 text-sm font-medium text-red-300" role="alert" data-testid="demo-plugins-error">{error ? errorText(error) : ""}</p>
+        <p className="num mt-2 text-xs text-text-secondary" aria-live="polite" data-testid="demo-files-summary">{tr("demo.files.summary", { on: enabled, total })}</p>
+        <p className="mt-2 text-xs leading-snug text-text-secondary" data-testid="demo-plugins-privacy">{tr("demo.files.pluginsPrivacy")}</p>
+        <p className="mt-2 min-h-5 text-sm font-medium text-status-offline" role="alert" data-testid="demo-plugins-error">{error ? errorText(error) : ""}</p>
         <p className="sr-only" role="status" aria-live="polite">{notice}</p>
       </section>
 
       <section aria-labelledby="demo-browse-title" className="space-y-3">
         <div>
-          <h2 id="demo-browse-title" className="font-semibold text-white">{tr("demo.files.browse")}</h2>
-          <p className="text-sm text-zinc-400">{tr("demo.files.browseHint")}</p>
+          <h2 id="demo-browse-title" className="font-semibold text-text-primary">{tr("demo.files.browse")}</h2>
+          <p className="text-sm text-text-secondary">{tr("demo.files.browseHint")}</p>
         </div>
         <ul className="grid gap-3 md:grid-cols-2" data-testid="demo-addons">
           {DEMO_ADDONS.map((a) => {
@@ -135,22 +135,22 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
               <li key={a.id} className="card flex min-w-0 flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate font-semibold text-white">{a.name}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                    <h3 className="truncate font-semibold text-text-primary">{a.name}</h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                       <SourceBadge source={a.source} />
                       <span className="inline-flex items-center gap-1"><Download className="h-3 w-3" aria-hidden />{formatDownloads(a.downloads)}</span>
-                      <span className="rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-300">{tr(`demo.kind.${a.kind}`)}</span>
+                      <span className="rounded border border-border-subtle bg-bg-elevated px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-text-secondary">{tr(`demo.kind.${a.kind}`)}</span>
                     </div>
                   </div>
                   {has ? (
-                    <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-zinc-100" data-testid={`demo-addon-installed-${a.id}`}>{tr("demo.files.installed")}</span>
+                    <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-text-primary" data-testid={`demo-addon-installed-${a.id}`}>{tr("demo.files.installed")}</span>
                   ) : (
                     <button type="button" onClick={() => apply(addDemoFile(files, { name: jarFileName(a.file, true), size: CATALOGUE_FILE_BYTES }, undefined, fsTaken))} className="btn-primary btn-sm min-h-11 shrink-0 lg:min-h-9" data-testid={`demo-addon-install-${a.id}`}>
                       <Plus className="h-4 w-4" aria-hidden /> {tr("demo.files.install")}
                     </button>
                   )}
                 </div>
-                <p className="line-clamp-2 text-sm leading-snug text-zinc-400">{tr(`demo.addon.${a.id}.d`)}</p>
+                <p className="line-clamp-2 text-sm leading-snug text-text-secondary">{tr(`demo.addon.${a.id}.d`)}</p>
               </li>
             );
           })}

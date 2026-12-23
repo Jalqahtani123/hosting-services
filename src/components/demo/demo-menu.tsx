@@ -33,7 +33,7 @@ export function DemoMenu({ tab, onPick, onReset }: { tab: DemoTabId; onPick: (id
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-white/[0.05] text-zinc-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:hidden"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-inset text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:hidden"
         aria-label={tr("demo.menu.open")}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -53,7 +53,7 @@ export function DemoMenu({ tab, onPick, onReset }: { tab: DemoTabId; onPick: (id
         panelClassName="h-dvh! max-h-dvh! w-80! max-w-[88vw]! rounded-none! p-3! sm:p-3! flex! flex-col"
       >
         <div id="demo-menu-drawer" data-testid="demo-menu-drawer" className="flex min-h-0 flex-1 flex-col">
-          <p className="mb-2 truncate px-2 text-xs text-zinc-400">{DEMO_SERVER_NAME}</p>
+          <p className="mb-2 truncate px-2 text-xs text-text-secondary">{DEMO_SERVER_NAME}</p>
           <nav aria-label={tr("demo.rail.label")} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
             {(["SERVER", "MANAGEMENT"] as const).map((group) => (
               <div key={group} className="mb-3">
@@ -72,9 +72,9 @@ export function DemoMenu({ tab, onPick, onReset }: { tab: DemoTabId; onPick: (id
                         setOpen(false);
                         onPick(t.id as DemoTabId);
                       }}
-                      className={cn("mb-0.5 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors", active ? "bg-white/[0.09] text-white" : "text-white/70 hover:bg-white/[0.05] hover:text-white")}
+                      className={cn("relative mb-0.5 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors", active ? "bg-bg-elevated text-text-primary before:absolute before:inset-y-1.5 before:start-0 before:w-[3px] before:rounded-full before:bg-accent-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary")}
                     >
-                      <span className={cn("flex h-6 w-6 items-center justify-center", active ? "text-white" : "text-white/40")}><Icon className="h-4 w-4" aria-hidden /></span>
+                      <span className={cn("flex h-6 w-6 items-center justify-center", active ? "text-text-primary" : "text-text-secondary")}><Icon className="h-4 w-4" aria-hidden /></span>
                       <span className="flex-1 text-start">{tr(`demo.tab.${t.id}`)}</span>
                     </button>
                   );

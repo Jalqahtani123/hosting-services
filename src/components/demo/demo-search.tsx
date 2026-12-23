@@ -36,7 +36,7 @@ function SearchPanel({ items, onSelect }: { items: readonly SearchItem[]; onSele
   return (
     <div data-testid="demo-search" className="space-y-3">
       <div className="relative">
-        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+        <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
         <input
           type="text"
           role="combobox"
@@ -62,7 +62,7 @@ function SearchPanel({ items, onSelect }: { items: readonly SearchItem[]; onSele
       </div>
       <p className="sr-only" role="status" aria-live="polite">{q.trim() ? tr("demo.search.count", { n: results.length }) : ""}</p>
       {results.length === 0 ? (
-        <p className="px-1 py-4 text-sm text-zinc-400" data-testid="demo-search-empty">{tr("demo.search.none", { q: q.trim() })}</p>
+        <p className="px-1 py-4 text-sm text-text-secondary" data-testid="demo-search-empty">{tr("demo.search.none", { q: q.trim() })}</p>
       ) : (
         <ul id="demo-search-list" role="listbox" aria-label={tr("demo.search.results")} className="max-h-[50dvh] overflow-y-auto scrollbar-thin">
           {results.map((r, i) => {
@@ -77,20 +77,20 @@ function SearchPanel({ items, onSelect }: { items: readonly SearchItem[]; onSele
                 onMouseMove={() => i !== idx && setActive(i)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onSelect(r)}
-                className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-zinc-200", i === idx && "bg-white/[0.09] text-white")}
+                className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-text-secondary", i === idx && "bg-bg-elevated text-text-primary")}
               >
-                <Icon className={cn("h-4 w-4 shrink-0", r.kind === "folder" ? "text-amber-400" : "text-zinc-400")} aria-hidden />
+                <Icon className={cn("h-4 w-4 shrink-0", r.kind === "folder" ? "text-accent-primary" : "text-text-secondary")} aria-hidden />
                 <span className="min-w-0 flex-1 truncate" dir={r.kind === "file" || r.kind === "folder" ? "ltr" : undefined}>
                   {r.label}
-                  {r.hint && <span className="ms-2 text-xs text-zinc-400" dir="ltr">{r.hint}</span>}
+                  {r.hint && <span className="ms-2 text-xs text-text-secondary" dir="ltr">{r.hint}</span>}
                 </span>
-                <span className="shrink-0 rounded border border-white/15 bg-white/[0.06] px-1.5 text-[10px] text-zinc-300">{tr(`demo.search.kind.${r.kind}`)}</span>
+                <span className="shrink-0 rounded border border-border-subtle bg-bg-inset px-1.5 text-[10px] text-text-secondary">{tr(`demo.search.kind.${r.kind}`)}</span>
               </li>
             );
           })}
         </ul>
       )}
-      <p className="hidden text-xs text-zinc-400 sm:block">{tr("demo.search.hint")}</p>
+      <p className="hidden text-xs text-text-secondary sm:block">{tr("demo.search.hint")}</p>
     </div>
   );
 }

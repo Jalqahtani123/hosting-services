@@ -52,8 +52,8 @@ export type FileNavRequest = { path: string; seq: number };
 type Editor = { path: string; content: string; original: string; /** an uploaded text file too large to show */ noPreview: boolean };
 
 /** Neutral highlight of a drop target, like the upload dropzone (not the accent colour). */
-const dropCls = "bg-white/15 outline outline-2 -outline-offset-2 outline-white/50";
-const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9";
+const dropCls = "bg-accent-muted outline outline-2 -outline-offset-2 outline-accent-primary";
+const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9";
 /** Custom drag type of a row being moved inside the manager: an OS file drop never carries it, and a row drag never carries "Files". */
 const ROW_DRAG = "application/x-demo-fm-paths";
 const isRowDrag = (dt: DataTransfer | null) => !!dt && Array.from(dt.types ?? []).includes(ROW_DRAG);
@@ -72,11 +72,11 @@ function NameDialog({ title, label, okLabel, initial = "", placeholder, onSubmit
   return (
     <Modal open onClose={onClose} title={title} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} closeLabel={tr("demo.fm.close")}>
       <form onSubmit={submit} className="space-y-3">
-        <label className="block text-sm text-zinc-300">
+        <label className="block text-sm text-text-secondary">
           <span className="eyebrow">{label}</span>
           <input className="input num mt-1 w-full" dir="ltr" value={value} onChange={(e) => { setValue(e.target.value); setErr(null); }} maxLength={64} placeholder={placeholder} autoFocus autoComplete="off" spellCheck={false} data-testid="demo-fm-name-input" />
         </label>
-        <p className="min-h-5 text-sm text-red-300" role="alert" data-testid="demo-fm-dialog-error">{err ?? ""}</p>
+        <p className="min-h-5 text-sm text-status-offline" role="alert" data-testid="demo-fm-dialog-error">{err ?? ""}</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost min-h-11 lg:min-h-9" onClick={onClose}>{tr("demo.fm.cancel")}</button>
           <button type="submit" className="btn-primary min-h-11 lg:min-h-9" data-testid="demo-fm-dialog-ok">{okLabel}</button>
@@ -90,7 +90,7 @@ function ConfirmDialog({ title, body, okLabel, danger = true, onOk, onClose }: {
   const { tr, lang } = useDemo();
   return (
     <Modal open onClose={onClose} title={title} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} closeLabel={tr("demo.fm.close")}>
-      <p className="text-sm text-zinc-300">{body}</p>
+      <p className="text-sm text-text-secondary">{body}</p>
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" className="btn-ghost min-h-11 lg:min-h-9" onClick={onClose} autoFocus>{tr("demo.fm.cancel")}</button>
         <button type="button" className={cn(danger ? "btn-danger" : "btn-primary", "min-h-11 lg:min-h-9")} onClick={onOk} data-testid="demo-fm-confirm-ok">{okLabel}</button>
@@ -310,7 +310,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
 
   return (
     <div
-      className={cn("card relative min-w-0 overflow-hidden", over && "border-white/40 ring-2 ring-white/40")}
+      className={cn("card relative min-w-0 overflow-hidden", over && "border-border-strong ring-2 ring-accent-primary/40")}
       data-testid="demo-files-drop"
       onDragOver={(e) => {
         if (isRowDrag(e.dataTransfer)) {
@@ -342,8 +342,8 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
       }}
     >
       {over && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-canvas/95 text-zinc-200" data-testid="demo-files-overlay">
-          <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/20 bg-white/[0.04]">
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-bg-canvas/95 text-text-primary" data-testid="demo-files-overlay">
+          <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-subtle bg-bg-elevated">
             <UploadCloud className="h-12 w-12" aria-hidden />
             <div className="mt-2 px-3 text-center font-semibold"><bdi dir="ltr">{tr("demo.fm.dropOverlay", { dir })}</bdi></div>
           </div>
@@ -352,11 +352,11 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
 
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm" aria-label={tr("demo.fm.crumbs")} dir="ltr">
-          <button type="button" onClick={() => go("/")} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-zinc-300 hover:bg-white/10 lg:min-h-9", dropAt === "/" && dropCls)} data-testid="demo-crumb-root" {...dropProps("/")}><Home className="h-4 w-4" aria-hidden /> {tr("demo.fm.root")}</button>
+          <button type="button" onClick={() => go("/")} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-text-secondary hover:bg-bg-elevated lg:min-h-9", dropAt === "/" && dropCls)} data-testid="demo-crumb-root" {...dropProps("/")}><Home className="h-4 w-4" aria-hidden /> {tr("demo.fm.root")}</button>
           {crumbs.map((c, i) => (
             <span key={c.path} className="flex items-center gap-1">
-              <ChevronRight className="h-3.5 w-3.5 text-zinc-400 rtl:rotate-180" aria-hidden />
-              <button type="button" onClick={() => go(c.path)} aria-current={i === crumbs.length - 1 ? "page" : undefined} className={cn("min-h-11 rounded-lg px-2 text-zinc-300 hover:bg-white/10 lg:min-h-9", dropAt === c.path && dropCls)} data-testid={`demo-crumb-${c.name}`} {...dropProps(c.path)}>{c.name}</button>
+              <ChevronRight className="h-3.5 w-3.5 text-text-secondary rtl:rotate-180" aria-hidden />
+              <button type="button" onClick={() => go(c.path)} aria-current={i === crumbs.length - 1 ? "page" : undefined} className={cn("min-h-11 rounded-lg px-2 text-text-secondary hover:bg-bg-elevated lg:min-h-9", dropAt === c.path && dropCls)} data-testid={`demo-crumb-${c.name}`} {...dropProps(c.path)}>{c.name}</button>
             </span>
           ))}
         </nav>
@@ -377,7 +377,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
       </div>
 
       <div className="relative border-b border-line px-3 py-2">
-        <Search className="pointer-events-none absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden />
+        <Search className="pointer-events-none absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
         <input
           type="text"
           className="input min-h-11 w-full ps-9 pe-11 text-start lg:min-h-9"
@@ -402,15 +402,15 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
           data-testid="demo-fm-filter"
         />
         {filter && (
-          <button type="button" onClick={(e) => { setFilter(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }} className="absolute end-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9" aria-label={tr("demo.fm.filter.clear")} data-testid="demo-fm-filter-clear"><X className="h-4 w-4" aria-hidden /></button>
+          <button type="button" onClick={(e) => { setFilter(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }} className="absolute end-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9" aria-label={tr("demo.fm.filter.clear")} data-testid="demo-fm-filter-clear"><X className="h-4 w-4" aria-hidden /></button>
         )}
       </div>
 
-      <div className="space-y-0.5 border-b border-line px-4 py-2 text-xs text-zinc-400">
+      <div className="space-y-0.5 border-b border-line px-4 py-2 text-xs text-text-secondary">
         <p>{tr("demo.fm.drop", { max: MAX_UPLOAD_FILES, size: formatBytes(MAX_UPLOAD_BYTES) })}</p>
         <p data-testid="demo-files-privacy">{tr("demo.fm.privacy")}</p>
       </div>
-      <p className={cn("px-4 text-sm font-medium text-red-300", error ? "py-2" : "h-0 overflow-hidden")} role="alert" data-testid="demo-files-error">{error ?? ""}</p>
+      <p className={cn("px-4 text-sm font-medium text-status-offline", error ? "py-2" : "h-0 overflow-hidden")} role="alert" data-testid="demo-files-error">{error ?? ""}</p>
       <p className="sr-only" role="status" aria-live="polite" data-testid="demo-fm-notice">{notice}</p>
 
       <div className="table-scroll outline-none" ref={tableBox} tabIndex={-1}>
@@ -430,22 +430,22 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
               <tr className={cn(dropAt === parentOf(dir) && dropCls)} data-testid="demo-fm-up-row" {...dropProps(parentOf(dir))}>
                 <td />
                 <td colSpan={4}>
-                  <button type="button" onClick={() => go(parentOf(dir))} className="flex min-h-11 items-center gap-2 text-zinc-400 hover:text-white lg:min-h-9" aria-label={tr("demo.fm.up")} data-testid="demo-fm-up"><Folder className="h-4 w-4" aria-hidden /> <span dir="ltr">..</span></button>
+                  <button type="button" onClick={() => go(parentOf(dir))} className="flex min-h-11 items-center gap-2 text-text-secondary hover:text-text-primary lg:min-h-9" aria-label={tr("demo.fm.up")} data-testid="demo-fm-up"><Folder className="h-4 w-4" aria-hidden /> <span dir="ltr">..</span></button>
                 </td>
               </tr>
             )}
             {entries.length === 0 && (
               <tr>
                 <td />
-                <td colSpan={4} className="py-6 text-sm text-zinc-400">{all.length ? <span role="status" data-testid="demo-fm-filter-empty">{tr("demo.fm.filter.none")}</span> : <span data-testid="demo-fm-empty">{tr("demo.fm.empty")}</span>}</td>
+                <td colSpan={4} className="py-6 text-sm text-text-secondary">{all.length ? <span role="status" data-testid="demo-fm-filter-empty">{tr("demo.fm.filter.none")}</span> : <span data-testid="demo-fm-empty">{tr("demo.fm.empty")}</span>}</td>
               </tr>
             )}
             {entries.map((e) => {
               const name = baseName(e.path);
               const editable = opensInEditor(e);
-              const label = e.kind === "dir" ? <Folder className="h-4 w-4 shrink-0 text-amber-400" aria-hidden /> : <FileIcon className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />;
+              const label = e.kind === "dir" ? <Folder className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden /> : <FileIcon className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />;
               return (
-                <tr key={e.path} className={cn(sel.has(e.path) && "bg-white/[0.08]", flash === e.path && "bg-white/[0.08] outline outline-2 -outline-offset-2 outline-white/40", dropAt === e.path && dropCls)} data-flash={flash === e.path ? "true" : undefined} data-testid={`demo-fm-row-${name}`} {...(e.kind === "dir" ? dropProps(e.path) : {})}>
+                <tr key={e.path} className={cn(sel.has(e.path) && "bg-bg-elevated", flash === e.path && "bg-bg-elevated outline outline-2 -outline-offset-2 outline-accent-primary", dropAt === e.path && dropCls)} data-flash={flash === e.path ? "true" : undefined} data-testid={`demo-fm-row-${name}`} {...(e.kind === "dir" ? dropProps(e.path) : {})}>
                   <td><input type="checkbox" className="h-5 w-5" checked={sel.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={tr("demo.fm.select", { name })} disabled={guarded(e)} /></td>
                   <td>
                     <div
@@ -466,22 +466,22 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
                     >
                       {label}
                       {e.kind === "dir" || editable ? (
-                        <button type="button" onClick={() => open(e)} className="min-h-11 truncate text-start text-zinc-100 hover:text-white lg:min-h-9" dir="ltr" aria-label={e.kind === "dir" ? tr("demo.fm.open", { name }) : undefined}>{name}</button>
+                        <button type="button" onClick={() => open(e)} className="min-h-11 truncate text-start text-text-primary hover:text-text-primary lg:min-h-9" dir="ltr" aria-label={e.kind === "dir" ? tr("demo.fm.open", { name }) : undefined}>{name}</button>
                       ) : (
-                        <span className="truncate text-zinc-300" dir="ltr">{name}</span>
+                        <span className="truncate text-text-secondary" dir="ltr">{name}</span>
                       )}
-                      {e.temp && <span className="shrink-0 rounded border border-white/15 bg-white/[0.06] px-1.5 text-[10px] text-zinc-200">{tr("demo.fm.temp")}</span>}
+                      {e.temp && <span className="shrink-0 rounded border border-border-subtle bg-bg-elevated px-1.5 text-[10px] text-text-primary">{tr("demo.fm.temp")}</span>}
                     </div>
                   </td>
-                  <td className="num text-xs text-zinc-400" dir="ltr">{e.kind === "dir" ? "-" : formatBytes(e.size)}</td>
-                  <td className="num hidden text-xs text-zinc-400 sm:table-cell" dir="ltr">{e.modified}</td>
+                  <td className="num text-xs text-text-secondary" dir="ltr">{e.kind === "dir" ? "-" : formatBytes(e.size)}</td>
+                  <td className="num hidden text-xs text-text-secondary sm:table-cell" dir="ltr">{e.modified}</td>
                   <td>
                     <div className="flex justify-end gap-0.5">
                       {editable && <button type="button" className={iconBtn} onClick={() => open(e)} title={tr("demo.fm.edit", { name })} aria-label={tr("demo.fm.edit", { name })} data-testid={`demo-fm-edit-${name}`}><Pencil className="h-3.5 w-3.5" aria-hidden /></button>}
                       {e.kind === "file" && <button type="button" className={cn(iconBtn, "cursor-not-allowed opacity-60")} aria-disabled="true" onClick={sandbox} title={tr("demo.fm.noDownload")} aria-label={tr("demo.fm.download", { name })}><Download className="h-3.5 w-3.5" aria-hidden /></button>}
                       <button type="button" className={cn(iconBtn, guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "move", paths: [e.path] }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.move.row", { name })} aria-label={tr("demo.fm.move.row", { name })} data-testid={`demo-fm-move-${name}`}><FolderInput className="h-3.5 w-3.5" aria-hidden /></button>
                       <button type="button" className={cn(iconBtn, guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "rename", path: e.path }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.rename", { name })} aria-label={tr("demo.fm.rename", { name })} data-testid={`demo-fm-rename-${name}`}><span className="text-xs" aria-hidden>Aa</span></button>
-                      <button type="button" className={cn(iconBtn, "hover:text-red-300", guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "delete", paths: [e.path] }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.delete", { name })} aria-label={tr("demo.fm.delete", { name })} data-testid={`demo-fm-delete-${name}`}><Trash2 className="h-3.5 w-3.5" aria-hidden /></button>
+                      <button type="button" className={cn(iconBtn, "hover:text-status-offline", guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "delete", paths: [e.path] }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.delete", { name })} aria-label={tr("demo.fm.delete", { name })} data-testid={`demo-fm-delete-${name}`}><Trash2 className="h-3.5 w-3.5" aria-hidden /></button>
                     </div>
                   </td>
                 </tr>
@@ -552,7 +552,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
         {editor && (
           <div className="space-y-3" data-testid="demo-fm-editor">
             {editor.noPreview ? (
-              <p className="rounded-xl border border-line bg-canvas p-4 text-sm text-zinc-300" data-testid="demo-fm-nopreview">{tr("demo.fm.editor.noPreview")}</p>
+              <p className="rounded-xl border border-line bg-bg-inset p-4 text-sm text-text-secondary" data-testid="demo-fm-nopreview">{tr("demo.fm.editor.noPreview")}</p>
             ) : (
               <CodeEditor
                 value={editor.content}
@@ -569,9 +569,9 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
                 }}
               />
             )}
-            <p className="min-h-5 text-sm text-red-300" role="alert" data-testid="demo-fm-edit-error">{editError}</p>
+            <p className="min-h-5 text-sm text-status-offline" role="alert" data-testid="demo-fm-edit-error">{editError}</p>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-zinc-400" data-testid="demo-fm-editor-state">{editor.noPreview ? "" : dirty ? tr("demo.fm.editor.unsaved") : tr("demo.fm.editor.saved")}</span>
+              <span className="text-xs text-text-secondary" data-testid="demo-fm-editor-state">{editor.noPreview ? "" : dirty ? tr("demo.fm.editor.unsaved") : tr("demo.fm.editor.saved")}</span>
               <div className="flex gap-2">
                 <button type="button" className="btn-ghost min-h-11 lg:min-h-9" aria-disabled="true" title={tr("demo.fm.noSnapshot")} onClick={sandbox}><Camera className="h-4 w-4" aria-hidden /> {tr("demo.fm.snapshot")}</button>
                 <button type="button" className="btn-primary min-h-11 lg:min-h-9" onClick={save} disabled={editor.noPreview} data-testid="demo-fm-save"><Save className="h-4 w-4" aria-hidden /> {tr("demo.fm.editor.save")}</button>

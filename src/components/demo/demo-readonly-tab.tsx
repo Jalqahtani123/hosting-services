@@ -27,7 +27,7 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
   const cell = useCell();
   // A card titled like the tab itself ("Backups" under the "Backups" heading) is a plain label, not a second heading.
   const Heading = "title" in s && s.title && tr(s.title) === tabTitle ? "div" : "h3";
-  const title = "title" in s && s.title ? <Heading className="mb-3 font-semibold text-white">{tr(s.title)}</Heading> : null;
+  const title = "title" in s && s.title ? <Heading className="mb-3 font-semibold text-text-primary">{tr(s.title)}</Heading> : null;
 
   if (s.kind === "kv") {
     return (
@@ -36,8 +36,8 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
         <dl className="divide-y divide-line">
           {s.rows.map((r) => (
             <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm first:pt-0 last:pb-0">
-              <dt className="text-zinc-400">{tr(r.label)}</dt>
-              <dd className="min-w-0 break-words text-end text-white">{cell(r.value)}</dd>
+              <dt className="text-text-secondary">{tr(r.label)}</dt>
+              <dd className="min-w-0 break-words text-end text-text-primary">{cell(r.value)}</dd>
             </div>
           ))}
         </dl>
@@ -78,17 +78,17 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
     return (
       <section className="card min-w-0 p-4 sm:p-5">
         {title}
-        {s.memory && <p className="mb-2 text-xs text-zinc-400">{tr("demo.ro.memory")}</p>}
+        {s.memory && <p className="mb-2 text-xs text-text-secondary">{tr("demo.ro.memory")}</p>}
         <div className="divide-y divide-line">
           {s.fields.map((f: FormField) => (
             <div key={f.id} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
               {f.type === "toggle" ? (
                 <>
-                  <span className="min-w-0 text-sm text-zinc-200">{tr(f.label)}</span>
+                  <span className="min-w-0 text-sm text-text-primary">{tr(f.label)}</span>
                   <Switch on={f.locked ? f.value : values[f.id] === true} label={tr(f.label)} locked={f.locked} onToggle={() => (f.locked ? sandbox() : set(f.id, values[f.id] !== true))} testId={`demo-prop-${f.id}`} />
                 </>
               ) : (
-                <label className="flex w-full min-w-0 items-center justify-between gap-3 text-sm text-zinc-200">
+                <label className="flex w-full min-w-0 items-center justify-between gap-3 text-sm text-text-primary">
                   <span className="min-w-0">{tr(f.label)}</span>
                   <select className="input min-h-11 w-40 max-w-[50%] lg:min-h-9" value={String(values[f.id])} onChange={(e) => set(f.id, e.target.value)} data-testid={`demo-prop-${f.id}`}>
                     {f.options.map((o) => <option key={o.value} value={o.value}>{tr(o.label)}</option>)}
@@ -106,7 +106,7 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
     return (
       <section className="card min-w-0 p-4 sm:p-5">
         {title}
-        <pre className="num overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-line bg-canvas p-3 text-xs leading-relaxed text-zinc-300" dir="ltr" tabIndex={0}>{s.value}</pre>
+        <pre className="num font-mono overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-line bg-bg-inset p-3 text-xs leading-relaxed text-text-secondary" dir="ltr" tabIndex={0}>{s.value}</pre>
       </section>
     );
   }
@@ -114,7 +114,7 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
   return (
     <section className="card min-w-0 p-4 sm:p-5">
       {title}
-      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-white/[0.06] text-2xl font-medium text-zinc-200" aria-hidden>D</div>
+      <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-bg-elevated text-2xl font-medium text-text-primary" aria-hidden>D</div>
     </section>
   );
 }
@@ -134,7 +134,7 @@ export function ReadOnlyTab({ tab }: { tab: DemoTabId }) {
   if (!spec) return null;
   return (
     <div className="space-y-4" data-testid={`demo-readonly-${tab}`}>
-      <p className="flex items-start gap-2 text-xs leading-snug text-zinc-400" role="note"><Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> {tr("demo.ro.note")}</p>
+      <p className="flex items-start gap-2 text-xs leading-snug text-text-secondary" role="note"><Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> {tr("demo.ro.note")}</p>
       {spec.sections.map((s, i) => <Section key={i} s={s} tabTitle={tr(`demo.tab.${tab}`)} values={values} set={(id, v) => setValues((p) => ({ ...p, [id]: v }))} />)}
       {spec.actions && (
         <div className="flex flex-wrap gap-2">

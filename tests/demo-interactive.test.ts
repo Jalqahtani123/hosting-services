@@ -400,10 +400,10 @@ describe("round 3: dynamic i18n keys, live crash machine, uppercase suffix", () 
   it("upper-case .DISABLED files show their real suffix, struck-through base only", () => {
     const src = read("src/components/demo/demo-plugins-tab.tsx");
     expect(src).toContain("splitDisabledName(f)");
-    expect(src).toContain("inline-block text-ember");
+    expect(src).toContain("inline-block text-status-pending");
     expect(src).not.toContain('".disabled"');
     expect(read("src/components/demo/demo-panel.tsx")).toContain("setTimeout(fn, TRANSITION_MS)");
-    expect(src).toContain("line-through decoration-zinc-400/60");
+    expect(src).toContain("line-through decoration-text-muted/60");
   });
   it("orphaned landing keys are gone, the live ones stay", () => {
     for (const k of ["feat.addons.t", "feat.addons.d", "feat.console.t", "feat.console.d", "feat.motd.t", "feat.motd.d"]) expect(DICT[k], k).toBeUndefined();
