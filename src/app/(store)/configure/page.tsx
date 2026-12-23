@@ -11,6 +11,7 @@ import { packagesEnabled, sliderEnabled } from "@/lib/packages";
 import { ModeSwitch } from "@/components/order/mode-switch";
 import { pageMetadata, siteDescription } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
+import { effectiveLimits } from "@/lib/limits";
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
@@ -28,6 +29,8 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
     orderInitialFromQuery(sp),
   ]);
   const qs = queryString(sp);
+  // The customer's own cap (per-user override, else the global one): what the server enforces. Anonymous visitors keep the global value.
+  const walletCap = user ? effectiveLimits(user, await getSettings()).maxWalletCap : undefined;
   const custom = sliderEnabled(data.planConfig.packageMode);
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
@@ -40,6 +43,7 @@ export default async function ConfigurePage({ searchParams }: { searchParams: Pr
           isAdmin={user?.role === "ADMIN"}
           data={data}
           wallet={user ? user.walletBalance : null}
+          walletCap={walletCap}
           sharedIp={node?.publicIp ?? "0.0.0.0"}
           portPool={clientPortPool()}
           initial={initial}

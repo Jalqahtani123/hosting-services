@@ -222,8 +222,12 @@ describe("landing wiring", () => {
 describe("add funds modal", () => {
   it("hint says Tap, not Tick", () => {
     const c = src("src/components/wallet/bank-topup-card.tsx");
-    expect(c).toContain("Tap &ldquo;Ask in ticket&rdquo;");
-    expect(c).not.toContain("Tick &ldquo;");
+    // The hint copy lives in the i18n dictionary (the card renders it via translate()).
+    expect(c).toContain('"topup.hint.bank"');
+    for (const k of ["topup.hint.bank", "topup.hint.discord"]) {
+      expect(DICT[k].en).toContain("Tap “Ask in ticket”");
+      expect(DICT[k].en).not.toContain("Tick “");
+    }
   });
   it("focus is violet and important so it beats the global white outline and .input ring", () => {
     for (const t of ["focus:border-violet-300/50!", "focus:ring-violet-400/30!", "focus-visible:outline-violet-300/60!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
