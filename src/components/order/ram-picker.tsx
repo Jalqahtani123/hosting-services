@@ -81,11 +81,11 @@ export function RamSlider({
             onPointerMove={(e) => dragging.current && fromPointer(e)}
             onPointerUp={() => (dragging.current = false)}
             onPointerCancel={() => (dragging.current = false)}
-            className="group relative flex h-9 cursor-pointer touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ice/60"
+            className="group relative flex h-9 cursor-pointer touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
-            <div ref={track} className="relative h-2.5 w-full rounded-full bg-white/10">
-              <div className="absolute inset-y-0 start-0 rounded-full bg-ice" style={{ width: `${pct}%` }} />
-              <div data-slider-thumb className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ice bg-white shadow-md transition-transform group-focus-visible:scale-110" style={{ left: `${pct}%` }} />
+            <div ref={track} className="relative h-2.5 w-full rounded-full bg-border-strong">
+              <div className="absolute inset-y-0 start-0 rounded-full bg-accent-primary" style={{ width: `${pct}%` }} />
+              <div data-slider-thumb className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent-primary bg-bg-canvas transition-transform group-focus-visible:scale-110" style={{ left: `${pct}%` }} />
             </div>
           </div>
           <div className="relative mt-1 h-6">
@@ -98,7 +98,7 @@ export function RamSlider({
                 tabIndex={-1}
                 aria-label={`${s} GB`}
                 data-testid={`ram-tick-${s}`}
-                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-ice" : "text-zinc-500 sf:text-zinc-400 hover:text-zinc-200 sf:hover:text-zinc-200")}
+                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-accent-primary" : "text-text-secondary hover:text-text-primary")}
                 style={{ left: `${hi === lo ? 100 : ((s - lo) / (hi - lo)) * 100}%` }}
               >
                 {s}
@@ -111,8 +111,8 @@ export function RamSlider({
         </button>
       </div>
       <div className="text-center">
-        <span className="num text-5xl font-semibold text-white" data-testid="ram-value">{ram}</span>
-        <span className="ms-2 text-xl font-semibold text-zinc-500 sf:text-zinc-400">GB</span>
+        <span className="num font-mono text-5xl font-semibold text-text-primary" data-testid="ram-value">{ram}</span>
+        <span className="ms-2 text-xl font-semibold text-text-secondary">GB</span>
       </div>
     </div>
   );
@@ -133,13 +133,13 @@ export function WorkloadChips({ cfg, available, value, onChange, lang = "en" }: 
   if (!chips.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="workload-chips">
-      <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500 sf:text-zinc-400">{translate(lang, "cfg.quick")}</span>
+      <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{translate(lang, "cfg.quick")}</span>
       {chips.map((c) => (
         <button
           key={`${c.label}-${c.ramGb}`}
           type="button"
           onClick={() => onChange(c.ramGb)}
-          className={cn("rounded-full border px-3 py-1.5 text-sm font-semibold transition", value === c.ramGb ? "border-ice/60 bg-ice/10 text-ice" : "border-line text-zinc-300 hover:border-white/30")}
+          className={cn("rounded-full border px-3 py-1.5 text-sm font-semibold transition", value === c.ramGb ? "border-accent-primary bg-accent-muted text-text-primary" : "border-border-subtle text-text-secondary hover:border-border-strong")}
         >
           {lang === "ar" && c.labelAr ? c.labelAr : c.label}
         </button>
@@ -161,18 +161,18 @@ export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram
     <div className={cn("card-2 flex min-w-0 items-center gap-4 p-3.5", className)} data-testid="capacity-guidance" data-band={g.band} data-players={`${g.players[0]}-${g.players[1]}`}>
       <div className="relative h-[4.25rem] w-[7.5rem] shrink-0" role="img" aria-label={`${tr("cfg.gaugeTitle")}: ${range}`}>
         <svg viewBox="0 0 100 56" className="h-full w-full" aria-hidden>
-          <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="8" strokeLinecap="round" />
-          <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="var(--sf-accent, var(--accent))" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${fill} 100`} className="transition-all duration-300" />
+          <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="var(--border-strong)" strokeWidth="8" strokeLinecap="round" />
+          <path d="M 10 50 A 40 40 0 0 1 90 50" pathLength={100} fill="none" stroke="var(--accent-primary)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${fill} 100`} className="transition-all duration-300" />
         </svg>
         <div className="absolute inset-x-0 bottom-0 text-center leading-none" dir="ltr">
-          <div className="num text-xl font-semibold text-white">{range}</div>
-          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-500 sf:text-zinc-400">{tr("cfg.gaugeUnit")}</div>
+          <div className="num font-mono text-xl font-semibold text-text-primary">{range}</div>
+          <div className="mt-0.5 text-[10px] uppercase tracking-wide text-text-secondary">{tr("cfg.gaugeUnit")}</div>
         </div>
       </div>
       <div className="min-w-0 flex-1 text-xs">
         <div className="eyebrow">{tr("cfg.gaugeTitle")}</div>
-        <div className="mt-1 font-semibold text-ice">{tr(`cfg.band.${g.band}`)}</div>
-        <span className="mt-0.5 block min-w-0 break-words text-zinc-400">{lang === "ar" ? g.textAr : g.text}</span>
+        <div className="mt-1 font-semibold text-accent-primary">{tr(`cfg.band.${g.band}`)}</div>
+        <span className="mt-0.5 block min-w-0 break-words text-text-secondary">{lang === "ar" ? g.textAr : g.text}</span>
       </div>
     </div>
   );
@@ -234,34 +234,34 @@ export function OrderSummaryCard({
       <ul className="space-y-2 text-sm">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3">
-            <span className="inline-flex min-w-0 items-center gap-2 text-zinc-400"><r.icon className="h-4 w-4 shrink-0 text-ice" />{r.label}</span>
-            <b className="num shrink-0 whitespace-nowrap text-end text-white" data-testid={`summary-${r.id}`} dir="ltr">{r.value}</b>
+            <span className="inline-flex min-w-0 items-center gap-2 text-text-secondary"><r.icon className="h-4 w-4 shrink-0 text-accent-primary" />{r.label}</span>
+            <b className="num shrink-0 whitespace-nowrap text-end font-mono text-text-primary" data-testid={`summary-${r.id}`} dir="ltr">{r.value}</b>
           </li>
         ))}
       </ul>
       )}
-      <div className={cn(!limits && "border-t border-line pt-3")}>
+      <div className={cn(!limits && "border-t border-border-subtle pt-3")}>
         <div className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0 text-sm text-zinc-300">{tr("cfg.monthlyLabel")}</span>
-          <span className="num shrink-0 whitespace-nowrap text-end text-3xl font-semibold text-white" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
+          <span className="min-w-0 text-sm text-text-secondary">{tr("cfg.monthlyLabel")}</span>
+          <span className="num shrink-0 whitespace-nowrap text-end font-mono text-3xl font-semibold text-text-primary" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
-        <p className="num mt-1 break-words text-xs text-zinc-500 sf:text-zinc-400" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
+        <p className="num mt-1 break-words text-xs text-text-secondary" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
       </div>
       {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} lang={lang} />}
       {lines.length > 0 && (
-        <ul className="space-y-1.5 border-t border-line pt-3 text-sm">
+        <ul className="space-y-1.5 border-t border-border-subtle pt-3 text-sm">
           {lines.map((l, i) => (
-            <li key={i} className={cn("flex justify-between gap-3", l.tone === "discount" && "text-ice")}>
-              <span className={cn("min-w-0", l.tone !== "discount" && "text-zinc-300")}>{l.label}</span>
-              <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir="ltr">{l.tone === "discount" ? "−" : ""}{formatMoney(Math.abs(l.amount), currency)}</span>
+            <li key={i} className={cn("flex justify-between gap-3", l.tone === "discount" && "text-accent-primary")}>
+              <span className={cn("min-w-0", l.tone !== "discount" && "text-text-secondary")}>{l.label}</span>
+              <span className="shrink-0 whitespace-nowrap text-end font-mono tabular-nums" dir="ltr">{l.tone === "discount" ? "−" : ""}{formatMoney(Math.abs(l.amount), currency)}</span>
             </li>
           ))}
         </ul>
       )}
       {total !== undefined && total !== monthly && (
-        <div className="flex items-end justify-between gap-3 border-t border-line pt-3">
-          <span className="min-w-0 text-zinc-300">{tr("cfg.dueToday")}</span>
-          <span className="num shrink-0 whitespace-nowrap text-end text-2xl font-semibold text-white" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
+        <div className="flex items-end justify-between gap-3 border-t border-border-subtle pt-3">
+          <span className="min-w-0 text-text-secondary">{tr("cfg.dueToday")}</span>
+          <span className="num shrink-0 whitespace-nowrap text-end font-mono text-2xl font-semibold text-text-primary" data-testid="summary-total" dir="ltr">{formatMoney(total, currency)}</span>
         </div>
       )}
       {!hideGuidance && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} />}
@@ -283,7 +283,7 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
     onExtrasChange({ ...extras, [key]: Math.min(row.extraMax, n) });
   };
   return (
-    <div className="border-t border-line pt-3" data-testid="limits-card">
+    <div className="border-t border-border-subtle pt-3" data-testid="limits-card">
       <h4 className="eyebrow mb-2">{tr("cfg.lim.title")}</h4>
       <ul className="space-y-2.5 text-sm">
         {rows.map((r) => {
@@ -291,17 +291,17 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
           return (
           <li key={r.id} className="min-w-0" data-testid={`limit-${r.id}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-              <span className="min-w-0 text-zinc-200">{label}</span>
-              <b className="num shrink-0 whitespace-nowrap text-end text-white" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {limitUnit(lang, r.qty, r.unit)}</b>
+              <span className="min-w-0 text-text-primary">{label}</span>
+              <b className="num shrink-0 whitespace-nowrap text-end font-mono text-text-primary" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {limitUnit(lang, r.qty, r.unit)}</b>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-secondary">
               <span className="min-w-0 tabular-nums" dir={flow}>{r.min === r.max ? tr("cfg.lim.fixed", { n: r.max }) : tr("cfg.lim.range", { min: r.min, max: r.max })} {limitUnit(lang, r.max, r.unit)}</span>
               <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir={flow}>
                 {r.included ? tr("cfg.lim.free") : tr("cfg.lim.per", { price: formatMoney(r.unitPrice, currency), unit: limitUnit(lang, 1, r.unit), total: formatMoney(r.subtotal, currency) })}
               </span>
             </div>
             {r.extraMax > 0 && (
-              <label className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+              <label className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-secondary">
                 <span>{tr("cfg.lim.extra")}</span>
                 <input
                   type="number"
@@ -317,7 +317,7 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
                   data-testid={`extra-input-${r.id}`}
                   dir="ltr"
                 />
-                <span className="min-w-0 text-zinc-500 sf:text-zinc-400">{tr("cfg.lim.upTo", { n: r.extraMax, unit: limitUnit(lang, r.extraMax, r.unit) })}</span>
+                <span className="min-w-0 text-text-secondary">{tr("cfg.lim.upTo", { n: r.extraMax, unit: limitUnit(lang, r.extraMax, r.unit) })}</span>
               </label>
             )}
             {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-ember/15 px-2 py-0.5 text-xs font-semibold text-ember" data-testid={`cap-${r.id}`}>{localizeCapReason(r.capReason, lang)}</span>}
@@ -325,7 +325,7 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
           );
         })}
       </ul>
-      <p className="mt-3 border-t border-line pt-3 text-xs text-zinc-500 sf:text-zinc-400">{tr("cfg.lim.foot", { price: formatMoney(Math.round(cfg.pricePerGbQar * 100), currency) })}</p>
+      <p className="mt-3 border-t border-border-subtle pt-3 text-xs text-text-secondary">{tr("cfg.lim.foot", { price: formatMoney(Math.round(cfg.pricePerGbQar * 100), currency) })}</p>
     </div>
   );
 }

@@ -47,7 +47,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
     const src = read("src/components/order/ram-picker.tsx");
     expect(src).toContain("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition\"");
     expect(src).not.toContain("touch-target");
-    expect(src).toContain("text-zinc-500 sf:text-zinc-400");
+    expect(src).toContain("text-text-secondary hover:text-text-primary");
   });
   it("status uptime bars enlarge vertically only on touch", () => {
     expect(read("src/components/status/uptime-bars.tsx")).toContain("coarse:after:-inset-y-1");
