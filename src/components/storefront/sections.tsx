@@ -36,8 +36,8 @@ function SectionTitle({ title, subtitle }: { title?: string; subtitle?: string }
   if (!title && !subtitle) return null;
   return (
     <div className="mb-8 max-w-2xl">
-      {title && <h2 className="display text-2xl sm:text-4xl">{title}</h2>}
-      {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>}
+      {title && <h2 className="display text-2xl sm:text-4xl"><bdi>{title}</bdi></h2>}
+      {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base"><bdi>{subtitle}</bdi></p>}
     </div>
   );
 }
@@ -106,8 +106,8 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
         <div className="min-w-0">
         <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
-        <Title className="display max-w-3xl text-4xl sm:text-6xl">{p.title}</Title>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">{p.subtitle}</p>
+        <Title className="display max-w-3xl text-4xl sm:text-6xl"><bdi>{p.title}</bdi></Title>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg"><bdi>{p.subtitle}</bdi></p>
         {ctx.capacity.outOfStock ? (
           <div className="mt-8 max-w-xl">
             <WaitlistForm preview={ctx.preview} lang={ctx.lang} />
@@ -157,7 +157,7 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
   const Icon = tone === "success" ? PartyPopper : tone === "warning" ? AlertTriangle : Info;
   const body = (
     <span className="inline-flex items-center gap-2">
-      <Icon className="h-4 w-4" /> {s.props.text}
+      <Icon className="h-4 w-4" /> <bdi>{s.props.text}</bdi>
     </span>
   );
   return (
@@ -187,8 +187,8 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="glass-violet card-pad grid gap-6 md:grid-cols-3 md:items-center">
         <div>
-          <h3 className="text-xl font-medium tracking-tight text-white">{s.props.title}</h3>
-          <p className="mt-1 text-sm text-zinc-400">{s.props.subtitle}</p>
+          <h3 className="text-xl font-medium tracking-tight text-white"><bdi>{s.props.title}</bdi></h3>
+          <p className="mt-1 text-sm text-zinc-400"><bdi>{s.props.subtitle}</bdi></p>
         </div>
         {[
           { label: tr(ctx, "cap.spots"), used: c.spotsUsed, max: c.spotsMax, unit: "", free: c.spotsRemaining },
@@ -277,8 +277,8 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
           >
             <span className="text-2xl">{p.icon}</span>
             <span className="min-w-0">
-              <span className="block font-medium text-white">{p.name}</span>
-              <span className="mt-0.5 block text-sm text-zinc-400">{p.description}</span>
+              <span className="block font-medium text-white"><bdi>{p.name}</bdi></span>
+              <span className="mt-0.5 block text-sm text-zinc-400"><bdi>{p.description}</bdi></span>
               <span className="mt-2 flex flex-wrap gap-1.5">
                 <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
                 <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-indigo-300/20 sf:bg-indigo-400/10 sf:text-indigo-100">{p.recommendedRamGb} GB+</span>
@@ -299,7 +299,7 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
       <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
         <div>
           <div className="eyebrow mb-2">{tr(ctx, "faq.eyebrow")}</div>
-          <h2 className="display text-2xl sm:text-4xl">{s.props.title}</h2>
+          <h2 className="display text-2xl sm:text-4xl"><bdi>{s.props.title}</bdi></h2>
           <p className="mt-3 hidden max-w-xs text-sm text-zinc-400 lg:block">{tr(ctx, "faq.more")}</p>
         </div>
         <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
@@ -312,10 +312,10 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
                 aria-expanded={open === i}
                 aria-controls={`faq-panel-${i}`}
               >
-                <span className="min-w-0">{item.q}</span>
+                <span className="min-w-0"><bdi>{item.q}</bdi></span>
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-400", open === i && "rotate-180")} />
               </button>
-              {open === i && <div id={`faq-panel-${i}`} className="px-1 pb-5 text-sm leading-relaxed text-white/58">{item.a}</div>}
+              {open === i && <div id={`faq-panel-${i}`} className="px-1 pb-5 text-sm leading-relaxed text-white/58"><bdi>{item.a}</bdi></div>}
             </div>
           ))}
         </div>
@@ -329,8 +329,8 @@ function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <div className="flex flex-col items-start justify-between gap-5 border-y border-white/[0.08] py-8 sm:flex-row sm:items-center">
         <div className="min-w-0">
-          <h2 className="display text-xl sm:text-2xl">{s.props.title}</h2>
-          <p className="mt-1 max-w-xl text-sm text-zinc-400">{s.props.subtitle}</p>
+          <h2 className="display text-xl sm:text-2xl"><bdi>{s.props.title}</bdi></h2>
+          <p className="mt-1 max-w-xl text-sm text-zinc-400"><bdi>{s.props.subtitle}</bdi></p>
         </div>
         {ctx.settings.discordInviteUrl && (
           <a

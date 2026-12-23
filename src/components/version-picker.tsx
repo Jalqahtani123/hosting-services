@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import type { Software } from "@prisma/client";
 import { checkJava, imageJava, recommendedJava } from "@/lib/java";
 import { translate, type Lang } from "@/lib/i18n-dict";
+import { localizeCatalogNote } from "@/lib/catalog-note-i18n";
 import { localizeJavaMessage } from "@/lib/checkout-message-i18n";
 import { defaultVersionOf, filterVersions, staticVersions, type CatalogBuild, type VersionCatalog } from "@/lib/version-catalog-core";
 
@@ -167,7 +168,7 @@ export function VersionPicker({
           {tr("ver.build", { id: latestStable.id })}
         </p>
       )}
-      {(remote?.note || message) && <p className="text-xs text-amber-300" data-testid="catalog-note">{message ?? remote?.note}</p>}
+      {(remote?.note || message) && <p className="text-xs text-amber-300" data-testid="catalog-note">{message ?? (remote?.note ? localizeCatalogNote(remote.note, lang) : null)}</p>}
       {official && java && official > recommendedJava(value, software) && (
         <p className="text-xs text-amber-300">{tr("ver.mojang", { n: official })}</p>
       )}
