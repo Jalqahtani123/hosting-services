@@ -182,6 +182,9 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "trust.nvme.h": { en: "Storage", ar: "التخزين" },
   "trust.edge": { en: "Low-Latency Qatar Edge", ar: "زمن استجابة منخفض من قطر" },
   "trust.edge.h": { en: "Hosted in Doha", ar: "مستضاف في الدوحة" },
+  "trust.hostedIn": { en: "Hosted in {region}", ar: "مستضاف في {region}" },
+  "trust.uptime": { en: "{pct}% uptime, last {days} days", ar: "نسبة التشغيل {pct}%، آخر {days} يوماً" },
+  "trust.uptime.few": { en: "{pct}% uptime, last {days} days", ar: "نسبة التشغيل {pct}%، آخر {days} أيام" },
   "trust.instant": { en: "Instant Setup", ar: "تشغيل فوري" },
   "trust.instant.h": { en: "Online in seconds", ar: "جاهز خلال ثوانٍ" },
   "trust.panel": { en: "Full Control Panel", ar: "لوحة تحكم كاملة" },
@@ -892,7 +895,7 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
 };
 
 /** Text-only section fields that get an Arabic version in the page builder. */
-export const LOCALIZED_FIELDS = ["title", "subtitle", "ctaText", "secondaryText", "text", "buttonText", "items"] as const;
+export const LOCALIZED_FIELDS = ["title", "subtitle", "ctaText", "secondaryText", "text", "buttonText", "items", "trustNote"] as const;
 
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

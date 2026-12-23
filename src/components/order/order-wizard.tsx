@@ -17,6 +17,7 @@ import type { StorePreset } from "@/lib/store-types";
 import { translate } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
 import { CapacityBadge } from "@/components/storefront/capacity-badge";
+import { HostingStrip } from "@/components/order/hosting-strip";
 import { WaitlistForm } from "@/components/storefront/waitlist-form";
 import { RamSlider, visibleWorkloadChips, OrderSummaryCard, CapacityGuidanceLine, type SummaryLine } from "@/components/order/ram-picker";
 import { tierShortcutsExcluding } from "@/lib/tier-shortcuts";
@@ -366,6 +367,7 @@ export function OrderWizard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
         </div>
+        <HostingStrip region={data.hosting?.region} backups={data.planConfig.backupSlotsIncluded > 0} lang={lang} />
         <WaitlistForm lang={lang} />
       </div>
     );
@@ -386,6 +388,7 @@ export function OrderWizard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CapacityBadge capacity={capacity} lang={lang} />
         </div>
+        <HostingStrip region={data.hosting?.region} backups={data.planConfig.backupSlotsIncluded > 0} lang={lang} />
 
         <Step n={1} title={showPackages ? tr("cfg.pkgStep") : tr("cfg.s1")}>
           {showPackages && (

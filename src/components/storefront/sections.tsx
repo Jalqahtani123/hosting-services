@@ -3,10 +3,11 @@
 import { PlatformFeatures } from "./platform-features";
 import { PlansStrip } from "./plans-strip";
 import { PingChip } from "./ping-chip";
+import { LtrText } from "./ltr-text";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, HardDrive, LayoutDashboard, Gauge, MessageCircle, Info, AlertTriangle, PartyPopper, Zap, PlayCircle } from "lucide-react";
-import { HOME_HIDDEN_TYPES, type HomepageSection } from "@/lib/sections";
+import { HOME_HIDDEN_TYPES, TRUST_NOTE_MAX, type HomepageSection } from "@/lib/sections";
 import type { StoreData } from "@/lib/store-types";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,23 @@ const TRUST_BADGES = [
   { icon: LayoutDashboard, key: "trust.panel" },
 ] as const;
 
+/** "Hosted in {region}" from the primary online node (falls back to the static copy) and, only with >= 7 days of samples, the measured uptime. */
+function EdgeSubLines({ ctx }: { ctx: Ctx }) {
+  const lang = ctx.lang ?? "en";
+  const h = ctx.hosting;
+  const up = h?.uptime;
+  return (
+    <>
+      <div className="text-xs text-zinc-400">{h?.region ? <LtrText lang={lang} k="trust.hostedIn" vars={{ region: h.region }} /> : tr(ctx, "trust.edge.h")}</div>
+      {up && (
+        <div className="text-xs text-zinc-400" data-testid="trust-uptime">
+          <LtrText lang={lang} k={up.days <= 10 ? "trust.uptime.few" : "trust.uptime"} vars={{ pct: up.pct.toFixed(1), days: up.days }} />
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Clearly illustrative panel preview (static sample numbers); nothing here is live data. */
 function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
   const rows = [
@@ -87,6 +105,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const p = s.props;
   // the admin live preview sits inside a page that already has its own h1
   const Title = ctx.preview ? "h2" : "h1";
+  const trustNote = typeof p.trustNote === "string" ? p.trustNote.trim().slice(0, TRUST_NOTE_MAX) : "";
   return (
     <section
       className="relative overflow-hidden border-b border-white/[0.08]"
@@ -142,11 +161,14 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
               <b.icon className="h-4 w-4 shrink-0 text-violet-300" />
               <div className="min-w-0">
                 <div className="text-sm font-medium leading-tight text-white">{tr(ctx, b.key)}</div>
-                <div className="text-xs text-zinc-400">{tr(ctx, `${b.key}.h`)}</div>
+                {b.key === "trust.edge" ? <EdgeSubLines ctx={ctx} /> : <div className="text-xs text-zinc-400">{tr(ctx, `${b.key}.h`)}</div>}
               </div>
             </li>
           ))}
         </ul>
+        {trustNote && (
+          <p className="mt-3 text-xs text-zinc-400 sm:text-sm" data-testid="trust-note"><bdi>{trustNote}</bdi></p>
+        )}
       </div>
     </section>
   );

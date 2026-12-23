@@ -11,7 +11,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Field, Tabs } from "@/components/ui/primitives";
 import { StorefrontSections } from "@/components/storefront/sections";
 import { saveAppearance } from "@/actions/admin/core";
-import { SECTION_FIELDS, SECTION_LABELS, SECTION_TYPES, defaultSectionProps, type HomepageSection, type SectionProps, type SectionType } from "@/lib/sections";
+import { SECTION_FIELDS, SECTION_LABELS, SECTION_TYPES, defaultSectionProps, type HomepageSection, type SectionProps, type SectionType, TRUST_NOTE_MAX } from "@/lib/sections";
 import { CURRENCIES, formatMoney } from "@/lib/money";
 import { MIN_ONLINE_PAYMENT } from "@/lib/gateways";
 import type { StoreData, StoreSettings } from "@/lib/store-types";
@@ -20,7 +20,7 @@ import { LOCALIZED_FIELDS, type Lang } from "@/lib/i18n-dict";
 
 const FIELD_LABELS: Record<keyof SectionProps, string> = {
   title: "Title", subtitle: "Subtitle", ctaText: "Primary button text", ctaHref: "Primary button link", secondaryText: "Secondary button text",
-  secondaryHref: "Secondary button link", backgroundImage: "Background image URL", text: "Text", tone: "Tone", link: "Link (optional)", buttonText: "Button text", items: "FAQ items",
+  secondaryHref: "Secondary button link", backgroundImage: "Background image URL", trustNote: "Trust note (optional, shown under the hero badges)", text: "Text", tone: "Tone", link: "Link (optional)", buttonText: "Button text", items: "FAQ items",
 };
 
 function SectionEditor({ section, onChange, arabic }: { section: HomepageSection; onChange: (p: SectionProps) => void; arabic?: boolean }) {
@@ -62,7 +62,7 @@ function SectionEditor({ section, onChange, arabic }: { section: HomepageSection
             {long ? (
               <textarea className="input min-h-16 text-sm" value={(p[key] as string) ?? ""} onChange={(e) => onChange({ ...p, [key]: e.target.value })} />
             ) : (
-              <input className="input text-sm" value={(p[key] as string) ?? ""} onChange={(e) => onChange({ ...p, [key]: e.target.value })} />
+              <input className="input text-sm" maxLength={key === "trustNote" ? TRUST_NOTE_MAX : undefined} value={(p[key] as string) ?? ""} onChange={(e) => onChange({ ...p, [key]: e.target.value })} />
             )}
           </Field>
         );

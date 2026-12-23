@@ -27,6 +27,8 @@ export type SectionProps = {
   secondaryText?: string;
   secondaryHref?: string;
   backgroundImage?: string;
+  /** Optional admin note under the hero trust row (empty = nothing shown) */
+  trustNote?: string;
   text?: string;
   tone?: "info" | "success" | "warning";
   link?: string;
@@ -54,9 +56,12 @@ export const SECTION_LABELS: Record<SectionType, string> = {
   DiscordCommunityCta: "Discord Community CTA",
 };
 
+/** Longest admin trust note rendered under the hero badges (the editor input enforces the same limit). */
+export const TRUST_NOTE_MAX = 280;
+
 /** Which editable fields each section exposes in the page builder. */
 export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
-  HeroBanner: ["title", "subtitle", "ctaText", "ctaHref", "secondaryText", "secondaryHref", "backgroundImage"],
+  HeroBanner: ["title", "subtitle", "ctaText", "ctaHref", "secondaryText", "secondaryHref", "backgroundImage", "trustNote"],
   NetworkShowcase: ["title", "subtitle"],
   PlatformFeatures: ["title", "subtitle"],
   PlansStrip: ["title", "subtitle"],
@@ -81,6 +86,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
         ctaHref: "/configure",
         secondaryText: "View Plans",
         secondaryHref: "/plans",
+        trustNote: "",
       };
     case "NetworkShowcase":
       return { title: "Active DriftPVP Network" };
