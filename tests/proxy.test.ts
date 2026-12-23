@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { buildContainerSpec } from "@/lib/provisioner/docker";
 import { heapSizing } from "@/lib/jvm";
 import type { ServerWithNode } from "@/lib/provisioner/types";
-import { isProxy, SOFTWARE_INFO, versionsFor, defaultPort } from "@/lib/minecraft";
+import { isProxy, SOFTWARE_INFO, versionsFor, defaultPort, normalizeVelocityVersion, VELOCITY_VERSIONS } from "@/lib/minecraft";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
-  PROXY_BACKEND_WARNING, PROXY_CONTAINER_PORT, defaultBungeeYml, defaultVelocityToml, patchBungeeHost, patchVelocityBind, planProxyFiles,
+  PROXY_BACKEND_WARNING, PROXY_CONTAINER_PORT, PROXY_NETWORK_NOTE, PROXY_SECRET_NOTE, bungeeBackendSteps, velocityBackendSteps, defaultBungeeYml, defaultVelocityToml, patchBungeeHost, patchVelocityBind, planProxyFiles,
 } from "@/lib/proxy-config";
 import { DEFAULT_ALLOWED_SOFTWARE, DEFAULT_PLAN_CONFIG, PROXY_SOFTWARE_KEYS, SOFTWARE_KEYS, parsePlanConfig, parseSoftware } from "@/lib/plan-config";
 import { GAME_SERVER_KEYS, PROXY_KEYS, SOFTWARE_CARDS, versionsForKey } from "@/lib/plan-software";
@@ -42,9 +44,9 @@ describe("proxy software model", () => {
 describe("proxy container spec (itzg/mc-proxy)", () => {
   it("Velocity: TYPE=VELOCITY, no EULA / RCON / server.properties env, data in /server, internal port 25577 on the customer's host port", () => {
     const spec = buildContainerSpec(server());
-    expect(spec.Image).toBe("itzg/mc-proxy:latest");
+    expect(spec.Image).toBe("itzg/mc-proxy:java25");
     expect(spec.Env).toEqual(expect.arrayContaining(["TYPE=VELOCITY", "INIT_MEMORY=512M", "MAX_MEMORY=1638M"]));
-    expect(spec.Env.some((e) => /^(EULA|ENABLE_RCON|RCON_PASSWORD|SKIP_SERVER_PROPERTIES|VERSION|JVM_XX_OPTS)=/.test(e))).toBe(false);
+    expect(spec.Env.some((e) => /^(EULA|ENABLE_RCON|RCON_PASSWORD|SKIP_SERVER_PROPERTIES|VERSION|JVM_XX_OPTS|VELOCITY_VERSION)=/.test(e))).toBe(false);
     expect(spec.HostConfig.Binds).toEqual(["/DATA/AppData/mc-hosting/servers/customer_net:/server"]);
     expect(spec.HostConfig.PortBindings).toEqual({ [`${PROXY_CONTAINER_PORT}/tcp`]: [{ HostIp: "0.0.0.0", HostPort: "25610" }] });
   });
@@ -53,6 +55,76 @@ describe("proxy container spec (itzg/mc-proxy)", () => {
     const spec = buildContainerSpec(server({ software: "BUNGEECORD", javaVersion: 17 }));
     expect(spec.Env).toContain("TYPE=BUNGEECORD");
     expect(spec.Image).toBe("itzg/mc-proxy:java17");
+  });
+
+  it("BungeeCord: no VELOCITY_VERSION, explicit java21 tag (never :latest), container port 25577", () => {
+    const spec = buildContainerSpec(server({ software: "BUNGEECORD", version: "latest", javaVersion: null }));
+    expect(spec.Image).toBe("itzg/mc-proxy:java21");
+    expect(spec.Env).toContain("TYPE=BUNGEECORD");
+    expect(spec.Env.some((e) => e.startsWith("VELOCITY_VERSION="))).toBe(false);
+    expect(Object.keys(spec.ExposedPorts)).toEqual([`${PROXY_CONTAINER_PORT}/tcp`]);
+    expect(PROXY_CONTAINER_PORT).toBe(25577);
+  });
+
+  it.each([
+    ["3.4.0", null, "java21", "3.4.0"],
+    ["3.5.1", null, "java21", "3.5.1"],
+    ["4.4.1", 21, "java25", "4.4.1"],
+    ["4.4.1", null, "java25", "4.4.1"],
+    ["3.3.0", null, "java21", "3.3.0-SNAPSHOT"],
+    ["3.3.0", 17, "java17", "3.3.0-SNAPSHOT"],
+    ["3.3.0-SNAPSHOT", 8, "java17", "3.3.0-SNAPSHOT"],
+    ["3.4.0", 11 as never, "java17", "3.4.0"],
+  ])("Velocity %s with stored java %s -> %s, VELOCITY_VERSION=%s", (version, javaVersion, tag, id) => {
+    const spec = buildContainerSpec(server({ version, javaVersion }));
+    expect(spec.Image).toBe(`itzg/mc-proxy:${tag}`);
+    expect(spec.Env).toContain("TYPE=VELOCITY");
+    expect(spec.Env).toContain(`VELOCITY_VERSION=${id}`);
+  });
+
+  it.each(["latest", "", "x;rm -rf", "3.4.0\nTYPE=CUSTOM", "$(id)"])("Velocity version %j injects nothing and runs java25", (version) => {
+    const spec = buildContainerSpec(server({ version, javaVersion: 17 }));
+    expect(spec.Env.some((e) => e.startsWith("VELOCITY_VERSION="))).toBe(false);
+    expect(spec.Env.filter((e) => e.startsWith("TYPE="))).toEqual(["TYPE=VELOCITY"]);
+    expect(spec.Image).toBe("itzg/mc-proxy:java25");
+  });
+
+  it("honours the DOCKER_PROXY_IMAGE base but still pins the java tag", () => {
+    process.env.DOCKER_PROXY_IMAGE = "registry.local/mc-proxy:latest";
+    try {
+      expect(buildContainerSpec(server({ version: "3.4.0" })).Image).toBe("registry.local/mc-proxy:java21");
+    } finally {
+      delete process.env.DOCKER_PROXY_IMAGE;
+    }
+  });
+
+  it("normalizeVelocityVersion: valid Fill ids pass, legacy 3.3.0 maps to the snapshot, everything else is null", () => {
+    expect(normalizeVelocityVersion(" 3.5.1 ")).toBe("3.5.1");
+    expect(normalizeVelocityVersion("4.4.1")).toBe("4.4.1");
+    expect(normalizeVelocityVersion("3.4.0-SNAPSHOT")).toBe("3.4.0-SNAPSHOT");
+    expect(normalizeVelocityVersion("4.0-pre2")).toBe("4.0-pre2");
+    expect(normalizeVelocityVersion("3.3.0")).toBe("3.3.0-SNAPSHOT");
+    for (const bad of ["latest", "", "  ", "x;rm -rf", "3.4.0;id", "v3.4.0", "3", "3.4.0.1", null, undefined]) {
+      expect(normalizeVelocityVersion(bad as string | null)).toBeNull();
+    }
+  });
+
+  it("every static Velocity id is a published Fill id and matches the helper's regex", () => {
+    const fixture = JSON.parse(readFileSync(join(__dirname, "fixtures/version-catalog/fill-projects.json"), "utf8"));
+    const fillIds = new Set<string>((fixture as { projects: { project: { id: string }; versions: Record<string, string[]> }[] }).projects.filter((p) => p.project.id === "velocity").flatMap((p) => Object.values(p.versions).flat()));
+    for (const id of VELOCITY_VERSIONS) {
+      expect(id).toMatch(/^\d+\.\d+(\.\d+)?(-SNAPSHOT|-pre\d+)?$/);
+      expect(fillIds.has(id), id).toBe(true);
+    }
+  });
+
+  it("the proxy console hides the game quick commands and disables the input", () => {
+    const src = readFileSync(join(__dirname, "../src/components/panel/console-pro.tsx"), "utf8");
+    expect(src).toContain("isProxy ? (");
+    expect(src).toContain("Proxies do not accept remote console commands: use the Proxy tool and restart.");
+    expect(src.indexOf("QUICK_COMMANDS.map")).toBeGreaterThan(src.indexOf("isProxy ? ("));
+    expect(src).toMatch(/disabled=\{isProxy\}/);
+    expect(readFileSync(join(__dirname, "../src/components/panel/server-panel.tsx"), "utf8")).toContain("isProxy={isProxy(server.software)}");
   });
 
   it("game servers are untouched: /data mount, EULA, RCON, TYPE, VERSION", () => {
@@ -98,12 +170,12 @@ describe("proxy config generation", () => {
   });
 
   it("re-provisioning keeps the customer's edits and the existing secret, only the bind line is re-pinned", () => {
-    const custom = 'motd = "Mine"\nbind = "0.0.0.0:9999"\n\n[servers]\nlobby = "10.0.0.5:25565"\ntry = ["lobby"]\n';
+    const custom = 'motd = "Mine"\nbind = "0.0.0.0:9999"\n\n[servers]\nlobby = "10.0.0.5:25601"\ntry = ["lobby"]\n';
     const files = planProxyFiles("VELOCITY", { "velocity.toml": custom, "forwarding.secret": "keepme\n" }, { secret: "new" });
     expect(files).toHaveLength(1);
     expect(files[0].content).toContain(`bind = "0.0.0.0:${PROXY_CONTAINER_PORT}"`);
     expect(files[0].content).toContain('motd = "Mine"');
-    expect(files[0].content).toContain('lobby = "10.0.0.5:25565"');
+    expect(files[0].content).toContain('lobby = "10.0.0.5:25601"');
     // nothing to do when the file is already right
     expect(planProxyFiles("VELOCITY", { "velocity.toml": defaultVelocityToml(), "forwarding.secret": "x" }, { secret: "new" })).toEqual([]);
   });
@@ -114,8 +186,8 @@ describe("proxy config generation", () => {
   });
 
   it("patchBungeeHost rewrites the listener host and nothing else", () => {
-    const src = "listeners:\n- host: 127.0.0.1:25565\n  motd: hi\nservers:\n  lobby:\n    address: 10.0.0.5:25565\n";
-    expect(patchBungeeHost(src)).toBe(`listeners:\n- host: 0.0.0.0:${PROXY_CONTAINER_PORT}\n  motd: hi\nservers:\n  lobby:\n    address: 10.0.0.5:25565\n`);
+    const src = "listeners:\n- host: 127.0.0.1:25565\n  motd: hi\nservers:\n  lobby:\n    address: 10.0.0.5:25601\n";
+    expect(patchBungeeHost(src)).toBe(`listeners:\n- host: 0.0.0.0:${PROXY_CONTAINER_PORT}\n  motd: hi\nservers:\n  lobby:\n    address: 10.0.0.5:25601\n`);
     expect(patchBungeeHost("player_limit: -1\n")).toBe("player_limit: -1\n");
   });
 
@@ -196,7 +268,8 @@ describe("create-action version validation", () => {
   it("blocks a preset Java runtime that cannot start the version or the proxy before anything is created", async () => {
     expect(await orderVersionProblem("PAPER", "1.21.11", isAllowed, 17)).toMatch(/needs at least Java 21/);
     expect(await orderVersionProblem("PAPER", "1.21.11", isAllowed, 21)).toBeNull();
-    expect(await orderVersionProblem("VELOCITY", "latest", isAllowed, 8)).toMatch(/at least Java 17/);
+    expect(await orderVersionProblem("VELOCITY", "latest", isAllowed, 8)).toMatch(/at least Java 25/);
+    expect(await orderVersionProblem("VELOCITY", "3.4.0", isAllowed, 8)).toMatch(/at least Java 17/);
     expect(await orderVersionProblem("BUNGEECORD", "latest", isAllowed, 8)).toBeNull();
   });
 
@@ -218,5 +291,39 @@ describe("client bundle safety and proxy header", () => {
     expect(summary).toContain("{showTps && (");
     expect(summary).toContain("lg:grid-cols-5");
     expect(read("src/components/panel/header.tsx")).toContain("showTps={!isProxy(server.software)}");
+  });
+});
+
+describe("proxy setup instructions are truthful", () => {
+  it("templates never point a backend at 25565 or loopback", () => {
+    const yml = defaultBungeeYml({});
+    const toml = defaultVelocityToml({});
+    expect(yml).toContain("address: 203.0.113.10:25601");
+    expect(yml).not.toMatch(/address: 127\.0\.0\.1/);
+    expect(yml).not.toContain(":25565");
+    expect(toml).not.toContain(":25565");
+    expect(toml).toContain("25601");
+    expect(patchBungeeHost(yml)).toContain(`host: 0.0.0.0:${PROXY_CONTAINER_PORT}`);
+  });
+
+  it("instructions cover the customer port, restarts and the exact forwarding keys", () => {
+    const v = velocityBackendSteps().join("\n");
+    const b = bungeeBackendSteps().join("\n");
+    for (const t of [v, b, PROXY_NETWORK_NOTE]) expect(t).not.toContain("25565" + "\"");
+    expect(v).toMatch(/25600-25699/);
+    expect(v).toMatch(/restart this proxy/i);
+    expect(v).toMatch(/Restart the backend/);
+    expect(v).toContain("config/paper-global.yml");
+    expect(v).toContain("proxies.velocity.enabled");
+    expect(v).toContain("online-mode=false");
+    expect(v).toContain("FabricProxy-Lite");
+    expect(v).toMatch(/Vanilla servers cannot use Velocity modern forwarding, and Forge has no built-in support/);
+    expect(b).toMatch(/25600-25699/);
+    expect(b).toContain("ip_forward: true");
+    expect(b).toContain("bungeecord: true");
+    expect(b).toContain("spigot.yml");
+    expect(b).toMatch(/Vanilla servers cannot use BungeeCord forwarding, and Forge has no built-in support/);
+    expect(PROXY_NETWORK_NOTE).toMatch(/ask staff\/support/);
+    expect(PROXY_SECRET_NOTE).toContain("Do not delete forwarding.secret");
   });
 });

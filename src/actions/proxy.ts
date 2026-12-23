@@ -9,7 +9,7 @@ import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import { VELOCITY_SECRET_FILE } from "@/lib/proxy-config";
 
 /**
- * Reveal-on-demand for a Velocity proxy's modern-forwarding secret. Owner only (sub-users and staff never see it), rate limited,
+ * Reveal-on-demand for a Velocity proxy's modern-forwarding secret. Owner-only REVEAL button (users with the Files permission can still read the file through the file manager), rate limited,
  * and the activity log records THAT it was viewed, never the value. The secret is not part of any page payload, log line or toast.
  */
 export async function revealForwardingSecret(serverId: string): Promise<ActionResult<string>> {

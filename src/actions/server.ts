@@ -121,7 +121,7 @@ export async function saveStartup(serverId: string, input: z.input<typeof startu
     revalidatePath(path(serverId));
     await logActivity(serverId, user.id, "startup.save", undefined);
     const dropped = stripHeapFlags(data.customJvmArgs) !== (data.customJvmArgs ?? "").split(/\s+/).filter(Boolean).join(" ");
-    const risk = describeVersionChange(server.version, version).message;
+    const risk = describeVersionChange(server.version, version, software).message;
     const base = dropped ? "Startup saved. Memory flags (-Xmx / -Xms) were removed, your plan's RAM is used. Applied on next start/restart" : "Startup saved, applied on next start/restart";
     return ok(undefined, risk ? `${base}. ${risk}` : base);
   });

@@ -24,6 +24,7 @@ export function VersionPicker({
   testId = "version-select",
   canRefresh = true,
   lang = "en",
+  currentVersion,
 }: {
   software: Software;
   value: string;
@@ -33,6 +34,8 @@ export function VersionPicker({
   canRefresh?: boolean;
   /** Language of the labels around the picker (default English; the panel switcher keeps English). */
   lang?: Lang;
+  /** The version the server runs now: always selectable (even when the catalog no longer lists it) and never replaced by the catalog default. */
+  currentVersion?: string;
 }) {
   const tr = (k: string, v?: Record<string, string | number>) => translate(lang, k, v);
   const [remote, setRemote] = useState<Remote | null>(null);
@@ -85,8 +88,12 @@ export function VersionPicker({
   const shown = useMemo(() => {
     const f = filterVersions(list, { query, includeOlder: older, includeSnapshots: snapshots });
     // the selected version stays selectable even when a filter would hide it
-    return f.some((v) => v.id === value) || !value ? f : [...(list.filter((v) => v.id === value)), ...f];
-  }, [list, query, older, snapshots, value]);
+    const withValue = f.some((v) => v.id === value) || !value ? f : [...(list.filter((v) => v.id === value)), ...f];
+    // a stored version the catalog does not list (legacy ids) stays an option, so an untouched select never changes the server
+    if (currentVersion && !withValue.some((v) => v.id === currentVersion)) return [{ id: currentVersion, channel: "stable" as const }, ...withValue];
+    return withValue;
+  }, [list, query, older, snapshots, value, currentVersion]);
+  const currentUnlisted = !!currentVersion && !list.some((v) => v.id === currentVersion);
   const hasOlder = list.some((v) => v.channel === "old");
   const hasSnapshots = list.some((v) => v.channel === "snapshot");
   const builds = extra.builds;
@@ -97,6 +104,7 @@ export function VersionPicker({
   useEffect(() => {
     // only a live / cached list is authoritative; the built-in list never overrides what the customer already has
     if (!remote || remote.state === "static") return;
+    if (currentVersion && value === currentVersion) return;
     if (!value || !list.some((v) => v.id === value)) {
       const next = fallbackDefault;
       if (next && next !== value) onChange(next);
@@ -128,6 +136,7 @@ export function VersionPicker({
             {shown.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.id}
+                {currentUnlisted && v.id === currentVersion ? ` (${tr("ver.current")})` : ""}
                 {v.channel === "snapshot" ? ` (${tr("ver.snapshot")})` : v.channel === "old" ? ` (${tr("ver.old")})` : ""}
               </option>
             ))}

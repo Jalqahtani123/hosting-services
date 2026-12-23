@@ -537,7 +537,7 @@ export function OrderWizard({
                         {PROXY_KEYS.includes(key) && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             <span className="badge bg-amber-500/15 text-amber-200">{tr("cfg.requiresBackend")}</span>
-                            {locked && <span className="badge border border-indigo-300/20 bg-indigo-400/10 text-indigo-100">{tr("cfg.proxyLocked")}</span>}
+                            {locked && <span className="badge border border-indigo-300/20 bg-indigo-400/10 text-indigo-100" title={tr("cfg.proxyLocked")}>{tr("cfg.proxyLocked")}</span>}
                           </div>
                         )}
                       </button>
@@ -551,10 +551,13 @@ export function OrderWizard({
               <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" data-testid="proxy-warning">{tr("cfg.proxyWarn")}</p>
             )}
             <div className="mt-3 flex flex-wrap items-end gap-3">
-              {proxySelected ? (
+              {proxySelected && SOFTWARE_CARDS[softwareKey].software === "BUNGEECORD" ? (
                 <p className="text-sm text-zinc-400" data-testid="proxy-version-note">{tr("cfg.proxyVersion")}</p>
               ) : (
-                <VersionPicker software={SOFTWARE_CARDS[softwareKey].software} value={version} onChange={setVersion} label={tr("cfg.version")} lang={lang} />
+                <div className="space-y-1">
+                  {proxySelected && <p className="text-sm text-zinc-400" data-testid="proxy-version-note">{tr("cfg.proxyVelocityVersion")}</p>}
+                  <VersionPicker software={SOFTWARE_CARDS[softwareKey].software} value={version} onChange={setVersion} label={tr("cfg.version")} lang={lang} />
+                </div>
               )}
               {!showSlider && javaBadge}
             </div>

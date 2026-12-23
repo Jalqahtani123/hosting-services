@@ -32,7 +32,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
-export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], onTool, locks }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[]; onTool: (tool: ToolId) => void; locks?: Partial<Record<ToolId, string | null>> }) {
+export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], onTool, locks, isProxy = false }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[]; onTool: (tool: ToolId) => void; locks?: Partial<Record<ToolId, string | null>>; isProxy?: boolean }) {
   const { lines, error, send } = useConsole(serverId, 1500, 10_000);
   const toast = useToast();
   const [mode, setMode] = useState<"terminal" | "lite">("lite");
@@ -91,7 +91,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
 
   async function submit(command: string) {
     const c = command.trim();
-    if (!c) return;
+    if (!c || isProxy) return;
     const r = await send(c);
     if (!r.ok) toast("error", r.error ?? "Command failed");
     setHistory((h) => [c, ...h.filter((x) => x !== c)].slice(0, 50));
@@ -228,23 +228,27 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
       {error && visible.length > 0 && <div className="border-t border-line px-4 py-1 font-mono text-xs text-red-400">[panel] {error}</div>}
       {canSend && (
         <div className="space-y-2.5 border-t border-line px-3 py-3 sm:px-4">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">⚡ Quick</span>
-            {QUICK_COMMANDS.map((q) => (
-              <button
-                key={q.label}
-                className="min-h-8 rounded-lg border border-line bg-white/5 px-2.5 py-1 font-mono text-xs text-zinc-200 transition hover:border-ice/50 hover:text-white"
-                onClick={() => {
-                  if (q.arg) {
-                    setCmd(q.cmd);
-                    input.current?.focus();
-                  } else void submit(q.cmd);
-                }}
-              >
-                {q.label}
-              </button>
-            ))}
-          </div>
+          {isProxy ? (
+            <p className="text-xs text-amber-300" data-testid="console-proxy-note">Proxies do not accept remote console commands: use the Proxy tool and restart.</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">⚡ Quick</span>
+              {QUICK_COMMANDS.map((q) => (
+                <button
+                  key={q.label}
+                  className="min-h-8 rounded-lg border border-line bg-white/5 px-2.5 py-1 font-mono text-xs text-zinc-200 transition hover:border-ice/50 hover:text-white"
+                  onClick={() => {
+                    if (q.arg) {
+                      setCmd(q.cmd);
+                      input.current?.focus();
+                    } else void submit(q.cmd);
+                  }}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          )}
           <form
             className="flex items-stretch gap-2"
             onSubmit={(e) => {
@@ -255,6 +259,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             <span className="flex items-center font-mono text-ice">&gt;</span>
             <input
               ref={input}
+              disabled={isProxy}
               className="input min-w-0 flex-1 font-mono"
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
@@ -284,11 +289,11 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
                   setCmd(i >= 0 ? history[i] : "");
                 }
               }}
-              placeholder={running ? "Type a command, e.g. say Hello everyone (↑ history, Tab names)" : "Start the server to send commands"}
+              placeholder={isProxy ? "Proxies do not accept console commands" : running ? "Type a command, e.g. say Hello everyone (↑ history, Tab names)" : "Start the server to send commands"}
               aria-label="Console command"
               autoComplete="off"
             />
-            <button className="btn-primary" aria-label="Send command"><Send className="h-4 w-4" /></button>
+            <button className="btn-primary" aria-label="Send command" disabled={isProxy}><Send className="h-4 w-4" /></button>
           </form>
         </div>
       )}

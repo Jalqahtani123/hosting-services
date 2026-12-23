@@ -58,33 +58,49 @@ export function minecraftJava(mcVersion: string): JavaVersion {
   return 8;
 }
 
-/** Oldest Java a proxy build runs on. Velocity 3.x needs 17+; BungeeCord runs on Java 8+. */
-export function proxyMinJava(software: string): JavaVersion | null {
-  if (software === "VELOCITY") return 17;
+/**
+ * Oldest Java a Velocity build runs on (Fill's per-build Java requirement): 4.x needs 25, 3.5.x needs 21, 3.4.x and older 17.
+ * "latest" and anything unparseable resolve to the newest line, because the image's `latest` downloads the newest stable build.
+ */
+export function velocityMinJava(version: string): JavaVersion {
+  const m = /^(\d+)\.(\d+)/.exec(version.trim());
+  if (!m) return 25;
+  const major = Number(m[1]);
+  const minor = Number(m[2]);
+  if (major >= 4) return 25;
+  if (major === 3 && minor >= 5) return 21;
+  return 17;
+}
+
+/** Oldest Java a proxy build runs on. BungeeCord runs on Java 8+; Velocity depends on its version (17 when none is given). */
+export function proxyMinJava(software: string, version?: string): JavaVersion | null {
+  if (software === "VELOCITY") return version === undefined ? 17 : velocityMinJava(version);
   if (software === "BUNGEECORD") return 8;
   return null;
 }
 
-/** The Java version a Minecraft version needs (what "Automatic" picks). */
+/** The Java version a Minecraft version needs (what "Automatic" picks). For proxies the version argument is the PROXY version. */
 export function recommendedJava(mcVersion: string, software?: string): JavaVersion {
-  if (software === "VELOCITY" || software === "BUNGEECORD") return 21;
+  if (software === "VELOCITY") return Math.max(21, velocityMinJava(mcVersion)) as JavaVersion;
+  if (software === "BUNGEECORD") return 21;
   return minecraftJava(mcVersion);
 }
 
-/** java/image tag the server container uses when Automatic is picked: null = the image's :latest (Java 21). */
+/** java/image tag the server container uses when Automatic is picked: null = the image's :latest (Java 21), never for proxies (always an explicit tag). */
 export function autoJavaVersion(mcVersion: string, software?: string): JavaVersion | null {
   const j = recommendedJava(mcVersion, software);
-  return j === 21 ? null : j;
+  return j === 21 && software !== "VELOCITY" && software !== "BUNGEECORD" ? null : j;
 }
 
 export type JavaCheck = { level: "ok" | "warn" | "block"; message: string };
 
 /** Three-level check used before creation (block = will not start) and under the Java selector (warn = risky). */
 export function checkJava(java: number, mcVersion: string, software?: string): JavaCheck {
-  const proxyMin = software ? proxyMinJava(software) : null;
+  const proxyMin = software ? proxyMinJava(software, mcVersion) : null;
   if (proxyMin !== null) {
-    if (java < proxyMin) return { level: "block", message: `${software === "VELOCITY" ? "Velocity" : "BungeeCord"} needs at least Java ${proxyMin}. Java ${java} will not start this proxy.` };
-    return { level: "ok", message: `Java ${java} works for this proxy (Java 21 is recommended).` };
+    const label = software === "VELOCITY" ? (/^[4-9]\./.test(mcVersion.trim()) ? "Velocity 4.x" : "Velocity") : "BungeeCord";
+    if (java < proxyMin) return { level: "block", message: `${label} needs at least Java ${proxyMin}. Java ${java} will not start this proxy.` };
+    return { level: "ok", message: `Java ${java} works for this proxy (Java ${recommendedJava(mcVersion, software)} is recommended).` };
   }
   const need = minecraftJava(mcVersion);
   if (java === need) return { level: "ok", message: `Perfect match. Minecraft ${mcVersion} is built for Java ${need}.` };

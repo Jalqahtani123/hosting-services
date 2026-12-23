@@ -5,7 +5,8 @@ import { CheckCircle2, Coffee, AlertTriangle, Save } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { setJavaVersion } from "@/actions/tools";
 import { saveStartup } from "@/actions/server";
-import { JAVA_INFO, JAVA_VERSIONS, javaCompatibility, recommendedJava } from "@/lib/java";
+import { JAVA_INFO, JAVA_VERSIONS, imageJava, javaCompatibility, proxyMinJava, recommendedJava } from "@/lib/java";
+import { isProxy } from "@/lib/minecraft";
 import { JVM_PRESETS } from "@/lib/jvm";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
@@ -17,7 +18,13 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
   const auto = recommendedJava(server.version, server.software);
   const [preset, setPreset] = useState(server.jvmPreset);
   const [custom, setCustom] = useState(server.customJvmArgs ?? "");
-  const current = server.javaVersion ?? auto;
+  const proxy = isProxy(server.software);
+  const proxyMin = proxy ? proxyMinJava(server.software, server.version) : null;
+  // a proxy whose stored Java is below what its version needs runs on the raised tag (see imageFor), so show that
+  const raised = proxy && server.javaVersion !== null && proxyMin !== null && server.javaVersion < proxyMin;
+  const current = raised ? imageJava(proxyMin) : (server.javaVersion ?? auto);
+  // new proxies store an explicit Java; the one equal to the automatic choice counts as Automatic
+  const isAuto = server.javaVersion === null || (proxy && server.javaVersion === auto);
   const compat = javaCompatibility(current, server.version, server.software);
   return (
     <div className="space-y-5">
@@ -33,7 +40,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         <button
           disabled={!canEdit || pending}
           onClick={() => run(() => setJavaVersion(server.id, null))}
-          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-left", server.javaVersion === null ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
+          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-left", isAuto ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
         >
           <span className="mt-0.5 font-mono text-sm font-semibold text-ice">AUTO</span>
           <span>
@@ -47,7 +54,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
               key={v}
               disabled={!canEdit || pending}
               onClick={() => run(() => setJavaVersion(server.id, v))}
-              className={cn("rounded-xl border p-3 text-left", server.javaVersion === v ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
+              className={cn("rounded-xl border p-3 text-left", server.javaVersion === v && !isAuto ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
             >
               <span className="block font-semibold text-white">
                 Java {v} {v === auto && <span className="badge ml-1 bg-ice/10 text-ice">best match</span>}
@@ -56,6 +63,11 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
             </button>
           ))}
         </div>
+        {raised && (
+          <p className="rounded-xl bg-white/[0.06] px-3 py-2 text-sm text-zinc-300" data-testid="proxy-java-raised">
+            Your Velocity version needs Java {imageJava(proxyMin)}; it is raised automatically (Java {current} will be used).
+          </p>
+        )}
         <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-ice/10 text-ice" : "bg-ember/10 text-amber-300")}>
           {compat.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />} {compat.message}
         </p>

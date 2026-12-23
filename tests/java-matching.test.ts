@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoJavaVersion, checkJava, imageJava, minecraftJava, proxyMinJava, recommendedJava } from "@/lib/java";
+import { autoJavaVersion, checkJava, imageJava, minecraftJava, proxyMinJava, recommendedJava, velocityMinJava } from "@/lib/java";
 
 describe("Java <-> Minecraft boundaries (Mojang javaVersion.majorVersion, verified live)", () => {
   it.each([
@@ -25,13 +25,36 @@ describe("Java <-> Minecraft boundaries (Mojang javaVersion.majorVersion, verifi
     expect(minecraftJava("latest")).toBe(21);
   });
 
-  it("proxies: Velocity needs 17+, BungeeCord 8+, both recommend 21", () => {
+  it("velocityMinJava follows Fill's per-line Java requirement", () => {
+    const table: [string, number][] = [
+      ["3.3.0-SNAPSHOT", 17], ["3.3.0", 17], ["3.4.0", 17], ["3.4.0-SNAPSHOT", 17], ["3.5.0", 21], ["3.5.1", 21],
+      ["4.0.0", 25], ["4.4.1", 25], ["latest", 25], ["", 25], ["x;rm -rf", 25],
+    ];
+    for (const [v, j] of table) expect(velocityMinJava(v), v).toBe(j);
+  });
+
+  it("proxies: Velocity depends on its version, BungeeCord 8+; recommendations never go below 21", () => {
     expect(proxyMinJava("VELOCITY")).toBe(17);
-    expect(proxyMinJava("BUNGEECORD")).toBe(8);
-    expect(recommendedJava("latest", "VELOCITY")).toBe(21);
-    expect(checkJava(8, "latest", "VELOCITY").level).toBe("block");
-    expect(checkJava(17, "latest", "VELOCITY").level).toBe("ok");
+    expect(proxyMinJava("VELOCITY", "4.4.1")).toBe(25);
+    expect(proxyMinJava("BUNGEECORD", "latest")).toBe(8);
+    expect(recommendedJava("3.4.0", "VELOCITY")).toBe(21);
+    expect(recommendedJava("3.5.1", "VELOCITY")).toBe(21);
+    expect(recommendedJava("4.4.1", "VELOCITY")).toBe(25);
+    expect(recommendedJava("latest", "VELOCITY")).toBe(25);
+    expect(recommendedJava("latest", "BUNGEECORD")).toBe(21);
+    expect(checkJava(8, "3.4.0", "VELOCITY").level).toBe("block");
+    expect(checkJava(17, "3.4.0", "VELOCITY").level).toBe("ok");
     expect(checkJava(8, "latest", "BUNGEECORD").level).toBe("ok");
+  });
+
+  it("checkJava blocks a Java too old for the chosen Velocity line", () => {
+    const a = checkJava(21, "4.4.1", "VELOCITY");
+    expect(a.level).toBe("block");
+    expect(a.message).toMatch(/Velocity 4\.x needs at least Java 25/);
+    expect(checkJava(17, "3.5.1", "VELOCITY").level).toBe("block");
+    expect(checkJava(21, "3.5.1", "VELOCITY").level).toBe("ok");
+    expect(checkJava(25, "4.4.1", "VELOCITY").level).toBe("ok");
+    expect(checkJava(25, "3.4.0", "VELOCITY").level).toBe("ok");
   });
 
   it("blocks Java too old, warns on old versions with new Java, accepts newer Java otherwise", () => {
@@ -49,6 +72,11 @@ describe("Java <-> Minecraft boundaries (Mojang javaVersion.majorVersion, verifi
     expect(autoJavaVersion("1.20.4", "PAPER")).toBe(17);
     expect(autoJavaVersion("1.16.5", "PAPER")).toBe(8);
     expect(autoJavaVersion("26.4.1", "PAPER")).toBe(25);
-    expect(autoJavaVersion("latest", "VELOCITY")).toBeNull();
+    // proxies never use :latest: always an explicit tag
+    expect(autoJavaVersion("latest", "VELOCITY")).toBe(25);
+    expect(autoJavaVersion("3.4.0", "VELOCITY")).toBe(21);
+    expect(autoJavaVersion("3.5.1", "VELOCITY")).toBe(21);
+    expect(autoJavaVersion("4.4.1", "VELOCITY")).toBe(25);
+    expect(autoJavaVersion("latest", "BUNGEECORD")).toBe(21);
   });
 });

@@ -18,7 +18,8 @@ import { safeFileName, effectiveType, type AddonCategory, type AddonSource, type
 import { CLEARED_PACK, PACK_DIR, RESOURCE_PACK_MAX_BYTES, checkPackUrl, cleanPrompt, directPackUrl, packProperties, readResourcePack, type ResourcePackState } from "@/lib/resource-pack";
 import { powerServer, sendCommand } from "@/lib/servers";
 import { logActivity } from "@/lib/activity";
-import { JAVA_VERSIONS } from "@/lib/java";
+import { JAVA_VERSIONS, checkJava } from "@/lib/java";
+import { isProxy } from "@/lib/minecraft";
 import { audit } from "@/lib/audit";
 import { offlineUuid } from "@/lib/uuid";
 import { formatUuid, isValidMcName } from "@/lib/player-lookup";
@@ -247,8 +248,12 @@ export async function setBedrock(serverId: string, enabled: boolean): Promise<Ac
 export async function setJavaVersion(serverId: string, version: number | null): Promise<ActionResult> {
   return safe(async () => {
     const user = await requireUser();
-    await assertServerPerm(serverId, user, "properties");
+    const { server } = await assertServerPerm(serverId, user, "properties");
     if (version !== null && !(JAVA_VERSIONS as readonly number[]).includes(version)) return fail("Unsupported Java version");
+    if (version !== null && isProxy(server.software)) {
+      const check = checkJava(version, server.version, server.software);
+      if (check.level === "block") return fail(check.message);
+    }
     await prisma.server.update({ where: { id: serverId }, data: { javaVersion: version, startupDirty: true } });
     revalidatePath(page(serverId));
     return ok(undefined, `Java ${version ?? "(automatic)"} selected, restart the server to switch`);

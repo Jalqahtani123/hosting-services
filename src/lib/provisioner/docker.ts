@@ -1,7 +1,8 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import type { ServerStatus } from "@prisma/client";
-import { SOFTWARE_INFO, isProxy, parseListOutput } from "../minecraft";
+import { SOFTWARE_INFO, isProxy, normalizeVelocityVersion, parseListOutput } from "../minecraft";
+import { imageJava, proxyMinJava } from "../java";
 import { PROXY_CONTAINER_PORT } from "../proxy-config";
 import { isRconNoise } from "../console-filter";
 import { workingSetMb, type DockerMemoryStats } from "../mem-stats";
@@ -78,15 +79,23 @@ export function demuxDockerStream(buf: Buffer): string {
 
 /* ───────────── Container spec ───────────── */
 
+/** Removes a trailing `:tag` (only after the last `/`), so a registry port like `localhost:5000/x:latest` keeps its port. */
+export function stripImageTag(image: string): string {
+  return image.replace(/:[^/:]*$/, "");
+}
+
 function imageFor(server: ServerWithNode): string {
   if (server.software === "BEDROCK") return process.env.DOCKER_BEDROCK_IMAGE ?? "itzg/minecraft-bedrock-server:latest";
   if (isProxy(server.software)) {
-    const base = process.env.DOCKER_PROXY_IMAGE ?? "itzg/mc-proxy:latest";
-    // itzg/mc-proxy publishes java8 / java17 / java21 / java25 tags like the server image
-    return server.javaVersion ? `${base.split(":")[0]}:java${server.javaVersion}` : base;
+    const base = stripImageTag(process.env.DOCKER_PROXY_IMAGE ?? "itzg/mc-proxy");
+    // itzg/mc-proxy publishes java8 / java17 / java21 / java25 tags. Never :latest (a moving tag a node may have cached at an older Java):
+    // the tag is the stored runtime, raised to what the Velocity version needs and rounded up to a published tag.
+    const velocityId = server.software === "VELOCITY" ? normalizeVelocityVersion(server.version) : null;
+    const min = proxyMinJava(server.software, velocityId ?? "latest") ?? 8;
+    return `${base}:java${imageJava(Math.max(server.javaVersion ?? 21, min))}`;
   }
   // Java runtime picker → itzg image tag (java25 / java21 / java17 / java8). Automatic = :latest.
-  if (server.javaVersion) return `${(process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server").split(":")[0]}:java${server.javaVersion}`;
+  if (server.javaVersion) return `${stripImageTag(process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server")}:java${server.javaVersion}`;
   return process.env.DOCKER_JAVA_IMAGE ?? "itzg/minecraft-server:latest";
 }
 
@@ -149,6 +158,9 @@ export function buildContainerSpec(server: ServerWithNode) {
     // itzg/mc-proxy TYPE values (README): BUNGEECORD | WATERFALL | VELOCITY | CUSTOM. No EULA, RCON or server.properties here.
     const heap = heapSizing(server.ramGb, "proxy");
     env.push(`TYPE=${info.dockerType}`, `INIT_MEMORY=${heap.init}`, `MAX_MEMORY=${heap.max}`);
+    // The image runs the newest stable Velocity unless VELOCITY_VERSION is set, so send the version the customer picked.
+    const velocityId = server.software === "VELOCITY" ? normalizeVelocityVersion(server.version) : null;
+    if (velocityId) env.push(`VELOCITY_VERSION=${velocityId}`);
   } else {
     const heap = heapSizing(server.ramGb, "server");
     env.push(
@@ -218,7 +230,9 @@ export function buildContainerSpec(server: ServerWithNode) {
 }
 
 async function ensureImage(image: string) {
-  const [repo, tag = "latest"] = image.split(":");
+  const tagMatch = /:([^/:]*)$/.exec(image);
+  const repo = stripImageTag(image);
+  const tag = tagMatch?.[1] || "latest";
   const exists = await dockerRequest("GET", `/images/${encodeURIComponent(image)}/json`);
   if (exists.status === 200) return;
   // Pull streams progress JSON; we wait for the stream to finish (up to 10 minutes).

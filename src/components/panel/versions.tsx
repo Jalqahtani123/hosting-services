@@ -22,13 +22,19 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
   // a proxy and a game server are different products: the switcher only offers software of the same kind
   const list = (server.edition === "JAVA" ? JAVA_SOFTWARE : BEDROCK_SOFTWARE).filter((sw) => isProxy(sw) === proxy);
   const bedrock = server.edition === "BEDROCK";
-  const change = describeVersionChange(server.version, version);
+  const change = describeVersionChange(server.version, version, software);
   const changed = software !== server.software || version !== server.version;
   return (
     <div>
       <ToolHeader icon={<Layers className="h-5 w-5" />} title="Versions">
-        Pick the server software and Minecraft version. Paper is the best choice for most servers; Fabric/Forge are for mods. Your files are kept, but take a
-        backup first, because worlds can&apos;t be moved back to an older version.
+        {proxy ? (
+          <>Switching the proxy version restarts it with the matching Java; your config files are kept. Downgrading is safe for the proxy itself, but check your plugins.</>
+        ) : (
+          <>
+            Pick the server software and Minecraft version. Paper is the best choice for most servers; Fabric/Forge are for mods. Your files are kept, but take a
+            backup first, because worlds can&apos;t be moved back to an older version.
+          </>
+        )}
       </ToolHeader>
       <PanelCard className="space-y-5">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -46,8 +52,13 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
             </button>
           ))}
         </div>
-        {proxy ? (
-          <p className="text-sm text-zinc-400">Proxies always run the newest stable build of their software, so there is no Minecraft version to pick.</p>
+        {proxy && software === "BUNGEECORD" ? (
+          <p className="text-sm text-zinc-400">BungeeCord always runs the newest build, so there is no version to pick.</p>
+        ) : proxy ? (
+          <div className="space-y-2">
+            <p className="text-sm text-zinc-400">Velocity runs exactly the version you choose. Newer lines need a newer Java; the Java runtime is raised automatically when required.</p>
+            <VersionPicker software={software} value={version} onChange={setVersion} label="Velocity version" currentVersion={software === server.software ? server.version : undefined} />
+          </div>
         ) : bedrock ? (
           <label className="block max-w-xs">
             <span className="label">Minecraft version</span>
@@ -58,7 +69,7 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
             </select>
           </label>
         ) : (
-          <VersionPicker software={software} value={version} onChange={setVersion} label="Minecraft version" />
+          <VersionPicker software={software} value={version} onChange={setVersion} label="Minecraft version" currentVersion={software === server.software ? server.version : undefined} />
         )}
         {change.message && (
           <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" data-testid="version-change-warning">{change.message}</p>
