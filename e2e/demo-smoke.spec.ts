@@ -68,7 +68,7 @@ const TAB_LABEL_AR: Record<Tab, string> = {
   billing: "الفوترة والنطاق",
 };
 /** Namespaces of the demo i18n keys: if one of these shows up as visible text, a translation is missing. */
-const RAW_KEY = /\bdemo\.(tab|banner|files|fm|ro|d|group|rail|sandbox|sum|pack|doc|dx|nether|rs|motd|meter|btn|con|status|hdr|reset|deploy|copy|kind|addon|color|fmt)\b/i;
+const RAW_KEY = /\bdemo\.(tab|banner|files|fm|ro|d|group|rail|sandbox|sum|pack|doc|dx|nether|rs|motd|meter|btn|con|status|hdr|reset|deploy|copy|kind|addon|color|fmt|menu|search)\b/i;
 
 test.use({ serviceWorkers: "block" });
 
@@ -90,6 +90,15 @@ async function openDemo(page: Page, query = "") {
 
 async function useArabic(page: Page) {
   await page.context().addCookies([{ name: "lang", value: "ar", url: BASE }]);
+}
+
+/** Ctrl+K right after load can beat the passive effect that registers the shortcut (the tab buttons already carry React props): retry the keypress until the palette shows. */
+async function openPalette(page: Page) {
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page.getByTestId("demo-search-input")).toBeVisible({ timeout: 400 });
+  }).toPass({ timeout: 10_000 });
 }
 
 /** Dispatches real DragEvents (with a DataTransfer holding one File) on the element with this test id. Returns, per event, whether the app called preventDefault (so the browser would not navigate to / download the file). */
@@ -523,6 +532,7 @@ test.describe("synthetic file drops (no navigation, no network writes)", () => {
     const url = page.url();
     const zone = page.getByTestId("demo-dropzone");
     await expect(zone).toContainText(/nothing is uploaded/i);
+    await page.waitForFunction(() => Object.keys(document.querySelector('[data-testid="demo-dropzone"]')!).some((k) => k.startsWith("__reactProps"))); // synthetic events are lost before the zone hydrates
 
     await dragFile(page, "demo-dropzone", { name: "test-pack.zip", size: 4096, type: "application/zip" }, ["dragenter", "dragover"]);
     await expect(zone).toHaveClass(/border-white\/40/);
@@ -557,6 +567,139 @@ test.describe("synthetic file drops (no navigation, no network writes)", () => {
   });
 });
 
+test.describe("command palette (Ctrl+K) and files filter", () => {
+  test("desktop EN: Ctrl+K opens the palette, 'plug' ranks Plugins first, Enter switches tab, Escape closes", async ({ page }) => {
+    await openDemo(page);
+    const writes = watchWrites(page);
+    await openPalette(page);
+    const input = page.getByTestId("demo-search-input");
+    await expect(input).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(page.getByRole("dialog", { name: "Search the demo" })).toBeVisible();
+    await expect(input).toHaveAttribute("role", "combobox");
+    await expect(page.getByRole("option")).toHaveCount(19); // empty query: the tab list
+    await input.fill("plug");
+    await expect(page.getByRole("option").first()).toHaveAttribute("data-testid", "demo-search-result-tab-plugins");
+    await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    expect(await page.getByRole("option").count()).toBeLessThanOrEqual(8);
+    await input.press("Enter");
+    await expect(page.getByTestId("demo-search")).toHaveCount(0);
+    await expect(page.locator("#demo-panel-plugins")).toBeVisible();
+    await expect(tabBtn(page, "plugins")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Control+k");
+    await expect(input).toBeVisible();
+    await input.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant", "demo-search-opt-1");
+    await input.press("Home");
+    await input.press("End");
+    await expect(input).toHaveAttribute("aria-activedescendant", "demo-search-opt-1"); // plain Home / End are caret keys
+    await input.press("Control+End");
+    await expect(input).toHaveAttribute("aria-activedescendant", "demo-search-opt-18");
+    await input.press("Control+Home");
+    await expect(input).toHaveAttribute("aria-activedescendant", "demo-search-opt-0");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("demo-search")).toHaveCount(0);
+    await page.getByTestId("demo-search-open").click(); // the rail button
+    await expect(input).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("demo-search")).toHaveCount(0);
+    await expect(page.getByTestId("demo-search-open")).toBeFocused(); // the trap hands focus back to the opener
+    expect(writes).toEqual([]);
+  });
+
+  test("desktop EN: 'server.prop' opens server.properties in the editor; a folder result navigates; Reset demo is an action", async ({ page }) => {
+    await openDemo(page);
+    await openPalette(page);
+    await page.getByTestId("demo-search-input").fill("server.prop");
+    await expect(page.getByRole("option").first()).toHaveAttribute("data-testid", "demo-search-result-file-/server.properties");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#demo-panel-files")).toBeVisible();
+    await expect(page.getByTestId("demo-fm-editor")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Edit server.properties" })).toContainText("motd=Demo SMP");
+    // Escape is a window listener the dialog registers in an effect: retry in case the first press lands before it
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("demo-fm-editor")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 5000 });
+    // reopen the same file: a repeated pick must open the editor again
+    await openPalette(page);
+    await page.getByTestId("demo-search-input").fill("server.prop");
+    await expect(page.getByRole("option").first()).toHaveAttribute("data-testid", "demo-search-result-file-/server.properties");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("demo-fm-editor")).toBeVisible();
+    // Ctrl+K is left alone while another dialog (the editor) is open
+    await page.keyboard.press("Control+k");
+    await expect(page.getByTestId("demo-search")).toHaveCount(0);
+    await expect(page.getByTestId("demo-fm-editor")).toBeVisible();
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("demo-fm-editor")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 5000 });
+    await openPalette(page);
+    await page.getByTestId("demo-search-input").fill("luckperms");
+    await page.getByTestId("demo-search-result-folder-/plugins/LuckPerms").click();
+    await expect(page.getByTestId("demo-fm-row-config.yml")).toBeVisible();
+    await expect(page.getByTestId("demo-crumb-LuckPerms")).toBeVisible();
+    await openPalette(page);
+    await page.getByTestId("demo-search-input").fill("crash doc");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await expect(page.getByRole("option").first()).toContainText(/crash/i);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#demo-panel-console")).toBeVisible();
+  });
+
+  test("desktop AR cookie: the palette finds a tab by its Arabic label, RTL, no raw keys", async ({ page }) => {
+    await useArabic(page);
+    await openDemo(page);
+    await openPalette(page);
+    await expect(page.getByTestId("demo-search-input")).toBeVisible();
+    await expect(page.getByRole("dialog").locator("..")).toHaveAttribute("dir", "rtl");
+    await page.getByTestId("demo-search-input").fill(TAB_LABEL_AR.plugins);
+    await expect(page.getByRole("option").first()).toHaveAttribute("data-testid", "demo-search-result-tab-plugins");
+    expect(await page.locator("body").innerText()).not.toMatch(RAW_KEY);
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#demo-panel-plugins")).toBeVisible();
+  });
+
+  test("desktop EN: the files filter narrows the current folder, shows an empty row, keeps '..' and clears on navigation", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    const filter = page.getByTestId("demo-fm-filter");
+    await expect(filter).toHaveAccessibleName("Filter files");
+    await filter.fill("luck");
+    await expect(page.getByTestId("demo-fm-row-LuckPerms")).toBeVisible();
+    // the folder and its jar both match "luck"; nothing else in /plugins does
+    await expect(page.locator('[data-testid^="demo-fm-row-"]')).toHaveCount(2);
+    await expect(page.getByTestId("demo-fm-up")).toBeVisible();
+    await filter.fill("nothing-like-this");
+    await expect(page.getByTestId("demo-fm-filter-empty")).toHaveText("No files match");
+    await expect(page.getByTestId("demo-fm-up")).toBeVisible();
+    await page.getByTestId("demo-fm-filter-clear").click();
+    await expect(filter).toHaveValue("");
+    await expect(filter).toBeFocused(); // the clear button unmounts, so focus moves to the input
+    await filter.fill("luck");
+    await page.getByRole("button", { name: "Open LuckPerms", exact: true }).click();
+    await expect(filter).toHaveValue(""); // cleared by the folder change
+    await expect(page.getByTestId("demo-fm-row-config.yml")).toBeVisible();
+  });
+
+  test("desktop EN: a filter drops hidden rows from the selection; Delete only removes visible selected rows and clearing does not re-check them", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await page.getByRole("checkbox", { name: "Select eula.txt" }).check();
+    await page.getByRole("checkbox", { name: "Select ops.json" }).check();
+    await page.getByTestId("demo-fm-filter").fill("ops");
+    await expect(page.getByTestId("demo-fm-row-eula.txt")).toHaveCount(0);
+    await expect(page.getByTestId("demo-fm-delete-selected")).toHaveText(/Delete \(1\)/);
+    await page.getByTestId("demo-fm-filter").fill("");
+    await expect(page.getByRole("checkbox", { name: "Select eula.txt" })).not.toBeChecked();
+    await expect(page.getByTestId("demo-fm-delete-selected")).toHaveText(/Delete \(1\)/);
+    await page.getByTestId("demo-fm-delete-selected").click();
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(page.getByTestId("demo-fm-row-ops.json")).toHaveCount(0);
+    await expect(page.getByTestId("demo-fm-row-eula.txt")).toHaveCount(1);
+  });
+});
+
 test.describe("mobile 390x844 touch", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 
@@ -584,6 +727,78 @@ test.describe("mobile 390x844 touch", () => {
       }
     });
   }
+
+  test("mobile menu: the hamburger opens a drawer with all 19 tabs, a pick closes it and shows the panel; Escape returns focus, the backdrop closes", async ({ page }) => {
+    await openDemo(page);
+    const burger = page.getByTestId("demo-menu-button");
+    const drawer = page.getByTestId("demo-menu-drawer");
+    await expect(burger).toBeVisible();
+    expect((await burger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await burger.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    await expect(burger).toHaveAttribute("aria-expanded", "false");
+    await expect(drawer).toHaveCount(0); // not mounted while closed: one visible [data-demo-tab] per tab
+    await expect(tabBtn(page, "properties")).toHaveCount(1);
+    await burger.tap();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByTestId("demo-menu-tab-console")).toBeFocused(); // the active tab takes focus
+    await expect(burger).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Control+k"); // another dialog is open: the palette stays closed
+    await expect(page.getByTestId("demo-search")).toHaveCount(0);
+    await expect(drawer).toBeVisible();
+    await expect(drawer.locator("[data-demo-tab]")).toHaveCount(19);
+    await expect(drawer.getByText("Server", { exact: true }).first()).toBeVisible();
+    await expect(drawer.getByText("Management", { exact: true }).first()).toBeVisible();
+    expect(await noHorizontalOverflow(page)).toBe(true);
+    await drawer.getByTestId("demo-menu-tab-properties").tap();
+    await expect(drawer).toHaveCount(0);
+    await expect(page.locator("#demo-panel-properties")).toBeVisible();
+    await expect(page.locator("#demo-panel-properties")).toBeFocused();
+    await expect(burger).toHaveAttribute("aria-expanded", "false");
+    // Escape
+    await burger.tap();
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByTestId("demo-menu-tab-properties")).toBeFocused(); // the NEW active tab
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+    await expect(burger).toBeFocused();
+    // backdrop
+    await burger.tap();
+    await expect(drawer).toBeVisible();
+    await page.mouse.click(380, 400);
+    await expect(drawer).toHaveCount(0);
+    await expect(burger).toHaveAttribute("aria-expanded", "false");
+    // (focus is not asserted here: the browser's own mousedown focus change lands after the shared Modal hands focus back)
+  });
+
+  test("mobile AR: the drawer opens on the right (RTL) with Arabic labels", async ({ page }) => {
+    await useArabic(page);
+    await openDemo(page);
+    await page.getByTestId("demo-menu-button").tap();
+    const drawer = page.getByTestId("demo-menu-drawer");
+    await expect(drawer).toBeVisible();
+    const box = (await page.getByRole("dialog").boundingBox())!; // the sheet itself (the testid node sits inside its padding)
+    expect(box.x + box.width).toBeGreaterThan(390 - 1);
+    expect(box.x).toBeGreaterThan(0); // a sheet, not full width
+    await expect(drawer.getByTestId("demo-menu-tab-plugins")).toContainText(TAB_LABEL_AR.plugins);
+    expect(await page.locator("body").innerText()).not.toMatch(RAW_KEY);
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
+
+  test("mobile search: the header search button opens the palette (44px targets) and the filter row fits", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    const btn = page.getByTestId("demo-search-open-m");
+    expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await btn.tap();
+    await expect(page.getByTestId("demo-search-input")).toBeVisible();
+    await page.getByTestId("demo-search-input").fill("backups");
+    await page.getByRole("option").first().tap();
+    await expect(page.getByTestId("demo-search")).toHaveCount(0);
+    await expect(page.locator("#demo-panel-backups")).toBeVisible();
+    await tabBtn(page, "files").tap();
+    await page.getByTestId("demo-fm-filter").fill("x");
+    expect((await page.getByTestId("demo-fm-filter-clear").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
 
   /*
    * Touch-target audit. On a coarse pointer globals.css has an UNLAYERED rule

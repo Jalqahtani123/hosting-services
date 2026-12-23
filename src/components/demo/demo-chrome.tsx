@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { ArrowLeft, Check, Clock, Copy, Play, RotateCw, Square, Users } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, Play, RotateCw, Search, Square, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FadeScroller } from "@/components/ui/fade-scroller";
 import { TOOL_ICONS } from "@/components/panel/icons";
 import { pillStyle, useSlidingPill } from "@/components/panel/sliding-pill";
 import { DEMO_ADDRESS, DEMO_MAX_PLAYERS, DEMO_RAM_MB, DEMO_SERVER_NAME, DEMO_TOOLS, pct, type DemoState, type DemoTabId, type Metrics } from "@/lib/demo-sim";
 import { useDemo } from "./demo-context";
+import { DemoMenu } from "./demo-menu";
 
 /** Same dot colours as the real panel header (STATUS_DOT); the demo only ever shows these three states. */
 const STATUS_DOT: Record<DemoState, string> = {
@@ -18,7 +19,7 @@ const STATUS_DOT: Record<DemoState, string> = {
 };
 
 /** Desktop rail (lg and up), a twin of the real LeftRail: same classes, groups, icons and order. Buttons switch the tab in memory; nothing navigates. */
-export function DemoRail({ tab, state, onPick }: { tab: DemoTabId; state: DemoState; onPick: (id: DemoTabId) => void }) {
+export function DemoRail({ tab, state, onPick, onSearch }: { tab: DemoTabId; state: DemoState; onPick: (id: DemoTabId) => void; onSearch: () => void }) {
   const { tr } = useDemo();
   const { ref, box, animate } = useSlidingPill(tab);
   return (
@@ -35,6 +36,10 @@ export function DemoRail({ tab, state, onPick }: { tab: DemoTabId; state: DemoSt
           <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[state])} aria-hidden />
           {tr(`demo.status.${state}`)}
         </div>
+        <button type="button" onClick={onSearch} className="mt-3 flex min-h-9 w-full items-center gap-2 rounded-lg border border-line bg-white/[0.04] px-3 text-sm text-zinc-300 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60" aria-haspopup="dialog" data-testid="demo-search-open">
+          <Search className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
+          <span className="min-w-0 flex-1 truncate text-start">{tr("demo.search.button")}</span>
+        </button>
       </div>
       <nav ref={ref as React.RefObject<HTMLElement>} className="relative min-h-0 flex-1 overflow-y-auto px-3 py-3 scrollbar-thin" aria-label={tr("demo.rail.label")}>
         {box && <span aria-hidden data-testid="rail-pill" className={cn("pointer-events-none absolute rounded-lg bg-white/[0.09]", animate && "pill-slide")} style={pillStyle(box)} />}
@@ -116,7 +121,7 @@ export function DemoPills({ tab, onPick }: { tab: DemoTabId; onPick: (id: DemoTa
 }
 
 /** Real header classes (without the sticky offset the demo banner would fight with). The power buttons are present but permanently switched off. */
-export function DemoHeader({ state, copied, onCopy }: { state: DemoState; copied: boolean; onCopy: () => void }) {
+export function DemoHeader({ state, copied, onCopy, tab, onPick, onReset, onSearch }: { state: DemoState; copied: boolean; onCopy: () => void; tab: DemoTabId; onPick: (id: DemoTabId) => void; onReset: () => void; onSearch: () => void }) {
   const { tr } = useDemo();
   const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
   const why = tr("demo.sandbox.power");
@@ -124,6 +129,7 @@ export function DemoHeader({ state, copied, onCopy }: { state: DemoState; copied
     <>
       <div data-testid="demo-panel-header" className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 glass-elevated rounded-none border-x-0 border-t-0 bg-[rgba(8,8,10,0.6)] px-3 py-2 shadow-none lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
+          <DemoMenu tab={tab} onPick={onPick} onReset={onReset} />
           <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-base font-medium text-zinc-200 sm:flex lg:h-11 lg:w-11" aria-hidden>D</span>
           <div className="min-w-0">
             <h1 className="display truncate text-base leading-tight lg:text-xl">{DEMO_SERVER_NAME}</h1>
@@ -134,6 +140,7 @@ export function DemoHeader({ state, copied, onCopy }: { state: DemoState; copied
             </div>
           </div>
         </div>
+        <button type="button" onClick={onSearch} className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-white/[0.05] text-zinc-200 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:hidden" aria-label={tr("demo.search.open")} aria-haspopup="dialog" data-testid="demo-search-open-m"><Search className="h-5 w-5" aria-hidden /></button>
         <div className="col-span-2 flex min-w-0 items-center lg:order-last lg:col-span-1" data-testid="header-address">
           <button type="button" onClick={onCopy} className="num inline-flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-surface2 px-2 text-[11px] text-zinc-200 hover:bg-white/10 lg:min-h-9 lg:w-auto lg:text-xs" aria-label={tr("demo.copy.label", { addr: DEMO_ADDRESS })} data-testid="demo-copy-ip">
             <span className="truncate" dir="ltr">{DEMO_ADDRESS}</span>

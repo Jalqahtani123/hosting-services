@@ -50,6 +50,8 @@ export const DEMO_NOW = "2025-01-15 09:30";
 /** Same extensions as the real file manager. */
 const EDITABLE = /\.(ya?ml|json|properties|txt|toml|cfg|conf|log|sk|ini|mcmeta|md)$/i;
 export const isEditableName = (name: string) => EDITABLE.test(name);
+/** Does picking this node open the text editor (an editable, non-managed file)? Anything else only shows its folder and highlights the row. */
+export const opensInEditor = (n: FsNode) => n.kind === "file" && isEditableName(baseName(n.path)) && !n.managed;
 
 const utf8Length = (s: string) => new TextEncoder().encode(s).length;
 
