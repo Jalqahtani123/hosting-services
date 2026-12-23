@@ -612,6 +612,8 @@ test.describe("mobile 390x844 touch", () => {
           let reset = false;
           let deploy = false;
           for (const el of document.querySelectorAll<HTMLElement>("button, [role=tab], [role=switch], a[href]")) {
+            // skip links are sr-only (1px) until focused, so they are exempt from the touch-target audit
+            if (el.matches('a[href="#main"]')) continue;
             const r = el.getBoundingClientRect();
             if (r.width === 0 || r.height === 0 || el.closest("[hidden]")) continue;
             const cls = typeof el.className === "string" ? el.className : "";

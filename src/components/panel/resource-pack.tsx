@@ -161,7 +161,7 @@ export function ResourcePackTool({ serverId, canEdit, mcVersion = "" }: { server
                 <span className="block text-sm text-zinc-200">Require players to use it</span>
                 <span className="block text-xs text-zinc-500">Players who decline are removed from the server.</span>
               </span>
-              <Toggle checked={required} onChange={setRequired} />
+              <Toggle checked={required} onChange={setRequired} ariaLabel="Require players to use the resource pack" />
             </div>
             <label className="block">
               <span className="label flex justify-between">Message shown to players (optional)<span className="normal-case tracking-normal text-zinc-500">{prompt.length} / {PROMPT_MAX}</span></span>

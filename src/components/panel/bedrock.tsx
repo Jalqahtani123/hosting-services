@@ -24,7 +24,7 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
             <div className="flex items-center gap-1.5 font-semibold text-white">Bedrock & mobile players <HelpTip label="What does Bedrock / Geyser do?">Minecraft has two editions: Java (PC) and Bedrock (phones, consoles, Windows 10/11). Turning this on installs Geyser and Floodgate so Bedrock players can join your Java server and play in the same world, they do not need a Java account. Restart after changing it.</HelpTip></div>
             <div className="text-sm text-zinc-400">{server.bedrockEnabled ? "Enabled, restart the server after changing this." : "Off, only Java Edition players can join."}</div>
           </div>
-          <OptimisticToggle checked={server.bedrockEnabled} disabled={!canEdit || !supported || pending} action={(v) => setBedrock(server.id, v)} />
+          <OptimisticToggle checked={server.bedrockEnabled} ariaLabel="Bedrock and mobile players" disabled={!canEdit || !supported || pending} action={(v) => setBedrock(server.id, v)} />
         </div>
         {!supported && (
           <p className="rounded-xl bg-ember/10 px-3 py-2 text-sm text-amber-300">

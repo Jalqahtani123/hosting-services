@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Info, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AppScopeProvider } from "@/components/ui/app-scope";
+import { SkipLink } from "@/components/skip-link";
 import { ToolHeader } from "@/components/panel/tool-header";
 import { TOOL_ICONS } from "@/components/panel/icons";
 import {
@@ -163,7 +164,7 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
           <DemoSummary state={state} metrics={metrics} />
           <DemoPills tab={tab} onPick={setTab} />
           <div className="space-y-4 p-3 sm:p-4 lg:p-6">
-            <main className="min-w-0 space-y-5">
+            <main id="main" tabIndex={-1} className="min-w-0 scroll-mt-40 space-y-5 focus:outline-none! lg:scroll-mt-24">
               {DEMO_TOOLS.map((t) => {
                 const Icon = TOOL_ICONS[t.icon];
                 return (
@@ -190,6 +191,7 @@ export function DemoPanel({ initialTab = "console", lang = "en" }: { initialTab?
   return (
     <AppScopeProvider>
       <div className="min-h-screen bg-canvas text-zinc-200" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-app="">
+        <SkipLink label={tr("nav.skip")} />
         <div className="border-b border-line bg-canvas px-3 py-1.5 sm:px-6 sm:py-2" data-testid="demo-banner">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <div className="min-w-0">

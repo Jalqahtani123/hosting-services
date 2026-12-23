@@ -6,7 +6,7 @@ import { useAction } from "@/components/ui/use-action";
 import type { ActionResult } from "@/lib/action";
 
 /** Flips instantly (optimistic UI), shows the toast from the action, and rolls back if it fails. */
-export function OptimisticToggle({ checked, action, label, disabled, refresh = true, onDone }: { checked: boolean; action: (v: boolean) => Promise<ActionResult<unknown>>; label?: ReactNode; disabled?: boolean; refresh?: boolean; onDone?: () => void }) {
+export function OptimisticToggle({ checked, action, label, ariaLabel, disabled, refresh = true, onDone }: { checked: boolean; action: (v: boolean) => Promise<ActionResult<unknown>>; label?: ReactNode; ariaLabel?: string; disabled?: boolean; refresh?: boolean; onDone?: () => void }) {
   const { run } = useAction();
   const [value, setValue] = useState(checked);
   useEffect(() => setValue(checked), [checked]);
@@ -15,6 +15,7 @@ export function OptimisticToggle({ checked, action, label, disabled, refresh = t
       checked={value}
       disabled={disabled}
       label={label}
+      ariaLabel={ariaLabel}
       onChange={async (v) => {
         setValue(v);
         const r = await run(() => action(v), { refresh });
