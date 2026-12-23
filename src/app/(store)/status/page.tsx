@@ -12,7 +12,9 @@ import { getPublicStatus } from "@/lib/status-feed";
 import { PublicServers } from "@/components/status/public-servers";
 import { spotsStatusLine } from "@/components/storefront/capacity-badge";
 
-export const metadata: Metadata = { title: "Status" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t(await getLocale(), "nav.status") };
+}
 
 const DAY = 86_400_000;
 
@@ -57,7 +59,7 @@ export default async function StatusPage() {
         <Link href={spots.remaining ? "/plans" : "/configure"} className="btn-primary min-h-11">{spots.remaining ? t(lang, "nav.order") : t(lang, "waitlist.join")}</Link>
       </div>
 
-      <PublicServers initial={publicServers} />
+      <PublicServers initial={publicServers} lang={lang} />
 
       <div className="space-y-6">
         <h2 className="text-lg font-medium tracking-tight text-white">{t(lang, "status.uptime")}</h2>
@@ -82,7 +84,7 @@ export default async function StatusPage() {
                 </div>
               </div>
               <UptimeBars
-                label={`${n.name} uptime, last 30 days`}
+                label={t(lang, "status.uptimeAria", { name: n.name })}
                 bars={bars.map((b) => ({ key: b.day.toISOString(), color: barColor(b.pct), ...uptimeTip(b.day, b.pct, lang) }))}
               />
               <div className="mt-1 flex justify-between text-[11px] text-zinc-400"><span>{t(lang, "status.30ago")}</span><span>{t(lang, "status.today")}</span></div>
@@ -92,6 +94,7 @@ export default async function StatusPage() {
       </div>
 
       <PingTester
+        lang={lang}
         labels={{
           title: t(lang, "ping.title"),
           run: t(lang, "ping.run"),

@@ -46,16 +46,16 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <div className="eyebrow mb-2">{tr("plans.eyebrow")}</div>
-          <h2 className="display text-2xl sm:text-4xl">{title}</h2>
-          {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>}
+          <h2 className="display text-2xl sm:text-4xl"><bdi>{title}</bdi></h2>
+          {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base"><bdi>{subtitle}</bdi></p>}
         </div>
         {link("/plans", "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-zinc-300 hover:text-white", <>{translate(lang, "mode.plans")} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></>)}
       </div>
       <div className="snap-tabs -mx-4 px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
         {items.map((it) => (
           <article key={it.key} className={cn("glass-violet flex w-[16.5rem] min-w-0 flex-col p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
-            <h3 className="font-medium tracking-tight text-white">{it.name}</h3>
-            <p className="mt-0.5 min-h-8 line-clamp-2 text-xs leading-snug text-zinc-400">{it.blurb}</p>
+            <h3 className="font-medium tracking-tight text-white"><bdi>{it.name}</bdi></h3>
+            <p className="mt-0.5 min-h-8 line-clamp-2 text-xs leading-snug text-zinc-400"><bdi>{it.blurb}</bdi></p>
             <div className="mt-4 flex items-baseline gap-1.5" dir="ltr">
               <span className="num text-3xl font-semibold text-white">{formatMoney(it.priceMinor, settings.currency)}</span>
               <span className="text-xs text-zinc-400">{tr("cfg.perMonth")}</span>
