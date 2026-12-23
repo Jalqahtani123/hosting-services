@@ -36,7 +36,7 @@ export function DemoRail({ tab, state, onPick, onSearch }: { tab: DemoTabId; sta
           <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[state])} aria-hidden />
           {tr(`demo.status.${state}`)}
         </div>
-        <button type="button" onClick={onSearch} className="mt-3 flex min-h-9 w-full items-center gap-2 rounded-lg border border-line bg-white/[0.04] px-3 text-sm text-zinc-300 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60" aria-haspopup="dialog" data-testid="demo-search-open">
+        <button type="button" onClick={onSearch} className="mt-3 flex min-h-9 coarse:min-h-11 w-full items-center gap-2 rounded-lg border border-line bg-white/[0.04] px-3 text-sm text-zinc-300 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60" aria-haspopup="dialog" data-testid="demo-search-open">
           <Search className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
           <span className="min-w-0 flex-1 truncate text-start">{tr("demo.search.button")}</span>
         </button>

@@ -85,6 +85,10 @@ describe("offenders carry coarse-only tap-size classes", () => {
     expect(fm).not.toMatch(/<DragHandle[^>]*className="[^"]*(?<!max-sm:)\bhidden\b/);
     expect(read("src/components/dnd.tsx")).toContain('cn("inline-flex items-center justify-center');
   });
+  it("demo rail search button grows to 44px on touch (the rail is lg-only, so no lg: variant)", () => {
+    const src = read("src/components/demo/demo-chrome.tsx");
+    expect(src).toMatch(/<button [^>]*min-h-9 coarse:min-h-11[^>]*data-testid="demo-search-open">/);
+  });
   it("no offender uses a desktop-only height fix", () => {
     for (const f of ["src/app/(store)/layout.tsx", "src/components/tickets/ticket-desk.tsx", "src/app/not-found.tsx"]) {
       expect(read(f)).not.toMatch(/\b(?:py-3|h-11)\b[^"]*hover:text-indigo-100/);
