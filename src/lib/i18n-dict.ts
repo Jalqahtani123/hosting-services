@@ -191,7 +191,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "trust.instant.h": { en: "Online in seconds", ar: "جاهز خلال ثوانٍ" },
   "trust.panel": { en: "Full Control Panel", ar: "لوحة تحكم كاملة" },
   "trust.panel.h": { en: "Console, files, backups", ar: "كونسول وملفات ونسخ احتياطية" },
-  "demo.try": { en: "Try Interactive Demo", ar: "جرّب العرض التفاعلي" },
+  "demo.try": { en: "Try Live Demo", ar: "جرّب العرض المباشر" },
   "footer.terms": { en: "Terms", ar: "الشروط" },
   "footer.privacy": { en: "Privacy", ar: "الخصوصية" },
   "footer.refunds": { en: "Refunds", ar: "الاسترداد" },
@@ -875,8 +875,8 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   HeroBanner: {
     title: "استضافة ماينكرافت بدون لاق، مصممة للـ PvP.",
     subtitle: "تخزين NVMe، تشغيل خلال ثوانٍ، باقات جاهزة بنقرة واحدة ولوحة تحكم كاملة. اشحن محفظتك أونلاين وابدأ.",
-    ctaText: "اصنع سيرفرك",
-    secondaryText: "عرض الباقات",
+    ctaText: "اضبط سيرفرك",
+    secondaryText: "جرّب العرض المباشر",
   },
   AnnouncementBar: { text: "يتم تجهيز السيرفر فور الطلب. ادفع من محفظتك." },
   NetworkShowcase: { title: "شبكة DriftPVP النشطة" },
@@ -905,7 +905,7 @@ const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringi
 const HERO_LABEL_AR: Record<string, string> = (() => {
   const d = defaultSectionProps("HeroBanner");
   const ar = DEFAULT_SECTION_AR.HeroBanner;
-  return { [String(d.ctaText)]: String(ar.ctaText), [String(d.secondaryText)]: String(ar.secondaryText), "Build your server": String(ar.ctaText) };
+  return { [String(d.ctaText)]: String(ar.ctaText), [String(d.secondaryText)]: String(ar.secondaryText), "Build your server": String(ar.ctaText), "Build Custom Server": String(ar.ctaText), "View Plans": "عرض الباقات" };
 })();
 
 /**

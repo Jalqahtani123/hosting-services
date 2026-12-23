@@ -101,12 +101,16 @@ describe("storefront-only files no longer use stark white or silver controls", (
 
   it("components shared with admin previews retint only through the sf: variant", () => {
     expect(css).toContain("@custom-variant sf ([data-storefront] &);");
-    const shared = ["src/components/storefront/platform-features.tsx", "src/components/storefront/network-showcase.tsx", "src/components/storefront/sections.tsx"];
-    for (const f of shared) {
+    // sections.tsx still carries the home-hidden presets showcase on the sf: variant
+    const sections = read("src/components/storefront/sections.tsx");
+    expect(sections).toMatch(/sf:bg-amber-/);
+    expect(sections).toMatch(/bg-white\/(10|\[0\.07\]|15)/);
+    // the other shared components are fully token based: no legacy white/zinc/amber utilities, no sf: overrides
+    for (const f of ["src/components/storefront/platform-features.tsx", "src/components/storefront/network-showcase.tsx"]) {
       const src = read(f);
-      expect(src, f).toMatch(/sf:bg-amber-/);
-      // default (admin) classes are still there
-      expect(src, f).toMatch(/bg-white\/(10|\[0\.07\]|15)/);
+      expect(src, f).not.toMatch(/\b(text-zinc-|text-white|bg-white\/|sf:[a-z-]*amber)/);
+      expect(src, f).toMatch(/border-border-subtle/);
+      expect(src, f).toMatch(/text-text-(primary|secondary)/);
     }
     // the plugin switches are neutral now (the demo wears the real panel's app scope): no sf: variants left in the demo files except the shared converter
     expect(read("src/components/demo/demo-plugins-tab.tsx")).not.toMatch(/sf:/);

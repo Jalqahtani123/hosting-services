@@ -19,10 +19,10 @@ const TILE_IDS = ["addons", "console", "properties"];
 
 function Tile({ id, icon: Icon, title, text, className, children }: { id: string; icon: typeof Puzzle; title: string; text: string; className?: string; children: ReactNode }) {
   return (
-    <article className={cn("flex min-w-0 flex-col border-t border-white/[0.08] pt-5", className)} data-testid={`feature-${id}`}>
+    <article className={cn("flex min-w-0 flex-col rounded-xl border border-border-subtle bg-bg-surface p-5", className)} data-testid={`feature-${id}`}>
       <header className="mb-4">
-        <h3 className="flex items-center gap-2 font-medium leading-tight tracking-tight text-white"><Icon className="h-4 w-4 shrink-0 text-white/50" />{title}</h3>
-        <p className="mt-1 text-sm leading-snug text-white/58">{text}</p>
+        <h3 className="flex items-center gap-2 font-medium leading-tight tracking-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-accent-primary" />{title}</h3>
+        <p className="mt-1 text-sm leading-snug text-text-secondary">{text}</p>
       </header>
       <div className="min-w-0">{children}</div>
     </article>
@@ -46,16 +46,16 @@ function DemoCta({ lang, preview }: { lang: Lang; preview?: boolean }) {
     </>
   );
   return (
-    <article className="glass-sand flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:col-span-4" data-testid="demo-cta">
+    <article className="glass-sand flex min-w-0 flex-col gap-5 p-6 lg:col-span-4" data-testid="demo-cta">
       <header>
         <div className="eyebrow mb-2">{tr("demo.cta.eyebrow")}</div>
         <h3 className="display text-xl sm:text-2xl">{tr("demo.cta.title")}</h3>
-        <p className="mt-2 max-w-xl text-sm leading-snug text-white/58 sm:text-base">{tr("demo.cta.text")}</p>
+        <p className="mt-2 max-w-xl text-sm leading-snug text-text-secondary sm:text-base">{tr("demo.cta.text")}</p>
       </header>
       <ul className="grid gap-2.5 sm:grid-cols-3" data-testid="demo-cta-lines">
         {DEMO_LINES.map(({ icon: Icon, key }) => (
-          <li key={key} className="flex min-w-0 items-start gap-3 rounded-lg bg-white/10 p-3 text-sm leading-snug text-zinc-100 sf:border sf:border-amber-300/15 sf:bg-amber-400/[0.10]">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-white/70 sf:text-amber-200" aria-hidden />
+          <li key={key} className="flex min-w-0 items-start gap-3 rounded-lg border border-border-subtle bg-bg-inset p-3 text-sm leading-snug text-text-primary">
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent-primary" aria-hidden />
             <span className="min-w-0">{tr(key)}</span>
           </li>
         ))}
@@ -68,7 +68,7 @@ function DemoCta({ lang, preview }: { lang: Lang; preview?: boolean }) {
             {label}
           </Link>
         )}
-        <span className="text-xs text-white/58">{tr("demo.cta.note")}</span>
+        <span className="text-xs text-text-secondary">{tr("demo.cta.note")}</span>
       </div>
     </article>
   );
@@ -79,27 +79,27 @@ export function PlatformFeatures({ title = "Everything you need to manage your s
   const tr = (k: string) => translate(lang, k);
   const strip = PLATFORM_FEATURES.filter((f) => !TILE_IDS.includes(f.id));
   return (
-    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6" data-testid="platform-features">
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16" data-testid="platform-features">
       <div className="mb-8 max-w-2xl">
         <div className="eyebrow mb-2">{tr("feat.eyebrow")}</div>
         <h2 className="display text-2xl sm:text-4xl">{title}</h2>
-        <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>
+        <p className="mt-2 text-sm text-text-secondary sm:text-base">{subtitle}</p>
       </div>
-      <div className="grid gap-x-10 gap-y-10 lg:grid-cols-6">
+      <div className="grid gap-4 lg:grid-cols-6">
         <DemoCta lang={lang} preview={preview} />
         <Tile id="tools" icon={Wrench} title={tr("feat.tools.t")} text={tr("feat.tools.d")} className="lg:col-span-2">
           <NetherConverter lang={lang} resultTestId="nether-result" />
         </Tile>
       </div>
-      <ul className="mt-10 grid border-t border-white/[0.08] sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4">
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {strip.map((f) => {
           const Icon = CHIP_ICONS[f.icon] ?? SquareTerminal;
           return (
-            <li key={f.id} className="flex min-w-0 items-start gap-3 border-b border-white/[0.06] py-4" data-testid={`feature-${f.id}`}>
-              <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-zinc-400" />
+            <li key={f.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-border-subtle bg-bg-surface p-4" data-testid={`feature-${f.id}`}>
+              <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent-primary" />
               <div className="min-w-0">
-                <h3 className="text-sm font-medium text-white">{tr(`pf.${f.id}.t`)}</h3>
-                <p className="mt-0.5 text-xs leading-snug text-zinc-400">{tr(`pf.${f.id}.d`)}</p>
+                <h3 className="text-sm font-medium text-text-primary">{tr(`pf.${f.id}.t`)}</h3>
+                <p className="mt-0.5 text-xs leading-snug text-text-secondary">{tr(`pf.${f.id}.d`)}</p>
               </div>
             </li>
           );

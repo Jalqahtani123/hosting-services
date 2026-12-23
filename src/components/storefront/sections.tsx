@@ -6,7 +6,7 @@ import { PingChip } from "./ping-chip";
 import { LtrText } from "./ltr-text";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ChevronDown, HardDrive, LayoutDashboard, Gauge, MessageCircle, Info, AlertTriangle, PartyPopper, Zap, PlayCircle } from "lucide-react";
+import { ChevronDown, HardDrive, LayoutDashboard, Gauge, MessageCircle, Info, AlertTriangle, PartyPopper, Zap } from "lucide-react";
 import { HOME_HIDDEN_TYPES, TRUST_NOTE_MAX, type HomepageSection } from "@/lib/sections";
 import type { StoreData } from "@/lib/store-types";
 import { SOFTWARE_INFO } from "@/lib/minecraft";
@@ -38,7 +38,7 @@ function SectionTitle({ title, subtitle }: { title?: string; subtitle?: string }
   return (
     <div className="mb-8 max-w-2xl">
       {title && <h2 className="display text-2xl sm:text-4xl"><bdi>{title}</bdi></h2>}
-      {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base"><bdi>{subtitle}</bdi></p>}
+      {subtitle && <p className="mt-2 text-sm text-text-secondary sm:text-base"><bdi>{subtitle}</bdi></p>}
     </div>
   );
 }
@@ -58,9 +58,9 @@ function EdgeSubLines({ ctx }: { ctx: Ctx }) {
   const up = h?.uptime;
   return (
     <>
-      <div className="text-xs text-zinc-400">{h?.region ? <LtrText lang={lang} k="trust.hostedIn" vars={{ region: h.region }} /> : tr(ctx, "trust.edge.h")}</div>
+      <div className="text-xs text-text-secondary">{h?.region ? <LtrText lang={lang} k="trust.hostedIn" vars={{ region: h.region }} /> : tr(ctx, "trust.edge.h")}</div>
       {up && (
-        <div className="text-xs text-zinc-400" data-testid="trust-uptime">
+        <div className="text-xs text-text-secondary" data-testid="trust-uptime">
           <LtrText lang={lang} k={up.days <= 10 ? "trust.uptime.few" : "trust.uptime"} vars={{ pct: up.pct.toFixed(1), days: up.days }} />
         </div>
       )}
@@ -77,25 +77,25 @@ function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
   ] as const;
   return (
     <div className="glass-sand overflow-hidden" aria-hidden data-testid="hero-panel-preview">
-      <div className="flex items-center justify-between border-b border-amber-300/15 px-4 py-2.5">
-        <span className="inline-flex items-center gap-2 text-xs font-medium text-zinc-200">
+      <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-text-primary">
           <span className="dot-live" /> {tr(ctx, "net.online")}
         </span>
         <span className="eyebrow !text-[10px]">{tr(ctx, "hero.sample")}</span>
       </div>
-      <div className="grid grid-cols-3 gap-px bg-amber-200/[0.12]">
+      <div className="grid grid-cols-3 gap-px bg-border-subtle">
         {rows.map(([k, v, pct]) => (
-          <div key={k} className="bg-[#0c0816]/55 px-3 py-3" dir="ltr">
+          <div key={k} className="bg-bg-inset px-3 py-3" dir="ltr">
             <div className="eyebrow !text-[10px]">{k}</div>
-            <div className="num mt-1 text-sm font-medium text-white">{v}</div>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-amber-200/15"><div className="h-full rounded-full bg-amber-300" style={{ width: `${pct}%` }} /></div>
+            <div className="num mt-1 text-sm font-medium text-text-primary">{v}</div>
+            <div className="mt-2 h-1 overflow-hidden rounded-full bg-border-subtle"><div className="h-full rounded-full bg-accent-primary" style={{ width: `${pct}%` }} /></div>
           </div>
         ))}
       </div>
-      <pre className="num overflow-hidden whitespace-pre-wrap bg-[#0c0816]/40 px-4 py-3 text-[11px] leading-relaxed text-zinc-400" dir="ltr">
-        <span className="text-amber-300/85">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
-        <span className="text-amber-300/85">[12:00:14]</span> Steve joined the game{"\n"}
-        <span className="text-amber-300/85">[12:00:15]</span> <span className="text-zinc-300">Players: 12 / 40</span>
+      <pre className="num overflow-hidden whitespace-pre-wrap bg-bg-inset px-4 py-3 text-[11px] leading-relaxed text-text-secondary" dir="ltr">
+        <span className="text-accent-primary">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
+        <span className="text-accent-primary">[12:00:14]</span> Steve joined the game{"\n"}
+        <span className="text-accent-primary">[12:00:15]</span> <span className="text-text-primary">Players: 12 / 40</span>
       </pre>
     </div>
   );
@@ -108,66 +108,53 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const trustNote = typeof p.trustNote === "string" ? p.trustNote.trim().slice(0, TRUST_NOTE_MAX) : "";
   return (
     <section
-      className="relative overflow-hidden border-b border-white/[0.08]"
-      style={p.backgroundImage ? { backgroundImage: `linear-gradient(rgba(9,10,14,.8), #090a0e), url(${p.backgroundImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+      className="relative overflow-hidden border-b border-border-subtle"
+      style={p.backgroundImage ? { backgroundImage: "linear-gradient(rgba(9,11,14,.8), var(--bg-canvas)), url(" + p.backgroundImage + ")", backgroundSize: "cover", backgroundPosition: "center" } : undefined}
     >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-        style={{ backgroundImage: "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)", backgroundSize: "44px 44px" }}
-      />
-      {/* static ambient gold glow behind the hero; decorative, clipped by the section's overflow-hidden */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ backgroundImage: "radial-gradient(60% 55% at 50% 0%, rgba(217,164,65,0.14), transparent 70%), radial-gradient(45% 50% at 88% 35%, rgba(217,164,65,0.06), transparent 70%)" }}
-      />
-      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-14 sm:px-6 sm:pb-14 sm:pt-24">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
-        <div className="min-w-0">
-        <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
-        <Title className="display max-w-3xl text-4xl sm:text-6xl"><bdi>{p.title}</bdi></Title>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg"><bdi>{p.subtitle}</bdi></p>
-        {ctx.capacity.outOfStock ? (
-          <div className="mt-8 max-w-xl">
-            <WaitlistForm preview={ctx.preview} lang={ctx.lang} />
-          </div>
-        ) : (
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            {p.ctaText && (
-              <Cta preview={ctx.preview} href={p.ctaHref || "/configure"} className="btn-sand min-h-12 px-6 text-base">
-                {p.ctaText}
-              </Cta>
+      <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-16 sm:px-6 sm:pb-16 sm:pt-24">
+        <div className="grid items-center gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+          <div className="min-w-0">
+            <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
+            <Title className="display max-w-3xl text-4xl sm:text-6xl"><bdi>{p.title}</bdi></Title>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-text-secondary sm:text-lg"><bdi>{p.subtitle}</bdi></p>
+            {ctx.capacity.outOfStock ? (
+              <div className="mt-8 max-w-xl">
+                <WaitlistForm preview={ctx.preview} lang={ctx.lang} />
+              </div>
+            ) : (
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                {p.ctaText && (
+                  <Cta preview={ctx.preview} href={p.ctaHref || "/configure"} className="btn-sand min-h-12 px-6 text-base">
+                    {p.ctaText}
+                  </Cta>
+                )}
+                {p.secondaryText && (
+                  <Cta preview={ctx.preview} href={p.secondaryHref || "/demo"} className="btn-sand-ghost min-h-12 px-6 text-base">
+                    {p.secondaryText}
+                  </Cta>
+                )}
+              </div>
             )}
-            {p.secondaryText && (
-              <Cta preview={ctx.preview} href={p.secondaryHref || "/plans"} className="btn-sand-ghost min-h-12 px-6 text-base">
-                {p.secondaryText}
-              </Cta>
-            )}
-            <Cta preview={ctx.preview} href="/demo" className="btn-sand-ghost min-h-12 gap-2 px-6 text-base">
-              <PlayCircle className="h-5 w-5" /> {tr(ctx, "demo.try")}
-            </Cta>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <CapacityBadge capacity={ctx.capacity} lang={ctx.lang} />
+              <PingChip lang={ctx.lang ?? "en"} />
+            </div>
           </div>
-        )}
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <CapacityBadge capacity={ctx.capacity} lang={ctx.lang} />
-          <PingChip lang={ctx.lang ?? "en"} />
+          <HeroPanelPreview ctx={ctx} />
         </div>
-        </div>
-        <HeroPanelPreview ctx={ctx} />
-        </div>
-        <ul className="glass-sand mt-10 grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4" data-testid="trust-badges">
+        <ul className="glass-sand mt-12 grid grid-cols-2 gap-px overflow-hidden bg-border-subtle! lg:grid-cols-4" data-testid="trust-badges">
           {TRUST_BADGES.map((b) => (
-            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-[#0c0816]/55 px-4 py-3.5">
-              <b.icon className="h-4 w-4 shrink-0 text-amber-300" />
+            <li key={b.key} className="flex min-w-0 items-center gap-3 bg-bg-surface px-4 py-4">
+              <b.icon className="h-5 w-5 shrink-0 text-accent-primary" />
               <div className="min-w-0">
-                <div className="text-sm font-medium leading-tight text-white">{tr(ctx, b.key)}</div>
-                {b.key === "trust.edge" ? <EdgeSubLines ctx={ctx} /> : <div className="text-xs text-zinc-400">{tr(ctx, `${b.key}.h`)}</div>}
+                <div className="text-sm font-medium leading-tight text-text-primary">{tr(ctx, b.key)}</div>
+                {b.key === "trust.edge" ? <EdgeSubLines ctx={ctx} /> : <div className="text-xs text-text-secondary">{tr(ctx, `${b.key}.h`)}</div>}
               </div>
             </li>
           ))}
         </ul>
         {trustNote && (
-          <p className="mt-3 text-xs text-zinc-400 sm:text-sm" data-testid="trust-note"><bdi>{trustNote}</bdi></p>
+          <p className="mt-3 text-xs text-text-secondary sm:text-sm" data-testid="trust-note"><bdi>{trustNote}</bdi></p>
         )}
       </div>
     </section>
@@ -186,9 +173,9 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
     <div
       className={cn(
         "px-4 py-2 text-center text-sm font-medium",
-        tone === "success" && "border-b border-amber-300/15 bg-amber-400/[0.08] text-zinc-100",
-        tone === "warning" && "bg-amber-500 text-zinc-950",
-        tone === "info" && "border-b border-amber-300/15 bg-amber-400/[0.08] text-zinc-100",
+        tone === "success" && "border-b border-border-subtle bg-bg-surface text-text-primary",
+        tone === "warning" && "bg-status-pending text-accent-text",
+        tone === "info" && "border-b border-border-subtle bg-bg-surface text-text-primary",
       )}
     >
       {s.props.link ? (
@@ -209,8 +196,8 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="glass-sand card-pad grid gap-6 md:grid-cols-3 md:items-center">
         <div>
-          <h3 className="text-xl font-medium tracking-tight text-white"><bdi>{s.props.title}</bdi></h3>
-          <p className="mt-1 text-sm text-zinc-400"><bdi>{s.props.subtitle}</bdi></p>
+          <h3 className="text-xl font-medium tracking-tight text-text-primary"><bdi>{s.props.title}</bdi></h3>
+          <p className="mt-1 text-sm text-text-secondary"><bdi>{s.props.subtitle}</bdi></p>
         </div>
         {[
           { label: tr(ctx, "cap.spots"), used: c.spotsUsed, max: c.spotsMax, unit: "", free: c.spotsRemaining },
@@ -218,15 +205,15 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         ].map((m) => (
           <div key={m.label}>
             <div className="mb-1 flex justify-between text-sm">
-              <span className="text-zinc-300">{m.label}</span>
-              <span className={cn("font-mono font-semibold", m.free === 0 ? "text-red-400" : "text-white")}>
+              <span className="text-text-secondary">{m.label}</span>
+              <span className={cn("font-mono font-semibold", m.free === 0 ? "text-status-offline" : "text-text-primary")}>
                 {tr(ctx, "cap.free", { n: m.free, unit: m.unit })}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-amber-200/15">
-              <div className="h-full rounded-full bg-amber-300" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-bg-inset">
+              <div className="h-full rounded-full bg-accent-primary" style={{ width: `${m.max ? Math.min(100, (m.used / m.max) * 100) : 100}%` }} />
             </div>
-            <div className="mt-1 text-xs text-zinc-400">
+            <div className="mt-1 text-xs text-text-secondary">
               {inUseLine(m.used, m.max, m.unit, ctx.lang ?? "en")}
             </div>
           </div>
@@ -317,27 +304,27 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
 function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
         <div>
           <div className="eyebrow mb-2">{tr(ctx, "faq.eyebrow")}</div>
           <h2 className="display text-2xl sm:text-4xl"><bdi>{s.props.title}</bdi></h2>
-          <p className="mt-3 hidden max-w-xs text-sm text-zinc-400 lg:block">{tr(ctx, "faq.more")}</p>
+          <p className="mt-3 max-w-xs text-sm text-text-secondary">{tr(ctx, "faq.more")}</p>
         </div>
-        <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+        <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle bg-bg-surface">
           {(s.props.items ?? []).map((item, i) => (
             <div key={i}>
               <button
                 type="button"
-                className="flex min-h-14 w-full items-center justify-between gap-4 px-1 py-3 text-start font-medium text-white transition-colors duration-150 hover:bg-white/[0.02]"
+                className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-3 text-start font-medium text-text-primary transition-colors duration-150 hover:bg-bg-elevated"
                 onClick={() => setOpen(open === i ? null : i)}
                 aria-expanded={open === i}
                 aria-controls={`faq-panel-${i}`}
               >
                 <span className="min-w-0"><bdi>{item.q}</bdi></span>
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-zinc-400", open === i && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-text-secondary", open === i && "rotate-180")} />
               </button>
-              {open === i && <div id={`faq-panel-${i}`} className="px-1 pb-5 text-sm leading-relaxed text-white/58"><bdi>{item.a}</bdi></div>}
+              {open === i && <div id={`faq-panel-${i}`} className="px-4 pb-5 text-sm leading-relaxed text-text-secondary"><bdi>{item.a}</bdi></div>}
             </div>
           ))}
         </div>
@@ -349,10 +336,10 @@ function FaqAccordion({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
 function DiscordCommunityCta({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
     <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <div className="flex flex-col items-start justify-between gap-5 border-y border-white/[0.08] py-8 sm:flex-row sm:items-center">
+      <div className="flex flex-col items-start justify-between gap-5 border-y border-border-subtle py-8 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <h2 className="display text-xl sm:text-2xl"><bdi>{s.props.title}</bdi></h2>
-          <p className="mt-1 max-w-xl text-sm text-zinc-400"><bdi>{s.props.subtitle}</bdi></p>
+          <p className="mt-1 max-w-xl text-sm text-text-secondary"><bdi>{s.props.subtitle}</bdi></p>
         </div>
         {ctx.settings.discordInviteUrl && (
           <a

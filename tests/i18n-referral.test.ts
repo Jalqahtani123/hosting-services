@@ -14,12 +14,12 @@ describe("storefront i18n", () => {
   });
   it("localizes sections: admin Arabic > default Arabic > English, keeping links", () => {
     const sections = [
-      { id: "a", type: "HeroBanner", visible: true, props: { title: "Lag-free Minecraft hosting, built for PvP.", ctaHref: "/configure", ctaText: "Build Custom Server" } as Record<string, unknown> },
+      { id: "a", type: "HeroBanner", visible: true, props: { title: "Lag-free Minecraft hosting, built for PvP.", ctaHref: "/configure", ctaText: "Configure Server" } as Record<string, unknown> },
       { id: "b", type: "FaqAccordion", visible: true, props: { title: "Frequently asked questions", items: defaultSectionProps("FaqAccordion").items } as Record<string, unknown> },
     ];
     const ar = localizeSections(sections, { a: { title: "عنوان مخصص", ctaText: "" } }, "ar");
     expect(ar[0].props.title).toBe("عنوان مخصص");
-    expect(ar[0].props.ctaText).toBe("اصنع سيرفرك"); // the hero's primary button default is now "Build Custom Server"
+    expect(ar[0].props.ctaText).toBe("اضبط سيرفرك"); // the hero primary button default is "Configure Server"
     expect(ar[0].props.ctaHref).toBe("/configure");
     expect((ar[1].props.items as { q: string }[])[0].q).toBe("كيف أدفع؟");
     expect(localizeSections(sections, {}, "en")).toBe(sections);

@@ -1,5 +1,6 @@
 /** Theme colours (pure). The database defaults predate the obsidian design system (green #22c55e, indigo #6366f1). */
 export const LEGACY_BRAND = "#22c55e";
+/** Deprecated fallback: only used to detect the old database default so it is ignored. It is never rendered. */
 export const LEGACY_ACCENT = "#6366f1";
 export const DEFAULT_BRAND = "#10b981";
 export const DEFAULT_ACCENT = "#38bdf8";

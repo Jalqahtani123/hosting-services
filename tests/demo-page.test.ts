@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { DICT, translate } from "@/lib/i18n-dict";
+import { defaultSectionProps } from "@/lib/sections";
 import { PLATFORM_FEATURES } from "@/lib/platform-features";
 import {
   DEMO_ADDRESS,
@@ -222,7 +223,8 @@ describe("storefront i18n for the demo work", () => {
     expect(translate("ar", "trust.edge")).toBe("زمن استجابة منخفض من قطر");
   });
   it("hero and nav link to /demo", () => {
-    expect(read("src/components/storefront/sections.tsx")).toMatch(/href="\/demo"/);
+    expect(defaultSectionProps("HeroBanner").secondaryHref).toBe("/demo");
+    expect(read("src/components/storefront/sections.tsx")).toContain('p.secondaryHref || "/demo"');
     expect(read("src/app/(store)/layout.tsx")).toMatch(/href="\/demo"/);
   });
 });

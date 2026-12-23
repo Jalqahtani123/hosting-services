@@ -35,28 +35,28 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
   const desc = (ar && mode.descriptionAr) || mode.descriptionEn;
   const online = mode.online;
   return (
-    <article data-testid={`network-card-${mode.slug}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 bg-[#0c0816]/55 px-4 py-3.5 transition-colors duration-150 hover:bg-[#1a1030]/60 sm:flex-nowrap">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center text-white/50">
+    <article data-testid={`network-card-${mode.slug}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 bg-bg-surface px-4 py-3.5 transition-colors duration-150 hover:bg-bg-elevated sm:flex-nowrap">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center text-text-muted">
         <NetworkIcon name={mode.iconName} className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1 basis-40">
         <div className="flex min-w-0 items-center gap-2">
-          <h3 className="truncate font-medium text-white">{name}</h3>
+          <h3 className="truncate font-medium text-text-primary">{name}</h3>
           {badge && <span className="eyebrow hidden shrink-0 !text-[10px] sm:inline">{badge}</span>}
-          {mode.isFeatured && <span className="badge shrink-0 bg-white/[0.07] text-zinc-300 sf:border sf:border-amber-300/20 sf:bg-amber-400/10 sf:text-amber-100">{tr("net.featured")}</span>}
+          {mode.isFeatured && <span className="badge shrink-0 border border-border-subtle bg-accent-muted text-accent-hover">{tr("net.featured")}</span>}
         </div>
-        {desc && <p className="mt-0.5 line-clamp-1 text-xs text-zinc-400">{desc}</p>}
+        {desc && <p className="mt-0.5 line-clamp-1 text-xs text-text-secondary">{desc}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-4 text-xs text-zinc-400">
+      <div className="flex shrink-0 items-center gap-4 text-xs text-text-secondary">
         <span className="hidden num sm:inline" dir="ltr" title={tr("net.versions")}>{mode.supportedVersions}</span>
         <span title={tr("net.players")}>
-          <b className="num font-semibold text-zinc-200" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
+          <b className="num font-semibold text-text-primary" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
         </span>
         <span
-          className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-zinc-200" : "text-ember")}
+          className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-text-primary" : "text-ember")}
           data-status={online ? "online" : "maintenance"}
         >
-          <span className={cn("h-2 w-2 rounded-full", online ? "bg-emerald-400" : "bg-white/25 sf:bg-amber-300/40")} />
+          <span className={cn("h-2 w-2 rounded-full", online ? "bg-status-online" : "bg-text-muted")} />
           {online ? tr("net.online") : tr("net.maintenance")}
         </span>
       </div>
@@ -104,13 +104,13 @@ export function NetworkShowcaseSection({
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
         {title && <Title className="display text-2xl sm:text-4xl">{title}</Title>}
-        {subtitle && <p className="mt-2 text-sm text-zinc-400 sm:text-base">{subtitle}</p>}
+        {subtitle && <p className="mt-2 text-sm text-text-secondary sm:text-base">{subtitle}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span data-testid="network-total" data-total={total} className="pill-sand inline-flex min-h-9 max-w-full items-center gap-2 px-3.5 text-sm font-medium text-zinc-100">
+        <span data-testid="network-total" data-total={total} className="pill-sand inline-flex min-h-9 max-w-full items-center gap-2 px-3.5 text-sm font-medium text-text-primary">
           <span className="dot-live" />
           <span className="num">{tr("net.playersOnline", { n: total })}</span>
-          {address && <span className="num text-zinc-300" dir="ltr">{address}</span>}
+          {address && <span className="num text-text-secondary" dir="ltr">{address}</span>}
         </span>
         {address && (
           <button
@@ -127,12 +127,12 @@ export function NetworkShowcaseSection({
     </div>
   );
   return (
-    <section id="network" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" data-testid="network-showcase">
+    <section id="network" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6 sm:py-16" data-testid="network-showcase">
       {header}
       {modes.length === 0 ? (
-        <p className="text-center text-zinc-400">{tr("net.empty")}</p>
+        <p className="text-center text-text-secondary">{tr("net.empty")}</p>
       ) : (
-        <div className="glass-sand grid grid-cols-1 gap-px overflow-hidden">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle">
           {modes.map((m) => (
             <NetworkModeCard key={m.id} mode={m} lang={lang} preview={preview} />
           ))}

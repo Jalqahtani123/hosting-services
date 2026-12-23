@@ -82,10 +82,10 @@ export function defaultSectionProps(type: SectionType): SectionProps {
       return {
         title: "Lag-free Minecraft hosting, built for PvP.",
         subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.",
-        ctaText: "Build Custom Server",
+        ctaText: "Configure Server",
         ctaHref: "/configure",
-        secondaryText: "View Plans",
-        secondaryHref: "/plans",
+        secondaryText: "Try Live Demo",
+        secondaryHref: "/demo",
         trustNote: "",
       };
     case "NetworkShowcase":
@@ -150,8 +150,9 @@ const LEGACY_HREFS: Record<string, string> = { "#plans": "/plans", "#configurato
 /** Old default button labels, rewritten only while they still point where the old default pointed (`href` = modernised target). */
 const LEGACY_HERO_TEXT: { text: string; href: string; to: string }[] = [
   { text: "Build your server", href: "/plans", to: "View Plans" },
-  { text: "See live network", href: "/configure", to: "Build Custom Server" },
-  { text: "Custom server", href: "/configure", to: "Build Custom Server" },
+  { text: "See live network", href: "/configure", to: "Configure Server" },
+  { text: "Custom server", href: "/configure", to: "Configure Server" },
+  { text: "Build Custom Server", href: "/configure", to: "Configure Server" },
 ];
 
 /** Brings saved sections up to date: dead anchors become real routes and the old top-up-ticket FAQ answer is replaced. */
@@ -167,6 +168,11 @@ function modernise(s: HomepageSection): HomepageSection {
     for (const [textKey, hrefKey] of [["ctaText", "ctaHref"], ["secondaryText", "secondaryHref"]] as const) {
       const legacy = LEGACY_HERO_TEXT.find((l) => l.text === props[textKey] && l.href === props[hrefKey]);
       if (legacy) props[textKey] = legacy.to;
+    }
+    // the old default secondary pair (View Plans -> /plans) becomes the live-demo default; edited pairs are left alone
+    if (props.secondaryText === "View Plans" && props.secondaryHref === "/plans") {
+      props.secondaryText = "Try Live Demo";
+      props.secondaryHref = "/demo";
     }
   }
   if (s.type === "FaqAccordion" && Array.isArray(props.items)) {

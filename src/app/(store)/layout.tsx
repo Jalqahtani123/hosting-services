@@ -45,7 +45,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             )}
           </div>
         </div>
-        <div className="hidden border-t border-amber-300/10 sm:block lg:hidden">
+        <div className="hidden border-t border-border-subtle sm:block lg:hidden">
           <nav className="snap-tabs px-3 py-1.5 text-sm" aria-label={t(lang, "nav.aria.storefront")}>
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
             <Link href="/demo" className="tab-pill text-ice" data-testid="nav-demo">{t(lang, "demo.try")}</Link>
@@ -53,14 +53,14 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-1 scroll-mt-20 focus:outline-none!">{children}</main>
-      <footer className="border-t border-line">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+      <footer className="border-t border-border-subtle bg-bg-surface">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
           <div className="min-w-0">
             {!s.logoUrl && <BrandMark className="mb-3 h-10 opacity-90" />}
-            <div className="font-semibold text-white">{s.brandName}</div>
-            <p className="mt-1 max-w-xs text-zinc-400">{t(lang, "footer.text", { currency: s.currency })}</p>
+            <div className="font-semibold text-text-primary">{s.brandName}</div>
+            <p className="mt-1 max-w-xs text-text-secondary">{t(lang, "footer.text", { currency: s.currency })}</p>
           </div>
-          <nav aria-label={t(lang, "nav.aria.product")} className="flex flex-col gap-2 text-zinc-400">
+          <nav aria-label={t(lang, "nav.aria.product")} className="flex flex-col gap-2 text-text-secondary">
             <span className="eyebrow mb-1">{t(lang, "nav.plansBuilder")}</span>
             <Link href="/plans" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "mode.plans")}</Link>
             <Link href="/configure" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "mode.custom")}</Link>
@@ -68,14 +68,14 @@ export default async function StoreLayout({ children }: { children: ReactNode })
             <Link href="/status" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "nav.status")}</Link>
             <Link href="/demo" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "demo.try")}</Link>
           </nav>
-          <nav aria-label={t(lang, "nav.aria.policies")} className="flex flex-col gap-2 text-zinc-400">
+          <nav aria-label={t(lang, "nav.aria.policies")} className="flex flex-col gap-2 text-text-secondary">
             <span className="eyebrow mb-1">{t(lang, "footer.legal")}</span>
             <Link href="/terms" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "footer.terms")}</Link>
             <Link href="/privacy" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "footer.privacy")}</Link>
             <Link href="/refunds" className="hover:text-amber-100 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "footer.refunds")}</Link>
           </nav>
         </div>
-        <div className="border-t border-line px-4 py-4 text-center text-xs text-zinc-400">© {new Date().getFullYear()} {s.brandName}</div>
+        <div className="border-t border-border-subtle px-4 py-4 text-center text-xs text-text-secondary">© {new Date().getFullYear()} {s.brandName}</div>
       </footer>
     </div>
   );
