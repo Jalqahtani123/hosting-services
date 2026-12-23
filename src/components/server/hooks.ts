@@ -106,12 +106,12 @@ export function useConsole(serverId: string | null, intervalMs = 1500, max = 400
 }
 
 export const LEVEL_CLASS: Record<string, string> = {
-  info: "text-zinc-300",
-  warn: "text-amber-300",
-  error: "text-red-400",
-  cmd: "text-zinc-300",
-  chat: "text-zinc-200",
-  system: "text-zinc-300",
+  info: "text-text-secondary",
+  warn: "text-status-pending",
+  error: "text-status-offline",
+  cmd: "text-text-secondary",
+  chat: "text-text-primary",
+  system: "text-text-secondary",
 };
 
 /** KB/s between two cumulative network samples. */

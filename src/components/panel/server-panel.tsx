@@ -124,14 +124,14 @@ function Panel(props: Props) {
 
   return (
     <AppScopeProvider>
-    <div className="min-h-screen bg-canvas text-zinc-200" data-app="">
+    <div className="min-h-screen bg-canvas text-text-primary" data-app="">
       <SkipLink />
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <div className="h-full">{rail(() => setRailOpen(false))}</div>
-            <div className="flex-1 bg-black/70" onClick={() => setRailOpen(false)} />
+            <div className="flex-1 bg-bg-canvas/80" onClick={() => setRailOpen(false)} />
           </div>
         )}
         <div className="relative min-w-0 flex-1">
@@ -169,14 +169,14 @@ function Panel(props: Props) {
               />
             )}
             {server.status === "SUSPENDED" && server.billingState !== "GRACE_PERIOD" && (
-              <p className="flex items-center gap-2 rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-amber-100">
+              <p className="flex items-center gap-2 rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-3 text-sm text-status-pending">
                 <AlertTriangle className="h-4 w-4" /> This server is suspended{server.suspendedReason ? `: ${server.suspendedReason}` : ""}. Contact support for help.
               </p>
             )}
             {server.startupDirty && status !== "SUSPENDED" && status !== "STOPPED" && (
-              <p className="rounded-xl border border-ember/30 bg-ember/10 px-4 py-2 text-sm text-amber-100">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
+              <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-2 text-sm text-status-pending">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
             )}
-            {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
+            {error && tool === "console" && <p className="rounded-xl bg-status-pending/10 px-4 py-2 text-sm text-status-pending">{error}</p>}
             <div className="min-w-0">
               <main id="main" tabIndex={-1} className="min-w-0 scroll-mt-40 space-y-5 focus:outline-none! lg:scroll-mt-24">
                 <div key={tool} data-dir={paneNav.dir || undefined} className="tab-pane min-w-0 space-y-5" data-testid="tab-pane">

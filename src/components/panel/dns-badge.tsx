@@ -13,7 +13,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
   const { run, pending } = useAction();
   if (!server.subdomain) {
     return (
-      <span className="badge border border-white/15 bg-white/[0.08] text-zinc-300" title="Players join with the numeric IP and port">
+      <span className="badge border border-border-strong bg-bg-elevated text-text-secondary" title="Players join with the numeric IP and port">
         <Globe className="h-3 w-3" /> Port {server.port ?? "-"} open
       </span>
     );
@@ -21,12 +21,12 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
   const m = dnsBadgeModel({ status: server.dnsStatus, error: server.dnsError, syncing: pending, isStaff });
   const style =
     m.tone === "live"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+      ? "border-status-online/30 bg-status-online/10 text-status-online"
       : m.tone === "error"
-        ? "border-red-500/30 bg-red-500/10 text-red-300"
+        ? "border-status-offline/30 bg-status-offline/10 text-status-offline"
         : m.tone === "syncing"
-          ? "border-white/15 bg-white/[0.08] text-zinc-300"
-          : "border-line bg-white/5 text-zinc-300";
+          ? "border-border-strong bg-bg-elevated text-text-secondary"
+          : "border-line bg-bg-elevated text-text-secondary";
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <span className={cn("badge border whitespace-nowrap", style)} title={m.title} data-testid="dns-badge" data-tone={m.tone}>
@@ -35,7 +35,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
       </span>
       <HelpTip label="What is the DNS badge?">Your friendly address (like <b>yourserver.example.com</b>) is set up with two DNS records. The <b>A record</b> points the name at our server, and the <b>SRV record</b> tells Minecraft which port to use, so players type just the name, without a port number. “Live” means both records are active.</HelpTip>
       {isStaff && (
-        <button className="rounded-md p-1 text-zinc-400 hover:bg-white/10 hover:text-white" disabled={pending} onClick={() => run(() => resyncDns(server.id))} title="Re-sync DNS (A + SRV)" aria-label="Re-sync DNS">
+        <button className="rounded-md p-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" disabled={pending} onClick={() => run(() => resyncDns(server.id))} title="Re-sync DNS (A + SRV)" aria-label="Re-sync DNS">
           <RefreshCw className={cn("h-3.5 w-3.5", pending && "animate-spin")} />
         </button>
       )}

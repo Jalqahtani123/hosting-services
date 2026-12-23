@@ -28,21 +28,21 @@ export function DiagnosisSteps({ d, lang = "en" }: { d: Diagnosis; lang?: Lang }
   const headId = `diagnosis-steps-${d.id}`;
   const toggle = (id: string) => setTicked((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
   return (
-    <div className="mt-3 border-t border-white/10 pt-2" data-testid={headId}>
+    <div className="mt-3 border-t border-border-subtle pt-2" data-testid={headId}>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p id={headId} className="text-xs font-semibold text-zinc-200">{dxUi(lang, "steps")}</p>
-        <span className="text-xs text-zinc-400" role="status">{dxUi(lang, "progress", { done: ticked.length, total: steps.length })}</span>
+        <p id={headId} className="text-xs font-semibold text-text-primary">{dxUi(lang, "steps")}</p>
+        <span className="text-xs text-text-secondary" role="status">{dxUi(lang, "progress", { done: ticked.length, total: steps.length })}</span>
       </div>
-      <ol className="mt-1 list-decimal space-y-0.5 ps-5 marker:text-zinc-400" aria-labelledby={headId}>
+      <ol className="mt-1 list-decimal space-y-0.5 ps-5 marker:text-text-secondary" aria-labelledby={headId}>
         {steps.map((s) => {
           const text = dxStep(lang, d, s);
           const on = ticked.includes(s.id);
           return (
-            <li key={s.id} className="text-xs text-zinc-300">
+            <li key={s.id} className="text-xs text-text-secondary">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1 coarse:min-h-11">
-                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-ice" checked={on} onChange={() => toggle(s.id)} data-testid={`diagnosis-step-${d.id}-${s.id}`} />
-                  <span className={cn("min-w-0 break-words", on && "text-zinc-400 line-through")}>{text}</span>
+                  <input type="checkbox" className="h-4 w-4 shrink-0 accent-accent-primary" checked={on} onChange={() => toggle(s.id)} data-testid={`diagnosis-step-${d.id}-${s.id}`} />
+                  <span className={cn("min-w-0 break-words", on && "text-text-secondary line-through")}>{text}</span>
                 </label>
                 {s.copy && (
                   <CopyButton

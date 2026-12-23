@@ -14,16 +14,16 @@ export function CrashBanner({ crash, onTool }: { crash: CrashInfo; onTool: (tool
   const loop = !crash.restarted;
   const d = diagnose(crash.kind, crash.restarted, loop);
   return (
-    <div role="alert" data-testid="crash-banner" className="rounded-2xl border border-orange-500/40 bg-orange-500/10 p-4">
+    <div role="alert" data-testid="crash-banner" className="rounded-2xl border border-status-pending/40 bg-status-pending/10 p-4">
       <div className="flex items-start gap-3">
-        <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" />
+        <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-status-pending" />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-white">
-            {d.title} <span className="text-xs font-normal text-orange-200/70">· <TimeAgo date={crash.createdAt} /></span>
+          <div className="font-semibold text-text-primary">
+            {d.title} <span className="text-xs font-normal text-status-pending">· <TimeAgo date={crash.createdAt} /></span>
           </div>
-          <p className="mt-1 text-sm text-orange-100/90">{d.body}</p>
-          {crash.detail && <pre className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-2 font-mono text-[11px] text-red-300">{crash.detail}</pre>}
-          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-orange-100/80">
+          <p className="mt-1 text-sm text-status-pending">{d.body}</p>
+          {crash.detail && <pre className="mt-2 overflow-x-auto rounded-lg bg-bg-inset p-2 font-mono text-[11px] text-status-offline">{crash.detail}</pre>}
+          <ul className="mt-2 list-disc space-y-0.5 ps-5 text-sm text-status-pending">
             {d.tips.map((t) => <li key={t}>{t}</li>)}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -31,7 +31,7 @@ export function CrashBanner({ crash, onTool }: { crash: CrashInfo; onTool: (tool
             {crash.kind === "OOM" && <button className="btn-ghost btn-sm" onClick={() => onTool("billing")}><MemoryStick className="h-3.5 w-3.5" /> Upgrade RAM</button>}
           </div>
         </div>
-        <button className="rounded p-1 text-orange-200/70 hover:text-white" onClick={() => setHidden(true)} aria-label="Dismiss crash notice"><X className="h-4 w-4" /></button>
+        <button className="rounded p-1 text-status-pending hover:text-text-primary" onClick={() => setHidden(true)} aria-label="Dismiss crash notice"><X className="h-4 w-4" /></button>
       </div>
     </div>
   );

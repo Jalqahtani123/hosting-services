@@ -46,28 +46,28 @@ export function AddonCard({
   }
 
   return (
-    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-black/20 shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="addon-card" data-slug={project.slug}>
+    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="addon-card" data-slug={project.slug}>
       <div className="flex min-w-0 items-start gap-3">
         <AddonIcon src={project.icon} kind={kind} className="h-12 w-12 rounded-xl" />
         <div className="min-w-0 flex-1">
-          <h4 className="truncate font-semibold text-white" title={project.title}>
-            <button type="button" className="max-w-full truncate text-left hover:underline" onClick={() => setPreview(true)} data-testid="addon-open-preview" aria-haspopup="dialog">{project.title}</button>
+          <h4 className="truncate font-semibold text-text-primary" title={project.title}>
+            <button type="button" className="max-w-full truncate text-start hover:underline" onClick={() => setPreview(true)} data-testid="addon-open-preview" aria-haspopup="dialog">{project.title}</button>
           </h4>
-          {project.author && <div className="truncate text-xs text-zinc-400">by {project.author}</div>}
+          {project.author && <div className="truncate text-xs text-text-secondary">by {project.author}</div>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {source && (
-              <span className="badge border border-line bg-white/[0.06] text-zinc-200" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
+              <span className="badge border border-line bg-bg-elevated text-text-primary" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
             )}
-            <span className="badge border border-line bg-white/[0.06] text-ice" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
+            <span className="badge border border-line bg-bg-elevated text-accent-primary" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
             {env && (
-              <span className={`badge border ${env.tone === "server" ? "border-ice/25 bg-ice/10 text-ice" : "border-white/15 bg-white/[0.08] text-zinc-300"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
+              <span className={`badge border ${env.tone === "server" ? "border-accent-primary/30 bg-accent-muted text-accent-primary" : "border-border-strong bg-bg-elevated text-text-secondary"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
             )}
-            {installed && <span className="badge bg-ice/10 text-ice" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
+            {installed && <span className="badge bg-accent-muted text-accent-primary" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
           </div>
         </div>
       </div>
-      <p className="line-clamp-2 min-h-[2.5rem] text-sm text-zinc-300">{project.description}</p>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-zinc-400" data-testid="addon-stats">
+      <p className="line-clamp-2 min-h-[2.5rem] text-sm text-text-secondary">{project.description}</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-text-secondary" data-testid="addon-stats">
         <span className="inline-flex items-center gap-1" title={`${project.downloads.toLocaleString("en-US")} downloads`}><Download className="h-3.5 w-3.5" /> {formatDownloads(project.downloads)}</span>
         {updated && <span>Updated {updated}</span>}
       </div>
@@ -88,17 +88,17 @@ export function AddonCard({
           </select>
         )}
         {installed && installedFile && onToggled && (
-          <span className="inline-flex items-center gap-2 text-xs text-zinc-400" title={installedFile.enabled ? ".jar (enabled)" : ".jar.disabled (turned off)"}>
+          <span className="inline-flex items-center gap-2 text-xs text-text-secondary" title={installedFile.enabled ? ".jar (enabled)" : ".jar.disabled (turned off)"}>
             <OptimisticToggle checked={installedFile.enabled} ariaLabel={`Enable ${installedFile.path.split("/").pop()}`} refresh={false} action={(v) => toggleAddon(serverId, installedFile.path, v)} onDone={onToggled} />
             {installedFile.enabled ? "On" : "Off"}
           </span>
         )}
         {installed ? (
-          <button className="btn-ghost btn-sm ml-auto text-red-300" disabled={busy} onClick={onUninstall} data-testid="addon-uninstall">
+          <button className="btn-ghost btn-sm ms-auto text-status-offline" disabled={busy} onClick={onUninstall} data-testid="addon-uninstall">
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall
           </button>
         ) : (
-          <button className="btn-sm ml-auto inline-flex items-center gap-1.5 rounded-lg bg-zinc-300 px-3 font-semibold text-zinc-900 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
+          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}
           </button>
         )}
@@ -126,10 +126,10 @@ export function AddonIcon({ src, kind, className }: { src?: string | null; kind:
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`${className} shrink-0 bg-white/5 object-cover`} />;
+    return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className={`${className} shrink-0 bg-bg-elevated object-cover`} />;
   }
   return (
-    <span className={`${className} flex shrink-0 items-center justify-center bg-white/[0.06] text-white/60`} data-testid="addon-icon-fallback">
+    <span className={`${className} flex shrink-0 items-center justify-center bg-bg-elevated text-text-secondary`} data-testid="addon-icon-fallback">
       {kind === "mod" ? <Package className="h-1/2 w-1/2" /> : <Puzzle className="h-1/2 w-1/2" />}
     </span>
   );
@@ -175,25 +175,25 @@ function AddonPreview({
         <div className="flex items-start gap-3">
           <AddonIcon src={project.icon} kind={kind} className="h-16 w-16 rounded-2xl" />
           <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-semibold text-white">{project.title}</h3>
-            {project.author && <div className="text-sm text-zinc-400">by {project.author}</div>}
+            <h3 className="text-lg font-semibold text-text-primary">{project.title}</h3>
+            {project.author && <div className="text-sm text-text-secondary">by {project.author}</div>}
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {source && <span className="badge border border-line bg-white/[0.06] text-zinc-200">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>}
-              <span className="badge border border-line bg-white/[0.06] text-ice">{loader} · {mcVersion}</span>
-              {env && <span className="badge border border-line bg-white/[0.06] text-zinc-200" title={env.hint}>{env.label}</span>}
+              {source && <span className="badge border border-line bg-bg-elevated text-text-primary">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>}
+              <span className="badge border border-line bg-bg-elevated text-accent-primary">{loader} · {mcVersion}</span>
+              {env && <span className="badge border border-line bg-bg-elevated text-text-primary" title={env.hint}>{env.label}</span>}
             </div>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close preview" className="glass-press rounded-lg p-2 text-zinc-300 hover:text-white"><X className="h-4 w-4" /></button>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close preview" className="glass-press rounded-lg p-2 text-text-secondary hover:text-text-primary"><X className="h-4 w-4" /></button>
         </div>
-        <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-200">{project.description || "No description provided."}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-zinc-400">
+        <p className="whitespace-pre-line text-sm leading-relaxed text-text-primary">{project.description || "No description provided."}</p>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-text-secondary">
           <span className="inline-flex items-center gap-1"><Download className="h-3.5 w-3.5" /> {project.downloads.toLocaleString("en-US")} downloads</span>
           {updated && <span>Updated {updated}</span>}
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-ghost btn-sm" onClick={onClose}>Close</button>
           {installed ? (
-            <button type="button" className="btn-ghost btn-sm text-red-300" disabled={busy} onClick={onUninstall}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall</button>
+            <button type="button" className="btn-ghost btn-sm text-status-offline" disabled={busy} onClick={onUninstall}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall</button>
           ) : (
             <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={onInstall}>{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}</button>
           )}

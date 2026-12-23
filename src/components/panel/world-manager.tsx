@@ -57,22 +57,22 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
       <ToolHeader icon={<Globe2 className="h-5 w-5" />} title="World Manager">
         Your world is the map players build in. Download a copy any time, upload a world from single-player (.zip), or start over with a brand-new world.
       </ToolHeader>
-      {error && <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
+      {error && <p className="rounded-xl bg-status-pending/10 px-4 py-3 text-sm text-status-pending">{error}</p>}
       <div className="grid gap-4 md:grid-cols-3">
         <PanelCard>
-          <div className="text-xs uppercase tracking-wide text-zinc-400">Active world</div>
-          <div className="mt-1 text-2xl font-semibold text-white">{info?.levelName ?? "-"}</div>
-          <div className="mt-1 font-mono text-xs text-zinc-500">seed: {info?.seed || "random"}</div>
+          <div className="text-xs uppercase tracking-wide text-text-secondary">Active world</div>
+          <div className="mt-1 text-2xl font-semibold text-text-primary">{info?.levelName ?? "-"}</div>
+          <div className="mt-1 font-mono text-xs text-text-secondary">seed: {info?.seed || "random"}</div>
         </PanelCard>
         <PanelCard>
-          <div className="text-xs uppercase tracking-wide text-zinc-400">World size</div>
-          <div className="mt-1 text-2xl font-semibold text-white">{info ? `${info.totalMb.toLocaleString()} MB` : "-"}</div>
-          <div className="mt-1 text-xs text-zinc-500">{info?.dims.length ?? 0} dimension folder(s)</div>
+          <div className="text-xs uppercase tracking-wide text-text-secondary">World size</div>
+          <div className="mt-1 text-2xl font-semibold text-text-primary">{info ? `${info.totalMb.toLocaleString()} MB` : "-"}</div>
+          <div className="mt-1 text-xs text-text-secondary">{info?.dims.length ?? 0} dimension folder(s)</div>
         </PanelCard>
         <PanelCard>
-          <div className="text-xs uppercase tracking-wide text-zinc-400">Last saved</div>
-          <div className="mt-1 text-lg font-semibold text-white">{info?.dims[0] ? dateTime(info.dims[0].modifiedAt) : "-"}</div>
-          <div className="mt-1 text-xs text-zinc-500">Qatar time</div>
+          <div className="text-xs uppercase tracking-wide text-text-secondary">Last saved</div>
+          <div className="mt-1 text-lg font-semibold text-text-primary">{info?.dims[0] ? dateTime(info.dims[0].modifiedAt) : "-"}</div>
+          <div className="mt-1 text-xs text-text-secondary">Qatar time</div>
         </PanelCard>
       </div>
       {info && info.dims.length > 0 && (
@@ -83,7 +83,7 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
             </thead>
             <tbody>
               {info.dims.map((d) => (
-                <tr key={d.name}><td className="font-mono text-white">{d.name}</td><td>{d.sizeMb} MB</td><td className="text-xs text-zinc-400">{dateTime(d.modifiedAt)}</td></tr>
+                <tr key={d.name}><td className="font-mono text-text-primary">{d.name}</td><td>{d.sizeMb} MB</td><td className="text-xs text-text-secondary">{dateTime(d.modifiedAt)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -91,34 +91,34 @@ export function WorldManagerTool({ serverId, serverName, canEdit }: { serverId: 
       )}
       <div className="grid gap-4 md:grid-cols-3">
         <PanelCard className="flex flex-col gap-3">
-          <h3 className="font-semibold text-white">Download world</h3>
-          <p className="flex-1 text-sm text-zinc-400">Get a .zip you can open in single-player or keep as a safe copy.</p>
+          <h3 className="font-semibold text-text-primary">Download world</h3>
+          <p className="flex-1 text-sm text-text-secondary">Get a .zip you can open in single-player or keep as a safe copy.</p>
           <a className={`btn-primary ${!info?.dims.length ? "pointer-events-none opacity-50" : ""}`} href={`/api/servers/${serverId}/world`}>
             <Download className="h-4 w-4" /> Download .zip
           </a>
         </PanelCard>
         <PanelCard className="flex flex-col gap-3">
-          <h3 className="font-semibold text-white">Upload a world</h3>
-          <p className="flex-1 text-sm text-zinc-400">Zip your world folder (the one with level.dat inside) and upload it here.</p>
+          <h3 className="font-semibold text-text-primary">Upload a world</h3>
+          <p className="flex-1 text-sm text-text-secondary">Zip your world folder (the one with level.dat inside) and upload it here.</p>
           <button className="btn-ghost" disabled={!canEdit || upload !== null} onClick={() => input.current?.click()}>
             {upload !== null ? <><Loader2 className="h-4 w-4 animate-spin" /> {Math.round(upload * 100)}%</> : <><Upload className="h-4 w-4" /> Upload .zip</>}
           </button>
           <input ref={input} type="file" accept=".zip" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendWorld(f); e.target.value = ""; }} />
         </PanelCard>
-        <PanelCard className="flex flex-col gap-3 border-red-500/20">
-          <h3 className="font-semibold text-white">Reset world</h3>
-          <p className="flex-1 text-sm text-zinc-400">Deletes the map and generates a fresh one. Players, plugins and settings stay.</p>
+        <PanelCard className="flex flex-col gap-3 border-status-offline/20">
+          <h3 className="font-semibold text-text-primary">Reset world</h3>
+          <p className="flex-1 text-sm text-text-secondary">Deletes the map and generates a fresh one. Players, plugins and settings stay.</p>
           <button className="btn-danger" disabled={!canEdit} onClick={() => setResetOpen(true)}>
             <RotateCcw className="h-4 w-4" /> Reset world…
           </button>
         </PanelCard>
       </div>
       <Modal open={resetOpen} onClose={() => setResetOpen(false)} title="Reset the world?">
-        <p className="text-sm text-zinc-300">This permanently deletes <b>{info?.levelName ?? "the world"}</b>. Download it first if you might want it back.</p>
+        <p className="text-sm text-text-secondary">This permanently deletes <b>{info?.levelName ?? "the world"}</b>. Download it first if you might want it back.</p>
         <div className="mt-4 space-y-2 text-sm">
           {(["keep", "random", "custom"] as const).map((m) => (
             <label key={m} className="flex items-center gap-2">
-              <input type="radio" checked={seedMode === m} onChange={() => setSeedMode(m)} className="accent-ice" />
+              <input type="radio" checked={seedMode === m} onChange={() => setSeedMode(m)} className="accent-accent-primary" />
               {m === "keep" ? "Keep the same seed (same terrain)" : m === "random" ? "New random seed" : "Use a specific seed"}
             </label>
           ))}

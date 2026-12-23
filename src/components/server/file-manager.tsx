@@ -243,7 +243,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd}>
       <div
-        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-white/40")}
+        className={cn("card relative overflow-hidden", dragOver && "ring-2 ring-accent-primary/60")}
         data-testid="file-dropzone"
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes("Files")) {
@@ -262,26 +262,26 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
         }}
       >
         {dragOver && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-canvas/95 text-zinc-200" role="status" data-testid="file-drop-overlay">
-            <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/20 bg-white/[0.04]">
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-canvas/95 text-text-primary" role="status" data-testid="file-drop-overlay">
+            <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-strong bg-bg-elevated">
               <UploadCloud className="h-12 w-12" />
               <div className="mt-2 px-3 text-center font-semibold">Drop files or whole folders into {dir}</div>
-              <div className="mt-1 px-3 text-center text-xs text-zinc-200">.jar plugins and mods, .zip worlds, folders keep their structure</div>
+              <div className="mt-1 px-3 text-center text-xs text-text-primary">.jar plugins and mods, .zip worlds, folders keep their structure</div>
             </div>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
           <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
             <Droppable id="dir:/" className="rounded-lg">
-              <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-zinc-300 hover:bg-white/10"><Home className="h-4 w-4" /> root</button>
+              <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-text-secondary hover:bg-bg-elevated"><Home className="h-4 w-4" /> root</button>
             </Droppable>
             {crumbs.map((c, i) => {
               const p = "/" + crumbs.slice(0, i + 1).join("/");
               return (
                 <span key={p} className="flex items-center gap-1">
-                  <ChevronRight className="h-3.5 w-3.5 text-zinc-600" />
+                  <ChevronRight className="h-3.5 w-3.5 text-text-muted" />
                   <Droppable id={`dir:${p}`} className="rounded-lg">
-                    <button onClick={() => setDir(p)} className="rounded-lg px-2 py-1 text-zinc-300 hover:bg-white/10">{c}</button>
+                    <button onClick={() => setDir(p)} className="rounded-lg px-2 py-1 text-text-secondary hover:bg-bg-elevated">{c}</button>
                   </Droppable>
                 </span>
               );
@@ -306,47 +306,47 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             disabled={dir === "/"}
             aria-pressed={isPinned(pins, dir)}
             title={dir === "/" ? "Open a folder to pin it" : isPinned(pins, dir) ? "Unpin this folder" : "Pin this folder"}
-            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-amber-400/40 bg-amber-400/10 text-amber-200" : "border-line text-zinc-300 hover:bg-white/10")}
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-status-pending/40 bg-status-pending/10 text-status-pending" : "border-line text-text-secondary hover:bg-bg-elevated")}
           >
             <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? "Pinned" : "Pin folder"}
           </button>
-          {pins.length === 0 && <span className="text-zinc-500">Pinned folders show up here</span>}
+          {pins.length === 0 && <span className="text-text-secondary">Pinned folders show up here</span>}
           <SortableContext items={pins.map((p) => `pin:${p}`)} strategy={horizontalListSortingStrategy}>
             {pins.map((p) => (
               <SortableItem key={p} id={`pin:${p}`} className="inline-flex">
                 {(h) => (
-                  <span className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-white/[0.08] text-ice" : "bg-white/5 text-zinc-300")}>
+                  <span className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-bg-elevated text-accent-primary" : "bg-bg-elevated text-text-secondary")}>
                     <DragHandle {...h} className="max-sm:hidden" />
-                    <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-l-md px-2.5 py-1 font-mono hover:bg-white/10" title={p}>{p}</button>
-                    <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-r-md px-2 py-1 text-zinc-500 hover:bg-white/10 hover:text-white" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
+                    <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-s-md px-2.5 py-1 font-mono hover:bg-bg-elevated" title={p}>{p}</button>
+                    <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-e-md px-2 py-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
                     <MoveButtons axis="horizontal" label={p} canBack={pins.indexOf(p) > 0} canForward={pins.indexOf(p) < pins.length - 1} onBack={() => savePins(moveByOffset(pins, p, -1))} onForward={() => savePins(moveByOffset(pins, p, 1))} className="ms-1" />
                   </span>
                 )}
               </SortableItem>
             ))}
           </SortableContext>
-          <span className="ml-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
+          <span className="ms-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
         </div>
         {uploads.map((u) => (
-          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs", u.error && "bg-red-400/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
-            {u.error ? <X className="h-3.5 w-3.5 text-red-300" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-200 motion-reduce:animate-none" />}
+          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs", u.error && "bg-status-offline/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
+            {u.error ? <X className="h-3.5 w-3.5 text-status-offline" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-text-primary motion-reduce:animate-none" />}
             <span className="min-w-0 flex-1 truncate sm:flex-none sm:max-w-[40%]">{u.error ? "Failed" : "Uploading"} {u.name}</span>
             {u.error ? (
               <>
-                <span className="min-w-0 flex-1 text-red-300">{u.error}</span>
+                <span className="min-w-0 flex-1 text-status-offline">{u.error}</span>
                 <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setUploads((x) => x.filter((y) => y.id !== u.id))} aria-label={`Dismiss ${u.name}`}>Dismiss</button>
               </>
             ) : (
               <>
-                <div className="h-1.5 min-w-24 flex-1 rounded-full bg-white/10"><div className="h-full rounded-full bg-zinc-200" style={{ width: `${u.progress * 100}%` }} /></div>
+                <div className="h-1.5 min-w-24 flex-1 rounded-full bg-bg-elevated"><div className="h-full rounded-full bg-accent-primary" style={{ width: `${u.progress * 100}%` }} /></div>
                 <span className="num w-9 text-end">{Math.round(u.progress * 100)}%</span>
               </>
             )}
           </div>
         ))}
         {extractable.map((z) => (
-          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-line bg-white/[0.04] px-4 py-2 text-xs" data-testid="extract-offer">
-            <FolderOpen className="h-3.5 w-3.5 text-zinc-200" />
+          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-line bg-bg-elevated px-4 py-2 text-xs" data-testid="extract-offer">
+            <FolderOpen className="h-3.5 w-3.5 text-text-primary" />
             <span className="min-w-0 flex-1 truncate">Uploaded <span className="font-mono">{z}</span>, unpack it here?</span>
             <button className="btn-primary btn-sm min-h-11 sm:min-h-0" disabled={extracting === z} onClick={() => void extractZip(z)}>
               {extracting === z ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Extract .zip
@@ -362,7 +362,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                 <th>Name</th>
                 <th className="w-28">Size</th>
                 <th className="hidden w-40 sm:table-cell">Modified</th>
-                <th className="w-32 text-right">Actions</th>
+                <th className="w-32 text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -371,7 +371,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                   <td />
                   <td colSpan={4}>
                     <Droppable id={`dir:${parent(dir)}`} className="rounded-lg">
-                      <button onClick={() => setDir(parent(dir))} className="flex items-center gap-2 text-zinc-400 hover:text-white"><Folder className="h-4 w-4" /> ..</button>
+                      <button onClick={() => setDir(parent(dir))} className="flex items-center gap-2 text-text-secondary hover:text-text-primary"><Folder className="h-4 w-4" /> ..</button>
                     </Droppable>
                   </td>
                 </tr>
@@ -379,12 +379,12 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
               {entries.map((e) => {
                 const row = (
                   <div className="flex items-center gap-2">
-                    {e.isDir ? <Folder className="h-4 w-4 shrink-0 text-amber-400" /> : <File className="h-4 w-4 shrink-0 text-zinc-500" />}
-                    <button onClick={() => open(e)} className={cn("truncate text-left", e.isDir || EDITABLE.test(e.name) ? "text-zinc-100 hover:text-white" : "text-zinc-300")}>{e.name}</button>
+                    {e.isDir ? <Folder className="h-4 w-4 shrink-0 text-status-pending" /> : <File className="h-4 w-4 shrink-0 text-text-secondary" />}
+                    <button onClick={() => open(e)} className={cn("truncate text-start", e.isDir || EDITABLE.test(e.name) ? "text-text-primary hover:text-text-primary" : "text-text-secondary")}>{e.name}</button>
                   </div>
                 );
                 return (
-                  <tr key={e.path} className={cn(selected.has(e.path) && "bg-white/[0.08]")}>
+                  <tr key={e.path} className={cn(selected.has(e.path) && "bg-bg-elevated")}>
                     <td><input type="checkbox" checked={selected.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={`Select ${e.name}`} /></td>
                     <td>
                       {e.isDir ? (
@@ -395,28 +395,28 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                         <Draggable handle id={`item:${e.path}`}>{row}</Draggable>
                       )}
                     </td>
-                    <td className="font-mono text-xs text-zinc-400">{e.isDir ? "-" : formatBytes(e.size)}</td>
-                    <td className="hidden text-xs text-zinc-400 sm:table-cell">{dateTime(e.modifiedAt)}</td>
-                    <td className="text-right">
+                    <td className="font-mono text-xs text-text-secondary">{e.isDir ? "-" : formatBytes(e.size)}</td>
+                    <td className="hidden text-xs text-text-secondary sm:table-cell">{dateTime(e.modifiedAt)}</td>
+                    <td className="text-end">
                       <div className="inline-flex gap-1">
-                        {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}
-                        {!e.isDir && <a className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title="Download"><Download className="h-3.5 w-3.5" /></a>}
-                        <button className="rounded p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" title="Rename" onClick={async () => { const n = await prompt({ title: "Rename", label: "New name", defaultValue: e.name, confirmLabel: "Rename" }); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
-                        <button className="rounded p-1.5 text-zinc-400 hover:bg-red-500/20 hover:text-red-300" title="Delete" onClick={async () => (await confirm({ title: `Delete ${e.name}?`, body: e.isDir ? "The folder and everything inside it is removed." : undefined, confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
+                        {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}
+                        {!e.isDir && <a className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title="Download"><Download className="h-3.5 w-3.5" /></a>}
+                        <button className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" title="Rename" onClick={async () => { const n = await prompt({ title: "Rename", label: "New name", defaultValue: e.name, confirmLabel: "Rename" }); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
+                        <button className="rounded p-1.5 text-text-secondary hover:bg-status-offline/20 hover:text-status-offline" title="Delete" onClick={async () => (await confirm({ title: `Delete ${e.name}?`, body: e.isDir ? "The folder and everything inside it is removed." : undefined, confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </td>
                   </tr>
                 );
               })}
               {!loading && entries.length === 0 && (
-                <tr><td colSpan={5} className="py-10 text-center text-zinc-500">This folder is empty, drag files here to upload.</td></tr>
+                <tr><td colSpan={5} className="py-10 text-center text-text-secondary">This folder is empty, drag files here to upload.</td></tr>
               )}
             </tbody>
           </table>
         </div>
-        <p className="border-t border-line px-4 py-2 text-xs text-zinc-500">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
+        <p className="border-t border-line px-4 py-2 text-xs text-text-secondary">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
       </div>
-      <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-amber-400" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
+      <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-status-pending" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
       <Modal open={!!editor} onClose={async () => {
         if (editor && editor.content !== editor.original && !(await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard" }))) return;
         setEditor(null);
@@ -443,7 +443,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
               }}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-zinc-500">{editor.content !== editor.original ? "Unsaved changes · Ctrl+S to save" : "Saved"}</span>
+              <span className="text-xs text-text-secondary">{editor.content !== editor.original ? "Unsaved changes · Ctrl+S to save" : "Saved"}</span>
               <div className="flex gap-2">
                 <button className="btn-ghost" disabled={snapshotting || !!snapshotBlocked} onClick={() => void snapshot()} title={snapshotBlocked ?? "Back up the whole server first, so you can undo this edit"} data-testid="editor-snapshot">
                   {snapshotting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} Snapshot

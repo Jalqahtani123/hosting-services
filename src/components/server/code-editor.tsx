@@ -27,7 +27,7 @@ export function CodeEditor({ value, onChange, filename, onKeyDown, className }: 
         </pre>
       )}
       <textarea
-        className={cn(SHARED, "absolute inset-0 h-full w-full resize-none overflow-auto border-0 bg-transparent outline-none selection:bg-ice/30", enabled ? "text-transparent caret-white" : "text-zinc-200")}
+        className={cn(SHARED, "absolute inset-0 h-full w-full resize-none overflow-auto border-0 bg-transparent outline-none selection:bg-accent-primary/30", enabled ? "text-transparent caret-white" : "text-text-primary")}
         spellCheck={false}
         wrap="off"
         value={value}

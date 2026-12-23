@@ -11,12 +11,12 @@ import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
 
 const STATE_ICON: Record<CheckState, React.ReactNode> = {
-  pass: <CheckCircle2 className="h-4 w-4 text-emerald-400" />,
-  warn: <TriangleAlert className="h-4 w-4 text-amber-400" />,
-  fail: <XCircle className="h-4 w-4 text-red-400" />,
-  skip: <MinusCircle className="h-4 w-4 text-zinc-500" />,
+  pass: <CheckCircle2 className="h-4 w-4 text-status-online" />,
+  warn: <TriangleAlert className="h-4 w-4 text-status-pending" />,
+  fail: <XCircle className="h-4 w-4 text-status-offline" />,
+  skip: <MinusCircle className="h-4 w-4 text-text-secondary" />,
 };
-const HEADLINE_TONE = { ok: "text-emerald-300", partial: "text-amber-300", down: "text-red-300" } as const;
+const HEADLINE_TONE = { ok: "text-status-online", partial: "text-status-pending", down: "text-status-offline" } as const;
 
 /** One-click "Test connection" button + result checklist (calls the probeJoinability server action). */
 export function TestConnection({ serverId }: { serverId: string }) {
@@ -43,7 +43,7 @@ export function TestConnection({ serverId }: { serverId: string }) {
       {pending && !result && (
         <ul className="space-y-1.5" aria-live="polite">
           {["Server reachable", "Domain name", "Server list message", "Players", "Version"].map((l) => (
-            <li key={l} className="flex items-center gap-2 text-sm text-zinc-500"><CircleDashed className="h-4 w-4 animate-pulse motion-reduce:animate-none" /> {l}</li>
+            <li key={l} className="flex items-center gap-2 text-sm text-text-secondary"><CircleDashed className="h-4 w-4 animate-pulse motion-reduce:animate-none" /> {l}</li>
           ))}
         </ul>
       )}
@@ -55,8 +55,8 @@ export function TestConnection({ serverId }: { serverId: string }) {
               <li key={i.id} className="flex min-w-0 items-start gap-2 text-sm" data-testid={`probe-${i.id}`} data-state={i.state}>
                 <span className="mt-0.5 shrink-0">{STATE_ICON[i.state]}</span>
                 <span className="min-w-0">
-                  <span className="font-medium text-zinc-100">{i.label}</span>
-                  <span className="block break-words text-xs text-zinc-400">{i.detail}</span>
+                  <span className="font-medium text-text-primary">{i.label}</span>
+                  <span className="block break-words text-xs text-text-secondary">{i.detail}</span>
                 </span>
               </li>
             ))}
@@ -74,13 +74,13 @@ export function ConnectAddresses({ server, domainSuffix, withTest = false }: { s
     <div className="min-w-0 space-y-3" data-testid="connect-addresses">
       <dl className="space-y-2 text-sm">
         <div className="min-w-0">
-          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Domain</dt>
-          <dd className="min-w-0">{a.domain ? <CopyButton value={a.domain} /> : <span className="text-xs text-zinc-500">No custom domain, choose one in Billing &amp; Domain</span>}</dd>
+          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Domain</dt>
+          <dd className="min-w-0">{a.domain ? <CopyButton className="font-mono" value={a.domain} /> : <span className="text-xs text-text-secondary">No custom domain, choose one in Billing &amp; Domain</span>}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">IP : port</dt>
+          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">IP : port</dt>
           <dd className="min-w-0">
-            {a.numeric ? (a.masked ? <span className="font-mono text-xs text-zinc-300">{a.numeric}</span> : <CopyButton value={a.numeric} />) : <span className="text-xs text-zinc-500">Appears once the server is installed</span>}
+            {a.numeric ? (a.masked ? <span className="num font-mono text-xs text-text-secondary" dir="ltr">{a.numeric}</span> : <CopyButton className="font-mono" value={a.numeric} />) : <span className="text-xs text-text-secondary">Appears once the server is installed</span>}
           </dd>
         </div>
       </dl>

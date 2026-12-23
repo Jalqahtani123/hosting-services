@@ -21,29 +21,29 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
       <PanelCard className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-1.5 font-semibold text-white">Bedrock & mobile players <HelpTip label="What does Bedrock / Geyser do?">Minecraft has two editions: Java (PC) and Bedrock (phones, consoles, Windows 10/11). Turning this on installs Geyser and Floodgate so Bedrock players can join your Java server and play in the same world, they do not need a Java account. Restart after changing it.</HelpTip></div>
-            <div className="text-sm text-zinc-400">{server.bedrockEnabled ? "Enabled, restart the server after changing this." : "Off, only Java Edition players can join."}</div>
+            <div className="flex items-center gap-1.5 font-semibold text-text-primary">Bedrock & mobile players <HelpTip label="What does Bedrock / Geyser do?">Minecraft has two editions: Java (PC) and Bedrock (phones, consoles, Windows 10/11). Turning this on installs Geyser and Floodgate so Bedrock players can join your Java server and play in the same world, they do not need a Java account. Restart after changing it.</HelpTip></div>
+            <div className="text-sm text-text-secondary">{server.bedrockEnabled ? "Enabled, restart the server after changing this." : "Off, only Java Edition players can join."}</div>
           </div>
           <OptimisticToggle checked={server.bedrockEnabled} ariaLabel="Bedrock and mobile players" disabled={!canEdit || !supported || pending} action={(v) => setBedrock(server.id, v)} />
         </div>
         {!supported && (
-          <p className="rounded-xl bg-ember/10 px-3 py-2 text-sm text-amber-300">
+          <p className="rounded-xl bg-status-pending/10 px-3 py-2 text-sm text-status-pending">
             {server.edition === "BEDROCK" ? "This is already a Bedrock server, phones and consoles can join it directly." : "Bedrock support needs Paper, Purpur, Fabric or Velocity. Change it in Versions first (your world is kept)."}
           </p>
         )}
         {server.bedrockEnabled && server.numericIp && (
-          <div className="rounded-xl border border-ice/25 bg-ice/10 p-4">
-            <div className="mb-2 flex items-center gap-2 font-semibold text-ice"><CheckCircle2 className="h-4 w-4" /> How Bedrock players join</div>
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-300">
+          <div className="rounded-xl border border-accent-primary/30 bg-accent-muted p-4">
+            <div className="mb-2 flex items-center gap-2 font-semibold text-accent-primary"><CheckCircle2 className="h-4 w-4" /> How Bedrock players join</div>
+            <ol className="list-decimal space-y-1 ps-5 text-sm text-text-secondary">
               <li>Open Minecraft → <b>Play</b> → <b>Servers</b> → <b>Add Server</b>.</li>
               <li>
-                Server address: <CopyButton value={server.numericIp} /> <span className="text-xs text-zinc-500">(Bedrock needs the numeric IP, subdomains with SRV records only work for Java)</span>
+                Server address: <CopyButton className="font-mono" value={server.numericIp} /> <span className="text-xs text-text-secondary">(Bedrock needs the numeric IP, subdomains with SRV records only work for Java)</span>
               </li>
               <li>
-                Port: <CopyButton value={String(server.bedrockPort ?? server.port ?? 19132)} />
+                Port: <CopyButton className="font-mono" value={String(server.bedrockPort ?? server.port ?? 19132)} />
               </li>
             </ol>
-            {server.provisioner === "PTERODACTYL" && <p className="mt-2 text-xs text-amber-300">Remote panel servers also need a UDP allocation on this port, ask support if Bedrock players can&apos;t connect.</p>}
+            {server.provisioner === "PTERODACTYL" && <p className="mt-2 text-xs text-status-pending">Remote panel servers also need a UDP allocation on this port, ask support if Bedrock players can&apos;t connect.</p>}
           </div>
         )}
         <div className="grid gap-3 sm:grid-cols-3">
@@ -53,9 +53,9 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
             { icon: <CheckCircle2 className="h-5 w-5" />, t: "Same world", d: "Everyone plays together" },
           ].map((x) => (
             <div key={x.t} className="rounded-xl border border-line p-3 text-sm">
-              <div className="mb-1 text-ice">{x.icon}</div>
-              <div className="font-semibold text-white">{x.t}</div>
-              <div className="text-xs text-zinc-400">{x.d}</div>
+              <div className="mb-1 text-accent-primary">{x.icon}</div>
+              <div className="font-semibold text-text-primary">{x.t}</div>
+              <div className="text-xs text-text-secondary">{x.d}</div>
             </div>
           ))}
         </div>

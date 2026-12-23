@@ -14,42 +14,42 @@ export function HowToJoin({ open, onClose, server, domainSuffix, onTool }: { ope
   const bedrockPort = server.edition === "BEDROCK" ? (server.bedrockPort ?? server.port) : server.bedrockEnabled ? (server.bedrockPort ?? server.port) : null;
   return (
     <Modal open={open} onClose={onClose} title="How to join your server" wide>
-      <div className="space-y-5 text-sm text-zinc-300">
-        <section className="rounded-2xl border border-line bg-black/20 shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="how-to-join-addresses">
-          <h3 className="mb-2 font-semibold text-white">Your server address</h3>
+      <div className="space-y-5 text-sm text-text-secondary">
+        <section className="rounded-2xl border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="how-to-join-addresses">
+          <h3 className="mb-2 font-semibold text-text-primary">Your server address</h3>
           <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
         </section>
         {server.edition === "JAVA" && (
           <section className="card-2 p-4">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold text-white"><Monitor className="h-4 w-4 text-ice" /> Minecraft Java Edition (PC / Mac)</h3>
-            <ol className="list-decimal space-y-1.5 pl-5">
+            <h3 className="mb-2 flex items-center gap-2 font-semibold text-text-primary"><Monitor className="h-4 w-4 text-accent-primary" /> Minecraft Java Edition (PC / Mac)</h3>
+            <ol className="list-decimal space-y-1.5 ps-5">
               <li>Open Minecraft <b>{server.version}</b> and click <b>Multiplayer</b>.</li>
-              <li>Click <b>Add Server</b> and paste this into <b>Server Address</b>:{" "}{javaAddress ? <CopyButton value={javaAddress} /> : <span className="text-amber-300">address appears once the server is installed</span>}</li>
+              <li>Click <b>Add Server</b> and paste this into <b>Server Address</b>:{" "}{javaAddress ? <CopyButton className="font-mono" value={javaAddress} /> : <span className="text-status-pending">address appears once the server is installed</span>}</li>
               <li>Click <b>Done</b>, then double-click your server to join.</li>
             </ol>
-            {dnsLive && numeric && <p className="mt-2 text-xs text-zinc-400">If the name doesn&apos;t work yet (new DNS can take a minute), use the numeric address: <CopyButton value={numeric} /></p>}
-            {server.subdomain && !dnsLive && <p className="mt-2 text-xs text-amber-300">Your subdomain {server.subdomain}.{domainSuffix} is being set up, use the numeric address meanwhile.</p>}
+            {dnsLive && numeric && <p className="mt-2 text-xs text-text-secondary">If the name doesn&apos;t work yet (new DNS can take a minute), use the numeric address: <CopyButton className="font-mono" value={numeric} /></p>}
+            {server.subdomain && !dnsLive && <p className="mt-2 text-xs text-status-pending">Your subdomain {server.subdomain}.{domainSuffix} is being set up, use the numeric address meanwhile.</p>}
           </section>
         )}
         {bedrockPort && server.numericIp ? (
           <section className="card-2 p-4">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold text-white"><Smartphone className="h-4 w-4 text-ice" /> Bedrock (phones, tablets, Xbox, PlayStation, Switch, Windows)</h3>
-            <ol className="list-decimal space-y-1.5 pl-5">
+            <h3 className="mb-2 flex items-center gap-2 font-semibold text-text-primary"><Smartphone className="h-4 w-4 text-accent-primary" /> Bedrock (phones, tablets, Xbox, PlayStation, Switch, Windows)</h3>
+            <ol className="list-decimal space-y-1.5 ps-5">
               <li>Open Minecraft and tap <b>Play</b> → <b>Servers</b> → <b>Add Server</b>.</li>
-              <li>Server address: <CopyButton value={server.numericIp} /></li>
-              <li>Port: <CopyButton value={String(bedrockPort)} /></li>
+              <li>Server address: <CopyButton className="font-mono" value={server.numericIp} /></li>
+              <li>Port: <CopyButton className="font-mono" value={String(bedrockPort)} /></li>
               <li>Tap <b>Save</b>, then join.</li>
             </ol>
-            <p className="mt-2 text-xs text-zinc-400">Consoles may need a “server joiner” app, search “BedrockTogether” or “MC Server Connector”.</p>
+            <p className="mt-2 text-xs text-text-secondary">Consoles may need a “server joiner” app, search “BedrockTogether” or “MC Server Connector”.</p>
           </section>
         ) : (
           server.edition === "JAVA" && (
             <div className="card-2 flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:justify-between" data-testid="how-to-join-bedrock-hint">
               <div className="flex items-start gap-2">
-                <Gamepad2 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+                <Gamepad2 className="mt-0.5 h-4 w-4 shrink-0 text-text-secondary" />
                 <div>
-                  <div className="font-semibold text-white">Phone and console friends?</div>
-                  <div className="text-xs text-zinc-400">Turn on Bedrock so they can join too.</div>
+                  <div className="font-semibold text-text-primary">Phone and console friends?</div>
+                  <div className="text-xs text-text-secondary">Turn on Bedrock so they can join too.</div>
                 </div>
               </div>
               {onTool ? (
@@ -57,12 +57,12 @@ export function HowToJoin({ open, onClose, server, domainSuffix, onTool }: { ope
                   Open Enable Bedrock / PE
                 </button>
               ) : (
-                <span className="text-xs text-zinc-400">Find <b>Enable Bedrock / PE</b> in the left menu.</span>
+                <span className="text-xs text-text-secondary">Find <b>Enable Bedrock / PE</b> in the left menu.</span>
               )}
             </div>
           )
         )}
-        <p className="text-xs text-zinc-500">Tip: press <b>Start</b> first, the server needs to be running before anyone can join.</p>
+        <p className="text-xs text-text-secondary">Tip: press <b>Start</b> first, the server needs to be running before anyone can join.</p>
       </div>
     </Modal>
   );

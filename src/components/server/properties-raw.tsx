@@ -43,13 +43,13 @@ export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDir
 
   return (
     <div className="space-y-3" data-testid="properties-raw">
-      <p className="flex items-start gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-xs text-zinc-400">
-        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
-        <span><b className="text-zinc-300">server-port</b> and <b className="text-zinc-300">max-players</b> are locked: if you change them here they are put back to your assigned port and your plan&apos;s player limit when you save.</span>
+      <p className="flex items-start gap-2 rounded-xl border border-line bg-bg-elevated px-3 py-2 text-xs text-text-secondary">
+        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-secondary" />
+        <span><b className="text-text-secondary">server-port</b> and <b className="text-text-secondary">max-players</b> are locked: if you change them here they are put back to your assigned port and your plan&apos;s player limit when you save.</span>
       </p>
-      {blocked && <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs text-amber-300">You have unsaved changes on the Settings tab. Save or discard them first, then edit the raw file.</p>}
-      {error && <p className="text-sm text-red-400">{error}</p>}
-      {text === null && !error && <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />}
+      {blocked && <p className="rounded-xl bg-status-pending/10 px-3 py-2 text-xs text-status-pending">You have unsaved changes on the Settings tab. Save or discard them first, then edit the raw file.</p>}
+      {error && <p className="text-sm text-status-offline">{error}</p>}
+      {text === null && !error && <Loader2 className="h-5 w-5 animate-spin text-text-secondary" />}
       {text !== null && (
         <>
           <textarea
@@ -65,7 +65,7 @@ export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDir
             data-testid="properties-raw-text"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-zinc-500">{dirty ? "Unsaved changes" : "Saved"} · takes effect after a restart</span>
+            <span className="text-xs text-text-secondary">{dirty ? "Unsaved changes" : "Saved"} · takes effect after a restart</span>
             <button className="btn-primary" disabled={!dirty || pending || blocked} onClick={() => void save()}><Save className="h-4 w-4" /> Save file</button>
           </div>
         </>

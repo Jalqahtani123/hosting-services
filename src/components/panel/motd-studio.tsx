@@ -70,10 +70,10 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
               // eslint-disable-next-line @next/next/no-img-element
               <img ref={icon.ref} src={iconUrl} alt="" className="h-16 w-16 [image-rendering:pixelated]" onError={icon.onError} />
             ) : (
-              <span className="flex h-16 w-16 items-center justify-center bg-[#3a3a3a] font-mono text-2xl text-white">{serverName.charAt(0)}</span>
+              <span className="flex h-16 w-16 items-center justify-center bg-[#3a3a3a] font-mono text-2xl text-text-primary">{serverName.charAt(0)}</span>
             )}
             <div className="min-w-0 flex-1">
-              <div className="flex justify-between font-mono text-[15px] text-white">
+              <div className="flex justify-between font-mono text-[15px] text-text-primary">
                 <span className="truncate">{serverName}</span>
                 <span className="text-[#AAAAAA]">
                   {players}<span className="text-[#555]">/</span>{maxPlayers || 20}
@@ -91,11 +91,11 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           <label key={i} className="block">
             <span className="label flex justify-between">
               Line {i + 1}
-              <span className={cn("normal-case tracking-normal", stripMotd(lines[i]).length > 45 ? "text-amber-400" : "text-zinc-500")}>{stripMotd(lines[i]).length} / 45 visible characters</span>
+              <span className={cn("normal-case tracking-normal", stripMotd(lines[i]).length > 45 ? "text-status-pending" : "text-text-secondary")}>{stripMotd(lines[i]).length} / 45 visible characters</span>
             </span>
             <input
               ref={refs[i]}
-              className={cn("input font-mono", active === i && "border-ice/60")}
+              className={cn("input font-mono", active === i && "border-accent-primary/60")}
               value={lines[i]}
               onFocus={() => setActive(i)}
               onSelect={() => remember(i)}
@@ -109,12 +109,12 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           <span className="label">Colors (inserted into line {active + 1})</span>
           <div className="flex flex-wrap gap-1.5">
             {COLOR_CODES.map((c) => (
-              <button key={c.code} title={`${c.name} (&${c.code})`} aria-label={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-11 w-11 rounded-md border border-white/20 sm:h-7 sm:w-7" style={{ background: c.hex }} />
+              <button key={c.code} title={`${c.name} (&${c.code})`} aria-label={`${c.name} (&${c.code})`} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${c.code}`)} className="h-11 w-11 rounded-md border border-border-strong sm:h-7 sm:w-7" style={{ background: c.hex }} />
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FORMAT_CODES.map((f) => (
-              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="min-h-11 rounded-md border border-line bg-white/5 px-2 py-1 font-mono text-xs text-zinc-200 hover:border-ice/50 sm:min-h-0">
+              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="min-h-11 rounded-md border border-line bg-bg-elevated px-2 py-1 font-mono text-xs text-text-primary hover:border-border-strong sm:min-h-0">
                 &amp;{f.code} {f.name}
               </button>
             ))}
@@ -126,12 +126,12 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
             <input className="input max-w-56" value={grad.text} onChange={(e) => setGrad({ ...grad, text: e.target.value })} aria-label="Gradient text" />
             <input type="color" value={grad.from} onChange={(e) => setGrad({ ...grad, from: e.target.value })} className="h-9 w-10 rounded bg-transparent" aria-label="From color" />
             <input type="color" value={grad.to} onChange={(e) => setGrad({ ...grad, to: e.target.value })} className="h-9 w-10 rounded bg-transparent" aria-label="To color" />
-            <label className="flex items-center gap-1 text-xs text-zinc-300"><input type="checkbox" checked={grad.bold} onChange={(e) => setGrad({ ...grad, bold: e.target.checked })} /> Bold</label>
+            <label className="flex items-center gap-1 text-xs text-text-secondary"><input type="checkbox" checked={grad.bold} onChange={(e) => setGrad({ ...grad, bold: e.target.checked })} /> Bold</label>
             <button className="btn-ghost btn-sm" onClick={() => setLines((l) => (active === 0 ? [gradientText(grad.text, grad.from, grad.to, grad.bold), l[1]] : [l[0], gradientText(grad.text, grad.from, grad.to, grad.bold)]))}>
               Use on line {active + 1}
             </button>
           </div>
-          <p className="mt-1 text-xs text-zinc-500">Uses the 16 classic colors so it works on every Minecraft version.</p>
+          <p className="mt-1 text-xs text-text-secondary">Uses the 16 classic colors so it works on every Minecraft version.</p>
         </div>
         <button className="btn-primary" disabled={pending} onClick={() => run(() => saveMotd(serverId, lines[0], lines[1]))}>
           <Save className="h-4 w-4" /> Save MOTD

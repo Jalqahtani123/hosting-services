@@ -116,15 +116,15 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         {modded ? "Mods change the game for everyone on the server." : "Plugins add features like ranks, homes, economies and minigames."} Install in one click from
         Modrinth and CurseForge, paste a project link, or drop your own .jar or .zip files anywhere on this page. Changes apply after a restart.
       </ToolHeader>
-      {error && <p className="rounded-xl bg-ember/10 px-4 py-3 text-sm text-amber-300">{error}</p>}
+      {error && <p className="rounded-xl bg-status-pending/10 px-4 py-3 text-sm text-status-pending">{error}</p>}
       <PanelCard
         className="space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-white">Installed {word}s ({data?.files.length ?? 0})</h3>
+          <h3 className="font-semibold text-text-primary">Installed {word}s ({data?.files.length ?? 0})</h3>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400" title="A dropped .zip is unpacked straight into the folder">
-              <input type="checkbox" className="h-4 w-4 accent-zinc-200" checked={extractZip} onChange={(e) => setExtractZip(e.target.checked)} data-testid="extract-zip" /> Auto-extract .zip
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary" title="A dropped .zip is unpacked straight into the folder">
+              <input type="checkbox" className="h-4 w-4 accent-accent-primary" checked={extractZip} onChange={(e) => setExtractZip(e.target.checked)} data-testid="extract-zip" /> Auto-extract .zip
             </label>
             <button className="btn-ghost btn-sm" disabled={!!upload} onClick={() => input.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload .jar / .zip</button>
           </div>
@@ -136,14 +136,14 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
             Drag .jar files anywhere on this page, upload one, or install from the list below.
           </EmptyState>
         )}
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-y divide-border-subtle">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
-              <Puzzle data-contrast={f.enabled ? undefined : "keep"} className={`h-4 w-4 ${f.enabled ? "text-ice" : "text-zinc-600"}`} />
-              <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-zinc-500 line-through"}`}>{f.name}</span>
-              <span className="text-xs text-zinc-500">{formatBytes(f.size)}</span>
+              <Puzzle data-contrast={f.enabled ? undefined : "keep"} className={`h-4 w-4 ${f.enabled ? "text-accent-primary" : "text-text-muted"}`} />
+              <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-text-primary" : "text-text-secondary line-through"}`}>{f.name}</span>
+              <span className="text-xs text-text-secondary">{formatBytes(f.size)}</span>
               <OptimisticToggle checked={f.enabled} ariaLabel={f.name} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
-              <button className="rounded p-1.5 text-zinc-500 hover:text-red-400" title="Delete" onClick={async () => { if (await confirm({ title: `Delete ${f.name}?`, confirmLabel: "Delete" })) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
+              <button className="rounded p-1.5 text-text-secondary hover:text-status-offline" title="Delete" onClick={async () => { if (await confirm({ title: `Delete ${f.name}?`, confirmLabel: "Delete" })) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </li>
@@ -152,7 +152,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
       </PanelCard>
       <PanelCard className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-semibold text-white">Updates</h3>
+          <h3 className="font-semibold text-text-primary">Updates</h3>
           <button
             className="btn-ghost btn-sm"
             disabled={checking}
@@ -168,41 +168,41 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
             {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Check for updates
           </button>
         </div>
-        <p className="text-xs text-zinc-400">Compares every installed {word} with Modrinth (and Paper builds). Updating takes a backup first.</p>
-        {updateError && <p className="text-sm text-amber-300">Couldn&apos;t check right now: {updateError}</p>}
+        <p className="text-xs text-text-secondary">Compares every installed {word} with Modrinth (and Paper builds). Updating takes a backup first.</p>
+        {updateError && <p className="text-sm text-status-pending">Couldn&apos;t check right now: {updateError}</p>}
         {updates && (
-          <ul className="divide-y divide-white/5 text-sm" data-testid="update-list">
+          <ul className="divide-y divide-border-subtle text-sm" data-testid="update-list">
             {updates.paper && (
               <li className="flex items-center justify-between py-2">
-                <span className="text-white">Paper {updates.paper.version} build #{updates.paper.current}</span>
+                <span className="text-text-primary">Paper {updates.paper.version} build #{updates.paper.current}</span>
                 {updates.paper.latest > updates.paper.current ? (
-                  <span className="badge bg-ember/10 text-amber-300">Update available: build #{updates.paper.latest}, restart installs it</span>
+                  <span className="badge bg-status-pending/10 text-status-pending">Update available: build #{updates.paper.latest}, restart installs it</span>
                 ) : (
-                  <span className="badge bg-ice/10 text-ice">Up to date</span>
+                  <span className="badge bg-accent-muted text-accent-primary">Up to date</span>
                 )}
               </li>
             )}
             {updates.addons.map((a) => (
               <li key={a.file} className="flex flex-wrap items-center gap-2 py-2">
-                <span className="flex-1 font-mono text-xs text-white">{a.file.split("/").pop()}</span>
+                <span className="flex-1 font-mono text-xs text-text-primary">{a.file.split("/").pop()}</span>
                 {a.updateAvailable ? (
                   <>
-                    <span className="badge bg-ember/10 text-amber-300">Update available: {a.current} → {a.latest}</span>
+                    <span className="badge bg-status-pending/10 text-status-pending">Update available: {a.current} → {a.latest}</span>
                     <button className="btn-primary btn-sm" disabled={pending} onClick={async () => { const r = await run(() => updateAddon(serverId, a.file), { refresh: false }); if (r.ok) { void load(); setUpdates(null); } }}>Update</button>
                   </>
                 ) : a.current ? (
-                  <span className="badge bg-ice/10 text-ice">Up to date ({a.current})</span>
+                  <span className="badge bg-accent-muted text-accent-primary">Up to date ({a.current})</span>
                 ) : (
-                  <span className="badge bg-white/10 text-zinc-400">Not from Modrinth, check manually</span>
+                  <span className="badge bg-bg-elevated text-text-secondary">Not from Modrinth, check manually</span>
                 )}
               </li>
             ))}
-            {!updates.addons.length && !updates.paper && <li className="py-2 text-zinc-400">Nothing to check yet. Install a {word} first and it will appear here.</li>}
+            {!updates.addons.length && !updates.paper && <li className="py-2 text-text-secondary">Nothing to check yet. Install a {word} first and it will appear here.</li>}
           </ul>
         )}
       </PanelCard>
       <PanelCard className="space-y-4">
-        <h3 className="font-semibold text-white">Find &amp; install</h3>
+        <h3 className="font-semibold text-text-primary">Find &amp; install</h3>
         <AddonGrid
           serverId={serverId}
           projectType={modded ? "mod" : "plugin"}
