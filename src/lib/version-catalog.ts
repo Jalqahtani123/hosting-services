@@ -33,8 +33,9 @@ import {
  *   Fabric   https://meta.fabricmc.net/v2/versions/game
  *   Forge    https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json
  *   NeoForge https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge
- * BungeeCord: ci.md-5.net 301-redirects to hub.spigotmc.org/jenkins, which answered 404 from the build sandbox, so BungeeCord
- * uses the built-in list ("latest") and the image downloads the newest build.
+ * BungeeCord: no catalog. The image downloads the newest build from ci.md-5.net (the jar URL 301-redirects to hub.spigotmc.org
+ * and the image's HTTP client follows redirects), so BungeeCord uses the built-in list ("latest").
+ * Velocity: the picked id is sent to the image as VELOCITY_VERSION (see normalizeVelocityVersion); ids must be published Fill ids.
  */
 const FETCH_TIMEOUT_MS = 10_000;
 

@@ -20,6 +20,7 @@ import { ToolTabs } from "./tool-tabs";
 import { PanelHeader } from "./header";
 import { CommandPalette } from "./command-palette";
 import { GraceBanner } from "./grace-banner";
+import { isProxy } from "@/lib/minecraft";
 import { ConsolePro } from "./console-pro";
 import { LiveResources } from "./resources";
 import { VersionsTool } from "./versions";
@@ -182,7 +183,7 @@ function Panel(props: Props) {
                 {tool === "console" && (
                   <>
                     {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
-                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} onTool={pick} locks={locks} />
+                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} onTool={pick} locks={locks} isProxy={isProxy(server.software)} />
                     <LiveResources history={history} />
                   </>
                 )}

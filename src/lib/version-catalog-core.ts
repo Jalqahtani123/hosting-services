@@ -3,6 +3,7 @@
  * unit-tested against recorded fixtures in tests/fixtures/version-catalog (trimmed real responses).
  */
 import type { Software } from "@prisma/client";
+import { recommendedJava } from "./java";
 import { BEDROCK_VERSIONS, BUNGEECORD_VERSIONS, versionsFor } from "./minecraft";
 
 export type Channel = "stable" | "snapshot" | "old";
@@ -301,11 +302,21 @@ function majorKey(id: string): string | null {
 }
 
 /** Plain-English risk of moving a server between two versions. Worlds are never deleted by a switch; downgrades can corrupt them. */
-export function describeVersionChange(from: string, to: string): VersionChange {
+export function describeVersionChange(from: string, to: string, software?: string): VersionChange {
   if (from === to) return { kind: "same", major: false, message: null };
   // compareVersionIds sorts newest first, so a positive result means `to` is older than `from`
   const older = compareVersionIds(to, from) > 0;
   const major = (majorKey(from) ?? from) !== (majorKey(to) ?? to);
+  if (software === "VELOCITY" || software === "BUNGEECORD") {
+    // proxies hold no worlds: the change is a different proxy build (and possibly Java) on the next start
+    const name = software === "VELOCITY" ? "Velocity" : "BungeeCord";
+    const java = recommendedJava(to, software);
+    return {
+      kind: older ? "downgrade" : "upgrade",
+      major,
+      message: `The proxy starts ${name} ${to} the next time it starts or restarts, on Java ${java} or newer (the Java is raised automatically when the version needs it). Your config files are kept and your backend servers are not affected.`,
+    };
+  }
   if (older) return { kind: "downgrade", major, message: `Going back from ${from} to ${to} can corrupt worlds that were already saved by a newer version. Take a backup first. Your worlds and files are not deleted.` };
   return { kind: "upgrade", major, message: major ? `${from} to ${to} is a major version change. Worlds are upgraded in place and cannot go back to the older version. Plugins and mods may need updating. Take a backup first. Your worlds and files are not deleted.` : null };
 }

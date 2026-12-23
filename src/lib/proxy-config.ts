@@ -30,8 +30,9 @@ export function defaultVelocityToml(opts: { motd?: string; maxPlayers?: number }
     "announce-forge = false",
     "",
     "[servers]",
-    "# Add your backend servers here, for example:",
+    "# Add your backend servers here. Use your backend's public address and ITS port from its Connect panel (25600-25699), for example:",
     '# lobby = "203.0.113.10:25601"',
+    "# Restart this proxy after editing this file.",
     "",
     "try = []",
     "",
@@ -77,10 +78,11 @@ export function defaultBungeeYml(opts: { motd?: string; maxPlayers?: number } = 
     "  tab_size: 60",
     "  force_default_server: false",
     "servers:",
-    "  # Replace this placeholder with your real backend server address.",
+    "  # Replace the address below with your backend's public address and ITS port from its Connect panel (25600-25699).",
+    "  # Restart this proxy after editing this file.",
     "  lobby:",
     "    motd: '&1Lobby'",
-    "    address: 127.0.0.1:25565",
+    "    address: 203.0.113.10:25601 # replace with your backend's address:port",
     "    restricted: false",
     "disabled_commands:",
     "- disabledcommandhere",
@@ -146,19 +148,27 @@ export function planProxyFiles(
 export const PROXY_BACKEND_WARNING =
   "Backend servers must only accept connections from the proxy. Firewall the backend ports (or bind them to a private address) and set online-mode=false only on backends that the proxy alone can reach. If players can connect to a backend directly, they can skip the proxy login and pretend to be any player (UUID spoofing).";
 
+/** Shown with every backend: how the proxy reaches it, and what to do when that fails. */
+export const PROXY_NETWORK_NOTE =
+  "The proxy reaches a backend through the same address:port players use (its own port from its Connect panel, 25600-25699, never 25565). This depends on the host's Docker networking: if players cannot join through the proxy, ask staff/support.";
+
+export const PROXY_SECRET_NOTE = "Do not delete forwarding.secret: a new one is generated and your backends will stop accepting the proxy.";
+
 export function velocityBackendSteps(): string[] {
   return [
-    "On every backend server set online-mode=false in server.properties.",
-    "Paper 1.19.1 and newer: in config/paper-global.yml set proxies.velocity.enabled to true, online-mode to true, and secret to the forwarding secret.",
-    "Older Paper: use a Velocity forwarding plugin such as the legacy BungeeCord forwarding mode and match it in velocity.toml.",
+    "In velocity.toml add each backend under [servers] as name = \"address:port\", using the backend's own port from its Connect panel (25600-25699), and list it in try. Then restart this proxy: nothing restarts it for you.",
+    "Paper 1.19.1 and newer (also Purpur and Folia): set online-mode=false in the backend's server.properties and, in config/paper-global.yml, set proxies.velocity.enabled to true, online-mode to true, and secret to the forwarding secret. Restart the backend afterwards.",
+    "Fabric: install the FabricProxy-Lite mod and set the forwarding secret in its config. Restart the backend afterwards.",
+    "Vanilla servers cannot use Velocity modern forwarding, and Forge has no built-in support (it needs a third-party forwarding mod), so without one they cannot sit behind this proxy with correct player identity.",
     "Block direct access to every backend port so only the proxy can reach it.",
   ];
 }
 
 export function bungeeBackendSteps(): string[] {
   return [
-    "On every backend server set online-mode=false in server.properties.",
-    "In spigot.yml set settings.bungeecord to true.",
+    "In config.yml add each backend under servers: with address: host:port, using the backend's own port from its Connect panel (25600-25699), and set ip_forward: true. Then restart this proxy: nothing restarts it for you.",
+    "On every backend set online-mode=false in server.properties and, in spigot.yml, set bungeecord: true under settings. Restart each backend afterwards.",
+    "Vanilla servers cannot use BungeeCord forwarding, and Forge has no built-in support (it needs a third-party forwarding mod), so without one they cannot sit behind this proxy with correct player identity.",
     "Block direct access to every backend port so only the proxy can reach it. BungeeCord forwarding is not signed, so an exposed backend lets anyone log in as any player.",
   ];
 }

@@ -41,7 +41,21 @@ export const JAVA_VERSIONS: string[] = [
   "1.8.9",
 ];
 
-export const VELOCITY_VERSIONS = ["3.4.0", "3.3.0"];
+/** Static fallback: ids published on PaperMC Fill (3.5.1 is RECOMMENDED, Java 21). The first entry is the default. */
+export const VELOCITY_VERSIONS = ["3.5.1", "3.4.0", "3.3.0-SNAPSHOT"];
+
+/** mc-image-helper's `--version` grammar for install-paper. */
+const VELOCITY_ID = /^\d+\.\d+(\.\d+)?(-SNAPSHOT|-pre\d+)?$/;
+
+/**
+ * The concrete Fill id to inject as VELOCITY_VERSION, or null (= let the image pick the newest stable build).
+ * The legacy stored id "3.3.0" is not published on Fill (only 3.3.0-SNAPSHOT). Nothing unvalidated is ever returned.
+ */
+export function normalizeVelocityVersion(version: string | null | undefined): string | null {
+  const v = (version ?? "").trim();
+  if (v === "3.3.0") return "3.3.0-SNAPSHOT";
+  return VELOCITY_ID.test(v) ? v : null;
+}
 /** BungeeCord has one rolling build line; the image always downloads the newest build. */
 export const BUNGEECORD_VERSIONS = ["latest"];
 export const BEDROCK_VERSIONS = ["LATEST", "1.21.120", "1.21.100", "1.21.80", "1.21.50"];

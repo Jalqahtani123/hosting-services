@@ -71,7 +71,7 @@ export function localizeCheckoutMessage(msg: string, lang: Lang): string {
 /** Java compatibility text from src/lib/java.ts (only the warn / block messages are ever shown). */
 export function localizeJavaMessage(msg: string, lang: Lang): string {
   if (lang === "en") return msg;
-  let m = msg.match(/^(Velocity|BungeeCord) needs at least Java (\d+)\. Java (\d+) will not start this proxy\.$/);
+  let m = msg.match(/^(Velocity(?: 4\.x)?|BungeeCord) needs at least Java (\d+)\. Java (\d+) will not start this proxy\.$/);
   if (m) return translate(lang, "java.proxyNeeds", { name: m[1], min: m[2], java: m[3] });
   m = msg.match(/^Minecraft (\S+) needs at least Java (\d+)\. Java (\d+) will not start this server\.$/);
   if (m) return translate(lang, "java.mcNeeds", { v: m[1], need: m[2], java: m[3] });
