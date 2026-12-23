@@ -48,3 +48,14 @@ test("/servers shows the network showcase above the community directory; /deploy
   await expect(page).toHaveURL(/\/order\?ram=8/);
   await expect(page.getByTestId("ram-value").first()).toHaveText("8");
 });
+
+test("home trust row and /configure hosting strip render without overflow at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + "/");
+  await expect(page.getByTestId("trust-badges")).toBeVisible();
+  await expect(page.getByTestId("trust-badges").locator("li")).toHaveCount(4);
+  await page.goto(BASE + "/configure");
+  await expect(page.getByTestId("hosting-strip")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow).toBe(false);
+});

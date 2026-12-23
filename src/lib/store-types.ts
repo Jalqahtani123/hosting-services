@@ -70,6 +70,12 @@ export type StoreNetworkMode = {
   isFeatured: boolean;
 };
 
+/** Customer-safe facts about the primary online node: region label only, plus measured uptime when enough days exist. */
+export type StoreHosting = {
+  region: string | null;
+  uptime: { pct: number; days: number } | null;
+};
+
 export type StoreData = {
   settings: StoreSettings;
   presets: StorePreset[];
@@ -79,5 +85,7 @@ export type StoreData = {
   planConfig: PlanConfig;
   /** Visible packages (empty unless the package mode shows them) */
   packages: StorePackage[];
+  /** Primary ONLINE node (absent when none is online) */
+  hosting?: StoreHosting | null;
   lang?: import("./i18n-dict").Lang;
 };

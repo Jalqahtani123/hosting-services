@@ -4,7 +4,9 @@ import { isDemoActive } from "./sandbox-mode";
 import { prisma } from "./prisma";
 import { getSettings, toPublicSettings } from "./settings";
 import { getCapacity } from "./capacity";
-import type { StoreData, StoreSettings } from "./store-types";
+import type { StoreData, StoreHosting, StoreSettings } from "./store-types";
+import { qatarDay } from "./uptime";
+import { summarizeUptime } from "./uptime-summary";
 import { availableGateways } from "./gateways";
 import type { Lang } from "./i18n-dict";
 import { getPackages, getPlanConfig } from "./plan-config-server";
@@ -32,6 +34,23 @@ export async function getNetworkModes(): Promise<StoreData["network"]> {
   }));
 }
 
+const DAY_MS = 86_400_000;
+
+/** Region and measured uptime of the first ONLINE node: two small indexed reads, nothing internal (no IP or host). */
+export async function getHosting(now = new Date()): Promise<StoreHosting | null> {
+  const today = qatarDay(now);
+  const from = new Date(today.getTime() - 29 * DAY_MS);
+  const node = await prisma.node.findFirst({ where: { status: "ONLINE" }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: { id: true, region: true } }).catch(() => null);
+  if (!node) return null;
+  const trimmed = node.region.trim();
+  // the schema default region is "Local": never present it as a place
+  const region = trimmed && trimmed.toLowerCase() !== "local" ? trimmed : null;
+  const rows = await prisma.uptimeDay.findMany({ where: { nodeId: node.id, day: { gte: from } }, select: { day: true, upMinutes: true, totalMinutes: true } }).catch(() => []);
+  const uptime = summarizeUptime(rows, today);
+  if (!region && !uptime) return null;
+  return { region, uptime };
+}
+
 export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): StoreSettings {
   const p = toPublicSettings(s);
   return {
@@ -54,12 +73,13 @@ export function toStoreSettings(s: Awaited<ReturnType<typeof getSettings>>): Sto
 }
 
 export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
-  const [settings, presets, cap, network, planConfig] = await Promise.all([
+  const [settings, presets, cap, network, planConfig, hosting] = await Promise.all([
     getSettings(),
     prisma.serverPreset.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     getCapacity(),
     getNetworkModes(),
     getPlanConfig(),
+    getHosting(),
   ]);
   const packages = planConfig.packageMode === "SLIDER_ONLY" ? [] : dedupePackages(await getPackages().catch(() => []));
   return {
@@ -77,6 +97,7 @@ export async function getStoreData(lang: Lang = "en"): Promise<StoreData> {
       itemCount: Array.isArray(p.items) ? p.items.length : 0,
     })),
     lang,
+    hosting,
     network,
     planConfig,
     packages,
