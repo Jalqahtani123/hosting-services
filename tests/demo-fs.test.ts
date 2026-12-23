@@ -18,7 +18,9 @@ import {
   initialFs,
   isEditableName,
   joinPath,
+  folderList,
   listDir,
+  moveNodes,
   parentOf,
   renameNode,
   reservedJarNames,
@@ -27,8 +29,10 @@ import {
   uploadFile,
   withPluginJars,
   type DemoFs,
+  type MoveSkipReason,
   type FsResult,
 } from "@/lib/demo-fs";
+import { DICT } from "@/lib/i18n-dict";
 import { addDemoFile, createMockFile, resetDemoFiles, toggleDemoFile } from "@/lib/demo-files";
 
 const ok = (r: FsResult): DemoFs => {
@@ -338,5 +342,202 @@ describe("demo fs: reset restores the fixture exactly", () => {
     expect(fs).not.toEqual(initialFs());
     expect(initialFs()).toEqual(initialFs());
     expect(getNode(initialFs(), "/eula.txt")?.content).toContain("eula=true");
+  });
+});
+
+describe("moveNodes", () => {
+  const paths = (fs: DemoFs) => fs.map((n) => n.path).sort();
+  const jars = [{ name: "Vault.jar", size: 1000, enabled: true, temp: false }] as never;
+  const reserved = reservedJarNames(jars);
+
+  it("moves a file into an existing folder and keeps its node data", () => {
+    const base = initialFs();
+    const r = moveNodes(base, ["/ops.json"], "/config");
+    expect(r.moved).toEqual(["/config/ops.json"]);
+    expect(r.skipped).toEqual([]);
+    expect(getNode(r.fs, "/ops.json")).toBeUndefined();
+    expect(getNode(r.fs, "/config/ops.json")?.content).toBe(getNode(base, "/ops.json")?.content);
+    expect(base).toEqual(initialFs());
+  });
+  it("moves a folder with every descendant and rewrites their paths", () => {
+    const r = moveNodes(initialFs(), ["/world"], "/backups");
+    expect(r.moved).toEqual(["/backups/world"]);
+    expect(getNode(r.fs, "/backups/world/region/r.0.0.mca")).toBeDefined();
+    expect(r.fs.some((n) => n.path === "/world" || n.path.startsWith("/world/"))).toBe(false);
+    expect(listDir(r.fs, "/backups/world/region").map((n) => baseName(n.path))).toEqual(["r.-1.0.mca", "r.0.0.mca"]);
+  });
+  it("keeps the node count and the totals", () => {
+    const base = initialFs();
+    const r = moveNodes(base, ["/world", "/ops.json"], "/backups");
+    expect(r.fs).toHaveLength(base.length);
+    expect(fsTotals(r.fs)).toEqual(fsTotals(base));
+  });
+  it("moving to the root works, and the current parent is a no-op ('same')", () => {
+    const up = moveNodes(initialFs(), ["/config/paper-global.yml"], "/");
+    expect(up.moved).toEqual(["/paper-global.yml"]);
+    const same = moveNodes(initialFs(), ["/ops.json"], "/");
+    expect(same.moved).toEqual([]);
+    expect(same.skipped).toEqual([{ path: "/ops.json", reason: "same" }]);
+    expect(same.fs).toHaveLength(initialFs().length);
+  });
+  it("refuses a folder moved into itself or its own descendant", () => {
+    const base = initialFs();
+    expect(moveNodes(base, ["/world"], "/world").skipped).toEqual([{ path: "/world", reason: "self" }]);
+    expect(moveNodes(base, ["/world"], "/world/region").skipped).toEqual([{ path: "/world", reason: "self" }]);
+    expect(moveNodes(base, ["/world"], "/world/region").fs).toBe(base);
+  });
+  it("refuses locked folders and managed jars", () => {
+    const base = withPluginJars(initialFs(), jars);
+    expect(moveNodes(base, ["/plugins"], "/config").skipped).toEqual([{ path: "/plugins", reason: "protected" }]);
+    const jar = moveNodes(base, ["/plugins/Vault.jar"], "/config");
+    expect(jar.moved).toEqual([]);
+    expect(jar.skipped).toEqual([{ path: "/plugins/Vault.jar", reason: "managed" }]);
+    expect(jar.fs).toBe(base);
+  });
+  it("refuses a name that exists in the destination, case-insensitively, without overwriting", () => {
+    let fs = initialFs();
+    const made = createFile(fs, "/config", "OPS.JSON");
+    if (!made.ok) throw new Error("setup");
+    fs = made.fs;
+    const r = moveNodes(fs, ["/ops.json"], "/config");
+    expect(r.skipped).toEqual([{ path: "/ops.json", reason: "exists" }]);
+    expect(r.fs).toBe(fs);
+    expect(getNode(r.fs, "/ops.json")).toBeDefined();
+  });
+  it("respects the jar names the Plugins tab owns when moving into /plugins", () => {
+    let fs = initialFs();
+    for (const name of ["vault.JAR.disabled", "Other.jar"]) {
+      const up = uploadFile(fs, "/config", { name, size: 10 });
+      if (!up.ok) throw new Error("setup");
+      fs = up.fs;
+    }
+    const res = moveNodes(fs, ["/config/vault.JAR.disabled", "/config/Other.jar"], "/plugins", { reserved });
+    expect(res.skipped).toEqual([{ path: "/config/vault.JAR.disabled", reason: "reserved" }]);
+    expect(res.moved).toEqual(["/plugins/Other.jar"]);
+    expect(unmanagedJarKeys(res.fs).has("other.jar")).toBe(true);
+    // without the reserved set the same move is allowed (the model only knows what it is told)
+    expect(moveNodes(fs, ["/config/vault.JAR.disabled"], "/plugins").moved).toEqual(["/plugins/vault.JAR.disabled"]);
+  });
+  it("a mixed selection reports partial results with a reason per skipped item, in sorted order", () => {
+    const base = initialFs();
+    const r = moveNodes(base, ["/server.jar", "/plugins", "/ops.json", "/config"], "/config");
+    expect(r.moved).toEqual(["/config/ops.json", "/config/server.jar"]);
+    expect(r.skipped).toEqual([{ path: "/config", reason: "self" }, { path: "/plugins", reason: "protected" }]);
+  });
+  it("an item inside another selected item travels with it", () => {
+    const r = moveNodes(initialFs(), ["/world/region", "/world", "/world/level.dat"], "/backups");
+    expect(r.moved).toEqual(["/backups/world"]);
+    expect(r.skipped).toEqual([]);
+    expect(getNode(r.fs, "/backups/world/level.dat")).toBeDefined();
+  });
+  it("the destination must exist and be a folder", () => {
+    const base = initialFs();
+    for (const dest of ["/nope", "/ops.json", "/world/missing", ""]) {
+      const r = moveNodes(base, ["/ops.json", "/eula.txt"], dest);
+      expect(r.moved, dest).toEqual([]);
+      expect(r.skipped.map((x) => x.reason), dest).toEqual(["notFound", "notFound"]);
+      expect(r.fs).toBe(base);
+    }
+  });
+  it("unknown paths and traversal strings are skipped, never followed", () => {
+    const base = initialFs();
+    const r = moveNodes(base, ["/missing.txt", "/../etc/passwd", "../ops.json", "/config/../ops.json", "//ops.json", "/", ""], "/config");
+    expect(r.moved).toEqual([]);
+    expect(r.skipped.every((x) => x.reason === "notFound")).toBe(true);
+    expect(moveNodes(base, ["/ops.json"], "/config/../world").moved).toEqual([]);
+    expect(moveNodes(base, ["/ops.json"], "/config/..").moved).toEqual([]);
+    expect(paths(r.fs)).toEqual(paths(base));
+  });
+  it("is deterministic and Reset equals the fixture", () => {
+    const a = moveNodes(initialFs(), ["/world", "/ops.json", "/server.jar"], "/backups");
+    const b = moveNodes(initialFs(), ["/server.jar", "/ops.json", "/world"], "/backups");
+    expect(a).toEqual(b);
+    expect(initialFs()).toEqual(initialFs());
+    expect(a.fs).not.toEqual(initialFs());
+  });
+  const withSiblings = (): DemoFs => {
+    let fs = initialFs();
+    for (const [d, n] of [["/", "world2"], ["/", "Config2"]] as const) {
+      const r = createFolder(fs, d, n);
+      if (!r.ok) throw new Error("setup");
+      fs = r.fs;
+    }
+    return fs;
+  };
+  it("a shared name prefix is not ancestry: /world2 and /world move into each other", () => {
+    const fs = withSiblings();
+    const a = moveNodes(fs, ["/world2"], "/world");
+    expect(a.moved).toEqual(["/world/world2"]);
+    expect(a.skipped).toEqual([]);
+    const b = moveNodes(fs, ["/world"], "/world2");
+    expect(b.moved).toEqual(["/world2/world"]);
+    expect(b.skipped).toEqual([]);
+    const both = moveNodes(fs, ["/world2", "/world/level.dat"], "/backups");
+    expect(both.moved).toEqual(["/backups/level.dat", "/backups/world2"]);
+    expect(both.skipped).toEqual([]);
+  });
+  it("duplicate input paths move once", () => {
+    const r = moveNodes(initialFs(), ["/ops.json", "/ops.json"], "/config");
+    expect(r.moved).toEqual(["/config/ops.json"]);
+    expect(r.skipped).toEqual([]);
+  });
+  it("a folder cannot move into a case-variant clash", () => {
+    let fs = initialFs();
+    const r0 = createFolder(fs, "/world", "Config");
+    if (!r0.ok) throw new Error("setup");
+    fs = r0.fs;
+    const r = moveNodes(fs, ["/config"], "/world");
+    expect(r.skipped).toEqual([{ path: "/config", reason: "exists" }]);
+    expect(r.fs).toBe(fs);
+  });
+  it("is idempotent: repeating a finished move moves nothing and returns the same tree", () => {
+    const first = moveNodes(initialFs(), ["/world", "/ops.json"], "/backups");
+    const again = moveNodes(first.fs, first.moved, "/backups");
+    expect(again.moved).toEqual([]);
+    expect(again.skipped.every((x) => x.reason === "same")).toBe(true);
+    expect(again.fs).toBe(first.fs);
+  });
+  it("keeps the tree consistent in every scenario: same count, unique names per folder, parents exist, data kept", () => {
+    const reservedSet = reservedJarNames([{ name: "Vault.jar", size: 1, enabled: true, temp: false }] as never);
+    const scenarios: [string[], string][] = [
+      [["/world", "/ops.json"], "/backups"],
+      [["/world/region", "/config", "/logs"], "/plugins/LuckPerms"],
+      [["/server.jar", "/plugins", "/config"], "/config"],
+      [["/config/paper-global.yml", "/eula.txt", "/world/level.dat"], "/"],
+      [["/backups", "/logs"], "/plugins"],
+      [["/ops.json", "/whitelist.json"], "/plugins"],
+    ];
+    for (const [sel, dest] of scenarios) {
+      let base = initialFs();
+      const dup = createFolder(base, "/config", "OPS.json");
+      if (dup.ok) base = dup.fs;
+      const r = moveNodes(base, sel, dest, { reserved: reservedSet });
+      expect(r.fs, JSON.stringify([sel, dest])).toHaveLength(base.length);
+      const seen = new Set<string>();
+      for (const n of r.fs) {
+        const key = n.path.toLowerCase();
+        expect(seen.has(key), `duplicate ${n.path}`).toBe(false);
+        seen.add(key);
+        expect(n.path.startsWith("/") && !n.path.includes("//") && !n.path.endsWith("/")).toBe(true);
+        const parent = parentOf(n.path);
+        expect(parent === "/" || getNode(r.fs, parent)?.kind === "dir", `parent of ${n.path}`).toBe(true);
+      }
+      const sig = (fs: DemoFs) => fs.map((n) => `${baseName(n.path)}|${n.kind}|${n.size}|${n.content ?? ""}`).sort();
+      expect(sig(r.fs)).toEqual(sig(base));
+    }
+  });
+  it("every skip reason has English and Arabic copy", () => {
+    const reasons: MoveSkipReason[] = ["notFound", "managed", "protected", "same", "self", "exists", "reserved"];
+    for (const r of reasons) {
+      expect(DICT[`demo.fm.move.reason.${r}`]?.en, r).toBeTruthy();
+      expect(/[\u0600-\u06FF]/.test(DICT[`demo.fm.move.reason.${r}`]?.ar ?? ""), r).toBe(true);
+    }
+    expect(readFileSync(path.resolve(__dirname, "../src/lib/demo-fs.ts"), "utf8")).toContain('export type MoveSkipReason = "notFound" | "managed" | "protected" | "same" | "self" | "exists" | "reserved"');
+  });
+  it("folderList is a depth-first folder tree starting at the root", () => {
+    const l = folderList(initialFs());
+    expect(l[0]).toEqual({ path: "/", depth: 0 });
+    expect(l.map((f) => f.path)).toEqual(["/", "/backups", "/config", "/logs", "/plugins", "/plugins/LuckPerms", "/world", "/world/region"]);
+    expect(l.find((f) => f.path === "/plugins/LuckPerms")?.depth).toBe(2);
   });
 });

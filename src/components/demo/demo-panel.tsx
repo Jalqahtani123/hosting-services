@@ -14,8 +14,11 @@ import {
   TRANSITION_MS,
   crashTransition,
   fixTransition,
+  pushPhase,
   runDemoCommand,
   sampleMetrics,
+  sampleSeries,
+  type DemoPhase,
   type DemoState,
   type DemoTabId,
 } from "@/lib/demo-sim";
@@ -24,6 +27,7 @@ import { resetDemoFiles, type DemoFile } from "@/lib/demo-files";
 import { translate, type Lang } from "@/lib/i18n-dict";
 import { DemoProvider } from "./demo-context";
 import { DemoHeader, DemoPills, DemoRail, DemoSummary } from "./demo-chrome";
+import { DemoChart } from "./demo-chart";
 import { DoctorSection } from "./demo-doctor";
 import { DemoFileManager } from "./demo-file-manager";
 import { PluginsTab } from "./demo-plugins-tab";
@@ -43,6 +47,8 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
   const [tab, setTab] = useState<DemoTabId>(initialTab);
   const [state, setState] = useState<DemoState>("ONLINE");
   const [tick, setTick] = useState(0);
+  const [phases, setPhases] = useState<readonly DemoPhase[]>([{ state: "ONLINE", from: 0 }]);
+  const tickRef = useRef(0);
   const [lines, setLines] = useState<string[]>(BOOT_LINES);
   const [cmd, setCmd] = useState("");
   const [crashed, setCrashed] = useState(false);
@@ -55,9 +61,13 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
   const logEnd = useRef<HTMLDivElement>(null);
 
   const metrics = sampleMetrics(state, tick);
+  const series = useMemo(() => sampleSeries(phases, tick), [phases, tick]);
 
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 1500);
+    const id = setInterval(() => {
+      tickRef.current += 1;
+      setTick(tickRef.current);
+    }, 1500);
     const pending = timers.current;
     return () => {
       clearInterval(id);
@@ -71,6 +81,11 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines]);
 
+  /** Every status change goes through here so the console chart knows when the server went down or came back. */
+  const enter = useCallback((next: DemoState) => {
+    setState(next);
+    setPhases((p) => pushPhase(p, next, tickRef.current));
+  }, []);
   const log = useCallback((...add: string[]) => setLines((l) => [...l, ...add].slice(-MAX_LINES)), []);
   const later = useCallback((fn: () => void) => {
     timers.current.push(setTimeout(fn, TRANSITION_MS));
@@ -105,7 +120,7 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
   const simulateCrash = () => {
     const next = crashTransition(state);
     if (!next) return;
-    setState(next);
+    enter(next);
     setCrashed(true);
     log(...DEMO_CRASH_LOG);
   };
@@ -113,10 +128,10 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
   const applyFix = () => {
     const t = fixTransition();
     setCrashed(false);
-    setState(t.during);
+    enter(t.during);
     log("[Demo] view-distance set to 8 in server.properties", "[Server thread/INFO]: Starting minecraft server version 1.21.4");
     later(() => {
-      setState(t.after);
+      enter(t.after);
       log("[Server thread/INFO]: Done (3.1s)! For help, type \"help\"");
     });
   };
@@ -136,6 +151,7 @@ function Sim({ lang, initialTab }: { lang: Lang; initialTab: DemoTabId }) {
                 <button type="submit" className="btn-primary btn-sm min-h-11 lg:min-h-9">{tr("demo.con.send")}</button>
               </form>
             </div>
+            <DemoChart series={series} state={state} />
             <DoctorSection lang={lang} live={{ state, crashed, onSimulate: simulateCrash, onFix: applyFix }} />
           </div>
         );

@@ -168,4 +168,25 @@ describe("round 2 regressions", () => {
   it("pasting past the cap shows the too-large message instead of truncating silently", () => {
     expect(read("src/components/demo/demo-file-manager.tsx")).toContain('v.length > MAX_EDIT_CHARS ? tr("demo.fm.err.editTooLarge")');
   });
+
+  it("file manager moves: row drags carry a custom type, never reach the upload path, and a dialog is the keyboard/touch path", () => {
+    const src = read("src/components/demo/demo-file-manager.tsx");
+    expect(src).toContain('const ROW_DRAG = "application/x-demo-fm-paths"');
+    // internal drags are answered before the upload zone looks at the event, in both directions
+    expect(src.indexOf("isRowDrag(e.dataTransfer)) {")).toBeGreaterThan(-1);
+    expect(src.indexOf("isRowDrag(e.dataTransfer)) {")).toBeLessThan(src.indexOf("if (!hasFiles(e.dataTransfer)) return;"));
+    expect(src.match(/addFiles\(/g)).toHaveLength(2); // the OS drop handler and the file input only
+    expect(src).toContain("draggable={!guarded(e)}");
+    expect(src).toContain('data-testid="demo-fm-move-selected"');
+    expect(src).toContain("moveNodes(fsRef.current, paths, dest, { reserved })");
+    expect(src).not.toMatch(/aria-grabbed/);
+    expect(src).not.toMatch(/dropCls[^\n]*indigo|ring-indigo/);
+  });
+  it("the move picker is a labelled radio list with logical indentation", () => {
+    const src = read("src/components/demo/demo-move-dialog.tsx");
+    expect(src).toContain('role="radiogroup"');
+    expect(src).toContain('type="radio"');
+    expect(src).toContain("paddingInlineStart");
+    expect(src).not.toMatch(/paddingLeft|marginLeft/);
+  });
 });

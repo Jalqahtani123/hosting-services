@@ -48,6 +48,51 @@ export function sampleMetrics(state: DemoState, tick: number): Metrics {
   return { cpu: 0, ramMb: 0, tps: 0, players: 0 };
 }
 
+/** Network traffic (in + out, KB/s) of the demo server; zero when it is down. */
+export function sampleNet(state: DemoState, tick: number): number {
+  const wave = Math.sin(tick / 4);
+  if (state === "ONLINE") return Math.max(0, Math.round((38 + wave * 12 + jitter(tick + 11) * 5) * 10) / 10);
+  if (state === "STARTING") return Math.max(0, Math.round((9 + jitter(tick + 5) * 3) * 10) / 10);
+  return 0;
+}
+
+/** The tick at which the server entered a state. The first entry is the state at tick 0 (and before). */
+export type DemoPhase = { state: DemoState; from: number };
+export const MAX_SERIES_POINTS = 120;
+export const SERIES_POINTS = 60;
+/** Adds a state change and drops history no chart window can show: every phase inside the window, plus the one phase in force at its start (so older ticks keep the right state). Hard-capped. */
+export function pushPhase(phases: readonly DemoPhase[], state: DemoState, tick: number): DemoPhase[] {
+  const edge = tick - MAX_SERIES_POINTS;
+  const all = [...phases, { state, from: tick }];
+  let base = -1;
+  all.forEach((p, i) => { if (p.from <= edge) base = i; });
+  return all.slice(Math.max(base, 0)).slice(-64);
+}
+export type DemoSeries = { cpu: number[]; net: number[] };
+
+/**
+ * The last `n` samples (oldest first, ending at `tick`) of CPU % and network KB/s for the console chart. Each point uses
+ * the state the server was in at that tick, so a simulated crash shows as a drop to zero. Pure: the same arguments always
+ * give the same arrays, and the length is bounded.
+ */
+export function sampleSeries(phases: readonly DemoPhase[], tick: number, n: number = SERIES_POINTS): DemoSeries {
+  const count = Math.max(2, Math.min(MAX_SERIES_POINTS, Math.floor(n) || 0));
+  const stateAt = (t: number): DemoState => {
+    let st: DemoState = phases[0]?.state ?? "ONLINE";
+    for (const p of phases) if (p.from <= t) st = p.state;
+    return st;
+  };
+  const cpu: number[] = [];
+  const net: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = tick - (count - 1) + i;
+    const st = stateAt(t);
+    cpu.push(Math.max(0, Math.min(100, sampleMetrics(st, t).cpu)));
+    net.push(sampleNet(st, t));
+  }
+  return { cpu, net };
+}
+
 export const pct = (value: number, max: number) => Math.max(0, Math.min(100, Math.round((value / max) * 100)));
 
 /* ── Console ───────────────────────────────────────────────────────────── */
