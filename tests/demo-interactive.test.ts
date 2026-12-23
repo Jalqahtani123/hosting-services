@@ -122,8 +122,10 @@ describe("demo panel content", () => {
     expect(html).toContain("Files stay in your browser and are never uploaded.");
     expect(html).toMatch(/role="alert"[^>]*data-testid="demo-files-error"/);
   });
-  it("renders the doctor with the three samples and a log role", () => {
-    for (const label of ["Out of memory", "Port busy", "EULA"]) expect(html).toContain(label);
+  it("renders the doctor with the five samples and a log role", () => {
+    for (const label of ["Out of memory", "Port busy", "EULA", "Wrong version", "Damaged chunk"]) expect(html).toContain(label);
+    const ar = renderToStaticMarkup(createElement(DemoPanel, { lang: "ar" }));
+    for (const k of ["demo.doc.tab.plugin", "demo.doc.tab.chunk"]) expect(ar).toContain(translate("ar", k));
     expect(html).toMatch(/role="log"[^>]*aria-label="Sample console log"/);
     expect(html).toContain("Add more RAM");
     expect(html).toContain("OutOfMemoryError");

@@ -5,19 +5,24 @@ import { AlertTriangle, CheckCircle2, Info, Loader2, Stethoscope, X, XCircle } f
 import { useAction } from "@/components/ui/use-action";
 import { acceptEula, setJavaVersion } from "@/actions/tools";
 import { diagnoseLog, type DiagnosisFix, type DiagnosisSeverity } from "@/lib/log-diagnosis";
+import { dxDetail, dxFixLabel, dxSeverity, dxText, dxTitle, dxUi } from "@/lib/dx-text";
+import type { Lang } from "@/lib/i18n-dict";
 import { cn } from "@/lib/utils";
 import type { ToolId } from "./tools";
+import { DiagnosisSteps, DxText } from "./diagnosis-view";
 
-const SEVERITY: Record<DiagnosisSeverity, { box: string; icon: React.ReactNode; label: string }> = {
-  bad: { box: "border-red-500/30 bg-red-500/10", icon: <XCircle className="h-4 w-4 text-red-400" />, label: "Problem" },
-  warn: { box: "border-amber-400/30 bg-amber-400/10", icon: <AlertTriangle className="h-4 w-4 text-amber-300" />, label: "Warning" },
-  info: { box: "border-white/15 bg-white/[0.08]", icon: <Info className="h-4 w-4 text-zinc-300" />, label: "Heads up" },
+const SEVERITY: Record<DiagnosisSeverity, { box: string; icon: React.ReactNode }> = {
+  bad: { box: "border-red-500/30 bg-red-500/10", icon: <XCircle className="h-4 w-4 text-red-400" /> },
+  warn: { box: "border-amber-400/30 bg-amber-400/10", icon: <AlertTriangle className="h-4 w-4 text-amber-300" /> },
+  info: { box: "border-white/15 bg-white/[0.08]", icon: <Info className="h-4 w-4 text-zinc-300" /> },
 };
 
 /** Console "Diagnose log" card: what is wrong in the recent output, in plain English, with a button that fixes or opens the right tool. */
 export function DiagnoseCard({
-  serverId, lines, locks, onTool, onClose,
+  serverId, lines, locks, onTool, onClose, lang = "en",
 }: {
+  /** the panel is English; the demo-style callers can pass their language */
+  lang?: Lang;
   serverId: string;
   lines: string[];
   locks?: Partial<Record<ToolId, string | null>>;
@@ -44,18 +49,18 @@ export function DiagnoseCard({
   }
 
   return (
-    <section className="border-b border-line bg-black/20 px-3 py-3 sm:px-4" aria-label="Log diagnosis" data-testid="diagnose-card">
+    <section className="border-b border-line bg-black/20 px-3 py-3 sm:px-4" aria-label={dxUi(lang, "title")} data-testid="diagnose-card">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-          <Stethoscope className="h-4 w-4 text-ice" /> Log diagnosis
-          <span className="text-xs font-normal text-zinc-500">{findings.length ? `${findings.length} found` : "all clear"}</span>
+          <Stethoscope className="h-4 w-4 text-ice" /> {dxUi(lang, "title")}
+          <span className="text-xs font-normal text-zinc-500">{findings.length ? dxUi(lang, "found", { n: findings.length }) : dxUi(lang, "clear")}</span>
         </h3>
-        <button className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8" onClick={onClose} aria-label="Close diagnosis"><X className="h-4 w-4" /></button>
+        <button className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white sm:h-8 sm:w-8" onClick={onClose} aria-label={dxUi(lang, "close")}><X className="h-4 w-4" /></button>
       </div>
       <div className="max-h-[min(22rem,50vh)] space-y-2 overflow-y-auto pr-0.5 scrollbar-thin">
         {findings.length === 0 && (
           <p className="flex items-center gap-2 rounded-xl border border-ice/25 bg-ice/10 px-3 py-2.5 text-sm text-ice">
-            <CheckCircle2 className="h-4 w-4 shrink-0" /> No known problems found in the recent console output.
+            <CheckCircle2 className="h-4 w-4 shrink-0" /> {dxUi(lang, "none")}
           </p>
         )}
         {findings.map((d) => {
@@ -64,12 +69,13 @@ export function DiagnoseCard({
           const done = (d.fix?.action === "acceptEula" && accepted) || (d.fix?.action === "setJava" && !!d.fix.value && javaSet);
           return (
             <article key={d.id} className={cn("flex min-w-0 flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-start sm:justify-between", s.box)} data-testid={`diagnosis-${d.id}`}>
-              <div className="min-w-0">
+              <div className="min-w-0 sm:flex-1">
                 <h4 className="flex items-start gap-2 text-sm font-semibold text-white">
-                  <span className="mt-0.5 shrink-0" title={s.label}>{s.icon}</span>
-                  <span className="min-w-0 break-words">{d.title}</span>
+                  <span className="mt-0.5 shrink-0" title={dxSeverity(lang, d.severity)}>{s.icon}</span>
+                  <span className="min-w-0 break-words"><DxText parts={dxTitle(lang, d)} /></span>
                 </h4>
-                <p className="mt-1 break-words text-xs text-zinc-300">{d.detail}</p>
+                <p className="mt-1 break-words text-xs text-zinc-300"><DxText parts={dxDetail(lang, d)} /></p>
+                <DiagnosisSteps d={d} lang={lang} />
               </div>
               {d.fix && (
                 <button
@@ -79,7 +85,7 @@ export function DiagnoseCard({
                   onClick={() => void apply(d.fix!)}
                 >
                   {pending && (d.fix.action === "acceptEula" || d.fix.action === "setJava") ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <CheckCircle2 className="h-3.5 w-3.5 text-ice" /> : null}
-                  {done ? (d.fix.action === "setJava" ? "Java switched, restart the server" : "Accepted, start the server") : d.fix.label}
+                  {done ? dxText(lang, d.fix.action === "setJava" ? "dx.fix.javaDone" : "dx.fix.eulaDone", d.fix.action === "setJava" ? "Java switched, restart the server" : "Accepted, start the server") : dxFixLabel(lang, d.fix)}
                 </button>
               )}
             </article>
