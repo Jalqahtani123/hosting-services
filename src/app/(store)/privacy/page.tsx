@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { getSettings } from "@/lib/settings";
 import { PolicyPage, PolicySection } from "@/components/policy-page";
+import { pageMetadata, siteDescription } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return pageMetadata({ title: "Privacy Policy", description: siteDescription(s.brandName), siteName: s.brandName });
+}
 export const dynamic = "force-dynamic";
 
 export default async function PrivacyPage() {

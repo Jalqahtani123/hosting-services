@@ -36,9 +36,9 @@ export function PolicySection({ title, children }: { title: string; children: Re
 export function PolicyNotice({ className, lang = "en" }: { className?: string; lang?: Lang }) {
   const link = "text-zinc-300 underline underline-offset-2 hover:text-white";
   const parts: Record<string, ReactNode> = {
-    terms: <Link href="/terms" target="_blank" className={link}>{translate(lang, "policy.terms")}</Link>,
-    privacy: <Link href="/privacy" target="_blank" className={link}>{translate(lang, "policy.privacy")}</Link>,
-    refunds: <Link href="/refunds" target="_blank" className={link}>{translate(lang, "policy.refunds")}</Link>,
+    terms: <Link href="/terms" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.terms")}</Link>,
+    privacy: <Link href="/privacy" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.privacy")}</Link>,
+    refunds: <Link href="/refunds" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.refunds")}</Link>,
   };
   return (
     <p className={className ?? "text-xs text-zinc-400"} data-testid="policy-notice">

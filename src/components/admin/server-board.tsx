@@ -28,7 +28,7 @@ type Row = {
   numericIp: string | null; port: number | null; subdomain: string | null; ownerId: string; ownerLabel: string; nodeId: string | null; nodeLabel: string | null;
   provisioner: string; isExternal: boolean; countsTowardPool: boolean; monthlyPrice: number; expiresAt: string | null; suspendedReason: string | null;
   billingState: "ACTIVE" | "GRACE_PERIOD" | "DELETED"; graceEndsAt: string | null; staffOnly: boolean; showOnStatus: boolean;
-  lastPlayers: number | null; lastMaxPlayers: number | null; ghost: boolean;
+  lastPlayers: number | null; lastMaxPlayers: number | null; ghost: boolean; hasFolder?: boolean;
   bedrockPort: number | null; dnsStatus: string | null; dnsError: string | null; vcpu: import("@/lib/vcpu-status").VcpuStatus;
 };
 type U = { id: string; name: string | null; email: string };
@@ -296,7 +296,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                           )}
                           {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
                           {s.ghost && <button className="btn-ghost btn-sm text-red-300" title="Delete record (external / unlinked server)" data-testid={`delete-record-${s.id}`} onClick={async () => { if (await confirm({ title: `Delete the record for ${s.name}?`, body: "Hard-deletes this external / unlinked server's record, its Cloudflare DNS records and its port. A linked Crafty server is deleted too (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: s.name })) void run(() => adminDeleteServerRecordAction(s.id, s.name)); }}><Trash2 className="h-3.5 w-3.5" /> Delete record</button>}
-                          <a className="btn-ghost btn-sm" title="Download server ZIP" aria-label={`Download ${s.name} as ZIP`} href={`/api/admin/servers/${s.id}/download`} data-testid={`download-zip-${s.id}`}><Download className="h-3.5 w-3.5" /></a>
+                          {s.hasFolder && <a className="btn-ghost btn-sm" title="Download server ZIP" aria-label={`Download ${s.name} as ZIP`} href={`/api/admin/servers/${s.id}/download`} data-testid={`download-zip-${s.id}`}><Download className="h-3.5 w-3.5" /></a>}
                           {!s.ghost && s.provisioner !== "CRAFTY" && <button className="btn-ghost btn-sm text-amber-300" title="Archive & delete" data-testid={`archive-${s.id}`} onClick={async () => { if (await confirm({ title: `Archive ${s.name}?`, body: "Stops and removes the container, frees its port and Cloudflare records, and moves the data folder to the archive. The name stays reserved and you can restore it later.", confirmLabel: "Archive & delete", typed: s.name })) void run(() => archiveServerAction(s.id, s.name)); }}><Archive className="h-3.5 w-3.5" /></button>}
                           <button className="btn-ghost btn-sm text-red-300" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
