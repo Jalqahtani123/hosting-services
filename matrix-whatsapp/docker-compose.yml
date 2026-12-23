@@ -1,38 +1,21 @@
 name: matrix-whatsapp
 
 services:
-  postgres:
-    image: postgres:17-alpine
-    container_name: matrix-whatsapp-postgres
+  continuwuity:
+    image: forgejo.ellis.link/continuwuation/continuwuity:latest
+    container_name: continuwuity
+    hostname: continuwuity
     restart: unless-stopped
     environment:
-      POSTGRES_USER: matrix
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C"
-    volumes:
-      - /DATA/AppData/matrix-whatsapp/postgres:/var/lib/postgresql/data
-      - /DATA/AppData/matrix-whatsapp/initdb:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      # -h 127.0.0.1: the temporary server used during first-time init has no TCP listener.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "matrix", "-d", "mautrix"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-    networks:
-      - matrix-net
-
-  synapse:
-    image: matrixdotorg/synapse:latest
-    container_name: synapse
-    hostname: synapse
-    restart: unless-stopped
+      CONTINUWUITY_SERVER_NAME: matrix.n8nbot.bid
+      CONTINUWUITY_DATABASE_PATH: /var/lib/continuwuity
+      CONTINUWUITY_ADDRESS: 0.0.0.0
+      CONTINUWUITY_ALLOW_FEDERATION: "false"
+      CONTINUWUITY_REGISTRATION_TOKEN: ${CONTINUWUITY_REGISTRATION_TOKEN:?set CONTINUWUITY_REGISTRATION_TOKEN in .env}
     ports:
       - "25002:8008"
     volumes:
-      - /DATA/AppData/matrix-whatsapp/synapse:/data
-    depends_on:
-      postgres:
-        condition: service_healthy
+      - /DATA/AppData/matrix-whatsapp/continuwuity:/var/lib/continuwuity
     networks:
       - matrix-net
 
@@ -44,9 +27,7 @@ services:
     volumes:
       - /DATA/AppData/matrix-whatsapp/mautrix-whatsapp:/data
     depends_on:
-      postgres:
-        condition: service_healthy
-      synapse:
+      continuwuity:
         condition: service_started
     networks:
       - matrix-net

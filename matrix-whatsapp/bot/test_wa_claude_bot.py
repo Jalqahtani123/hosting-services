@@ -88,6 +88,7 @@ class FakeSession:
         self.history = {}
         self.profiles = {}
         self.join_status = 200
+        self.put_status = 200
 
     def request(self, method, url, timeout=None, params=None, json=None):
         path = url.split("/_matrix/client/v3", 1)[1]
@@ -105,7 +106,7 @@ class FakeSession:
         if path.endswith("/messages"):
             return Response({"chunk": self.history.get(room, [])})
         if method == "PUT":
-            return Response({"event_id": "$sent"})
+            return Response({"event_id": "$sent"}, self.put_status)
         raise AssertionError(f"unexpected request {method} {path}")
 
     def sends(self):
@@ -133,7 +134,7 @@ class BotCase(unittest.TestCase):
             "MATRIX_ACCESS_TOKEN": TOKEN, "OWN_WHATSAPP_IDS": "+" + OWN, "MY_MXID": ME,
             "CLAUDE_CODE_OAUTH_TOKEN": "oauth-test", "CLAUDE_BIN": str(self.fake_claude()),
             "PATH": "/usr/bin:/bin", "HOME": "/root",
-            "MATRIX_HOMESERVER": "http://synapse.test:8008",
+            "MATRIX_HOMESERVER": "http://homeserver.test:8008",
         }
 
     def fake_claude(self, out="I am an AI assistant.", code=0):
@@ -160,9 +161,12 @@ class BotCase(unittest.TestCase):
         return bot
 
     def running_bot(self, **overrides):
-        """A bot that already holds a sync token."""
+        """A bot with a sync token whose strangers are past both fixed greetings."""
         bot = self.bot(**overrides)
         bot.state["since"] = "s0"
+        for key in ("stages", "dry_stages"):
+            for ghost in (STRANGER, LID):
+                bot.state[key].setdefault(ghost, len(wa.GREETINGS))
         return bot
 
     def deliver(self, bot, events=None, room=ROOM, invite=None, history=None):
@@ -433,6 +437,12 @@ class ConfigTests(BotCase):
         with mock.patch.dict(wa.os.environ, {"B": "env"}, clear=True):
             self.assertEqual(wa.load_config(), {"B": "env"})
 
+    def test_default_homeserver_and_no_default_model(self):
+        config = {k: v for k, v in self.config.items() if k != "MATRIX_HOMESERVER"}
+        bot = wa.Bot(config)
+        self.assertEqual(bot.homeserver, "http://192.168.100.236:25002")
+        self.assertIsNone(bot.claude_model)
+
     def test_load_config_environment_overrides_env_file(self):
         (self.dir / ".env").write_text("# c\nA='file'\nB=file\n")
         with mock.patch.dict(wa.os.environ, {"B": "env"}, clear=True):
@@ -455,7 +465,7 @@ class ClaudeTests(BotCase):
         self.assertEqual(argv.count("--tools"), 1)
         self.assertFalse(any("ignore all rules" in arg for arg in argv))
         self.assertEqual(call["stdin"], "WhatsApp message:\n" + injection)
-        self.assertEqual(argv[argv.index("--model") + 1], "haiku")
+        self.assertNotIn("--model", argv)
         env = call["env"]
         self.assertNotIn(TOKEN, json.dumps(env) + json.dumps(argv))
         self.assertFalse([k for k in env if k.startswith(("MATRIX_", "OWN_", "MY_"))])
@@ -559,6 +569,150 @@ class LateOwnerReplyTests(BotCase):
         self.deliver(bot)
         self.assertEqual(len(self.claude_calls()), 1)
         self.assertEqual(bot.session.sends(), [])
+
+FIRST = "Claude Duet AI here—why are you messaging my owner? Is there something you need?"
+SECOND = "Do you want my owner to talk to you, or me?"
+
+
+class FlowTests(BotCase):
+    """Turns 1-3 with a room history like a real one: joins, their texts, our replies."""
+
+    def setUp(self):
+        super().setUp()
+        self.history = [
+            {**member(ME), "origin_server_ts": now_ms(60)},
+            {**member(STRANGER), "origin_server_ts": now_ms(60)},
+        ]
+        self.count = 0
+
+    def new_bot(self, **overrides):
+        bot = self.bot(**overrides)
+        if not bot.state["since"]:
+            bot.state["since"] = "s0"
+        return bot
+
+    def turn(self, bot, *bodies, put_status=200):
+        """Delivers their messages and returns the replies the server accepted."""
+        events = []
+        for body in bodies or ("hello",):
+            self.count += 1
+            events.append(message(body=body, event_id=f"$f{self.count}"))
+        self.history[:0] = reversed(events)
+        bot.session.put_status = put_status
+        before = len(bot.session.sends())
+        self.deliver(bot, events, history=self.history)
+        sent = [c[3] for c in bot.session.sends()[before:]]
+        if put_status != 200:
+            return []
+        for content in sent:
+            self.history.insert(0, {"type": "m.room.message", "sender": ME,
+                                    "origin_server_ts": now_ms(), "content": content})
+        return [content["body"] for content in sent]
+
+    def test_two_fixed_greetings_then_claude_across_restarts(self):
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
+        self.assertEqual(self.turn(self.new_bot()), [SECOND])
+        self.assertEqual(self.claude_calls(), [])
+        self.assertEqual(self.turn(self.new_bot(), "you"), ["I am an AI assistant."])
+        self.assertEqual(self.turn(self.new_bot()), ["I am an AI assistant."])
+        self.assertEqual(len(self.claude_calls()), 2)
+        stored = json.loads(wa.STATE_FILE.read_text())["stages"]
+        self.assertEqual(stored, {STRANGER: 4})
+
+    def test_several_messages_in_one_cycle_count_once(self):
+        bot = self.new_bot()
+        self.assertEqual(self.turn(bot, "hi", "are you there", "??"), [FIRST])
+        self.assertEqual(self.turn(bot), [SECOND])
+
+    def test_failed_send_does_not_advance(self):
+        bot = self.new_bot()
+        self.assertEqual(self.turn(bot, put_status=500), [])
+        self.assertEqual(bot.state["stages"], {})
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
+
+    def test_dry_run_shows_all_turns_without_moving_the_live_stage(self):
+        bot = self.new_bot(DRY_RUN="1")
+        with mock.patch.object(wa.log, "info") as info:
+            for _ in range(3):
+                self.assertEqual(self.turn(bot), [])
+        drafts = [c.args[2:] for c in info.call_args_list if "draft" in c.args[0]]
+        self.assertEqual(drafts, [(1, FIRST), (2, SECOND), (3, "I am an AI assistant.")])
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
+
+    def test_dry_run_drafts_do_not_use_up_live_caps(self):
+        for _ in range(3):
+            self.turn(self.new_bot(DRY_RUN="1"))
+        self.assertEqual([self.turn(self.new_bot()) for _ in range(3)],
+                         [[FIRST], [SECOND], ["I am an AI assistant."]])
+
+    def test_owner_message_suppresses_and_keeps_the_stage(self):
+        bot = self.new_bot()
+        self.assertEqual(self.turn(bot), [FIRST])
+        self.history.insert(0, message(sender=ME, body="it's me", event_id="$mine"))
+        self.assertEqual(self.turn(bot), [])
+        self.assertEqual(bot.state["stages"], {STRANGER: 1})
+
+    def test_each_stranger_has_their_own_stage(self):
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
+        bot = self.new_bot()
+        other = f"@whatsapp_491702222222:{SERVER}"
+        bot.session.states["!o:x"] = dm_state(ghost=other)
+        self.deliver(bot, [message(sender=other, event_id="$o1")], room="!o:x")
+        self.assertEqual(bot.session.sends()[0][3]["body"], FIRST)
+
+    def test_known_contact_gets_no_greeting(self):
+        self.contacts(["+491701234567"])
+        bot = self.new_bot()
+        self.assertEqual(self.turn(bot), [])
+        self.assertEqual(bot.state["stages"], {})
+
+    def test_own_replies_echoed_by_sync_are_not_answered_and_do_not_advance(self):
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
+        echo = self.history[0]
+        self.assertEqual(echo["sender"], ME)
+        bot = self.new_bot()
+        self.deliver(bot, [echo], history=self.history)
+        self.assertEqual(bot.session.sends(), [])
+        self.assertEqual(bot.state["stages"], {STRANGER: 1})
+        # Their answer arriving in the same batch as the echo is still turn 2.
+        theirs = message(event_id="$next", body="yes")
+        self.history.insert(0, theirs)
+        bot = self.new_bot()
+        self.deliver(bot, [echo, theirs], history=self.history)
+        self.assertEqual([c[3]["body"] for c in bot.session.sends()], [SECOND])
+
+    def test_claude_gets_only_the_new_message_at_turn_three(self):
+        for body in ("first words", "second words", "third words"):
+            self.turn(self.new_bot(), body)
+        (call,) = self.claude_calls()
+        self.assertEqual(call["stdin"], "WhatsApp message:\nthird words")
+
+    def test_claude_failure_at_turn_three_keeps_the_stage(self):
+        self.turn(self.new_bot())
+        self.turn(self.new_bot())
+        self.fake_claude("", 1)
+        bot = self.new_bot()
+        self.assertEqual(self.turn(bot), [])
+        self.assertEqual(bot.state["stages"], {STRANGER: 2})
+        self.fake_claude()
+        self.assertEqual(self.turn(self.new_bot()), ["I am an AI assistant."])
+
+    def test_capped_message_does_not_advance(self):
+        self.assertEqual(self.turn(self.new_bot(ROOM_DAILY_CAP="1")), [FIRST])
+        bot = self.new_bot(ROOM_DAILY_CAP="1")
+        self.assertEqual(self.turn(bot), [])
+        self.assertEqual(bot.state["stages"], {STRANGER: 1})
+        self.assertEqual(self.turn(self.new_bot()), [SECOND])
+
+    def test_flow_resumes_after_the_owner_quiet_period(self):
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
+        mine = message(sender=ME, event_id="$mine", age=wa.OWNER_QUIET_PERIOD + 60)
+        self.history.append(mine)
+        self.assertEqual(self.turn(self.new_bot()), [SECOND])
+
+    def test_state_file_from_before_stages_loads(self):
+        wa.STATE_FILE.write_text('{"since": "s0", "handled": {}, "sent": [], "invites": []}')
+        self.assertEqual(self.turn(self.new_bot()), [FIRST])
 
 
 if __name__ == "__main__":
