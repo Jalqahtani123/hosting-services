@@ -38,7 +38,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { createTopupRequestAction, openTopupWebsiteTicketAction } from "@/actions/topup-requests";
 import { readFileSync } from "node:fs";
-import { BankTopupCard, PURPLE_GLASS_CLASS } from "@/components/wallet/bank-topup-card";
+import { BankTopupCard, GOLD_GLASS_CLASS } from "@/components/wallet/bank-topup-card";
 import { TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS } from "@/components/wallet/topup-modal";
 import { DISCORD_VERIFICATION_NOTE, supportTicketUrl, topupRowLabel, topupTicketSubject, websiteTicketContent } from "@/lib/topup-request";
 import { topupTicketIds } from "@/lib/topup-tickets";
@@ -261,11 +261,11 @@ describe("top-up card flow rule (rendered)", () => {
     expect(out).not.toContain("topup-open-website-ticket");
     expect(out).not.toContain("View ticket");
   });
-  describe("purple spec classes, per button", () => {
+  describe("gold spec classes, per button", () => {
     const T = "transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
-    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium ${PURPLE_GLASS_CLASS}`;
-    const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md ${T}`;
-    const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 ${T}`;
+    const WEBSITE_UNSELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium ${GOLD_GLASS_CLASS}`;
+    const WEBSITE_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#d9a441]/15 text-[#f3f4f6] border border-[#d9a441]/45 ${T}`;
+    const DISCORD_SELECTED = `w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#d9a441]/12 text-[#f3f4f6] border border-[#d9a441]/40 ${T}`;
     const COPY = `w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] ${T}`;
     const tag = (out: string, testid: string) => out.match(new RegExp(`<button[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
     const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
@@ -273,10 +273,10 @@ describe("top-up card flow rule (rendered)", () => {
     it("unselected Open Website Ticket carries the full spec class incl. disabled styling", () => {
       expect(cls(card({ 3: created("BANK_TRANSFER") }), "topup-open-website-ticket")).toContain(WEBSITE_UNSELECTED);
     });
-    it("selected Open Website Ticket has its own purple-selected marker (not the purple one) for the solid fallbacks", () => {
+    it("selected Open Website Ticket has its own gold-selected marker (not the primary one) for the solid fallbacks", () => {
       const t = tag(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket");
-      expect(t).toContain('data-glass="purple-selected"');
-      expect(t).not.toContain('data-glass="purple"');
+      expect(t).toContain('data-glass="gold-selected"');
+      expect(t).not.toContain('data-glass="gold"');
     });
     it("selected Open Website Ticket carries the full spec class incl. disabled styling", () => {
       expect(cls(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket")).toContain(WEBSITE_SELECTED);
@@ -303,56 +303,57 @@ const contrast = (a: Rgb, b: Rgb) => {
 };
 const TEXT = rgb("#f5f5f7");
 
-describe("purple glass button contrast", () => {
-  const card0 = rgb("#0f0b1a");
-  const canvas = rgb("#08080a");
-  const white12 = (base: Rgb) => over([255, 255, 255], 0.12, base);
-  const surfaces = { card: card0, canvas, "lightest (~#2a2a2e)": rgb("#2a2a2e"), "white 12% over card": white12(card0), "white 12% over canvas": white12(canvas) };
-  it("class carries the spec alphas (70% rest, 85% hover)", () => {
-    expect(PURPLE_GLASS_CLASS).toContain("bg-[#7c3aed]/70");
-    expect(PURPLE_GLASS_CLASS).toContain("hover:bg-[#6d28d9]/85");
+describe("gold button contrast", () => {
+  const card0 = rgb("#11151b");
+  const canvas = rgb("#090b0e");
+  const surfaces = { card: card0, canvas, elevated: rgb("#171c24") };
+  const DARK = rgb("#090b0e");
+  it("class is the flat gold fill with dark text and no blur", () => {
+    expect(GOLD_GLASS_CLASS).toContain("bg-[#d9a441]");
+    expect(GOLD_GLASS_CLASS).toContain("hover:bg-[#e6b555]");
+    expect(GOLD_GLASS_CLASS).toContain("text-[#090b0e]");
+    expect(GOLD_GLASS_CLASS).not.toContain("backdrop-blur");
+  });
+  it("dark text on the gold fill (rest and hover) is >= 4.5:1", () => {
+    expect(contrast(DARK, rgb("#d9a441"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(DARK, rgb("#e6b555"))).toBeGreaterThanOrEqual(4.5);
   });
   for (const [name, surface] of Object.entries(surfaces)) {
-    it(`keeps >= 4.5:1 at rest and on hover over ${name}`, () => {
-      expect(contrast(TEXT, over(rgb("#7c3aed"), 0.7, surface))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(TEXT, over(rgb("#6d28d9"), 0.85, surface))).toBeGreaterThanOrEqual(4.5);
+    it(`primary text on the selected 15% gold fill over ${name} is >= 4.5:1`, () => {
+      expect(contrast(rgb("#f3f4f6"), over(rgb("#d9a441"), 0.15, surface))).toBeGreaterThanOrEqual(4.5);
     });
   }
-  it("reduced-transparency solid fallback (#6d28d9) also passes", () => {
-    expect(contrast(TEXT, rgb("#6d28d9"))).toBeGreaterThanOrEqual(4.5);
-  });
 });
 
-describe("true purple liquid glass", () => {
-  const OPAQUE = ["bg-violet-", "bg-purple-", "bg-[#111", "bg-zinc-950"];
+describe("flat Obsidian & Sandstone top-up modal", () => {
+  const PURPLE = new RegExp(["vio" + "let", "pur" + "ple", "ind" + "igo", "lav" + "ender", "backdrop-" + "blur"].join("|"), "i");
   const tag = (out: string, testid: string) => out.match(new RegExp(`<(?:button|a)[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
   const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
-  it("modal constants are translucent glass, not an opaque wall", () => {
-    for (const t of ["bg-black/45", "backdrop-blur-md"]) expect(TOPUP_MODAL_BACKDROP_CLASS).toContain(t);
-    for (const t of ["bg-[#0f0b1a]/50", "bg-[linear-gradient(145deg,rgba(139,92,246,0.16)", "backdrop-blur-xl", "border-violet-300/20", "inset_0_1px_0_rgba(221,214,254,0.28)", "topup-glass-panel"]) expect(TOPUP_MODAL_PANEL_CLASS).toContain(t);
+  it("modal constants are flat surfaces with a hairline, no blur and no purple", () => {
     expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("topup-glass-backdrop");
-    for (const t of OPAQUE) {
-      expect(TOPUP_MODAL_BACKDROP_CLASS).not.toContain(t);
-      expect(TOPUP_MODAL_PANEL_CLASS).not.toContain(t);
-      expect(PURPLE_GLASS_CLASS).not.toContain(t);
-    }
+    expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("bg-black/60");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("topup-glass-panel");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-[#11151b]");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("border-[#232a35]");
+    for (const c of [TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS, GOLD_GLASS_CLASS]) expect(c).not.toMatch(PURPLE);
   });
-  it("submit, View ticket and fallback Open Website Ticket carry the translucent classes and no btn-primary", () => {
+  it("submit, View ticket and fallback Open Website Ticket carry the gold class and no btn-primary", () => {
     const form = card();
     const bank = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
     const fallback = card({ 3: created("BANK_TRANSFER") });
     for (const [out, id] of [[form, "topup-submit"], [bank, "topup-website-ticket-link"], [fallback, "topup-open-website-ticket"]] as const) {
       const c = cls(out, id);
-      expect(c).toContain(PURPLE_GLASS_CLASS);
+      expect(c).toContain(GOLD_GLASS_CLASS);
       expect(c).not.toMatch(/\bbtn-primary\b/);
-      for (const t of OPAQUE) expect(c).not.toContain(t);
-      expect(tag(out, id)).toContain('data-glass="purple"');
+      expect(c).not.toMatch(PURPLE);
+      expect(tag(out, id)).toContain('data-glass="gold"');
     }
   });
   it("Discord buttons keep their own classes", () => {
     const d = card({ 3: created("DISCORD_TICKET"), 5: "discord" });
     expect(cls(d, "topup-copy")).not.toContain("backdrop-blur");
     expect(tag(d, "topup-open-discord-ticket")).not.toContain("data-glass");
+    expect(cls(d, "topup-open-discord-ticket")).not.toMatch(PURPLE);
   });
   const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
   it("Modal merges override classes after the defaults and only the top-up modal passes them", () => {
@@ -365,17 +366,14 @@ describe("true purple liquid glass", () => {
     expect(src(users[0])).toContain("backdropClassName={TOPUP_MODAL_BACKDROP_CLASS}");
     expect(src(users[0])).toContain("panelClassName={TOPUP_MODAL_PANEL_CLASS}");
   });
-  it("globals.css keeps the glass fallbacks, adds purple ones, and emits -webkit-backdrop-filter for the glass classes", () => {
+  it("globals.css: flat modal surfaces, opaque reduced-transparency fallbacks, no blur and no purple", () => {
     const css = src("src/app/globals.css");
-    expect(css).toContain('[data-glass="purple"] { background: #6d28d9; }');
-    expect(css).toContain('[data-glass="purple"] { background: #6d28d9; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }');
-    expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
-    expect(css).toContain("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))");
-    expect(css).not.toContain("@supports not (backdrop-filter: blur(1px))");
-    expect(css).toContain('[data-glass="purple-selected"] { background: #3b2a6b; -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px); }');
-    expect(css.match(/\[data-glass="purple-selected"\]/g)).toHaveLength(2);
-    expect(css).toMatch(/\.glass-sheet[\s\S]*?-webkit-backdrop-filter: blur\(36px\)/);
-    expect(css).toMatch(/\.glass-backdrop \{[^}]*-webkit-backdrop-filter: blur\(6px\)/);
+    expect(css).toMatch(/\.glass-sheet \{ animation: sheet-in/);
+    expect(css).toMatch(/\.glass-elevated, \.glass-sheet, \.glass-toast \{[^}]*background: var\(--bg-elevated\)/);
+    expect(css).toMatch(/\.glass-backdrop \{[^}]*background: rgba\(0, 0, 0, 0\.6\)/);
+    expect(css).toMatch(/prefers-reduced-transparency: reduce\) \{[\s\S]*?\.topup-glass-panel \{ background: var\(--bg-surface\)/);
+    expect(css).not.toMatch(/backdrop-filter/);
+    expect(css).not.toMatch(PURPLE);
   });
 });
 

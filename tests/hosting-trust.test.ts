@@ -26,10 +26,10 @@ const home = (lang: "en" | "ar", hosting?: StoreHosting | null, extra: Record<st
   );
 
 describe("home trust row", () => {
-  it("keeps the single trust-badges row with glass-violet and no second strip", () => {
+  it("keeps the single trust-badges row with glass-sand and no second strip", () => {
     const html = home("en");
     expect(html.match(/data-testid="trust-badges"/g)).toHaveLength(1);
-    expect(html.match(/<[^>]*data-testid="trust-badges"[^>]*>/)?.[0]).toMatch(/\bglass-violet\b/);
+    expect(html.match(/<[^>]*data-testid="trust-badges"[^>]*>/)?.[0]).toMatch(/\bglass-sand\b/);
     expect(html).not.toContain("hosting-strip");
   });
   it("falls back to the static copy with no hosting data, and shows no uptime or note", () => {

@@ -13,24 +13,24 @@ const lum = (c: RGB) => {
 };
 const ratio = (a: RGB, b: RGB) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-const INDIGO_400: RGB = [129, 140, 248];
-const INDIGO_300: RGB = [165, 180, 252];
-const INDIGO_100 = hex("#e0e7ff");
-const INDIGO_200 = hex("#c7d2fe");
-const CANVAS = hex("#08080a");
-const GLASS = hex("#140c26"); // darkest-to-lightest header glass stops, approximated
-const GLASS_LIGHT = hex("#2a1f4a");
+const PURPLE = new RegExp(["vio" + "let", "pur" + "ple", "ind" + "igo", "lav" + "ender"].join("|"), "i");
+const GOLD: RGB = [217, 164, 65];
+const GOLD_HOVER = hex("#e6b555");
+const GOLD_PALE = hex("#fef3c7"); // amber-100
+const GOLD_SOFT = hex("#fde68a"); // amber-200
+const CANVAS = hex("#090b0e");
+const SURFACE = hex("#11151b");
+const ELEVATED = hex("#171c24");
 
-describe("storefront indigo accent: scoped CSS", () => {
-  it("--color-ice is variable-driven with the silver fallback and --sf-ice is defined only on [data-storefront]", () => {
+describe("storefront gold accent: scoped CSS", () => {
+  it("--color-ice is variable-driven and --sf-* gold tokens are defined only on [data-storefront]", () => {
     expect(css).toContain("--color-ice: var(--sf-ice, #c7c9d1);");
-    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-ice: #a5b4fc;/);
-    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-accent: #818cf8;/);
+    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-ice: #e6b555;/);
+    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-accent: #d9a441;/);
     const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("html {"));
     expect(rootBlock).not.toContain("--sf-");
-    // admin-customisable tokens untouched
-    expect(rootBlock).toContain("--brand: #f5f5f7;");
-    expect(rootBlock).toContain("--accent: #d4d4d8;");
+    expect(rootBlock).toContain("--accent-primary: #d9a441;");
+    expect(rootBlock).toContain("--accent-text: #090b0e;");
   });
 
   it("scopes ghost button, tab pill, input focus, focus outline, accent-color and slider thumb", () => {
@@ -41,30 +41,30 @@ describe("storefront indigo accent: scoped CSS", () => {
     expect(css).toContain("[data-storefront] .input:focus");
     expect(css).toMatch(/\[data-storefront\] \*, \[data-storefront\] :focus-visible \{ outline-color: var\(--sf-focus\); \}/);
     // explicit scoped outlines keep higher specificity than the blanket colour rule
-    expect(css).toContain("[data-storefront] .btn-primary:focus-visible { outline: 2px solid rgba(196, 181, 253, 0.85)");
     expect(css).toContain("[data-storefront] .btn-ghost:focus-visible { outline: 2px solid var(--sf-focus)");
-    expect(css).toMatch(/\[data-storefront\] input\[type="checkbox"\][^}]*accent-color: #818cf8/);
+    expect(css).toMatch(/\[data-storefront\] input\[type="checkbox"\][^}]*accent-color: var\(--accent-primary\)/);
     expect(css).toContain("[data-storefront] [data-slider-thumb]");
   });
 
-  it("pinned global classes are unchanged", () => {
-    expect(css).toContain("@utility btn-primary {\n    @apply btn bg-[#f5f5f7] text-[#08080a]");
-    expect(css).toContain("focus:border-white/30 focus:ring-2 focus:ring-white/15");
-    expect(css).toContain("@utility card {\n    @apply rounded-xl border border-white/[0.08] bg-white/[0.03];");
+  it("btn-primary is gold with dark text globally; there is no storefront-only primary override", () => {
+    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-accent-primary text-accent-text hover:bg-accent-hover/);
+    expect(css).not.toMatch(/\[data-storefront\] \.btn-primary/);
+    expect(css).toContain("focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40");
   });
 
-  it("every blur keeps the -webkit- prefix first and the new glass has both fallbacks", () => {
-    const block = css.slice(css.indexOf("[data-storefront] .btn-ghost {"), css.indexOf("[data-storefront] .btn-ghost:hover"));
-    expect(block.indexOf("-webkit-backdrop-filter")).toBeGreaterThan(-1);
-    expect(block.indexOf("-webkit-backdrop-filter")).toBeLessThan(block.indexOf("  backdrop-filter"));
-    const supports = css.slice(css.indexOf("@supports not ((backdrop-filter"), css.indexOf("@media (prefers-reduced-transparency: reduce) {\n  .glass-violet"));
-    const reduced = css.slice(css.indexOf("@media (prefers-reduced-transparency: reduce) {\n  .glass-violet"));
-    expect(supports).toContain("[data-storefront] .btn-ghost {");
-    expect(reduced).toMatch(/\[data-storefront\] \.btn-ghost \{[^}]*-webkit-backdrop-filter: blur\(0px\); backdrop-filter: blur\(0px\)/);
+  it("surfaces are flat: no blur anywhere and no purple colours", () => {
+    expect(css).not.toMatch(/backdrop-filter/);
+    expect(css).not.toMatch(PURPLE);
+    expect(css).not.toMatch(/#(6d28d9|7c3aed|8b5cf6|a78bfa|818cf8|a5b4fc|c4b5fd|ede9fe)/i);
+  });
+
+  it("respects reduced motion for entrances, staggers and live pulses", () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.glass-backdrop, \.glass-sheet[^}]*\.stagger-in > \*[^}]*animation: none !important/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.live-dot::after \{ animation: none !important/);
   });
 });
 
-describe("storefront indigo accent: scope coverage", () => {
+describe("storefront gold accent: scope coverage", () => {
   it.each([
     ["src/app/(store)/layout.tsx"],
     ["src/app/(auth)/layout.tsx"],
@@ -104,20 +104,20 @@ describe("storefront-only files no longer use stark white or silver controls", (
     const shared = ["src/components/storefront/platform-features.tsx", "src/components/storefront/network-showcase.tsx", "src/components/storefront/sections.tsx"];
     for (const f of shared) {
       const src = read(f);
-      expect(src, f).toContain("sf:bg-indigo-");
+      expect(src, f).toMatch(/sf:bg-amber-/);
       // default (admin) classes are still there
       expect(src, f).toMatch(/bg-white\/(10|\[0\.07\]|15)/);
     }
     // the plugin switches are neutral now (the demo wears the real panel's app scope): no sf: variants left in the demo files except the shared converter
-    expect(read("src/components/demo/demo-plugins-tab.tsx")).not.toMatch(/sf:|indigo/);
+    expect(read("src/components/demo/demo-plugins-tab.tsx")).not.toMatch(/sf:/);
     // the converter that stayed on the landing page retints through sf: too
-    expect(read("src/components/demo/nether-converter.tsx")).toContain("sf:bg-indigo-400/[0.14]");
+    expect(read("src/components/demo/nether-converter.tsx")).toMatch(/sf:bg-amber-/);
   });
 
-  it("selected tiles are explicit indigo", () => {
+  it("selected tiles are explicit gold", () => {
     const src = read("src/components/order/order-wizard.tsx");
-    expect(src).toContain("border-indigo-300/50 bg-indigo-400/[0.10] ring-1 ring-indigo-300/25");
-    expect(src).toContain("hover:border-indigo-300/30");
+    expect(src).toContain("border-amber-300/50 bg-amber-400/[0.10] ring-1 ring-amber-300/25");
+    expect(src).toContain("hover:border-amber-300/30");
   });
 });
 
@@ -125,8 +125,8 @@ describe("top-up modal on public pages", () => {
   it("only the order wizard opts in, and the card retints selected states via sf: only", () => {
     expect(read("src/components/order/order-wizard.tsx")).toMatch(/<TopUpModal\s+storefront\b/);
     const card = read("src/components/wallet/bank-topup-card.tsx");
-    expect(card).toContain("sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50");
-    expect(card).toContain("sf:bg-indigo-400/[0.16]");
+    expect(card).toContain("sf:border-amber-300/50 sf:bg-amber-400/[0.16] sf:text-amber-50");
+    expect(card).toContain("sf:bg-amber-400/[0.16]");
     // default (dashboard) selected look is still there
     expect(card).toContain("border-white/40 bg-white/[0.12] text-white");
     expect(read("src/components/dashboard/dashboard-board.tsx")).not.toContain("storefront");
@@ -156,26 +156,30 @@ describe("order summary never clips on desktop", () => {
   });
 });
 
-describe("storefront indigo accent: contrast (WCAG)", () => {
-  const surfaces: [string, RGB][] = [["canvas", CANVAS], ["glass dark", GLASS], ["glass light", GLASS_LIGHT]];
+describe("storefront gold accent: contrast (WCAG)", () => {
+  const surfaces: [string, RGB][] = [["canvas", CANVAS], ["surface", SURFACE], ["elevated", ELEVATED]];
   for (const [name, surface] of surfaces) {
     for (const alpha of [0.10, 0.16]) {
-      const fill = over(INDIGO_400, alpha, surface);
-      it(`indigo-100 and indigo-200 text on ${alpha} indigo fill over ${name} is >= 4.5:1`, () => {
-        expect(ratio(INDIGO_100, fill)).toBeGreaterThanOrEqual(4.5);
-        expect(ratio(INDIGO_200, fill)).toBeGreaterThanOrEqual(4.5);
+      const fill = over(GOLD, alpha, surface);
+      it(`pale and soft gold text on ${alpha} gold fill over ${name} is >= 4.5:1`, () => {
+        expect(ratio(GOLD_PALE, fill)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(GOLD_SOFT, fill)).toBeGreaterThanOrEqual(4.5);
       });
     }
-    it(`lavender --sf-ice text on ${name} is >= 4.5:1`, () => {
-      expect(ratio(INDIGO_300, surface)).toBeGreaterThanOrEqual(4.5);
+    it(`--sf-ice gold text on ${name} is >= 4.5:1`, () => {
+      expect(ratio(GOLD_HOVER, surface)).toBeGreaterThanOrEqual(4.5);
     });
     it(`focus outline and field border against ${name} are >= 3:1`, () => {
-      expect(ratio(over(INDIGO_300, 0.85, surface), surface)).toBeGreaterThanOrEqual(3);
-      expect(ratio(over(INDIGO_300, 0.55, surface), surface)).toBeGreaterThanOrEqual(3);
+      expect(ratio(over(GOLD_HOVER, 0.85, surface), surface)).toBeGreaterThanOrEqual(3);
+      expect(ratio(over(GOLD, 0.55, surface), surface)).toBeGreaterThanOrEqual(3);
     });
   }
-  it("toggle track indigo-400 against the canvas is >= 3:1", () => {
-    expect(ratio(INDIGO_400, CANVAS)).toBeGreaterThanOrEqual(3);
+  it("btn-primary: dark text on gold rest and hover is >= 4.5:1", () => {
+    expect(ratio(CANVAS, GOLD)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(CANVAS, GOLD_HOVER)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("toggle track gold against the canvas is >= 3:1", () => {
+    expect(ratio(GOLD, CANVAS)).toBeGreaterThanOrEqual(3);
   });
   it("Google dark-theme button text is AA on its fill", () => {
     expect(ratio(hex("#e3e3e3"), over(hex("#131314"), 0.8, CANVAS))).toBeGreaterThanOrEqual(4.5);

@@ -53,14 +53,14 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
       </div>
       <div className="snap-tabs -mx-4 px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
         {items.map((it) => (
-          <article key={it.key} className={cn("glass-violet flex w-[16.5rem] min-w-0 flex-col p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
+          <article key={it.key} className={cn("glass-sand flex w-[16.5rem] min-w-0 flex-col p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
             <h3 className="font-medium tracking-tight text-white"><bdi>{it.name}</bdi></h3>
             <p className="mt-0.5 min-h-8 line-clamp-2 text-xs leading-snug text-zinc-400"><bdi>{it.blurb}</bdi></p>
             <div className="mt-4 flex items-baseline gap-1.5" dir="ltr">
               <span className="num text-3xl font-semibold text-white">{formatMoney(it.priceMinor, settings.currency)}</span>
               <span className="text-xs text-zinc-400">{tr("cfg.perMonth")}</span>
             </div>
-            <dl className="num mt-4 divide-y divide-violet-200/10 border-t border-violet-200/10 text-sm" dir="ltr">
+            <dl className="num mt-4 divide-y divide-amber-200/10 border-t border-amber-200/10 text-sm" dir="ltr">
               {[
                 [tr("plans.ram"), `${it.ramGb} GB`],
                 ["vCPU", String(it.vcpu)],

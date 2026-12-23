@@ -17,9 +17,9 @@ export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { chec
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-zinc-200" : "bg-white/15")}
+        className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-accent-primary" : "bg-border-strong")}
       >
-        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-[#08080a]" : "bg-white/80")} />
+        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text" : "bg-white/80")} />
       </button>
       {label && <span className="text-sm text-zinc-200">{label}</span>}
     </label>
@@ -149,7 +149,7 @@ function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, o
 export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4";
 export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh] w-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 scrollbar-thin";
 
-/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site indigo scope (the portal sits outside any page wrapper). `dir` / `lang` re-apply the page direction on the portaled root; `closeLabel` names the close button (default "Close"). */
+/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site gold scope (the portal sits outside any page wrapper). `dir` / `lang` re-apply the page direction on the portaled root; `closeLabel` names the close button (default "Close"). */
 export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront, dir, lang, closeLabel = "Close" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean; dir?: "ltr" | "rtl"; lang?: string; closeLabel?: string }) {
   const [mounted, setMounted] = useState(false);
   const appScope = useAppScope() && !storefront;
@@ -220,7 +220,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="snap-tabs max-w-full min-w-0 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
+    <div role="tablist" className="snap-tabs max-w-full min-w-0 rounded-xl border border-border-subtle bg-bg-surface p-1">
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className="tab-pill">
           {t.label}
@@ -248,14 +248,14 @@ export function CopyButton({ value, label, ariaLabel, title, className, messages
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-white/[0.12] bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-100 transition-colors duration-150 hover:bg-white/[0.10]", className)}
+      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-primary transition-colors duration-150 hover:bg-white/[0.04]", className)}
       title={title ?? "Copy to clipboard"}
       aria-label={ariaLabel ?? `Copy ${label ?? value}`}
     >
       <span className="truncate">{label ?? value}</span>
       <span className="relative h-3.5 w-3.5 shrink-0">
         <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition-opacity duration-150", done && "opacity-0")} />
-        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-zinc-200 transition-opacity duration-150", done ? "opacity-100" : "opacity-0")} />
+        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-accent-primary transition-opacity duration-150", done ? "opacity-100" : "opacity-0")} />
       </span>
     </button>
   );
@@ -263,9 +263,9 @@ export function CopyButton({ value, label, ariaLabel, title, className, messages
 
 export function ProgressBar({ value, max, tone = "brand" }: { value: number; max: number; tone?: "brand" | "accent" | "warn" }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  const color = pct > 90 ? "bg-red-500" : tone === "warn" ? "bg-ember" : "bg-ice";
+  const color = pct > 90 ? "bg-status-offline" : tone === "warn" ? "bg-ember" : "bg-accent-primary";
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-inset">
       <div className={cn("h-full rounded-full", color)} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -273,7 +273,7 @@ export function ProgressBar({ value, max, tone = "brand" }: { value: number; max
 
 export function EmptyState({ icon, title, children, action, testId }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode; testId?: string }) {
   return (
-    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-6 py-10 text-center">
+    <div data-testid={testId} className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border-strong px-6 py-10 text-center">
       {icon && <div className="mb-3 text-zinc-500">{icon}</div>}
       <div className="font-semibold text-zinc-200">{title}</div>
       {children && <div className="mt-1 max-w-md text-sm text-zinc-400">{children}</div>}

@@ -18,7 +18,7 @@ function keep(dispatch: (fd: FormData) => void) {
 function Result({ state }: { state: ActionResult | null }) {
   if (!state) return null;
   if (!state.ok) return <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{state.error}</p>;
-  if (state.message) return <p className="rounded-xl border border-indigo-300/20 bg-indigo-400/10 px-3 py-2 text-sm text-indigo-100">{state.message}</p>;
+  if (state.message) return <p className="rounded-xl border border-amber-300/20 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{state.message}</p>;
   return null;
 }
 

@@ -10,7 +10,7 @@ const REFRESH_MS = 30_000;
 const STATE_BADGE: Record<PublicServer["state"], string> = {
   online: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
   starting: "border-amber-500/25 bg-amber-500/10 text-amber-300",
-  offline: "border-indigo-300/15 bg-indigo-400/[0.06] text-zinc-300",
+  offline: "border-amber-300/15 bg-amber-400/[0.06] text-zinc-300",
 };
 
 /** Clipboard API with a textarea fallback for non-secure contexts / older browsers. */

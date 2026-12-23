@@ -2,9 +2,9 @@ import { cn } from "@/lib/utils";
 
 const COLORS: Record<string, string> = {
   RUNNING: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
-  STARTING: "bg-white/[0.08] text-zinc-300 border-white/15",
+  STARTING: "bg-sky-400/10 text-sky-300 border-sky-400/25",
   STOPPING: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  INSTALLING: "bg-white/[0.08] text-zinc-300 border-white/15",
+  INSTALLING: "bg-sky-400/10 text-sky-300 border-sky-400/25",
   STOPPED: "bg-white/[0.05] text-white/58 border-white/10",
   CRASHED: "bg-red-500/15 text-red-300 border-red-500/30",
   SUSPENDED: "bg-orange-500/15 text-orange-300 border-orange-500/30",
@@ -12,7 +12,7 @@ const COLORS: Record<string, string> = {
   ONLINE: "bg-emerald-500/10 text-emerald-300 border-emerald-500/25",
   MAINTENANCE: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   OFFLINE: "bg-red-500/15 text-red-300 border-red-500/30",
-  OPEN: "bg-white/[0.10] text-white border-white/25",
+  OPEN: "bg-accent-muted text-accent-hover border-accent-primary/30",
   PENDING: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   RESOLVED: "bg-white/[0.04] text-white/60 border-white/10",
   CLOSED: "bg-white/[0.03] text-white/60 border-white/10",

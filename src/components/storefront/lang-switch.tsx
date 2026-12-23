@@ -12,7 +12,7 @@ export function LangSwitch({ lang }: { lang: Lang }) {
     <button
       type="button"
       data-testid="lang-switch"
-      className="btn-violet-ghost btn-sm"
+      className="btn-sand-ghost btn-sm"
       aria-label={next === "ar" ? "التبديل إلى العربية" : "Switch to English"}
       onClick={() => {
         document.cookie = `lang=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
@@ -20,9 +20,9 @@ export function LangSwitch({ lang }: { lang: Lang }) {
       }}
     >
       <Languages className="h-4 w-4" />
-      <span className={lang === "en" ? "font-semibold text-violet-100" : "text-violet-300/85"}>EN</span>
-      <span className="text-violet-300/40" aria-hidden>|</span>
-      <span className={lang === "ar" ? "font-semibold text-violet-100" : "text-violet-300/85"}>عربي</span>
+      <span className={lang === "en" ? "font-semibold text-amber-100" : "text-amber-300/85"}>EN</span>
+      <span className="text-amber-300/40" aria-hidden>|</span>
+      <span className={lang === "ar" ? "font-semibold text-amber-100" : "text-amber-300/85"}>عربي</span>
     </button>
   );
 }

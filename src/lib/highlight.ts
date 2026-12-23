@@ -167,9 +167,9 @@ export const TOKEN_CLASS: Record<TokenType, string> = {
   key: "text-sky-300",
   string: "text-emerald-300",
   number: "text-amber-300",
-  bool: "text-violet-300",
+  bool: "text-amber-300",
   comment: "text-zinc-500 italic",
   punct: "text-zinc-500",
-  section: "text-fuchsia-300 font-semibold",
+  section: "text-amber-300 font-semibold",
   plain: "text-zinc-200",
 };

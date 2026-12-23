@@ -45,7 +45,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="card" data-testid={`order-step-${n}`}>
       <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-        <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-indigo-300/20 bg-indigo-400/10 text-xs font-semibold text-indigo-100">{n}</span>
+        <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-amber-300/20 bg-amber-400/10 text-xs font-semibold text-amber-100">{n}</span>
         <h2 className="font-semibold text-white">{title}</h2>
       </header>
       <div className="p-4 sm:p-5">{children}</div>
@@ -63,7 +63,7 @@ function Group({ label, children, first }: { label: string; children: ReactNode;
   );
 }
 
-const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-start transition", on ? "border-indigo-300/50 bg-indigo-400/[0.10] ring-1 ring-indigo-300/25" : "border-line bg-surface2/50 hover:border-indigo-300/30");
+const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-start transition", on ? "border-amber-300/50 bg-amber-400/[0.10] ring-1 ring-amber-300/25" : "border-line bg-surface2/50 hover:border-amber-300/30");
 
 /** Keys the start-from grid uses for the single selected tile. */
 function presetKeyOf(p: StorePreset): SoftwareKey | null {
@@ -376,7 +376,7 @@ export function OrderWizard({
   const stepIdentity = showSlider ? 3 : 2;
   // the Java badge sits with the hardware step when there is one, otherwise next to the version picker
   const javaBadge = nativeBedrock ? null : (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300/20 bg-indigo-400/10 px-2.5 py-1.5 text-xs text-indigo-100" data-testid="java-auto">
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/20 bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-100" data-testid="java-auto">
       <Check className="h-3.5 w-3.5 text-ice" />
       {tr("cfg.javaAuto", { n: recommendedJava(version, SOFTWARE_CARDS[softwareKey].software) })}
     </span>
@@ -406,11 +406,11 @@ export function OrderWizard({
                     onClick={() => setPkgId(p.id)}
                     data-testid={`package-card-${p.id}`}
                     data-soldout={soldOut}
-                    className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-indigo-300/50 bg-indigo-400/[0.10] ring-1 ring-indigo-300/25" : "border-line bg-surface2/50 hover:border-indigo-300/30", soldOut && "cursor-not-allowed opacity-50 hover:border-line")}
+                    className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-amber-300/50 bg-amber-400/[0.10] ring-1 ring-amber-300/25" : "border-line bg-surface2/50 hover:border-amber-300/30", soldOut && "cursor-not-allowed opacity-50 hover:border-line")}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 break-words font-semibold text-white"><bdi>{lang === "ar" && p.nameAr ? p.nameAr : p.name}</bdi></div>
-                      {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-300 text-[#08080a]" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
+                      {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-300 text-[#08080a]" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
                     </div>
                     {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-400"><bdi>{p.description}</bdi></div>}
                     <div className="num mt-3 flex items-baseline gap-1.5" dir="ltr">
@@ -531,13 +531,13 @@ export function OrderWizard({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
-                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 border border-indigo-300/20 bg-indigo-400/10 text-indigo-100">{tr("cfg.recommended")}</span>}
+                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 border border-amber-300/20 bg-amber-400/10 text-amber-100">{tr("cfg.recommended")}</span>}
                         </div>
                         <div className="mt-0.5 text-xs leading-snug text-zinc-400">{tr(`sw.${key}.d`)}</div>
                         {PROXY_KEYS.includes(key) && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             <span className="badge bg-amber-500/15 text-amber-200">{tr("cfg.requiresBackend")}</span>
-                            {locked && <span className="badge border border-indigo-300/20 bg-indigo-400/10 text-indigo-100" title={tr("cfg.proxyLocked")}>{tr("cfg.proxyLocked")}</span>}
+                            {locked && <span className="badge border border-amber-300/20 bg-amber-400/10 text-amber-100" title={tr("cfg.proxyLocked")}>{tr("cfg.proxyLocked")}</span>}
                           </div>
                         )}
                       </button>
@@ -580,7 +580,7 @@ export function OrderWizard({
             <p className="mt-2 text-xs text-zinc-400">{tr("cfg.numericNote")}</p>
             {addressMode === "subdomain" && (
               <div className="mt-3">
-                <div className="flex items-center overflow-hidden rounded-xl border border-line bg-[#0c0e14] focus-within:border-indigo-300/60" dir="ltr">
+                <div className="flex items-center overflow-hidden rounded-xl border border-line bg-[#0c0e14] focus-within:border-amber-300/60" dir="ltr">
                   <input
                     className="num min-h-11 min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
                     value={subdomain}

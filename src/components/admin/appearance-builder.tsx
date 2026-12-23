@@ -205,7 +205,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                 ))}
               </div>
               <div className="flex flex-wrap gap-2">
-                {[["#22c55e", "#6366f1"], ["#8a1538", "#d4af37"], ["#f97316", "#0ea5e9"], ["#a855f7", "#ec4899"], ["#06b6d4", "#facc15"]].map(([p, a]) => (
+                {[["#22c55e", "#d9a441"], ["#8a1538", "#d4af37"], ["#f97316", "#0ea5e9"], ["#f59e0b", "#ec4899"], ["#06b6d4", "#facc15"]].map(([p, a]) => (
                   <button key={p} onClick={() => setDraft((d) => ({ ...d, primaryColor: p, accentColor: a }))} className="flex overflow-hidden rounded-lg border border-line" title={`${p} / ${a}`}>
                     <span className="h-7 w-7" style={{ background: p }} /><span className="h-7 w-7" style={{ background: a }} />
                   </button>

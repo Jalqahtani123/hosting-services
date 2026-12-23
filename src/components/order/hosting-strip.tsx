@@ -9,17 +9,17 @@ export function HostingStrip({ region, backups, lang }: { region?: string | null
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-400 sm:text-sm" data-testid="hosting-strip">
       {region && (
         <li className="inline-flex items-center gap-1.5">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-violet-300" aria-hidden />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
           <span><LtrText lang={lang} k="trust.hostedIn" vars={{ region }} /></span>
         </li>
       )}
       <li className="inline-flex items-center gap-1.5">
-        <HardDrive className="h-3.5 w-3.5 shrink-0 text-violet-300" aria-hidden />
+        <HardDrive className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
         <span>{translate(lang, "cfg.nvme")}</span>
       </li>
       {backups && (
         <li className="inline-flex items-center gap-1.5">
-          <Archive className="h-3.5 w-3.5 shrink-0 text-violet-300" aria-hidden />
+          <Archive className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
           <span>{translate(lang, "cfg.backups")}</span>
         </li>
       )}

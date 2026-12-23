@@ -28,7 +28,7 @@ export function CapacityBadge({ capacity, className, lang = "en" }: { capacity: 
     <span
       data-testid="capacity-badge"
       data-tone={out ? "danger" : undefined}
-      className={cn("pill-violet inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-xs font-medium", out ? "text-red-200" : "text-zinc-100", className)}
+      className={cn("pill-sand inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 text-xs font-medium", out ? "text-red-200" : "text-zinc-100", className)}
     >
       <span className={cn("h-2 w-2 shrink-0 rounded-full", out ? "bg-red-400" : "bg-emerald-400")} />
       {out ? (

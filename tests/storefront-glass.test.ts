@@ -80,7 +80,7 @@ describe("waitlist card vs capacity pill", () => {
     }
     const html = renderToStaticMarkup(createElement(CapacityBadge, { capacity: full, lang: "en" }));
     expect(html).toContain('data-tone="danger"');
-    expect(html).toContain("pill-violet");
+    expect(html).toContain("pill-sand");
   });
 });
 
@@ -96,87 +96,76 @@ const ratio = (a: Rgba, b: Rgba) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const CANVAS = hex("#08080a");
-const LIGHTEST = hex("#2a1d4a"); // brightest realistic backdrop behind the glass: hero glow plus a bright console line
-const TEXT = hex("#f5f5f7");
+const PURPLE = new RegExp(["vio" + "let", "pur" + "ple", "ind" + "igo", "lav" + "ender"].join("|"), "i");
+const CANVAS = hex("#090b0e");
+const SURFACE = hex("#11151b");
+const TEXT = hex("#f3f4f6");
+const GOLD = hex("#d9a441");
 
-describe("violet glass contrast (>= 4.5:1, translucent fills composited over canvas and the lightest backdrop)", () => {
-  for (const [name, back] of [["canvas", CANVAS], ["lightest", LIGHTEST]] as const) {
-    it(`btn-violet rest and hover over ${name}`, () => {
-      // worst case = the lighter gradient stop
-      expect(ratio(TEXT, comp(comp([139, 92, 246, 0.66], back), back))).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(TEXT, comp([139, 92, 246, 0.8], back))).toBeGreaterThanOrEqual(4.5);
+describe("sandstone contrast (>= 4.5:1 for text, >= 3:1 for focus indicators)", () => {
+  for (const [name, back] of [["canvas", CANVAS], ["surface", SURFACE]] as const) {
+    it(`btn-sand: dark text on gold rest and hover over ${name}`, () => {
+      expect(ratio(hex("#090b0e"), GOLD)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(hex("#090b0e"), hex("#e6b555"))).toBeGreaterThanOrEqual(4.5);
     });
-    it(`language switch and pill text over ${name}`, () => {
-      const ghost = comp([139, 92, 246, 0.2], back); // hover state of btn-violet-ghost
-      expect(ratio(comp([196, 181, 253, 0.85], ghost), ghost)).toBeGreaterThanOrEqual(4.5); // inactive language
-      expect(ratio(hex("#ede9fe"), ghost)).toBeGreaterThanOrEqual(4.5); // active language
-      const pill = comp([139, 92, 246, 0.16], back);
+    it(`ghost button, pill and language switch text over ${name}`, () => {
+      const ghost = comp([217, 164, 65, 0.2], back); // hover state of btn-sand-ghost
+      expect(ratio(TEXT, ghost)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(hex("#fef3c7"), ghost)).toBeGreaterThanOrEqual(4.5); // active language (amber-100)
+      expect(ratio(comp([252, 211, 77, 0.85], back), back)).toBeGreaterThanOrEqual(4.5); // inactive language
+      const pill = comp([217, 164, 65, 0.12], back);
       expect(ratio(hex("#f4f4f5"), pill)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(hex("#a1a1aa"), comp([12, 8, 22, 0.55], comp([139, 92, 246, 0.1], back)))).toBeGreaterThanOrEqual(4.5); // zinc-400 hint on a trust-badge cell
-      expect(ratio(hex("#fecaca"), comp([239, 68, 68, 0.16], back))).toBeGreaterThanOrEqual(4.5); // danger pill
+      expect(ratio(hex("#fecaca"), comp([239, 68, 68, 0.12], back))).toBeGreaterThanOrEqual(4.5); // danger pill
+    });
+    it(`focus ring and field border over ${name} are >= 3:1`, () => {
+      expect(ratio(comp([230, 181, 85, 0.85], back), back)).toBeGreaterThanOrEqual(3);
+      expect(ratio(comp([217, 164, 65, 0.55], back), back)).toBeGreaterThanOrEqual(3);
     });
   }
-  it("solid fallbacks keep contrast", () => {
-    expect(ratio(TEXT, hex("#6d28d9"))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(TEXT, hex("#7c3aed"))).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(hex("#a1a1aa"), [24, 17, 43, 1])).toBeGreaterThanOrEqual(4.5);
-  });
-  it("top-up focus outline is >= 3:1 against the modal glass", () => {
-    const panel = comp([15, 11, 26, 0.5], CANVAS);
-    expect(ratio(comp([196, 181, 253, 0.6], panel), panel)).toBeGreaterThanOrEqual(3);
-  });
 });
 
-describe("globals.css violet glass", () => {
+describe("globals.css flat Obsidian & Sandstone", () => {
   const css = src("src/app/globals.css");
-  const classes = [".glass-violet", ".pill-violet", ".glass-violet-bar", ".btn-violet", ".btn-violet-ghost"];
-  it("every rule that sets backdrop-filter lists -webkit-backdrop-filter first", () => {
-    for (const c of classes) {
-      const body = css.match(new RegExp(`^\\${c} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
-      expect(body, c).toMatch(/-webkit-backdrop-filter:[^;]+;\s*backdrop-filter:/);
+  const body = (sel: string) => css.match(new RegExp(`^${sel.replace(/[.\[\]()]/g, "\\$&")} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
+  it("defines the gold accent and carbon tokens", () => {
+    expect(css).toContain("--accent-primary: #d9a441;");
+    expect(css).toContain("--accent-hover: #e6b555;");
+    expect(css).toContain("--accent-text: #090b0e;");
+    expect(css).toContain("--bg-canvas: #090b0e;");
+    expect(css).toContain("--bg-surface: #11151b;");
+    expect(css).toContain("--border-subtle: #232a35;");
+  });
+  it("has no purple/indigo colours and no blur or glass effects anywhere", () => {
+    expect(css).not.toMatch(PURPLE);
+    expect(css).not.toMatch(/backdrop-filter/);
+    expect(css).not.toMatch(/(^|[^-])blur\(/);
+    expect(css).not.toMatch(/#(6d28d9|7c3aed|8b5cf6|a78bfa|818cf8|a5b4fc|c4b5fd|ede9fe)/i);
+  });
+  it("flat sand surfaces are hairline-bordered with solid fills", () => {
+    for (const c of [".glass-sand", ".pill-sand", ".glass-sand-bar"]) {
+      const b = body(c);
+      expect(b, c).toMatch(/border(-bottom)?: 1px solid/);
+      expect(b, c).toMatch(/background: (var\(--[a-z-]+\)|rgba)/);
+      expect(b, c).not.toMatch(/gradient|box-shadow|filter/);
     }
   });
-  it("has solid fallbacks for every class in @supports-not and prefers-reduced-transparency", () => {
-    const supports = css.slice(css.indexOf("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {\n  .glass-violet"));
-    const supportsBlock = supports.slice(0, supports.indexOf("\n}\n"));
-    const rtBlock = css.slice(css.indexOf("@media (prefers-reduced-transparency: reduce) {\n  .glass-violet"));
-    const rt = rtBlock.slice(0, rtBlock.indexOf("\n}\n"));
-    expect(supportsBlock.length).toBeGreaterThan(0);
-    expect(rt.length).toBeGreaterThan(0);
-    for (const c of [...classes, ".topup-glass-panel", ".topup-glass-backdrop"]) {
-      expect(supportsBlock, c).toContain(`${c} {`);
-      expect(rt, c).toContain(`${c} {`);
-    }
-    for (const c of [".glass-violet", ".pill-violet", ".glass-violet-bar", ".btn-violet", ".btn-violet-ghost"]) {
-      expect(rt.match(new RegExp(`\\${c} \\{[^}]*-webkit-backdrop-filter: blur\\(0px\\); backdrop-filter: blur\\(0px\\)`)), c).not.toBeNull();
-    }
-    // top-up fallbacks must come after .glass-sheet / .glass-backdrop (same specificity, later wins)
-    expect(supportsBlock.indexOf(".topup-glass-panel")).toBeGreaterThan(supportsBlock.indexOf(".glass-elevated, .glass-sheet"));
-    expect(rt.indexOf(".topup-glass-panel")).toBeGreaterThan(rt.indexOf(".glass-elevated, .glass-sheet"));
+  it("btn-sand and the global btn-primary are gold with dark text", () => {
+    expect(body(".btn-sand")).toContain("background: var(--accent-primary)");
+    expect(body(".btn-sand")).toContain("color: var(--accent-text)");
+    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-accent-primary text-accent-text hover:bg-accent-hover/);
+    expect(css).not.toMatch(/\[data-storefront\] \.btn-primary \{/); // no storefront-only override any more
   });
-  it("reduced transparency never uses the unprefixed none (the minifier drops it); blur(0px) keeps both properties", () => {
-    expect(css).not.toMatch(/backdrop-filter: none/);
-    expect(css).toContain("-webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);");
+  it("hover brightening is guarded against disabled buttons", () => {
+    expect(css).not.toMatch(/\.btn-sand(-ghost)?:hover \{/);
+    expect(css.match(/\.btn-sand(-ghost)?:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\)/g)).toHaveLength(2);
+    expect(css).toContain('.btn-sand[aria-disabled="true"], .btn-sand-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }');
   });
-  it("scopes a violet btn-primary to the storefront with unlayered rules and solid fallbacks", () => {
-    expect(css).toMatch(/\[data-storefront\] \.btn-primary \{[^}]*-webkit-backdrop-filter: blur\(12px\)[^}]*;\s*backdrop-filter: blur\(12px\)[^}]*color: #f5f5f7/);
-    expect(css).toContain("[data-storefront] .btn-primary:hover:not(:disabled)");
-    expect(css).toContain("[data-storefront] .btn-primary:disabled");
-    expect(css).toContain('[data-storefront] .btn-primary[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; filter: none; }');
-    expect(css).toContain("[data-storefront] .btn-primary:focus-visible");
-    expect(css.match(/\[data-storefront\] \.btn-primary \{ background: #6d28d9;/g)).toHaveLength(2);
-    expect(css.match(/\[data-storefront\] \.btn-primary:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\) \{ background: #7c3aed; \}/g)).toHaveLength(2);
-    expect(src("src/app/(store)/layout.tsx")).toMatch(/<div[^>]*\bdata-storefront\b/);
+  it("respects reduced motion and reduced transparency", () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.glass-backdrop, \.glass-sheet[^}]*animation: none !important/);
+    expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{[^}]*\.glass-backdrop \{ background: rgba\(0, 0, 0, 0\.8\)/);
   });
-  it("hover brightening is guarded against disabled buttons everywhere", () => {
-    expect(css).not.toMatch(/\.btn-violet(-ghost)?:hover \{/);
-    expect(css.match(/\.btn-violet(-ghost)?:hover:not\(:disabled\):not\(\[aria-disabled="true"\]\)/g)).toHaveLength(6);
-    expect(css).toContain('.btn-violet[aria-disabled="true"], .btn-violet-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }');
-  });
-  it("keeps the dashboard/admin primitives untouched", () => {
-    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-\[#f5f5f7\] text-\[#08080a\]/);
-    expect(css).toContain("@utility card {\n    @apply rounded-xl border border-white/[0.08] bg-white/[0.03];");
+  it("keeps the dashboard/admin primitives on flat hairline cards", () => {
+    expect(css).toMatch(/\.glass-panel \{[^}]*border: 1px solid var\(--border-subtle\);[^}]*background: var\(--bg-surface\)/);
   });
 });
 
@@ -191,29 +180,30 @@ describe("landing wiring", () => {
     return renderToStaticMarkup(createElement(StorefrontSections, ctx as never));
   };
   const classOf = (html: string, testid: string) => html.match(new RegExp(`<[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
-  it("hero renders violet glass panel and strip, an aria-hidden glow layer and violet CTAs", () => {
+  it("hero renders flat sand panels, a sand pill and gold CTAs, with no purple", () => {
     const html = hero();
-    expect(classOf(html, "hero-panel-preview")).toMatch(/class="[^"]*\bglass-violet\b/);
-    expect(classOf(html, "trust-badges")).toMatch(/class="[^"]*\bglass-violet\b/);
-    expect(classOf(html, "capacity-badge")).toMatch(/class="[^"]*\bpill-violet\b/);
-    expect(html).toMatch(/<div aria-hidden="true" class="pointer-events-none absolute inset-0" style="[^"]*radial-gradient/);
-    expect(html).toMatch(/<a[^>]*class="[^"]*\bbtn-violet\b[^"]*"[^>]*>Build</);
-    expect(html).toMatch(/<a[^>]*class="[^"]*\bbtn-violet-ghost\b[^"]*"[^>]*>Plans</);
+    expect(classOf(html, "hero-panel-preview")).toMatch(/class="[^"]*\bglass-sand\b/);
+    expect(classOf(html, "trust-badges")).toMatch(/class="[^"]*\bglass-sand\b/);
+    expect(classOf(html, "capacity-badge")).toMatch(/class="[^"]*\bpill-sand\b/);
+    expect(html).toMatch(/<a[^>]*class="[^"]*\bbtn-sand\b[^"]*"[^>]*>Build</);
+    expect(html).toMatch(/<a[^>]*class="[^"]*\bbtn-sand-ghost\b[^"]*"[^>]*>Plans</);
     expect(html).not.toMatch(/\bbtn-primary\b/);
-    expect(html).not.toMatch(/bg-\[#0a0a0c\]|bg-\[#0c0c0f\]/);
+    expect(html).not.toMatch(PURPLE);
   });
-  it("header uses violet glass, btn-violet and a violet language switch; data-storefront scopes the layout root", () => {
+  it("header uses the flat sand bar, btn-sand and a gold language switch; data-storefront scopes the layout root", () => {
     const l = src("src/app/(store)/layout.tsx");
-    expect(l).toMatch(/\bglass-violet-bar\b/);
-    expect(l).toMatch(/\bbtn-violet\b/);
+    expect(l).toMatch(/\bglass-sand-bar\b/);
+    expect(l).toMatch(/\bbtn-sand\b/);
     expect(l).toMatch(/data-storefront\b/);
+    expect(l).not.toMatch(PURPLE);
     const sw = renderToStaticMarkup(createElement(LangSwitch, { lang: "en" }));
     expect(sw).toContain('data-testid="lang-switch"');
-    expect(sw).toMatch(/class="[^"]*\bbtn-violet-ghost\b/);
-    expect(sw).toMatch(/text-violet-100[^>]*>EN</);
+    expect(sw).toMatch(/class="[^"]*\bbtn-sand-ghost\b/);
+    expect(sw).toMatch(/text-amber-100[^>]*>EN</);
     expect(sw).toContain("عربي");
+    expect(sw).not.toMatch(PURPLE);
   });
-  it("showcase rows and plans strip custom card are covered (no opaque fills, btn-primary is scoped by data-storefront)", () => {
+  it("showcase rows and plans strip custom card are covered (no opaque fills, btn-primary is gold)", () => {
     expect(src("src/components/storefront/network-showcase.tsx")).not.toMatch(/bg-\[#0a0a0c\]/);
     expect(src("src/components/storefront/plans-strip.tsx")).toMatch(/"btn-primary mt-6/);
   });
@@ -229,23 +219,25 @@ describe("add funds modal", () => {
       expect(DICT[k].en).not.toContain("Tick “");
     }
   });
-  it("focus is violet and important so it beats the global white outline and .input ring", () => {
-    for (const t of ["focus:border-violet-300/50!", "focus:ring-violet-400/30!", "focus-visible:outline-violet-300/60!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
+  it("focus is gold and important so it beats the global white outline and .input ring", () => {
+    for (const t of ["focus:border-amber-300/50!", "focus:ring-amber-400/30!", "focus-visible:outline-amber-300/60!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
     expect(TOPUP_FOCUS_CLASS).not.toMatch(/white/);
     const c = src("src/components/wallet/bank-topup-card.tsx");
     expect(c).toContain('cn("input num", TOPUP_FOCUS_CLASS)');
     // buttons: keyboard-only focus styling, no important border colour so the selected state keeps its border
     expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:ring-2");
-    expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:outline-violet-300/60!");
+    expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:outline-amber-300/60!");
     expect(TOPUP_BUTTON_FOCUS_CLASS).not.toMatch(/(^|\s)focus:/);
     expect(TOPUP_BUTTON_FOCUS_CLASS).not.toMatch(/border/);
     expect(c.match(/TOPUP_BUTTON_FOCUS_CLASS,/g)).toHaveLength(2);
-    expect(src("src/app/globals.css")).toContain("focus:border-white/30 focus:ring-2 focus:ring-white/15"); // global .input unchanged
+    expect(src("src/app/globals.css")).toContain("focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40"); // global .input focus is gold
+    expect(`${TOPUP_FOCUS_CLASS} ${TOPUP_BUTTON_FOCUS_CLASS}`).not.toMatch(PURPLE);
   });
-  it("panel and backdrop stay translucent violet glass", () => {
-    expect(TOPUP_MODAL_PANEL_CLASS).toContain("backdrop-blur-xl");
-    expect(TOPUP_MODAL_BACKDROP_CLASS).toContain("backdrop-blur-md");
-    expect(TOPUP_MODAL_PANEL_CLASS).not.toMatch(/bg-(violet|purple|zinc-950)|bg-\[#111/);
+  it("panel and backdrop are flat, unblurred and not purple", () => {
+    expect(TOPUP_MODAL_PANEL_CLASS).not.toContain("backdrop-blur");
+    expect(TOPUP_MODAL_BACKDROP_CLASS).not.toContain("backdrop-blur");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-[#11151b]");
+    expect(`${TOPUP_MODAL_PANEL_CLASS} ${TOPUP_MODAL_BACKDROP_CLASS}`).not.toMatch(PURPLE);
   });
 });
 
