@@ -202,7 +202,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                     >
                       {t.enabled ? <><Pause className="h-3.5 w-3.5" /> Pause</> : <><Play className="h-3.5 w-3.5" /> Resume</>}
                     </button>
-                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => (await confirm({ title: `Delete "${t.name}"?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => (await confirm({ title: `Delete "${t.name}"?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))} aria-label={`Delete schedule ${t.name}`} title="Delete schedule"><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 )}
               </div>

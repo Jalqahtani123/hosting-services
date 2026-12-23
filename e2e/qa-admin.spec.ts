@@ -291,7 +291,7 @@ test("5. Permanently delete a player with a Reason: email + Discord DM + cleanup
   await adminPage(page);
   await page.goto(`${BASE}/admin/users`);
   await page.getByRole("row", { name: new RegExp(VICTIM.email.replace(/\./g, "\\.")) }).click();
-  await page.getByRole("button", { name: "Role & access" }).click();
+  await page.getByRole("tab", { name: "Role & access" }).click();
   // the victim holds money and a server, so the owner can only send a request; the account is deleted when the customer agrees
   await page.getByTestId("delete-account").click();
   await page.getByTestId("deletion-reason").fill(REASON);

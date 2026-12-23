@@ -85,6 +85,8 @@ function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
 
 function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   const p = s.props;
+  // the admin live preview sits inside a page that already has its own h1
+  const Title = ctx.preview ? "h2" : "h1";
   return (
     <section
       className="relative overflow-hidden border-b border-white/[0.08]"
@@ -104,7 +106,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
         <div className="min-w-0">
         <NetworkStatusPill modes={ctx.network} lang={ctx.lang} preview={ctx.preview} className="mb-6" />
-        <h1 className="display max-w-3xl text-4xl sm:text-6xl">{p.title}</h1>
+        <Title className="display max-w-3xl text-4xl sm:text-6xl">{p.title}</Title>
         <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">{p.subtitle}</p>
         {ctx.capacity.outOfStock ? (
           <div className="mt-8 max-w-xl">

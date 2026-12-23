@@ -40,6 +40,7 @@ import { MinecraftToolsTool } from "./mc-tools";
 import { ServerCrumbs } from "./server-crumbs";
 import { GlobalChrome } from "../global-chrome";
 import { AppScopeProvider } from "../ui/app-scope";
+import { SkipLink } from "../skip-link";
 
 type Props = CtrlProps & { backHref: string; backLabel: string };
 
@@ -123,6 +124,7 @@ function Panel(props: Props) {
   return (
     <AppScopeProvider>
     <div className="min-h-screen bg-canvas text-zinc-200" data-app="">
+      <SkipLink />
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
@@ -175,7 +177,7 @@ function Panel(props: Props) {
             )}
             {error && tool === "console" && <p className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-300">{error}</p>}
             <div className="min-w-0">
-              <main className="min-w-0 space-y-5">
+              <main id="main" tabIndex={-1} className="min-w-0 scroll-mt-40 space-y-5 focus:outline-none! lg:scroll-mt-24">
                 <div key={tool} data-dir={paneNav.dir || undefined} className="tab-pane min-w-0 space-y-5" data-testid="tab-pane">
                 {tool === "console" && (
                   <>

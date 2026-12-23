@@ -89,7 +89,7 @@ export function AddonCard({
         )}
         {installed && installedFile && onToggled && (
           <span className="inline-flex items-center gap-2 text-xs text-zinc-400" title={installedFile.enabled ? ".jar (enabled)" : ".jar.disabled (turned off)"}>
-            <OptimisticToggle checked={installedFile.enabled} refresh={false} action={(v) => toggleAddon(serverId, installedFile.path, v)} onDone={onToggled} />
+            <OptimisticToggle checked={installedFile.enabled} ariaLabel={`Enable ${installedFile.path.split("/").pop()}`} refresh={false} action={(v) => toggleAddon(serverId, installedFile.path, v)} onDone={onToggled} />
             {installedFile.enabled ? "On" : "Off"}
           </span>
         )}

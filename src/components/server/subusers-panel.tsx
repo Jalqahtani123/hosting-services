@@ -72,7 +72,7 @@ export function SubUsersPanel({ serverId, subUsers }: { serverId: string; subUse
                     </td>
                   ))}
                   <td className="text-right">
-                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => (await confirm({ title: `Remove ${u.email}?`, body: "They immediately lose access to this server panel.", confirmLabel: "Remove access" })) && run(() => removeSubUser(serverId, u.id))}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => (await confirm({ title: `Remove ${u.email}?`, body: "They immediately lose access to this server panel.", confirmLabel: "Remove access" })) && run(() => removeSubUser(serverId, u.id))} aria-label={`Remove ${u.email}`} title="Remove access"><Trash2 className="h-3.5 w-3.5" /></button>
                   </td>
                 </tr>
               ))}

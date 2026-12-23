@@ -613,6 +613,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "order.buildCustom": { en: "Build a custom server", ar: "ابنِ سيرفراً مخصصاً" },
   "order.needDifferent": { en: "Need something different?", ar: "تحتاج شيئاً مختلفاً؟" },
   "mode.aria": { en: "Order mode", ar: "وضع الطلب" },
+  "nav.skip": { en: "Skip to content", ar: "تخطَّ إلى المحتوى" },
   "nav.aria.storefront": { en: "Storefront", ar: "المتجر" },
   "nav.aria.product": { en: "Product", ar: "المنتج" },
   "nav.aria.policies": { en: "Policies", ar: "السياسات" },

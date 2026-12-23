@@ -191,7 +191,7 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
                   <td>{discountLabel(p, currency)}</td>
                   <td className="tabular-nums">{p.uses}{p.maxUses ? ` / ${p.maxUses}` : ""}</td>
                   <td className="text-xs">{p.expiresAt ? shortDate(p.expiresAt) : "never"}</td>
-                  <td><OptimisticToggle checked={p.active} action={(v) => savePromo({ id: p.id, code: p.code, type: p.type, value: p.value, maxUses: p.maxUses, expiresAt: p.expiresAt, active: v })} /></td>
+                  <td><OptimisticToggle checked={p.active} ariaLabel={`Promo ${p.code} active`} action={(v) => savePromo({ id: p.id, code: p.code, type: p.type, value: p.value, maxUses: p.maxUses, expiresAt: p.expiresAt, active: v })} /></td>
                   <td className="whitespace-nowrap text-right">
                     <button className="btn-ghost btn-sm" onClick={() => setEdit({ id: p.id, code: p.code, type: p.type, value: p.value, maxUses: p.maxUses, expiresAt: p.expiresAt, active: p.active })} aria-label={`Edit ${p.code}`}><Pencil className="h-3.5 w-3.5" /></button>
                     <button

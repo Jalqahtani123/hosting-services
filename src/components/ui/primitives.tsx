@@ -7,13 +7,14 @@ import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppScope } from "./app-scope";
 
-export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean }) {
+export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean; ariaLabel?: string }) {
   return (
     <label className={cn("inline-flex cursor-pointer items-center gap-3 select-none", disabled && "opacity-50")}>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-zinc-200" : "bg-white/15")}

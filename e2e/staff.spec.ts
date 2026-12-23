@@ -7,10 +7,10 @@ import { BASE, CREDS, expect, login, logout, prisma, test } from "./fixtures";
 test.afterAll(() => prisma.$disconnect());
 test.describe.configure({ mode: "serial" });
 
-/** Opens the user drawer from the users table row and switches to its "Role & access" tab (a plain button, not role=tab). */
+/** Opens the user drawer from the users table row and switches to its "Role & access" tab (role=tab since the a11y pass). */
 async function openRoleTab(page: Page, email: string) {
   await page.getByRole("row", { name: new RegExp(email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click();
-  await page.getByRole("button", { name: "Role & access" }).click();
+  await page.getByRole("tab", { name: "Role & access" }).click();
 }
 
 const STAFF = { name: "Omar Support", title: "Support & Server Specialist", email: `omar.${Date.now().toString(36)}@driftpvp.test`, password: "Omar-Support-2026!" };
