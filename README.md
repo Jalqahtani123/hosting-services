@@ -6,7 +6,7 @@ A Minecraft server hosting & management panel for selling servers from your own 
 
 ➡️ **Deploying on ZimaOS? Start with [`ZIMAOS_DEPLOY.md`](./ZIMAOS_DEPLOY.md).**
 
-Every push to `main` runs the typecheck and unit tests, then publishes a multi-arch (amd64/arm64) image to `ghcr.io/jalqahtani123/mc-hosting-web` (`.github/workflows/docker.yml`).
+Every push to `main` runs the typecheck and unit tests, then publishes a multi-arch (amd64/arm64) image to `ghcr.io/jalqahtani123/mc-hosting-web` (`.github/workflows/docker.yml`). Pull requests to `main` run `.github/workflows/pr-checks.yml` (typecheck and unit tests only, no publishing); the `Typecheck & unit tests` check can be made required in branch protection.
 
 ## Features
 
