@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactNode } from "react";
-import { ChevronRight, Download, File as FileIcon, FilePlus, Folder, FolderPlus, Home, Pencil, RefreshCw, RotateCcw, Save, Trash2, Upload, UploadCloud, Camera, Search, X } from "lucide-react";
+import { ChevronRight, Download, File as FileIcon, FilePlus, Folder, FolderInput, FolderPlus, Home, Pencil, RefreshCw, RotateCcw, Save, Trash2, Upload, UploadCloud, Camera, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/primitives";
 import { CodeEditor } from "@/components/server/code-editor";
@@ -22,6 +22,7 @@ import {
   isEditableName,
   opensInEditor,
   listDir,
+  moveNodes,
   parentOf,
   renameNode,
   reservedJarNames,
@@ -31,23 +32,31 @@ import {
   type DemoFs,
   type FsError,
   type FsNode,
+  type MoveResult,
 } from "@/lib/demo-fs";
 import type { DemoFile } from "@/lib/demo-files";
 import { matchesFilter } from "@/lib/demo-search";
 import { useDemo } from "./demo-context";
+import { MoveDialog } from "./demo-move-dialog";
 
 type Dialog =
   | { kind: "newFolder" }
   | { kind: "newFile" }
   | { kind: "rename"; path: string }
   | { kind: "delete"; paths: string[] }
+  | { kind: "move"; paths: string[] }
   | { kind: "reset" }
   | { kind: "discard" };
 /** Sent by the command palette: show this path (open its folder, open a text file in the editor, or highlight its row). `seq` makes a repeated request for the same path count. */
 export type FileNavRequest = { path: string; seq: number };
 type Editor = { path: string; content: string; original: string; /** an uploaded text file too large to show */ noPreview: boolean };
 
+/** Neutral highlight of a drop target, like the upload dropzone (not the accent colour). */
+const dropCls = "bg-white/15 outline outline-2 -outline-offset-2 outline-white/50";
 const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/60 lg:h-9 lg:w-9";
+/** Custom drag type of a row being moved inside the manager: an OS file drop never carries it, and a row drag never carries "Files". */
+const ROW_DRAG = "application/x-demo-fm-paths";
+const isRowDrag = (dt: DataTransfer | null) => !!dt && Array.from(dt.types ?? []).includes(ROW_DRAG);
 const hasFiles = (dt: DataTransfer | null) => !!dt && (Array.from(dt.types ?? []).includes("Files") || dt.files.length > 0);
 
 /** Name prompt: one labelled text field. `onSubmit` returns an error message to keep the dialog open, or null to close it. */
@@ -104,6 +113,9 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
   const [flash, setFlash] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [over, setOver] = useState(false);
+  /** Folder row, ".." row or breadcrumb currently under a dragged row. */
+  const [dropAt, setDropAt] = useState<string | null>(null);
+  const dragging = useRef<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -242,6 +254,55 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
     setDialog(null);
     setNotice(tr("demo.fm.notice.reset"));
   };
+  const doMove = (paths: readonly string[], dest: string) => {
+    const r = moveNodes(fsRef.current, paths, dest, { reserved });
+    commit(r.fs);
+    setSelected(new Set());
+    setDialog(null);
+    // full success is announced politely; a partial or empty result is an alert (never both)
+    setNotice(r.skipped.length ? "" : moveMessage(r));
+    setError(r.skipped.length ? moveMessage(r) : null);
+    // the dialog's focus return (or a dragged row) would land on something that moved away: park focus on the table
+    requestAnimationFrame(() => tableBox.current?.focus());
+  };
+  const moveMessage = (r: MoveResult) => {
+    const first = r.skipped[0];
+    if (!first) return tr("demo.fm.move.moved", { n: r.moved.length });
+    const detail = `${baseName(first.path)}: ${tr(`demo.fm.move.reason.${first.reason}`)}`;
+    return r.moved.length ? tr("demo.fm.move.partial", { moved: r.moved.length, skipped: r.skipped.length, detail }) : tr("demo.fm.move.none", { detail });
+  };
+  /** Drag handlers of anything rows can be dropped on. Only row drags are handled here; OS file drags fall through to the upload zone. */
+  const dropProps = (target: string) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!isRowDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const bad = !!dragging.current?.some((p) => target === p || target.startsWith(p + "/"));
+      e.dataTransfer.dropEffect = dialog || editor || bad ? "none" : "move";
+      setDropAt(dialog || editor || bad ? null : target);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (isRowDrag(e.dataTransfer) && !e.currentTarget.contains(e.relatedTarget as Node | null)) setDropAt((cur) => (cur === target ? null : cur));
+    },
+    onDrop: (e: DragEvent) => {
+      if (!isRowDrag(e.dataTransfer)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setDropAt(null);
+      let paths = dragging.current;
+      dragging.current = null;
+      if (!paths) {
+        try {
+          const raw: unknown = JSON.parse(e.dataTransfer.getData(ROW_DRAG));
+          paths = Array.isArray(raw) ? raw.filter((p): p is string => typeof p === "string").slice(0, 200) : null;
+        } catch {
+          paths = null;
+        }
+      }
+      if (dialog || editor || !paths?.length) return;
+      doMove(paths, target);
+    },
+  });
   const blockedManaged = (e: FsNode) => setError(e.locked ? tr("demo.fm.err.protected") : tr("demo.fm.managed"));
   const guarded = (e: FsNode) => !!e.managed || !!e.locked;
   const guardTitle = (e: FsNode) => (e.locked ? tr("demo.fm.err.protected") : tr("demo.fm.managed"));
@@ -252,6 +313,11 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
       className={cn("card relative min-w-0 overflow-hidden", over && "border-white/40 ring-2 ring-white/40")}
       data-testid="demo-files-drop"
       onDragOver={(e) => {
+        if (isRowDrag(e.dataTransfer)) {
+          e.preventDefault(); // a row dragged over empty space: never an upload, never navigates, no move cursor
+          e.dataTransfer.dropEffect = "none";
+          return;
+        }
         if (!hasFiles(e.dataTransfer)) return;
         e.preventDefault();
         if (dialog || editor) return; // events bubbling out of a portaled dialog must not light up or feed the drop zone
@@ -261,6 +327,11 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
       }}
       onDrop={(e) => {
+        if (isRowDrag(e.dataTransfer)) {
+          e.preventDefault();
+          setDropAt(null);
+          return;
+        }
         if (!hasFiles(e.dataTransfer)) return;
         if (dialog || editor) {
           e.preventDefault(); // still stop the browser from opening the file
@@ -281,11 +352,11 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
 
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
         <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm" aria-label={tr("demo.fm.crumbs")} dir="ltr">
-          <button type="button" onClick={() => go("/")} className="flex min-h-11 items-center gap-1 rounded-lg px-2 text-zinc-300 hover:bg-white/10 lg:min-h-9" data-testid="demo-crumb-root"><Home className="h-4 w-4" aria-hidden /> {tr("demo.fm.root")}</button>
+          <button type="button" onClick={() => go("/")} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-zinc-300 hover:bg-white/10 lg:min-h-9", dropAt === "/" && dropCls)} data-testid="demo-crumb-root" {...dropProps("/")}><Home className="h-4 w-4" aria-hidden /> {tr("demo.fm.root")}</button>
           {crumbs.map((c, i) => (
             <span key={c.path} className="flex items-center gap-1">
               <ChevronRight className="h-3.5 w-3.5 text-zinc-400 rtl:rotate-180" aria-hidden />
-              <button type="button" onClick={() => go(c.path)} aria-current={i === crumbs.length - 1 ? "page" : undefined} className="min-h-11 rounded-lg px-2 text-zinc-300 hover:bg-white/10 lg:min-h-9" data-testid={`demo-crumb-${c.name}`}>{c.name}</button>
+              <button type="button" onClick={() => go(c.path)} aria-current={i === crumbs.length - 1 ? "page" : undefined} className={cn("min-h-11 rounded-lg px-2 text-zinc-300 hover:bg-white/10 lg:min-h-9", dropAt === c.path && dropCls)} data-testid={`demo-crumb-${c.name}`} {...dropProps(c.path)}>{c.name}</button>
             </span>
           ))}
         </nav>
@@ -295,6 +366,9 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
           <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => setDialog({ kind: "newFile" })} data-testid="demo-fm-new-file"><FilePlus className="h-3.5 w-3.5" aria-hidden /> {tr("demo.fm.file")}</button>
           <button type="button" className="btn-primary btn-sm min-h-11 lg:min-h-9" onClick={() => input.current?.click()} data-testid="demo-files-add"><Upload className="h-3.5 w-3.5" aria-hidden /> {tr("demo.fm.upload")}</button>
           <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => setDialog({ kind: "reset" })} data-testid="demo-fm-reset"><RotateCcw className="h-3.5 w-3.5" aria-hidden /> {tr("demo.fm.reset")}</button>
+          {sel.size > 0 && (
+            <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => setDialog({ kind: "move", paths: [...sel] })} data-testid="demo-fm-move-selected"><FolderInput className="h-3.5 w-3.5" aria-hidden /> {tr("demo.fm.moveN", { n: sel.size })}</button>
+          )}
           {sel.size > 0 && (
             <button type="button" className="btn-danger btn-sm min-h-11 lg:min-h-9" onClick={() => setDialog({ kind: "delete", paths: [...sel] })} data-testid="demo-fm-delete-selected"><Trash2 className="h-3.5 w-3.5" aria-hidden /> {tr("demo.fm.deleteN", { n: sel.size })}</button>
           )}
@@ -348,12 +422,12 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
               <th scope="col" className="text-start">{tr("demo.fm.col.name")}</th>
               <th scope="col" className="w-28 text-start">{tr("demo.fm.col.size")}</th>
               <th scope="col" className="hidden w-40 text-start sm:table-cell">{tr("demo.fm.col.modified")}</th>
-              <th scope="col" className="w-48 text-end">{tr("demo.fm.col.actions")}</th>
+              <th scope="col" className="w-56 text-end lg:w-48">{tr("demo.fm.col.actions")}</th>
             </tr>
           </thead>
           <tbody>
             {dir !== "/" && (
-              <tr>
+              <tr className={cn(dropAt === parentOf(dir) && dropCls)} data-testid="demo-fm-up-row" {...dropProps(parentOf(dir))}>
                 <td />
                 <td colSpan={4}>
                   <button type="button" onClick={() => go(parentOf(dir))} className="flex min-h-11 items-center gap-2 text-zinc-400 hover:text-white lg:min-h-9" aria-label={tr("demo.fm.up")} data-testid="demo-fm-up"><Folder className="h-4 w-4" aria-hidden /> <span dir="ltr">..</span></button>
@@ -371,10 +445,25 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
               const editable = opensInEditor(e);
               const label = e.kind === "dir" ? <Folder className="h-4 w-4 shrink-0 text-amber-400" aria-hidden /> : <FileIcon className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />;
               return (
-                <tr key={e.path} className={cn(sel.has(e.path) && "bg-white/[0.08]", flash === e.path && "bg-white/[0.08] outline outline-2 -outline-offset-2 outline-white/40")} data-flash={flash === e.path ? "true" : undefined} data-testid={`demo-fm-row-${name}`}>
+                <tr key={e.path} className={cn(sel.has(e.path) && "bg-white/[0.08]", flash === e.path && "bg-white/[0.08] outline outline-2 -outline-offset-2 outline-white/40", dropAt === e.path && dropCls)} data-flash={flash === e.path ? "true" : undefined} data-testid={`demo-fm-row-${name}`} {...(e.kind === "dir" ? dropProps(e.path) : {})}>
                   <td><input type="checkbox" className="h-5 w-5" checked={sel.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={tr("demo.fm.select", { name })} disabled={guarded(e)} /></td>
                   <td>
-                    <div className="flex items-center gap-2">
+                    <div
+                      className="flex items-center gap-2"
+                      draggable={!guarded(e)}
+                      title={guarded(e) ? undefined : tr("demo.fm.move.drag")}
+                      onDragStart={(ev) => {
+                        if (guarded(e) || dialog || editor) return ev.preventDefault();
+                        const paths = sel.has(e.path) ? [...sel] : [e.path];
+                        dragging.current = paths;
+                        ev.dataTransfer.effectAllowed = "move";
+                        ev.dataTransfer.setData(ROW_DRAG, JSON.stringify(paths));
+                      }}
+                      onDragEnd={() => {
+                        dragging.current = null;
+                        setDropAt(null);
+                      }}
+                    >
                       {label}
                       {e.kind === "dir" || editable ? (
                         <button type="button" onClick={() => open(e)} className="min-h-11 truncate text-start text-zinc-100 hover:text-white lg:min-h-9" dir="ltr" aria-label={e.kind === "dir" ? tr("demo.fm.open", { name }) : undefined}>{name}</button>
@@ -390,6 +479,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
                     <div className="flex justify-end gap-0.5">
                       {editable && <button type="button" className={iconBtn} onClick={() => open(e)} title={tr("demo.fm.edit", { name })} aria-label={tr("demo.fm.edit", { name })} data-testid={`demo-fm-edit-${name}`}><Pencil className="h-3.5 w-3.5" aria-hidden /></button>}
                       {e.kind === "file" && <button type="button" className={cn(iconBtn, "cursor-not-allowed opacity-60")} aria-disabled="true" onClick={sandbox} title={tr("demo.fm.noDownload")} aria-label={tr("demo.fm.download", { name })}><Download className="h-3.5 w-3.5" aria-hidden /></button>}
+                      <button type="button" className={cn(iconBtn, guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "move", paths: [e.path] }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.move.row", { name })} aria-label={tr("demo.fm.move.row", { name })} data-testid={`demo-fm-move-${name}`}><FolderInput className="h-3.5 w-3.5" aria-hidden /></button>
                       <button type="button" className={cn(iconBtn, guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "rename", path: e.path }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.rename", { name })} aria-label={tr("demo.fm.rename", { name })} data-testid={`demo-fm-rename-${name}`}><span className="text-xs" aria-hidden>Aa</span></button>
                       <button type="button" className={cn(iconBtn, "hover:text-red-300", guarded(e) && "cursor-not-allowed opacity-60")} aria-disabled={guarded(e) || undefined} onClick={() => (guarded(e) ? blockedManaged(e) : setDialog({ kind: "delete", paths: [e.path] }))} title={guarded(e) ? guardTitle(e) : tr("demo.fm.delete", { name })} aria-label={tr("demo.fm.delete", { name })} data-testid={`demo-fm-delete-${name}`}><Trash2 className="h-3.5 w-3.5" aria-hidden /></button>
                     </div>
@@ -454,6 +544,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
           }}
         />
       )}
+      {dialog?.kind === "move" && <MoveDialog fs={fs} paths={dialog.paths} reserved={reserved} onMove={(dest) => doMove(dialog.paths, dest)} onClose={closeDialog} />}
       {dialog?.kind === "delete" && <ConfirmDialog title={tr("demo.fm.delete.title", { n: dialog.paths.length })} body={tr("demo.fm.delete.body")} okLabel={tr("demo.fm.delete.ok")} onClose={closeDialog} onOk={() => doDelete(dialog.paths)} />}
       {dialog?.kind === "reset" && <ConfirmDialog title={tr("demo.fm.reset.title")} body={tr("demo.fm.reset.body")} okLabel={tr("demo.fm.reset.ok")} onClose={closeDialog} onOk={doReset} />}
 

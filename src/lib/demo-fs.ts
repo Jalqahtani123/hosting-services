@@ -244,6 +244,66 @@ export function renameNode(fs: DemoFs, path: string, rawName: string, reserved?:
   return { ok: true, fs: next, path: to };
 }
 
+/** Why one item of a move was left where it is. Each has a `demo.fm.move.reason.<reason>` text. */
+export type MoveSkipReason = "notFound" | "managed" | "protected" | "same" | "self" | "exists" | "reserved";
+export type MoveResult = { fs: DemoFs; /** New paths of the items that moved, in processing order. */ moved: string[]; skipped: { path: string; reason: MoveSkipReason }[] };
+
+/** An absolute path made only of plain segments: no "", "." or ".." parts, so nothing can climb out of the tree. */
+const isCleanPath = (p: unknown): p is string => typeof p === "string" && p.startsWith("/") && p.length > 1 && !p.endsWith("/") && p.split("/").slice(1).every((s) => s !== "" && s !== "." && s !== "..");
+
+/**
+ * Moves files and folders into another existing folder; descendants of a folder keep their place below it. Nothing is
+ * overwritten and nothing is renamed: a name that is already taken in the destination (case-insensitive) is skipped as
+ * "exists", a name a Plugins-tab jar owns in /plugins as "reserved". Managed jars and locked folders never move, a folder
+ * never moves into itself or below itself, and moving into the folder an item already sits in is a no-op ("same").
+ * Items are handled in sorted order and one at a time against the evolving tree, so the result is deterministic. Counts
+ * and caps are unaffected because only paths change. An unusable destination skips every item as "notFound".
+ */
+export function moveNodes(fs: DemoFs, paths: readonly string[], destDir: string, opts: { reserved?: ReadonlySet<string> } = {}): MoveResult {
+  const unique = [...new Set(paths)].sort(cmp);
+  const destOk = destDir === ROOT || (isCleanPath(destDir) && dirExists(fs, destDir));
+  // an item inside another selected item travels with it
+  const top = unique.filter((p) => !unique.some((q) => q !== p && isCleanPath(q) && isInside(p, q)));
+  let cur = fs;
+  const moved: string[] = [];
+  const skipped: MoveResult["skipped"] = [];
+  for (const path of top) {
+    const node = isCleanPath(path) ? byPath(cur, path) : undefined;
+    const name = baseName(path);
+    const clash = cur.some((n) => parentOf(n.path) === destDir && baseName(n.path).toLowerCase() === name.toLowerCase());
+    let reason: MoveSkipReason | null = null;
+    if (!destOk || !node) reason = "notFound";
+    else if (node.managed) reason = "managed";
+    else if (node.locked) reason = "protected";
+    else if (parentOf(path) === destDir) reason = "same";
+    else if (isInside(destDir, path)) reason = "self";
+    else if (clash) reason = "exists";
+    else if (destDir === "/plugins" && opts.reserved?.has(jarKey(name))) reason = "reserved";
+    if (reason) {
+      skipped.push({ path, reason });
+      continue;
+    }
+    const to = joinPath(destDir, name);
+    cur = cur.map((n) => (isInside(n.path, path) ? { ...n, path: to + n.path.slice(path.length) } : n));
+    moved.push(to);
+  }
+  return { fs: moved.length ? cur : fs, moved, skipped };
+}
+
+/** Every folder as a flat, depth-first list for a destination picker: the root first, then folders sorted by name at each level. */
+export function folderList(fs: DemoFs): { path: string; depth: number }[] {
+  const out: { path: string; depth: number }[] = [{ path: ROOT, depth: 0 }];
+  const walk = (d: string, depth: number) => {
+    for (const n of listDir(fs, d)) {
+      if (n.kind !== "dir") continue;
+      out.push({ path: n.path, depth });
+      walk(n.path, depth + 1);
+    }
+  };
+  walk(ROOT, 1);
+  return out;
+}
+
 /** Removes the given paths and everything below them. Managed plugin jars and locked folders (/plugins) are skipped. */
 export function deleteNodes(fs: DemoFs, paths: readonly string[]): DemoFs {
   const doomed = paths.filter((p) => { const n = byPath(fs, p); return !n?.managed && !n?.locked; });

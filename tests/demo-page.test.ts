@@ -112,7 +112,7 @@ describe("demo module is isolated", () => {
     expect("@prisma/client").toMatch(FORBIDDEN);
   });
   it("scans every new demo module", () => {
-    for (const f of ["src/lib/demo-sim.ts", "src/lib/demo-files.ts", "src/lib/demo-doctor.ts", "src/lib/demo-fs.ts", "src/lib/demo-readonly.ts", "src/components/demo/nether-converter.tsx", "src/components/demo/demo-plugins-tab.tsx", "src/components/demo/demo-file-manager.tsx", "src/components/demo/demo-readonly-tab.tsx", "src/components/demo/demo-chrome.tsx", "src/components/demo/demo-doctor.tsx"]) {
+    for (const f of ["src/lib/demo-sim.ts", "src/lib/demo-files.ts", "src/lib/demo-doctor.ts", "src/lib/demo-fs.ts", "src/lib/demo-readonly.ts", "src/components/demo/nether-converter.tsx", "src/components/demo/demo-plugins-tab.tsx", "src/components/demo/demo-file-manager.tsx", "src/components/demo/demo-readonly-tab.tsx", "src/components/demo/demo-chrome.tsx", "src/components/demo/demo-doctor.tsx", "src/components/demo/demo-chart.tsx", "src/components/demo/demo-move-dialog.tsx"]) {
       expect(demoFiles, f).toContain(f);
     }
   });
