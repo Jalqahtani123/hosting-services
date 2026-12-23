@@ -22,10 +22,12 @@ function SandboxButton({ label, className = "btn-ghost btn-sm min-h-11 lg:min-h-
   );
 }
 
-function Section({ s, values, set }: { s: RoSection; values: Record<string, string | boolean>; set: (id: string, v: string | boolean) => void }) {
+function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string; values: Record<string, string | boolean>; set: (id: string, v: string | boolean) => void }) {
   const { tr, sandbox } = useDemo();
   const cell = useCell();
-  const title = "title" in s && s.title ? <h3 className="mb-3 font-semibold text-white">{tr(s.title)}</h3> : null;
+  // A card titled like the tab itself ("Backups" under the "Backups" heading) is a plain label, not a second heading.
+  const Heading = "title" in s && s.title && tr(s.title) === tabTitle ? "div" : "h3";
+  const title = "title" in s && s.title ? <Heading className="mb-3 font-semibold text-white">{tr(s.title)}</Heading> : null;
 
   if (s.kind === "kv") {
     return (
@@ -133,7 +135,7 @@ export function ReadOnlyTab({ tab }: { tab: DemoTabId }) {
   return (
     <div className="space-y-4" data-testid={`demo-readonly-${tab}`}>
       <p className="flex items-start gap-2 text-xs leading-snug text-zinc-400" role="note"><Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden /> {tr("demo.ro.note")}</p>
-      {spec.sections.map((s, i) => <Section key={i} s={s} values={values} set={(id, v) => setValues((p) => ({ ...p, [id]: v }))} />)}
+      {spec.sections.map((s, i) => <Section key={i} s={s} tabTitle={tr(`demo.tab.${tab}`)} values={values} set={(id, v) => setValues((p) => ({ ...p, [id]: v }))} />)}
       {spec.actions && (
         <div className="flex flex-wrap gap-2">
           {spec.actions.map((a) => <SandboxButton key={a} label={a} className="btn-primary btn-sm min-h-11 lg:min-h-9" />)}

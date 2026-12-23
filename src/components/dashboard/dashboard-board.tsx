@@ -318,7 +318,7 @@ function WidgetFrame({ title, icon, handle, action, children }: { title: string;
       <div className="mb-3 flex items-center gap-2">
         {handle}
         <span className="text-zinc-500">{icon}</span>
-        <h3 className="flex-1 text-sm font-medium tracking-tight text-white">{title}</h3>
+        <h2 className="flex-1 text-sm font-medium tracking-tight text-white">{title}</h2>
         {action}
       </div>
       {children}

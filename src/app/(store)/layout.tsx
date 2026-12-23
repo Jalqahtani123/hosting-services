@@ -8,6 +8,7 @@ import { Brand } from "@/components/brand";
 import { BrandMark } from "@/components/brand-mark";
 import { LangSwitch } from "@/components/storefront/lang-switch";
 import { STORE_NAV } from "@/lib/store-routes";
+import { SkipLink } from "@/components/skip-link";
 import { PromoBar } from "@/components/storefront/promo-bar";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
   const promo = await promoBarState(s, lang);
   return (
     <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-storefront>
+      <SkipLink label={t(lang, "nav.skip")} />
       {promo && <PromoBar {...promo} lang={lang} />}
       <header className="glass-violet-bar sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
@@ -50,7 +52,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
           </nav>
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main id="main" tabIndex={-1} className="flex-1 scroll-mt-20 focus:outline-none!">{children}</main>
       <footer className="border-t border-line">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
           <div className="min-w-0">

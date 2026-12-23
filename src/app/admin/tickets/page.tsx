@@ -50,5 +50,10 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
       </div>
     );
   }
-  return <TicketDesk mode="staff" {...desk} currency={s.currency} isAdmin={isAdmin} canReply={perms.canReplyTickets} canArchive={perms.canManageGraceHolds} basePath="/admin/tickets" filter={filter} showClosed={showClosed} />;
+  return (
+    <>
+      <h1 className="sr-only">Support desk</h1>
+      <TicketDesk mode="staff" {...desk} currency={s.currency} isAdmin={isAdmin} canReply={perms.canReplyTickets} canArchive={perms.canManageGraceHolds} basePath="/admin/tickets" filter={filter} showClosed={showClosed} />
+    </>
+  );
 }

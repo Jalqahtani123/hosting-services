@@ -142,7 +142,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
               <Puzzle data-contrast={f.enabled ? undefined : "keep"} className={`h-4 w-4 ${f.enabled ? "text-ice" : "text-zinc-600"}`} />
               <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-white" : "text-zinc-500 line-through"}`}>{f.name}</span>
               <span className="text-xs text-zinc-500">{formatBytes(f.size)}</span>
-              <OptimisticToggle checked={f.enabled} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
+              <OptimisticToggle checked={f.enabled} ariaLabel={f.name} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
               <button className="rounded p-1.5 text-zinc-500 hover:text-red-400" title="Delete" onClick={async () => { if (await confirm({ title: `Delete ${f.name}?`, confirmLabel: "Delete" })) { await run(() => deleteFiles(serverId, [f.path]), { refresh: false }); void load(); } }}>
                 <Trash2 className="h-4 w-4" />
               </button>

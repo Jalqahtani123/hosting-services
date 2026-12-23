@@ -146,7 +146,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
             <span className="block text-sm text-zinc-200">{f.label}</span>
             <span className="block text-xs text-zinc-500">{PROPERTY_HELP[f.key]}</span>
           </span>
-          <Toggle checked={v === "true"} onChange={(b) => set(f.key, String(b))} />
+          <Toggle checked={v === "true"} ariaLabel={f.label} onChange={(b) => set(f.key, String(b))} />
         </div>
       );
     if (f.type === "select")

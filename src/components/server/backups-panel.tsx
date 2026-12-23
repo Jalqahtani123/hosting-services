@@ -122,11 +122,11 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
                       </Draggable>
                       <div className="mt-2 flex gap-1">
                         <a className="btn-ghost btn-sm" href={`/api/servers/${server.id}/backups/${b.id}`} aria-disabled={b.status !== "READY"}><Download className="h-3.5 w-3.5" /></a>
-                        <button className="btn-ghost btn-sm" onClick={() => run(() => backupToggleLock(server.id, b.id))} title={b.locked ? "Unlock" : "Lock"}>
+                        <button className="btn-ghost btn-sm" onClick={() => run(() => backupToggleLock(server.id, b.id))} title={b.locked ? "Unlock" : "Lock"} aria-label={`${b.locked ? "Unlock" : "Lock"} ${b.name}`}>
                           {b.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                         </button>
-                        <button className="btn-ghost btn-sm" onClick={() => b.status === "READY" && void askRestore(b)} title="Restore"><History className="h-3.5 w-3.5" /></button>
-                        <button className="btn-ghost btn-sm hover:!text-red-300" disabled={b.locked} onClick={async () => (await confirm({ title: `Delete ${b.name}?`, body: "This backup is removed permanently.", confirmLabel: "Delete backup" })) && run(() => backupDelete(server.id, b.id))} title="Delete"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm" onClick={() => b.status === "READY" && void askRestore(b)} title="Restore" aria-label={`Restore ${b.name}`}><History className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm hover:!text-red-300" disabled={b.locked} onClick={async () => (await confirm({ title: `Delete ${b.name}?`, body: "This backup is removed permanently.", confirmLabel: "Delete backup" })) && run(() => backupDelete(server.id, b.id))} title="Delete" aria-label={`Delete ${b.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </div>
                   );

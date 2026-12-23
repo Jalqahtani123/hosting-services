@@ -6,6 +6,7 @@ import { NavLinks, type NavItem } from "./nav-links";
 import { GlobalChrome, PaletteButton } from "./global-chrome";
 import { Breadcrumbs } from "./breadcrumbs";
 import { FadeScroller } from "./ui/fade-scroller";
+import { SkipLink } from "./skip-link";
 import { AppScopeProvider } from "./ui/app-scope";
 
 export function AppShell({
@@ -28,6 +29,7 @@ export function AppShell({
   return (
     <AppScopeProvider>
     <div className="flex min-h-screen" data-app="">
+      <SkipLink />
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col glass-surface rounded-none border-y-0 border-l-0 p-3 lg:flex">
         <div className="mb-5 flex items-center justify-between px-2 pt-1">
           <Brand name={brand} logoUrl={logoUrl} />
@@ -72,7 +74,7 @@ export function AppShell({
             <SignOutButton variant="tab" />
           </FadeScroller>
         </nav>
-        <main className="flex-1 px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 scroll-mt-14 focus:outline-none! px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>
       </div>
       <GlobalChrome canAdmin={user.role === "ADMIN" || user.role === "STAFF"} />
     </div>
