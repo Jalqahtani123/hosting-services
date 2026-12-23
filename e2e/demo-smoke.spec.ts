@@ -68,7 +68,7 @@ const TAB_LABEL_AR: Record<Tab, string> = {
   billing: "الفوترة والنطاق",
 };
 /** Namespaces of the demo i18n keys: if one of these shows up as visible text, a translation is missing. */
-const RAW_KEY = /\bdemo\.(tab|banner|files|fm|ro|d|group|rail|sandbox|sum|pack|doc|dx|nether|rs|motd|meter|btn|con|status|hdr|reset|deploy|copy|kind|addon|color|fmt|menu|search)\b/i;
+const RAW_KEY = /\bdemo\.(tab|banner|files|fm|ro|d|group|rail|sandbox|sum|pack|doc|dx|nether|rs|motd|meter|btn|con|status|hdr|reset|deploy|copy|kind|addon|color|fmt|menu|search|chart)\b/i;
 
 test.use({ serviceWorkers: "block" });
 
@@ -428,6 +428,227 @@ test.describe("file manager", () => {
     await page.getByTestId("demo-banner").getByRole("button").first().click();
     await expect(row(page, "eula.txt")).toHaveCount(1);
   });
+
+  /** A real row drag needs a dragstart; synthetic tests carry the same custom type the row sets, which is what the manager reads on drop. */
+  const ROW_DRAG = "application/x-demo-fm-paths";
+  const dragRows = (page: Page, testId: string, paths: string[], events: ("dragenter" | "dragover" | "dragleave" | "drop")[]) =>
+    page.evaluate(
+      ({ testId, paths, events, type }) => {
+        const el = document.querySelector(`[data-testid="${testId}"]`);
+        if (!el) throw new Error(`no element ${testId}`);
+        const dt = new DataTransfer();
+        dt.setData(type, JSON.stringify(paths));
+        return events.map((t) => !el.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true })));
+      },
+      { testId, paths, events, type: ROW_DRAG },
+    );
+  const optInput = (page: Page, id: string) => page.getByTestId(`demo-move-opt-${id}`).locator("input");
+
+  test("desktop EN: Move to... moves a file into a folder through the dialog and reports it", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await row(page, "ops.json").getByRole("button", { name: "Move ops.json to another folder" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Move 1 item(s) to...");
+    await expect(page.getByTestId("demo-move-ok")).toBeDisabled();
+    await expect(optInput(page, "/")).toBeDisabled(); // already there
+    await optInput(page, "config").check();
+    await page.getByTestId("demo-move-ok").click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(row(page, "ops.json")).toHaveCount(0);
+    await expect(page.getByTestId("demo-fm-notice")).toHaveText("Moved 1 item(s)");
+    await expect(page.getByTestId("demo-crumb-config")).toHaveCount(0); // the destination is not opened
+    await page.getByRole("button", { name: "Open config", exact: true }).click();
+    await expect(row(page, "ops.json")).toBeVisible();
+    await expect(row(page, "paper-global.yml")).toBeVisible();
+  });
+
+  test("desktop EN: the picker disables a folder and its descendants, and the selection Move button handles several items with a partial result", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await row(page, "world").getByRole("button", { name: "Move world to another folder" }).click();
+    await expect(optInput(page, "world")).toBeDisabled();
+    await expect(optInput(page, "world/region")).toBeDisabled();
+    await expect(page.getByTestId("demo-move-opt-world")).toContainText("a folder cannot move into itself");
+    await expect(optInput(page, "plugins")).toBeEnabled();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    // a file with the same name already lives in config/ -> the other one moves, this one is refused
+    await page.getByRole("button", { name: "Open config", exact: true }).click();
+    await page.getByTestId("demo-fm-new-file").click();
+    await name(page, "ops.json");
+    await page.getByTestId("demo-fm-save").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("demo-crumb-root").click();
+    await row(page, "ops.json").getByLabel("Select ops.json").check();
+    await row(page, "whitelist.json").getByLabel("Select whitelist.json").check();
+    await page.getByTestId("demo-fm-move-selected").click();
+    await optInput(page, "config").check();
+    await page.getByTestId("demo-move-ok").click();
+    await expect(row(page, "whitelist.json")).toHaveCount(0);
+    await expect(row(page, "ops.json")).toHaveCount(1);
+    await expect(page.getByTestId("demo-files-error")).toHaveText("Moved 1, skipped 1: ops.json: that name already exists there");
+    await expect(page.getByTestId("demo-fm-move-selected")).toHaveCount(0); // selection cleared
+  });
+
+  test("desktop EN: the picker works from the keyboard (arrow keys choose, Enter moves) and keeps the focus on the table afterwards", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await row(page, "eula.txt").getByRole("button", { name: "Move eula.txt to another folder" }).click();
+    await optInput(page, "backups").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(optInput(page, "config")).toBeChecked();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(row(page, "eula.txt")).toHaveCount(0);
+    await expect(page.getByTestId("demo-fm-table").locator("xpath=..")).toBeFocused();
+  });
+
+  test("desktop EN: locked and managed rows cannot be moved, and a folder leaves plugins/ and comes back", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await expect(row(page, "plugins").getByRole("button", { name: "Move plugins to another folder" })).toHaveAttribute("aria-disabled", "true");
+    await expect(row(page, "plugins").locator('[draggable="true"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Open plugins", exact: true }).click();
+    await expect(row(page, "WorldEdit-7.3.jar").getByRole("button", { name: "Move WorldEdit-7.3.jar to another folder" })).toHaveAttribute("aria-disabled", "true");
+    await expect(row(page, "WorldEdit-7.3.jar").locator('[draggable="true"]')).toHaveCount(0);
+    await row(page, "LuckPerms").getByRole("button", { name: "Move LuckPerms to another folder" }).click();
+    await expect(optInput(page, "plugins")).toBeDisabled(); // same folder
+    await optInput(page, "/").check();
+    await page.getByTestId("demo-move-ok").click();
+    await expect(row(page, "LuckPerms")).toHaveCount(0);
+    await page.getByTestId("demo-crumb-root").click();
+    await expect(row(page, "LuckPerms")).toBeVisible();
+  });
+
+  test("desktop EN: dragging a row onto a folder row moves it; an internal drag never uploads and the neutral highlight shows", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    const writes = watchWrites(page);
+    const url = page.url();
+    await row(page, "ops.json").locator('[draggable="true"]').dragTo(row(page, "config"));
+    await expect(row(page, "ops.json")).toHaveCount(0);
+    await expect(page.getByTestId("demo-fm-notice")).toHaveText("Moved 1 item(s)");
+    await page.getByRole("button", { name: "Open config", exact: true }).click();
+    await expect(row(page, "ops.json")).toBeVisible();
+
+    // synthetic: highlight on dragover (neutral, not the upload overlay), cleared on dragleave, never an upload
+    const [, overPrevented] = await dragRows(page, "demo-fm-up-row", ["/config/ops.json"], ["dragenter", "dragover"]);
+    expect(overPrevented, "dragover must be cancelled so the row is a drop target").toBe(true);
+    await expect(page.getByTestId("demo-fm-up-row")).toHaveClass(/outline-white\/50/);
+    await expect(page.getByTestId("demo-files-overlay")).toHaveCount(0);
+    await expect(page.getByTestId("demo-files-drop")).not.toHaveClass(/border-white\/40/);
+    await dragRows(page, "demo-fm-up-row", ["/config/ops.json"], ["dragleave"]);
+    await expect(page.getByTestId("demo-fm-up-row")).not.toHaveClass(/outline-white\/50/);
+    // dropping a row on empty space of the zone: cancelled (no navigation), nothing moves, nothing uploads
+    const [zonePrevented] = await dragRows(page, "demo-files-drop", ["/config/ops.json"], ["drop"]);
+    expect(zonePrevented).toBe(true);
+    await expect(row(page, "ops.json")).toHaveCount(1);
+    await expect(page.locator('[data-testid^="demo-fm-row-"]')).toHaveCount(2);
+    // the '..' row and a breadcrumb are targets too
+    const [dropPrevented] = await dragRows(page, "demo-fm-up-row", ["/config/ops.json"], ["drop"]);
+    expect(dropPrevented).toBe(true);
+    await expect(row(page, "ops.json")).toHaveCount(0);
+    await page.getByTestId("demo-crumb-root").click();
+    await expect(row(page, "ops.json")).toHaveCount(1);
+    await page.getByRole("button", { name: "Open config", exact: true }).click();
+    await dragRows(page, "demo-crumb-root", ["/config/paper-global.yml"], ["drop"]);
+    await expect(row(page, "paper-global.yml")).toHaveCount(0);
+    // an OS file drop still uploads, to the open folder
+    await dragFile(page, "demo-files-drop", { name: "real-upload.jar", size: 100 }, ["drop"]);
+    await expect(row(page, "real-upload.jar")).toHaveCount(1);
+    expect(page.url()).toBe(url);
+    expect(writes).toEqual([]);
+  });
+
+  test("desktop EN: crafted drop payloads on a folder row move nothing and raise no errors", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await openDemo(page, "?tab=files");
+    const names = () => page.locator('[data-testid^="demo-fm-row-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+    const before = await names();
+    const big = Array.from({ length: 300 }, (_, i) => (i === 250 ? "/ops.json" : `/missing-${i}`));
+    const payloads: { type: string; value: string }[] = [
+      { type: ROW_DRAG, value: "{not json" },
+      { type: ROW_DRAG, value: JSON.stringify({ a: 1 }) },
+      { type: ROW_DRAG, value: JSON.stringify("/ops.json") },
+      { type: ROW_DRAG, value: JSON.stringify(["/../x"]) },
+      { type: ROW_DRAG, value: JSON.stringify(["//ops.json"]) },
+      { type: ROW_DRAG, value: JSON.stringify([42, null, {}]) },
+      { type: ROW_DRAG, value: JSON.stringify(["/plugins/WorldEdit-7.3.jar"]) },
+      { type: ROW_DRAG, value: JSON.stringify(["/plugins"]) },
+      { type: ROW_DRAG, value: JSON.stringify(big) },
+      { type: "text/plain", value: "/ops.json" },
+    ];
+    for (const p of payloads) {
+      await page.evaluate(({ p }) => {
+        const el = document.querySelector('[data-testid="demo-fm-row-config"]')!;
+        const dt = new DataTransfer();
+        dt.setData(p.type, p.value);
+        for (const t of ["dragover", "drop"]) el.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }, { p });
+      expect(await names(), `payload ${p.type} ${p.value.slice(0, 30)}`).toEqual(before);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("desktop EN: a drop on a folder row while the move dialog is open moves nothing and is still cancelled", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await row(page, "ops.json").getByRole("button", { name: "Move ops.json to another folder" }).click();
+    const [prevented] = await dragRows(page, "demo-fm-row-config", ["/ops.json"], ["drop"]);
+    expect(prevented).toBe(true);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(row(page, "ops.json")).toHaveCount(1);
+  });
+
+  test("desktop EN: dropping a dragged row while the move dialog is open moves nothing, and Reset restores the fixture", async ({ page }) => {
+    await openDemo(page, "?tab=files");
+    await row(page, "ops.json").getByRole("button", { name: "Move ops.json to another folder" }).click();
+    const [prevented] = await dragRows(page, "demo-files-drop", ["/ops.json"], ["drop"]);
+    expect(prevented).toBe(true);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(row(page, "ops.json")).toHaveCount(1);
+    await dragRows(page, "demo-fm-row-config", ["/ops.json", "/eula.txt"], ["dragover", "drop"]);
+    await expect(row(page, "ops.json")).toHaveCount(0);
+    await expect(row(page, "eula.txt")).toHaveCount(0);
+    await page.getByTestId("demo-fm-reset").click();
+    await page.getByTestId("demo-fm-confirm-ok").click();
+    await expect(row(page, "ops.json")).toHaveCount(1);
+    await expect(row(page, "eula.txt")).toHaveCount(1);
+  });
+});
+
+test.describe("console resource chart", () => {
+  const sample = (page: Page) => page.evaluate(() => `${document.querySelector('[data-testid="demo-chart-cpu"]')?.textContent}|${document.querySelector('[data-testid="demo-chart-net"]')?.textContent}`);
+
+  test("desktop EN: the card sits under the console, is labelled, and its numbers advance with the telemetry tick", async ({ page }) => {
+    await openDemo(page);
+    const chart = page.getByTestId("demo-chart");
+    await expect(chart).toBeVisible();
+    await expect(chart).toContainText("Resource usage");
+    await expect(chart.locator('[role="img"]').nth(0)).toHaveAttribute("aria-label", /^CPU usage: \d+%$/);
+    await expect(chart.locator('[role="img"]').nth(1)).toHaveAttribute("aria-label", /^Network traffic: [\d.]+ KB\/s$/);
+    await expect(chart.locator('[role="img"]')).toHaveCount(2);
+    await expect(chart.locator("svg path")).toHaveCount(4);
+    const first = await sample(page);
+    await expect.poll(() => sample(page), { timeout: 8000 }).not.toBe(first);
+    const [con, box] = await Promise.all([page.getByTestId("demo-console").boundingBox(), chart.boundingBox()]);
+    expect(box!.y).toBeGreaterThan(con!.y + con!.height - 1);
+    await expect(chart.locator("path").first()).toHaveCSS("transition-duration", "0s");
+  });
+
+  test("desktop EN: a simulated crash drops the chart to zero with an offline hint, and the fix brings it back", async ({ page }) => {
+    await openDemo(page);
+    await page.getByTestId("demo-simulate-crash").click();
+    await expect(page.getByTestId("demo-chart-cpu")).toHaveText("0%");
+    await expect(page.getByTestId("demo-chart-net")).toHaveText("0.0 KB/s");
+    await expect(page.getByTestId("demo-chart-hint")).toContainText("Offline");
+    await page.getByTestId("demo-fix").click();
+    await expect(page.getByTestId("demo-chart-hint")).toContainText("Restarting");
+    await expect(page.getByTestId("demo-chart-hint")).toContainText("Last 90 s", { timeout: 8000 });
+    await expect(page.getByTestId("demo-chart-cpu")).not.toHaveText("0%");
+  });
+
+  test("desktop AR cookie: the card is Arabic while the numbers stay left-to-right", async ({ page }) => {
+    await useArabic(page);
+    await openDemo(page);
+    await expect(page.getByTestId("demo-chart")).toContainText("استهلاك الموارد");
+    await expect(page.getByTestId("demo-chart-cpu")).toHaveAttribute("dir", "ltr");
+  });
 });
 
 test("desktop EN: read-only tabs explain every disabled action and keep harmless settings in memory", async ({ page }) => {
@@ -481,8 +702,11 @@ test.describe("synthetic file drops (no navigation, no network writes)", () => {
     const url = page.url();
     const zone = page.getByTestId("demo-files-drop");
 
-    await dragFile(page, "demo-files-drop", { name: "test-plugin.jar", size: 2048 }, ["dragenter", "dragover"]);
-    await expect(zone).toHaveClass(/border-white\/40/);
+    // Retry the synthetic enter: a dispatch that lands before hydration attaches the handlers would be lost.
+    await expect(async () => {
+      await dragFile(page, "demo-files-drop", { name: "test-plugin.jar", size: 2048 }, ["dragenter", "dragover"]);
+      await expect(zone).toHaveClass(/border-white\/40/, { timeout: 500 });
+    }).toPass({ timeout: 8000 });
     await dragFile(page, "demo-files-drop", { name: "test-plugin.jar", size: 2048 }, ["dragleave"]);
     await expect(zone).not.toHaveClass(/border-white\/40/);
 

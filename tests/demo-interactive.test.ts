@@ -69,7 +69,7 @@ describe("demo i18n and banner", () => {
   it("keys used by the demo components exist", () => {
     const used = new Set<string>();
     const literal = new Set<string>();
-    for (const f of ["src/components/demo/demo-panel.tsx", "src/components/demo/demo-chrome.tsx", "src/components/demo/demo-tabs.tsx", "src/components/demo/demo-plugins-tab.tsx", "src/components/demo/demo-file-manager.tsx", "src/components/demo/demo-readonly-tab.tsx", "src/lib/demo-readonly.ts", "src/components/demo/demo-doctor.tsx", "src/components/demo/nether-converter.tsx", "src/components/storefront/platform-features.tsx"]) {
+    for (const f of ["src/components/demo/demo-panel.tsx", "src/components/demo/demo-chrome.tsx", "src/components/demo/demo-tabs.tsx", "src/components/demo/demo-plugins-tab.tsx", "src/components/demo/demo-file-manager.tsx", "src/components/demo/demo-readonly-tab.tsx", "src/lib/demo-readonly.ts", "src/components/demo/demo-doctor.tsx", "src/components/demo/demo-chart.tsx", "src/components/demo/demo-move-dialog.tsx", "src/components/demo/nether-converter.tsx", "src/components/storefront/platform-features.tsx"]) {
       for (const m of read(f).matchAll(/\b(?:tr|trv|translate)\((?:lang, )?"(demo\.[\w.-]+)"/g)) used.add(m[1]);
       // keys held in arrays / objects are caught by a plain quoted-literal scan
       for (const m of read(f).matchAll(/"((?:demo|feat|pf)\.[a-z][\w.-]*)"/g)) literal.add(m[1]);
