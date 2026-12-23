@@ -1,10 +1,12 @@
 /** Storefront dictionary — English & Arabic (pure; shared by server and client components). */
 
 import { dedupeSingletonSections, defaultSectionProps, SECTION_TYPES, type SectionType } from "./sections";
+import { DX_DICT } from "./i18n-dx";
 
 export type Lang = "en" | "ar";
 
 export const DICT: Record<string, { en: string; ar: string }> = {
+  ...DX_DICT,
   "nav.home": { en: "Home", ar: "الرئيسية" },
   "nav.plansBuilder": { en: "Plans & Builder", ar: "الباقات والمنشئ" },
   "nav.network": { en: "Network", ar: "الشبكة" },
@@ -532,15 +534,13 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "demo.doc.tab.oom": { en: "Out of memory", ar: "نفاد الذاكرة" },
   "demo.doc.tab.port": { en: "Port busy", ar: "المنفذ مشغول" },
   "demo.doc.tab.eula": { en: "EULA", ar: "اتفاقية EULA" },
+  "demo.doc.tab.plugin": { en: "Wrong version", ar: "إصدار غير مطابق" },
+  "demo.doc.tab.chunk": { en: "Damaged chunk", ar: "قطعة تالفة" },
   "demo.doc.fix.oom": { en: "Add more RAM", ar: "أضف المزيد من الرام" },
   "demo.doc.fix.port": { en: "Free the port and restart", ar: "حرّر المنفذ وأعد التشغيل" },
   "demo.doc.fix.eula": { en: "Accept the EULA", ar: "وافق على اتفاقية EULA" },
-  "demo.dx.oom.t": { en: "The server ran out of memory", ar: "نفدت ذاكرة السيرفر" },
-  "demo.dx.oom.d": { en: "Java ran out of RAM (OutOfMemoryError), so the server had to stop. Usually too many players, loaded chunks or heavy plugins for the memory you have. Lowering view-distance, removing plugins you don't use, or adding RAM fixes it.", ar: "نفدت ذاكرة Java (OutOfMemoryError) فتوقف السيرفر. غالباً بسبب كثرة اللاعبين أو القطع المحمّلة أو إضافات ثقيلة مقارنة بالذاكرة المتاحة. يُحل ذلك بخفض view-distance أو حذف الإضافات غير المستخدمة أو زيادة الرام." },
-  "demo.dx.port-in-use.t": { en: "The server could not open its port", ar: "تعذّر على السيرفر فتح منفذه" },
-  "demo.dx.port-in-use.d": { en: "Something is already using this server's port, often a previous run that has not fully shut down yet. Stop the server, wait a few seconds and start it again. If it keeps happening, open a support ticket. The port is assigned to you and can't be changed here.", ar: "هناك برنامج يستخدم منفذ السيرفر بالفعل، وغالباً تشغيل سابق لم يُغلق بالكامل بعد. أوقف السيرفر وانتظر بضع ثوانٍ ثم شغّله من جديد. إذا تكرر ذلك افتح تذكرة دعم. المنفذ مخصص لك ولا يمكن تغييره من هنا." },
-  "demo.dx.eula.t": { en: "The Minecraft EULA has not been accepted", ar: "لم تتم الموافقة على اتفاقية EULA الخاصة بماينكرافت" },
-  "demo.dx.eula.d": { en: "Minecraft servers only start after you accept Mojang's End User License Agreement (https://aka.ms/MinecraftEULA). One click writes eula=true for you, then start the server.", ar: "لا يعمل سيرفر ماينكرافت إلا بعد موافقتك على اتفاقية ترخيص المستخدم من Mojang (https://aka.ms/MinecraftEULA). نقرة واحدة تكتب eula=true نيابة عنك، ثم شغّل السيرفر." },
+  "demo.doc.fix.plugin": { en: "Install the matching version", ar: "ثبّت الإصدار المطابق" },
+  "demo.doc.fix.chunk": { en: "Restore the latest backup", ar: "استرجع آخر نسخة احتياطية" },
   "demo.motd.label": { en: "MOTD (use & colour codes)", ar: "الـ MOTD (استخدم رموز & للألوان)" },
   "demo.motd.colours": { en: "Colour codes", ar: "رموز الألوان" },
   "demo.motd.formats": { en: "Formatting codes", ar: "رموز التنسيق" },

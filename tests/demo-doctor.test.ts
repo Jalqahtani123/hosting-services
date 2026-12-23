@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DICT } from "@/lib/i18n-dict";
+import { DICT, translate } from "@/lib/i18n-dict";
 import {
   DOCTOR_IDS,
   DOCTOR_SAMPLES,
@@ -11,38 +11,41 @@ import {
 } from "@/lib/demo-doctor";
 
 describe("demo crash doctor samples", () => {
-  it("has the three samples with realistic multi-line logs", () => {
-    expect([...DOCTOR_IDS]).toEqual(["oom", "port", "eula"]);
+  it("has the five samples with realistic multi-line logs", () => {
+    expect([...DOCTOR_IDS]).toEqual(["oom", "port", "eula", "plugin", "chunk"]);
     for (const id of DOCTOR_IDS) expect(DOCTOR_SAMPLES[id].log.length).toBeGreaterThanOrEqual(4);
   });
   it("the real log diagnoser reports the expected finding for each sample", () => {
     expect(diagnoseSample("oom")?.id).toBe("oom");
     expect(diagnoseSample("port")?.id).toBe("port-in-use");
     expect(diagnoseSample("eula")?.id).toBe("eula");
+    expect(diagnoseSample("plugin")?.id).toBe("plugin-version-mismatch");
+    expect(diagnoseSample("chunk")?.id).toBe("corrupt-chunk");
     for (const id of DOCTOR_IDS) expect(diagnoseSample(id)?.id).toBe(DOCTOR_SAMPLES[id].diagnosisId);
   });
   it("EN copy of the translated diagnosis equals the diagnoser text (no drift), AR is distinct Arabic", () => {
     for (const id of DOCTOR_IDS) {
       const d = diagnoseSample(id)!;
-      expect(DICT[`demo.dx.${d.id}.t`].en).toBe(d.title);
-      expect(DICT[`demo.dx.${d.id}.d`].en).toBe(d.detail);
-      for (const s of ["t", "d"]) expect(/[\u0600-\u06FF]/.test(DICT[`demo.dx.${d.id}.${s}`].ar)).toBe(true);
+      expect(translate("en", d.tk!, d.vars)).toBe(d.title);
+      expect(translate("en", d.dk!, d.vars)).toBe(d.detail);
+      for (const k of [d.tk!, d.dk!]) expect(/[\u0600-\u06FF]/.test(DICT[k].ar)).toBe(true);
+      expect(d.steps?.length, id).toBeGreaterThanOrEqual(2);
     }
   });
 });
 
 describe("demo doctor state machine", () => {
   it("starts with nothing applied", () => {
-    expect(initialDoctor()).toEqual({ oom: false, port: false, eula: false });
+    expect(initialDoctor()).toEqual({ oom: false, port: false, eula: false, plugin: false, chunk: false });
   });
   it("apply and undo are per sample and idempotent", () => {
     let s = initialDoctor();
     s = applyDoctorFix(s, "oom");
-    expect(s).toEqual({ oom: true, port: false, eula: false });
+    expect(s).toEqual({ oom: true, port: false, eula: false, plugin: false, chunk: false });
     expect(applyDoctorFix(s, "oom")).toBe(s);
     s = applyDoctorFix(s, "eula");
     s = undoDoctorFix(s, "oom");
-    expect(s).toEqual({ oom: false, port: false, eula: true });
+    expect(s).toEqual({ oom: false, port: false, eula: true, plugin: false, chunk: false });
     expect(undoDoctorFix(s, "oom")).toBe(s);
   });
   it("does not mutate the previous state and reset is a fresh initial state", () => {

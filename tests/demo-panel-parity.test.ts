@@ -161,7 +161,7 @@ describe("round 2 regressions", () => {
   });
   it("dead i18n keys are gone and the Arabic nits are fixed", () => {
     for (const k of ["demo.ro.offline", "demo.ro.act.uploadWorld", "demo.ro.bedrock.hint"]) expect(DICT[k], k).toBeUndefined();
-    expect(DICT["demo.dx.oom.d"].ar).not.toContain("الشنكات");
+    expect(DICT["dx.oom.d"].ar).not.toContain("الشنكات");
     expect(DICT["demo.ro.prop.cmdblock"].ar).toBe("كتل الأوامر");
     expect(DICT["demo.ro.sec.users"].ar).toBe("من لديهم صلاحية الوصول");
   });

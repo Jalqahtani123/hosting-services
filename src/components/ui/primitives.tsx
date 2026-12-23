@@ -230,7 +230,9 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
   );
 }
 
-export function CopyButton({ value, label }: { value: string; label?: string }) {
+export type CopyMessages = { ok: string; fail: string };
+
+export function CopyButton({ value, label, ariaLabel, title, className, messages }: { value: string; label?: string; ariaLabel?: string; title?: string; className?: string; messages?: CopyMessages }) {
   const [done, setDone] = useState(false);
   const toast = useToast();
   return (
@@ -239,16 +241,16 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
-          toast("success", `Copied ${label && label.length < 24 ? label.toLowerCase() : value.length > 40 ? "to clipboard" : value}`);
+          toast("success", messages?.ok ?? `Copied ${label && label.length < 24 ? label.toLowerCase() : value.length > 40 ? "to clipboard" : value}`);
         } catch {
-          toast("error", "Couldn't copy, select the text and copy it manually");
+          toast("error", messages?.fail ?? "Couldn't copy, select the text and copy it manually");
         }
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className="inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-white/[0.12] bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-100 transition-colors duration-150 hover:bg-white/[0.10]"
-      title="Copy to clipboard"
-      aria-label={`Copy ${label ?? value}`}
+      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-white/[0.12] bg-white/[0.06] px-2.5 py-1 text-xs text-zinc-100 transition-colors duration-150 hover:bg-white/[0.10]", className)}
+      title={title ?? "Copy to clipboard"}
+      aria-label={ariaLabel ?? `Copy ${label ?? value}`}
     >
       <span className="truncate">{label ?? value}</span>
       <span className="relative h-3.5 w-3.5 shrink-0">

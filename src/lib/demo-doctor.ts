@@ -1,11 +1,11 @@
 /**
- * Pure state for the demo's Crash & log doctor: three sample logs, the finding the real diagnoser gives for each, and a
+ * Pure state for the demo's Crash & log doctor: five sample logs, the finding the real diagnoser gives for each, and a
  * tiny apply/undo state machine. Nothing is sent anywhere; "applied" only changes what the demo shows.
  */
 import { diagnoseLog, type Diagnosis } from "./log-diagnosis";
 
-export type DoctorId = "oom" | "port" | "eula";
-export const DOCTOR_IDS: readonly DoctorId[] = ["oom", "port", "eula"];
+export type DoctorId = "oom" | "port" | "eula" | "plugin" | "chunk";
+export const DOCTOR_IDS: readonly DoctorId[] = ["oom", "port", "eula", "plugin", "chunk"];
 
 export type DoctorSample = {
   id: DoctorId;
@@ -62,12 +62,44 @@ export const DOCTOR_SAMPLES: Record<DoctorId, DoctorSample> = {
       "[18:03:10] [Server thread/INFO]: Done (3.2s)! For help, type \"help\"",
     ],
   },
+  plugin: {
+    id: "plugin",
+    diagnosisId: "plugin-version-mismatch",
+    log: [
+      "[10:22:11] [Server thread/INFO]: Loading 12 plugins...",
+      "[10:22:12] [Server thread/ERROR]: Could not load 'plugins/OldShop-2.1.jar' in folder 'plugins'",
+      "[10:22:12] [Server thread/ERROR]: org.bukkit.plugin.InvalidPluginException: Unsupported API version 1.21",
+      "[10:22:12] [Server thread/ERROR]:     at org.bukkit.plugin.SimplePluginManager.loadPlugin(SimplePluginManager.java:219)",
+      "[10:22:14] [Server thread/INFO]: Done preparing level \"world\"",
+    ],
+    fixedLog: [
+      "[Demo] OldShop 2.4 (built for Minecraft 1.21) installed in place of OldShop 2.1 (demo only)",
+      "[10:23:02] [Server thread/INFO]: [OldShop] Enabling OldShop v2.4",
+      "[10:23:05] [Server thread/INFO]: Done (3.3s)! For help, type \"help\"",
+    ],
+  },
+  chunk: {
+    id: "chunk",
+    diagnosisId: "corrupt-chunk",
+    log: [
+      "[14:05:29] [Server thread/INFO]: Preparing spawn area: 83%",
+      "[14:05:31] [Worker-Main-3/ERROR]: Failed to load chunk [-61, 98]",
+      "[14:05:31] [Worker-Main-3/ERROR]: Exception reading region file r.-2.3.mca",
+      "[14:05:31] [Worker-Main-3/ERROR]: Caused by: java.util.zip.ZipException: incorrect header check",
+      "[14:05:33] [Server thread/INFO]: Preparing spawn area: 84%",
+    ],
+    fixedLog: [
+      "[Demo] World restored from the latest backup (demo only, nothing was changed)",
+      "[14:06:12] [Server thread/INFO]: Preparing spawn area: 100%",
+      "[14:06:14] [Server thread/INFO]: Done (3.0s)! For help, type \"help\"",
+    ],
+  },
 };
 
 /** Which fixes are applied. Plain object so it can live in React state. */
 export type DoctorState = Record<DoctorId, boolean>;
 
-export const initialDoctor = (): DoctorState => ({ oom: false, port: false, eula: false });
+export const initialDoctor = (): DoctorState => ({ oom: false, port: false, eula: false, plugin: false, chunk: false });
 
 export const applyDoctorFix = (s: DoctorState, id: DoctorId): DoctorState => (s[id] ? s : { ...s, [id]: true });
 export const undoDoctorFix = (s: DoctorState, id: DoctorId): DoctorState => (s[id] ? { ...s, [id]: false } : s);

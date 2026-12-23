@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 import { DOCTOR_IDS, DOCTOR_SAMPLES, applyDoctorFix, diagnoseSample, doctorLog, initialDoctor, undoDoctorFix, type DoctorId } from "@/lib/demo-doctor";
 import { diagnoseDemoCrash, type DemoState } from "@/lib/demo-sim";
 import { translate, type Lang } from "@/lib/i18n-dict";
+import { dxDetail, dxTitle } from "@/lib/dx-text";
+import { DiagnosisSteps, DxText } from "@/components/panel/diagnosis-view";
 
 export type LiveCrash = { state: DemoState; crashed: boolean; onSimulate: () => void; onFix: () => void };
 
 /**
- * The one Crash & log doctor card. Top: crash the live demo server and fix it in one click. Below: three sample logs
+ * The one Crash & log doctor card. Top: crash the live demo server and fix it in one click. Below: five sample logs
  * with a plain-language diagnosis and a simulated apply/undo fix.
  */
 export function DoctorSection({ lang, live }: { lang: Lang; live: LiveCrash }) {
@@ -32,8 +34,8 @@ export function DoctorSection({ lang, live }: { lang: Lang; live: LiveCrash }) {
       {liveFinding ? (
         <div className="card-2 p-3.5" data-testid="demo-diagnosis">
           <div className="eyebrow !text-ember">{tr("demo.doc.liveTitle")}</div>
-          <div className="mt-1 font-semibold text-white">{tr(`demo.dx.${liveFinding.id}.t`)}</div>
-          <p className="mt-1 text-sm leading-snug text-zinc-400">{tr(`demo.dx.${liveFinding.id}.d`)}</p>
+          <div className="mt-1 font-semibold text-white"><DxText parts={dxTitle(lang, liveFinding)} /></div>
+          <p className="mt-1 text-sm leading-snug text-zinc-400"><DxText parts={dxDetail(lang, liveFinding)} /></p>
           <button type="button" className="btn-primary btn-sm mt-3 min-h-11 lg:min-h-9" onClick={live.onFix} data-testid="demo-fix"><RefreshCw className="h-4 w-4" aria-hidden /> {tr("demo.doc.liveFix")}</button>
         </div>
       ) : (
@@ -59,8 +61,9 @@ export function DoctorSection({ lang, live }: { lang: Lang; live: LiveCrash }) {
         {finding && (
           <div className="border-t border-white/[0.08] pt-3" data-testid="demo-doctor-result">
             <div className="eyebrow !text-ember">{tr("demo.doc.diagnosis")}</div>
-            <div className="mt-1 font-semibold text-white">{tr(`demo.dx.${finding.id}.t`)}</div>
-            <p className="mt-1 text-sm leading-snug text-zinc-400">{tr(`demo.dx.${finding.id}.d`)}</p>
+            <div className="mt-1 font-semibold text-white"><DxText parts={dxTitle(lang, finding)} /></div>
+            <p className="mt-1 text-sm leading-snug text-zinc-400"><DxText parts={dxDetail(lang, finding)} /></p>
+            <DiagnosisSteps key={sel} d={finding} lang={lang} />
             {done ? (
               <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="demo-doctor-applied">
                 <p className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-emerald-300" role="status"><Check className="h-4 w-4 shrink-0" aria-hidden /> {tr("demo.doc.applied")}</p>

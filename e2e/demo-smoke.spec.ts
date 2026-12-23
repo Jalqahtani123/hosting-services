@@ -203,6 +203,32 @@ test("desktop EN: crash doctor cycle (simulate crash -> diagnosis -> fix -> onli
   await expect(page.getByTestId("demo-doctor-fix")).toBeVisible();
 });
 
+test("desktop EN: the new Doctor samples show a checklist, ticking is local and Copy puts the support note on the clipboard", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openDemo(page);
+  for (const id of ["plugin", "chunk"] as const) {
+    await page.getByTestId(`demo-doctor-tab-${id}`).click();
+    await expect(page.getByTestId("demo-doctor-result")).toBeVisible();
+    const steps = page.getByTestId("demo-doctor-result").locator("input[type=checkbox]");
+    expect(await steps.count()).toBeGreaterThanOrEqual(3);
+    await steps.first().check();
+    await expect(steps.first()).toBeChecked();
+    const copy = page.getByTestId("demo-doctor-result").getByRole("button", { name: /^Copy: / }).first();
+    await copy.click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(id === "plugin" ? /Could not load 'plugins\/OldShop-2\.1\.jar'/ : /Corrupt region file r\.-2\.3\.mca/);
+  }
+});
+
+test("desktop AR: the Doctor checklist is Arabic with LTR islands for names and files", async ({ page }) => {
+  await useArabic(page);
+  await openDemo(page);
+  await page.getByTestId("demo-doctor-tab-plugin").click();
+  const result = page.getByTestId("demo-doctor-result");
+  await expect(result.locator("bdi[dir=ltr]", { hasText: "OldShop-2.1" }).first()).toBeVisible();
+  await expect(result.getByRole("button", { name: /^نسخ: / }).first()).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toMatch(RAW_KEY);
+});
+
 test("desktop EN: Nether converter (1200, -800 -> 150, -100) and restart planner render on the tools tab", async ({ page }) => {
   await openDemo(page, "?tab=mctools");
   await expect(page.getByTestId("demo-nether-out")).toHaveText("150, -100");
@@ -951,6 +977,19 @@ test.describe("mobile 390x844 touch", () => {
       }
     });
   }
+
+  test("mobile: the Doctor checklist rows and Copy buttons are at least 44px tall", async ({ page }) => {
+    await openDemo(page);
+    await page.getByTestId("demo-doctor-tab-chunk").tap();
+    const result = page.getByTestId("demo-doctor-result");
+    for (const label of await result.locator("label").all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const btn of await result.getByRole("button", { name: /^Copy: / }).all()) {
+      const box = (await btn.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  });
 
   test("mobile menu: the hamburger opens a drawer with all 19 tabs, a pick closes it and shows the panel; Escape returns focus, the backdrop closes", async ({ page }) => {
     await openDemo(page);
