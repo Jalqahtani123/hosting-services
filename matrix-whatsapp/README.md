@@ -1,8 +1,9 @@
 # Matrix + WhatsApp bridge + auto-responder on ZimaOS
 
 Continuwuity (Matrix homeserver with its built-in database) and mautrix-whatsapp
-(SQLite), plus a bot that answers WhatsApp strangers about every 2 minutes: two
-fixed greetings first, then Claude.
+(SQLite), plus a triage bot that checks WhatsApp about every 2 minutes: it greets
+people once, alerts you about meeting requests and messages for you, and sends
+your approved answers.
 
 | | |
 |---|---|
@@ -17,7 +18,8 @@ needed for this LAN setup, and nothing here exposes the server to the internet.
 
 **Risk:** WhatsApp does not allow unofficial clients or automated replies. Your
 number can be banned. The slow polling and reply caps lower the risk, they do
-not remove it. Strangers' messages are also sent to Anthropic to write replies.
+not remove it. A message that raises an alert is
+also sent to Anthropic, so Claude can write its "why" line.
 
 ## 1. Set up and start
 
@@ -158,6 +160,8 @@ MATRIX_ACCESS_TOKEN=<jassem's access_token>
 OWN_WHATSAPP_IDS=+<country code><your number>
 CLAUDE_CODE_OAUTH_TOKEN=<from `claude setup-token`>
 CLAUDE_MODEL=<the cheapest model your account offers>
+BOT_TZ=Asia/Qatar
+ADMIN_ROOM_ID=!GQCdai6kaaMAkrGN0VKC8BOK9b1_ZkFWWbmdG5w4awU
 DRY_RUN=1
 ```
 
@@ -167,23 +171,35 @@ DRY_RUN=1
   your account email into the prompt, where a stranger could ask for it.
 - Set `CLAUDE_MODEL` to the cheapest model your account offers. If it is empty,
   the CLI default is used, which can be expensive (the bot logs a warning).
-- Optional: `ROOM_DAILY_CAP` (default 5 replies per chat per day, greetings
-  included) and `GLOBAL_HOURLY_CAP` (default 20).
+- `ADMIN_ROOM_ID` is where alerts go and where your commands are read. It must
+  be a private, unencrypted room that `jassem` is in (in Element: room settings >
+  Advanced > Internal room ID). Change it if you recreate the server.
+- Optional: `ROOM_DAILY_CAP` (default 5 greetings per chat per day),
+  `GLOBAL_HOURLY_CAP` (default 20), `ALERT_ROOM_DAILY_CAP` (default 5) and
+  `ALERT_HOURLY_CAP` (default 20).
 
-`sudo nano bot/known_contacts.json` lists people the bot must never answer.
-Use international format with country code (no leading single 0), `lid-...`
-ids, or full Matrix IDs:
+`sudo nano bot/known_contacts.json` lists people you know. Two kinds of entry:
 
 ```json
-["+49 151 23456789", "lid-123456789012345", "@whatsapp_4915123456789:matrix.n8nbot.bid"]
+[
+  {"name": "Sara", "id": "+974 5555 1234"},
+  "+49 151 23456789",
+  "lid-123456789012345"
+]
 ```
 
-**Everyone not in this list counts as a stranger**, including friends. Fill it
-before turning `DRY_RUN` off, and list people by **phone number**. A `lid-...`
-entry only matches chats that the bridge identifies by that LID.
+- With a name: greeted by name, at most once a day.
+- A plain string: never gets an automatic reply.
 
-Some chats are identified only by a `lid-...` id. If the bridge does not expose
-the phone number of such a chat, the bot never answers it.
+An id is a phone number with country code (no leading single 0), a `lid-...` id
+or a full `@whatsapp_...` Matrix ID. **Everyone not listed is a stranger.** A
+`lid-...` entry only matches chats that the bridge identifies by that LID. A
+chat known only by a `lid-...` id that is not listed gets no greeting, because it
+could be one of your contacts; you still get its alerts.
+
+`bot/RULES.md` and `CLAUDE.md` are the instructions Claude gets when it
+summarises a request. The behaviour below is built into the bot; editing those
+two files does not change it. Restart the bot after editing them.
 
 ## 6. Run the bot
 
@@ -195,18 +211,21 @@ sudo docker run -d --name wa-claude-bot --restart unless-stopped \
   --network matrix-net --env-file bot/.env \
   -v /dev/null:/app/.env:ro \
   -e MATRIX_HOMESERVER=http://192.168.100.236:25002 \
-  -v /DATA/AppData/matrix-whatsapp/bot:/app wa-claude-bot
+  -v /DATA/AppData/matrix-whatsapp/bot:/app \
+  -v /DATA/AppData/matrix-whatsapp/CLAUDE.md:/CLAUDE.md:ro wa-claude-bot
 sudo docker logs -f wa-claude-bot
 ```
 
 The `/dev/null` mount hides `bot/.env` inside the container; the settings reach
 the bot through `--env-file`.
 
-With `DRY_RUN=1` the bot prints draft replies to the log and sends nothing (it
-still joins new WhatsApp rooms). Send a few messages from a number that is not
-in your contacts list, at least 3 minutes apart: the log shows turn 1, 2 and 3.
-Dry runs do not advance the live conversation. When the drafts look right, set `DRY_RUN=0`,
-then **recreate** the container, because `--env-file` is only read on creation:
+With `DRY_RUN=1` the bot prints the greetings and alerts it would send and sends
+nothing, to contacts or to the admin room (it still joins new WhatsApp rooms).
+Test from a number that is not in your contacts list. Dry runs keep their own
+`dry_*.json` files, so they do not use up the live greeting; mute words are
+honoured in both. Approval commands only work on live alerts. When the drafts
+look right, set `DRY_RUN=0`, then **recreate** the container, because
+`--env-file` is only read on creation:
 
 ```bash
 sudo docker rm -f wa-claude-bot
@@ -229,22 +248,48 @@ sudo sh -c 'umask 077; nohup bot/venv/bin/python -u bot/wa_claude_bot.py >>bot/b
 
 ## What the bot does
 
-For each stranger (anyone not in `known_contacts.json`):
+**Greetings** (language of their message: Arabic script gives Arabic, otherwise
+English), each ending with the footer that explains `AI stop` and `AI never`:
 
-1. First message: "Claude Duet AI here—why are you messaging my owner? Is there
-   something you need?"
-2. Their next message: "Do you want my owner to talk to you, or me?"
-3. After that: a short reply written by Claude.
+- A stranger gets one greeting, ever. It offers to pass a message on, and to
+  switch language (`عربي` / `English`). Switching sends nothing; it changes the
+  language of later messages.
+- A named contact gets one greeting a day.
+- Nothing is sent in a chat where you wrote something in the last 24 hours.
 
-Several messages within one check count once. A stranger moves to the next step
-only when a reply was actually sent. Progress is kept in `bot/state.json`.
+**Alerts** in the admin room, for anyone who writes to you one-to-one:
 
-- Checks every 100-140 seconds. The first run only records the position, and
-  messages older than 15 minutes are never answered.
-- Answers only 1:1 WhatsApp chats: no groups, newsletters or status updates.
-- Stays silent in a chat where you wrote something in the last 24 hours.
-- Runs Claude without tools, MCP servers, settings or project files.
-- State is in `bot/state.json`. Delete it only while the bot is stopped.
+- `[TO CLAUDE DUET] MEET REQUEST <id>` when they ask to meet.
+- `[TO CLAUDE DUET] RELAY FOR JASSEM <id>` when they ask to pass something on.
+
+Detection is a fixed list of English and Arabic phrasings, so unusual wording can
+be missed. A message that is both counts as a meeting request. Claude only writes
+the "why" line, without tools; if that fails it says "not said".
+
+**Your commands**, typed by you in the admin room (each id works once, for up to
+7 days):
+
+| Command | Effect |
+|---|---|
+| `yes <id>` | Sends a fixed acknowledgement with the footer. Refused if they muted the assistant. |
+| `send <id>: <text>` | Sends your text exactly, without footer, even if they muted the assistant. |
+| `skip <id>` | Closes the request. |
+
+The bot never proposes or confirms a time or place.
+
+**Their commands** (the whole message, no reply is sent): `AI stop` / `توقف`
+(until midnight), `AI never` / `لا ترد أبداً` (permanent), `AI come back` /
+`ارجع` (resume). Muted people can still raise alerts.
+
+**Limits:** checks every 100-140 seconds; the first run only records the
+position; messages older than 15 minutes get no greeting (alerts are still raised
+for up to 24 hours, so an outage does not lose them). If a chat cannot be read
+because of server errors, it is retried for about an hour and then skipped with
+an error in the log; `AI stop` and `AI never` in it are still recorded. Only 1:1
+chats, never groups, newsletters or status updates. If one of the state files
+(`muted_*.json`, `replied_strangers.json`, `pending_approvals.json`) is damaged,
+the bot sends nothing until you fix or delete it. Deleting a mute file forgets
+those mutes.
 
 ## Troubleshooting
 
@@ -253,6 +298,7 @@ sudo docker compose logs -f continuwuity mautrix-whatsapp
 ```
 
 - `known_contacts.json unusable`: fix the JSON or the number format.
+- `state unusable`: the log names the damaged file.
 - `claude exited with status`: check the token, API key or `CLAUDE_MODEL`.
 
 Back up `.env`, `continuwuity/`, `mautrix-whatsapp/` and `bot/` with the stack
@@ -260,6 +306,6 @@ stopped. The archive contains secrets, so it is readable by root only:
 
 ```bash
 sudo docker compose stop
-sudo sh -c 'umask 077; tar czf /DATA/matrix-whatsapp-backup.tar.gz .env continuwuity mautrix-whatsapp bot'
+sudo sh -c 'umask 077; tar czf /DATA/matrix-whatsapp-backup.tar.gz .env continuwuity mautrix-whatsapp bot CLAUDE.md'
 sudo docker compose start
 ```

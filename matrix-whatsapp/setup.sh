@@ -42,10 +42,14 @@ copy() {
   chmod "$2" "$TARGET_DIR/$1"
 }
 copy bot/wa_claude_bot.py 755
+copy bot/wa_text.py 644
 copy bot/requirements.txt 644
 copy bot/Dockerfile 644
 copy README.md 644
-[ -f "$TARGET_DIR/bot/known_contacts.json" ] || copy bot/known_contacts.json 644
+# Yours to edit: never overwritten once they exist.
+for file in bot/known_contacts.json bot/RULES.md CLAUDE.md; do
+  [ -f "$TARGET_DIR/$file" ] || copy "$file" 644
+done
 
 compose="$(sed "s|$DEFAULT_DIR|$TARGET_DIR|g" "$SRC_DIR/docker-compose.yml")"
 printf '%s\n' "$compose" >"$TARGET_DIR/docker-compose.yml"
@@ -75,6 +79,9 @@ OWN_WHATSAPP_IDS=
 CLAUDE_CODE_OAUTH_TOKEN=
 # Set this to the cheapest model your account offers.
 CLAUDE_MODEL=
+# Time zone for "AI stop" (until midnight) and once-a-day greetings.
+BOT_TZ=Asia/Qatar
+ADMIN_ROOM_ID=!GQCdai6kaaMAkrGN0VKC8BOK9b1_ZkFWWbmdG5w4awU
 DRY_RUN=1
 ENV
 fi
