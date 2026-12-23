@@ -1,3 +1,4 @@
+import "server-only";
 import { serversRoot } from "./paths";
 import { serverFolderName } from "./server-paths";
 import { realServerFolder } from "./server-archive";

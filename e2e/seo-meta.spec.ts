@@ -1,3 +1,7 @@
+/**
+ * Canonical presence and origin come from the SERVER's AUTH_PUBLIC_URL / AUTH_URL / NEXTAUTH_URL / APP_URL.
+ * When AUTH_URL is set in the runner env it must equal the server's, or the origin assertion below fails.
+ */
 import { test, expect, CREDS, BASE, login } from "./fixtures";
 
 test("storefront has social metadata and no localhost leakage", async ({ page }) => {
@@ -5,13 +9,18 @@ test("storefront has social metadata and no localhost leakage", async ({ page })
   for (const sel of ['meta[property="og:title"]', 'meta[property="og:description"]', 'meta[property="og:site_name"]', 'meta[name="twitter:card"]']) {
     await expect(page.locator(sel)).toHaveAttribute("content", /.+/);
   }
-  const contents = await page.locator("meta[content]").evaluateAll((els) => els.map((e) => e.getAttribute("content") ?? ""));
-  expect(contents.filter((c) => c.includes("localhost"))).toEqual([]);
-  const canonical = await page.locator('link[rel="canonical"]').count();
-  if (canonical) {
+  const base = new URL(BASE);
+  const baseIsLocal = base.hostname === "localhost" || base.hostname === "127.0.0.1";
+  if (!baseIsLocal) {
+    const contents = await page.locator("meta[content]").evaluateAll((els) => els.map((e) => e.getAttribute("content") ?? ""));
+    expect(contents.filter((c) => c.includes("localhost"))).toEqual([]);
+  }
+  if (await page.locator('link[rel="canonical"]').count()) {
     const href = (await page.locator('link[rel="canonical"]').first().getAttribute("href")) ?? "";
-    expect(href).not.toContain("localhost");
-    if (process.env.AUTH_URL) expect(href.startsWith(new URL(process.env.AUTH_URL).origin)).toBe(true);
+    const url = new URL(href); // throws when not absolute
+    expect(url.origin).toBe(base.origin);
+    if (process.env.AUTH_URL) expect(url.origin).toBe(new URL(process.env.AUTH_URL).origin);
+    if (!baseIsLocal) expect(href).not.toContain("localhost");
   }
 });
 
@@ -53,8 +62,21 @@ test("admin servers page: ZIP link only where a data folder exists", async ({ pa
     const terminate = await row.locator('[data-testid^="terminate-"]').first().getAttribute("data-testid");
     if (!terminate) continue;
     const id = terminate.replace("terminate-", "");
-    const res = await page.request.get(`${BASE}/api/admin/servers/${id}/download`, { maxRedirects: 0 });
     const hasLink = (await row.locator(`[data-testid="download-zip-${id}"]`).count()) > 0;
-    expect(hasLink, `server ${id} link vs route status ${res.status()}`).toBe(res.status() === 200);
+    const url = `/api/admin/servers/${id}/download`;
+    let status: number;
+    if (hasLink) {
+      // Read only the status, then abort so a 200 does not stream the whole ZIP.
+      status = await page.evaluate(async (u) => {
+        const c = new AbortController();
+        const r = await fetch(u, { signal: c.signal });
+        c.abort();
+        return r.status;
+      }, url);
+    } else {
+      // page.request (not in-page fetch) so the expected 404 is not logged as a browser console error.
+      status = (await page.request.get(`${BASE}${url}`)).status();
+    }
+    expect(hasLink, `server ${id} link vs route status ${status}`).toBe(status === 200);
   }
 });

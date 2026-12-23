@@ -27,8 +27,8 @@ export default async function AdminServersPage() {
     isAdmin ? prisma.server.findMany({ where: { status: "ARCHIVED" }, include: { owner: { select: { name: true, email: true } } }, orderBy: { archivedAt: "desc" } }) : Promise.resolve([]),
   ]);
   const commands = servers.some((x) => x.provisioner === "CRAFTY" && x.craftyId) ? await listCraftyCommands() : null;
-  // The ZIP link shows only when the data folder really exists (same lookup as the download route).
-  const folders = await Promise.all(servers.map((x) => serverHasZipFolder(x)));
+  // Only the admin sees the ZIP link; it shows only when the data folder really exists (same lookup as the download route).
+  const folders = isAdmin ? await Promise.all(servers.map((x) => serverHasZipFolder(x))) : servers.map(() => false);
   return (
     <>
     {isAdmin && (

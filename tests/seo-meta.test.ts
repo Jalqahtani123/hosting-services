@@ -1,5 +1,9 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { serverHasZipFolder } from "@/lib/server-zip";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
 import { SITEMAP_PATHS, pageMetadata, siteDescription } from "@/lib/seo";
@@ -71,6 +75,45 @@ describe("target=_blank", () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe("serverHasZipFolder", () => {
+  let tmp = "";
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+    tmp = "";
+  });
+  const setup = () => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zip-"));
+    const root = path.join(tmp, "servers");
+    fs.mkdirSync(root);
+    vi.stubEnv("SERVERS_DATA_DIR", root);
+    return root;
+  };
+  it("is true for a slug server whose customer_<slug> folder exists, false when missing", async () => {
+    const root = setup();
+    fs.mkdirSync(path.join(root, "customer_alpha"));
+    expect(await serverHasZipFolder({ id: "s1", slug: "alpha" })).toBe(true);
+    expect(await serverHasZipFolder({ id: "s2", slug: "beta" })).toBe(false);
+  });
+  it("is true for a legacy server (no slug) whose <id> folder exists", async () => {
+    const root = setup();
+    fs.mkdirSync(path.join(root, "legacy1"));
+    expect(await serverHasZipFolder({ id: "legacy1", slug: null })).toBe(true);
+    expect(await serverHasZipFolder({ id: "legacy2", slug: null })).toBe(false);
+  });
+  it("is false for a symlink pointing outside the root", async () => {
+    const root = setup();
+    const outside = path.join(tmp, "outside");
+    fs.mkdirSync(outside);
+    fs.symlinkSync(outside, path.join(root, "customer_evil"));
+    expect(await serverHasZipFolder({ id: "s3", slug: "evil" })).toBe(false);
+  });
+  it("is false instead of throwing on an unsafe folder name", async () => {
+    setup();
+    expect(await serverHasZipFolder({ id: "../x", slug: null })).toBe(false);
   });
 });
 
