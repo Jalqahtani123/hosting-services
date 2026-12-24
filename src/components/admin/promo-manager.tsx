@@ -33,12 +33,12 @@ function AvailableChip({ p, currency, onAdd }: { p: PromoRow; currency: string; 
     <div
       ref={setNodeRef}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
-      className={cn("flex items-center gap-2 rounded-xl border border-line bg-zinc-900 px-3 py-2 text-sm", isDragging && "opacity-40")}
+      className={cn("flex items-center gap-2 rounded-xl border border-line bg-bg-surface px-3 py-2 text-sm", isDragging && "opacity-40")}
       data-testid={`promo-available-${p.code}`}
     >
       <DragHandle attributes={attributes as unknown as Record<string, unknown>} listeners={listeners} />
-      <span className="font-mono font-semibold text-white">{p.code}</span>
-      <span className="text-xs text-zinc-400">{discountLabel(p, currency)}</span>
+      <span className="font-mono font-semibold text-text-primary">{p.code}</span>
+      <span className="text-xs text-text-secondary">{discountLabel(p, currency)}</span>
       <button type="button" className="btn-ghost btn-sm ms-auto" onClick={onAdd} aria-label={`Add ${p.code} to queue`}><Plus className="h-3.5 w-3.5" /> Queue</button>
     </div>
   );
@@ -55,15 +55,15 @@ function QueueItem({ p, index, currency, onRemove, onSaveText, pending }: { p: P
   return (
     <SortableItem id={`q:${p.id}`}>
       {(h) => (
-        <div className="rounded-xl border border-line bg-zinc-900 p-3" data-testid={`promo-queue-item-${p.code}`}>
+        <div className="rounded-xl border border-line bg-bg-surface p-3" data-testid={`promo-queue-item-${p.code}`}>
           <div className="flex flex-wrap items-center gap-2">
             <DragHandle attributes={h.attributes} listeners={h.listeners} />
-            <span className="w-6 text-center font-mono text-xs text-zinc-500">#{index + 1}</span>
-            <span className="font-mono font-semibold text-white">{p.code}</span>
-            <span className="text-xs text-zinc-400">{discountLabel(p, currency)}</span>
-            {index === 0 && <span className="badge bg-white/[0.07] text-zinc-200">Showing first</span>}
-            {!p.active && <span className="badge bg-zinc-500/20 text-zinc-300">inactive, skipped</span>}
-            <button type="button" className="ms-auto rounded p-1 text-zinc-500 hover:text-red-400" onClick={onRemove} aria-label={`Remove ${p.code} from queue`}><X className="h-4 w-4" /></button>
+            <span className="w-6 text-center font-mono text-xs text-text-secondary">#{index + 1}</span>
+            <span className="font-mono font-semibold text-text-primary">{p.code}</span>
+            <span className="text-xs text-text-secondary">{discountLabel(p, currency)}</span>
+            {index === 0 && <span className="badge bg-bg-elevated text-text-primary">Showing first</span>}
+            {!p.active && <span className="badge bg-text-secondary/15 text-text-secondary">inactive, skipped</span>}
+            <button type="button" className="ms-auto rounded p-1 text-text-secondary hover:text-status-offline" onClick={onRemove} aria-label={`Remove ${p.code} from queue`}><X className="h-4 w-4" /></button>
           </div>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <input className="input" maxLength={160} value={en} onChange={(e) => setEn(e.target.value)} placeholder="Bar text (English)" aria-label={`${p.code} bar text English`} />
@@ -79,9 +79,9 @@ function QueueItem({ p, index, currency, onRemove, onSaveText, pending }: { p: P
 function QueueDrop({ children, empty }: { children: React.ReactNode; empty: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: QUEUE_ID });
   return (
-    <div ref={setNodeRef} className={cn("min-h-24 space-y-2 rounded-2xl border border-dashed p-3 transition-colors", isOver ? "border-white/40 bg-white/[0.07]" : "border-white/15")}>
+    <div ref={setNodeRef} className={cn("min-h-24 space-y-2 rounded-2xl border border-dashed p-3 transition-colors", isOver ? "border-border-strong bg-bg-elevated" : "border-border-strong")}>
       {children}
-      {empty && <p className="py-4 text-center text-sm text-zinc-500">Drag a promo code here to start a campaign. The storefront shows the first active code in the queue.</p>}
+      {empty && <p className="py-4 text-center text-sm text-text-secondary">Drag a promo code here to start a campaign. The storefront shows the first active code in the queue.</p>}
     </div>
   );
 }
@@ -135,22 +135,22 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
       <section className="card card-pad space-y-4" data-testid="promo-queue-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Megaphone className="h-4 w-4 text-zinc-200" /> Storefront promo bar &amp; campaign queue</h2>
-            <p className="text-xs text-zinc-400">Drag codes into the queue and reorder them. The promo bar shows the first <b>active, unexpired</b> code in the queue with its own English / Arabic text. Codes outside the queue are never advertised.</p>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><Megaphone className="h-4 w-4 text-text-primary" /> Storefront promo bar &amp; campaign queue</h2>
+            <p className="text-xs text-text-secondary">Drag codes into the queue and reorder them. The promo bar shows the first <b>active, unexpired</b> code in the queue with its own English / Arabic text. Codes outside the queue are never advertised.</p>
           </div>
           <div data-testid="promo-bar-switch"><OptimisticToggle checked={barEnabled} action={(v) => setPromoBarEnabled(v)} label="Promo bar on" /></div>
         </div>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setDragId(null)}>
           <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
             <div>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Not queued</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">Not queued</h3>
               <div className="space-y-2">
                 {available.map((p) => <AvailableChip key={p.id} p={p} currency={currency} onAdd={() => void commit([...queue, p.id])} />)}
-                {!available.length && <p className="text-sm text-zinc-500">{promos.length ? "Every code is queued." : "Create a promo code below first."}</p>}
+                {!available.length && <p className="text-sm text-text-secondary">{promos.length ? "Every code is queued." : "Create a promo code below first."}</p>}
               </div>
             </div>
             <div data-testid="promo-queue">
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Queue (top = shown first)</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">Queue (top = shown first)</h3>
               <QueueDrop empty={!queue.length}>
                 <SortableContext items={queue.map((id) => `q:${id}`)} strategy={verticalListSortingStrategy}>
                   {queue.map((id, i) => {
@@ -172,22 +172,22 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
               </QueueDrop>
             </div>
           </div>
-          <DragOverlay>{dragged ? <div className="rounded-xl border border-white/40 bg-zinc-900 px-3 py-2 font-mono font-semibold text-white shadow-xl">{dragged.code}</div> : null}</DragOverlay>
+          <DragOverlay>{dragged ? <div className="rounded-xl border border-border-strong bg-bg-surface px-3 py-2 font-mono font-semibold text-text-primary">{dragged.code}</div> : null}</DragOverlay>
         </DndContext>
       </section>
 
       <section className="space-y-3" data-testid="promo-codes">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-white">Promo codes</h2>
+          <h2 className="text-base font-semibold text-text-primary">Promo codes</h2>
           <button className="btn-primary" data-testid="promo-new" onClick={() => setEdit({ code: "", type: "PERCENT", value: 10, maxUses: null, expiresAt: null, active: true })}><Plus className="h-4 w-4" /> New promo code</button>
         </div>
-        <div className="card table-scroll">
+        <div className="card table-scroll table-scroll-sticky">
           <table className="data-table">
             <thead><tr><th>Code</th><th>Discount</th><th>Uses</th><th>Expires</th><th>Active</th><th /></tr></thead>
             <tbody>
               {promos.map((p) => (
                 <tr key={p.id} className={cn(!p.active && "opacity-60")} data-testid={`promo-row-${p.code}`}>
-                  <td className="font-mono font-semibold text-white">{p.code}{p.barQueueOrder !== null && <span className="badge ms-2 bg-white/[0.07] text-zinc-200">queued</span>}</td>
+                  <td className="font-mono font-semibold text-text-primary">{p.code}{p.barQueueOrder !== null && <span className="badge ms-2 bg-bg-elevated text-text-primary">queued</span>}</td>
                   <td>{discountLabel(p, currency)}</td>
                   <td className="tabular-nums">{p.uses}{p.maxUses ? ` / ${p.maxUses}` : ""}</td>
                   <td className="text-xs">{p.expiresAt ? shortDate(p.expiresAt) : "never"}</td>
@@ -195,7 +195,7 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
                   <td className="whitespace-nowrap text-right">
                     <button className="btn-ghost btn-sm" onClick={() => setEdit({ id: p.id, code: p.code, type: p.type, value: p.value, maxUses: p.maxUses, expiresAt: p.expiresAt, active: p.active })} aria-label={`Edit ${p.code}`}><Pencil className="h-3.5 w-3.5" /></button>
                     <button
-                      className="btn-ghost btn-sm ms-1 hover:!text-red-300"
+                      className="btn-ghost btn-sm ms-1 hover:!text-status-offline"
                       aria-label={`Delete ${p.code}`}
                       onClick={async () => {
                         if (await confirm({ title: `Delete promo ${p.code}?`, body: `${p.uses} past redemption(s) will be removed with it. This cannot be undone.`, confirmLabel: "Delete code" })) void run(() => deletePromo(p.id));
@@ -206,7 +206,7 @@ export function PromoManager({ promos, currency, barEnabled }: { promos: PromoRo
                   </td>
                 </tr>
               ))}
-              {promos.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-zinc-500">No promo codes yet.</td></tr>}
+              {promos.length === 0 && <tr><td colSpan={6} className="py-8 text-center text-text-secondary">No promo codes yet.</td></tr>}
             </tbody>
           </table>
         </div>

@@ -24,7 +24,7 @@ function Num({ label, value, onChange, min = 0, suffix, testid, hint }: { label:
     <Field label={label} hint={hint}>
       <div className="flex items-center gap-2">
         <input className="input tabular-nums" type="number" min={min} value={Number.isFinite(value) ? value : ""} data-testid={testid} onChange={(e) => onChange(e.target.value === "" ? NaN : Math.round(Number(e.target.value)))} />
-        {suffix && <span className="shrink-0 text-xs text-zinc-500">{suffix}</span>}
+        {suffix && <span className="shrink-0 text-xs text-text-secondary">{suffix}</span>}
       </div>
     </Field>
   );
@@ -63,7 +63,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
       <PageHeader title={<>Package &amp; Pricing Studio</>}>Choose what customers can order, manage fixed packages, and tune the RAM-slider formula. Changes apply to the storefront and checkout right after saving.</PageHeader>
 
       <div className="card card-pad space-y-3" data-testid="package-mode">
-        <h3 className="text-sm font-semibold text-white">What customers can order</h3>
+        <h3 className="text-sm font-semibold text-text-primary">What customers can order</h3>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="radiogroup" aria-label="Package mode">
           {PACKAGE_MODES.map((m) => (
             <button
@@ -73,10 +73,10 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
               aria-checked={cfg.packageMode === m}
               data-testid={`mode-${m}`}
               onClick={() => set("packageMode", m)}
-              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-white/40 bg-white/[0.07]" : "border-line hover:bg-white/5"}`}
+              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-border-strong bg-bg-elevated" : "border-line hover:bg-bg-elevated"}`}
             >
-              <div className="font-semibold text-white">{MODE_INFO[m].title}</div>
-              <div className="mt-0.5 text-xs text-zinc-400">{MODE_INFO[m].body}</div>
+              <div className="font-semibold text-text-primary">{MODE_INFO[m].title}</div>
+              <div className="mt-0.5 text-xs text-text-secondary">{MODE_INFO[m].body}</div>
             </button>
           ))}
         </div>
@@ -85,8 +85,8 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
       {children}
 
       <div>
-        <h3 className="text-base font-semibold text-white">Custom RAM slider formula &amp; limits</h3>
-        <p className="mt-1 text-sm text-zinc-400">Slider customers pick RAM only, price, vCPU, NVMe and player slots follow this formula.</p>
+        <h3 className="text-base font-semibold text-text-primary">Custom RAM slider formula &amp; limits</h3>
+        <p className="mt-1 text-sm text-text-secondary">Slider customers pick RAM only, price, vCPU, NVMe and player slots follow this formula.</p>
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
@@ -104,8 +104,8 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad space-y-4" data-testid="extras-formula">
             <div>
-              <h3 className="text-sm font-semibold text-white">Extra resources &amp; caps</h3>
-              <p className="mt-1 text-xs text-zinc-500">Price 0 means included. Max 0 means customers can&apos;t add that resource. Prices are whole {currency} per unit per month.</p>
+              <h3 className="text-sm font-semibold text-text-primary">Extra resources &amp; caps</h3>
+              <p className="mt-1 text-xs text-text-secondary">Price 0 means included. Max 0 means customers can&apos;t add that resource. Prices are whole {currency} per unit per month.</p>
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
               <Num label={`Extra vCPU price (${currency} / core)`} value={cfg.extraVcpuPriceQar} onChange={(v) => set("extraVcpuPriceQar", v)} testid="extra-vcpu-price" />
@@ -126,8 +126,8 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad space-y-4" data-testid="admin-limits">
             <div>
-              <h3 className="text-sm font-semibold text-white">Admin limits</h3>
-              <p className="mt-1 text-xs text-zinc-500">Admins may go above the public caps up to these values. Customers are never affected.</p>
+              <h3 className="text-sm font-semibold text-text-primary">Admin limits</h3>
+              <p className="mt-1 text-xs text-text-secondary">Admins may go above the public caps up to these values. Customers are never affected.</p>
             </div>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
               <Num label="Admin max RAM" suffix="GB" hint="0 = same as Max RAM" value={cfg.adminMaxRamGb} onChange={(v) => set("adminMaxRamGb", v)} testid="admin-max-ram" />
@@ -138,26 +138,26 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
 
           <div className="card card-pad">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">vCPU tiers</h3>
+              <h3 className="text-sm font-semibold text-text-primary">vCPU tiers</h3>
               <button type="button" className="btn-ghost btn-sm" onClick={() => set("vcpuTiers", [...cfg.vcpuTiers, { maxRam: (cfg.vcpuTiers.at(-1)?.maxRam ?? 0) + 4, vcpu: (cfg.vcpuTiers.at(-1)?.vcpu ?? 1) + 1 }])}><Plus className="h-3.5 w-3.5" /> Add tier</button>
             </div>
-            <p className="mb-3 text-xs text-zinc-500">The first tier whose “up to RAM” covers the selected RAM decides the vCPU count. Use a big last value (e.g. 999) as the catch-all.</p>
+            <p className="mb-3 text-xs text-text-secondary">The first tier whose “up to RAM” covers the selected RAM decides the vCPU count. Use a big last value (e.g. 999) as the catch-all.</p>
             <div className="space-y-2" data-testid="vcpu-tiers">
               {cfg.vcpuTiers.map((t, i) => (
                 <div key={i} className="flex flex-nowrap items-center gap-1.5 sm:gap-2">
-                  <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">Up to</span>
+                  <span className="shrink-0 whitespace-nowrap text-sm text-text-secondary">Up to</span>
                   <input className="input min-w-0 max-w-24 flex-1 tabular-nums" type="number" min={1} value={Number.isFinite(t.maxRam) ? t.maxRam : ""} aria-label="Max RAM for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, maxRam: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
-                  <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">GB →</span>
+                  <span className="shrink-0 whitespace-nowrap text-sm text-text-secondary">GB →</span>
                   <input className="input min-w-0 max-w-20 flex-1 tabular-nums" type="number" min={1} value={Number.isFinite(t.vcpu) ? t.vcpu : ""} aria-label="vCPU for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, vcpu: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
-                  <span className="shrink-0 whitespace-nowrap text-sm text-zinc-400">vCPU</span>
-                  <button type="button" className="ms-auto shrink-0 rounded p-1.5 text-zinc-500 hover:text-red-400 disabled:opacity-30" disabled={cfg.vcpuTiers.length <= 1} aria-label="Remove tier" onClick={() => set("vcpuTiers", cfg.vcpuTiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
+                  <span className="shrink-0 whitespace-nowrap text-sm text-text-secondary">vCPU</span>
+                  <button type="button" className="ms-auto shrink-0 rounded p-1.5 text-text-secondary hover:text-status-offline disabled:opacity-30" disabled={cfg.vcpuTiers.length <= 1} aria-label="Remove tier" onClick={() => set("vcpuTiers", cfg.vcpuTiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
           </div>
 
           <div className="card card-pad">
-            <h3 className="mb-3 font-semibold text-white">Allowed software</h3>
+            <h3 className="mb-3 font-semibold text-text-primary">Allowed software</h3>
             <div className="flex flex-wrap gap-x-6 gap-y-3" data-testid="allowed-software">
               {SOFTWARE_KEYS.map((k) => (
                 <Toggle
@@ -168,14 +168,14 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
                 />
               ))}
             </div>
-            <p className="mt-3 text-xs text-zinc-500" data-testid="proxy-software-note">
+            <p className="mt-3 text-xs text-text-secondary" data-testid="proxy-software-note">
               Velocity and BungeeCord are proxies: they route players to backend servers and do not run a playable world. They are off by default and stay hidden from customers until you tick them here.
             </p>
           </div>
 
           <div className="card card-pad">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">Quick-start workload chips</h3>
+              <h3 className="text-sm font-semibold text-text-primary">Quick-start workload chips</h3>
               <button type="button" className="btn-ghost btn-sm" disabled={cfg.workloadChips.length >= 8} onClick={() => set("workloadChips", [...cfg.workloadChips, { label: "New chip", labelAr: "", ramGb: cfg.minRamGb }])}><Plus className="h-3.5 w-3.5" /> Add chip</button>
             </div>
             <div className="space-y-2" data-testid="workload-chips-editor">
@@ -183,11 +183,11 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
                 <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[1fr_1fr_90px_auto]">
                   <input className="input" value={c.label} placeholder="Label (English)" aria-label="Chip label" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                   <input className="input order-last col-span-2 sm:order-none sm:col-span-1" dir="rtl" value={c.labelAr} placeholder="التسمية (عربي)" aria-label="Chip label Arabic" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, labelAr: e.target.value } : x)))} />
-                  <div className="flex items-center gap-1"><input className="input w-20 tabular-nums" type="number" min={1} value={Number.isFinite(c.ramGb) ? c.ramGb : ""} aria-label="Chip RAM" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, ramGb: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} /><span className="text-xs text-zinc-500">GB</span></div>
-                  <button type="button" className="rounded p-1.5 text-zinc-500 hover:text-red-400" aria-label="Remove chip" onClick={() => set("workloadChips", cfg.workloadChips.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
+                  <div className="flex items-center gap-1"><input className="input w-20 tabular-nums" type="number" min={1} value={Number.isFinite(c.ramGb) ? c.ramGb : ""} aria-label="Chip RAM" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, ramGb: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} /><span className="text-xs text-text-secondary">GB</span></div>
+                  <button type="button" className="rounded p-1.5 text-text-secondary hover:text-status-offline" aria-label="Remove chip" onClick={() => set("workloadChips", cfg.workloadChips.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
-              {cfg.workloadChips.length === 0 && <p className="text-sm text-zinc-500">No chips, the storefront will only show the slider.</p>}
+              {cfg.workloadChips.length === 0 && <p className="text-sm text-text-secondary">No chips, the storefront will only show the slider.</p>}
             </div>
           </div>
         </div>
@@ -197,7 +197,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
             <span className="label !mb-0">Storefront preview</span>
             <div className="inline-flex rounded-lg border border-line p-0.5 text-xs">
               {(["en", "ar"] as const).map((l) => (
-                <button key={l} type="button" onClick={() => setLang(l)} className={`rounded-md px-2.5 py-1 font-semibold ${lang === l ? "bg-white/[0.12] text-white" : "text-zinc-300"}`}>{l === "en" ? "EN" : "عربي"}</button>
+                <button key={l} type="button" onClick={() => setLang(l)} className={`rounded-lg px-2.5 py-1 font-semibold ${lang === l ? "bg-bg-elevated text-text-primary" : "text-text-secondary"}`}>{l === "en" ? "EN" : "عربي"}</button>
               ))}
             </div>
           </div>
@@ -207,11 +207,11 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
           <div dir={lang === "ar" ? "rtl" : "ltr"}>
             <OrderSummaryCard cfg={draftForPreview} ram={ram} currency={currency} lang={lang} />
           </div>
-          <p className="text-xs text-zinc-500">{translate(lang, "cfg.numericNote")}</p>
+          <p className="text-xs text-text-secondary">{translate(lang, "cfg.numericNote")}</p>
         </div>
       </div>
 
-      {problem && dirty && <p className="text-center text-xs text-red-300" data-testid="plan-formula-problem">{problem}</p>}
+      {problem && dirty && <p className="text-center text-xs text-status-offline" data-testid="plan-formula-problem">{problem}</p>}
       <div data-testid="plan-formula-savebar">
         <StickySaveBar dirty={dirty} saving={pending} onSave={() => (problem ? undefined : void save())} onDiscard={() => setCfg(saved)} />
       </div>

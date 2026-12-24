@@ -27,10 +27,10 @@ import { cn, dateTime, shortDate } from "@/lib/utils";
 type Row = { id: string; name: string | null; email: string; role: string; status: string; isActive: boolean; staffTitle: string | null; isRoot: boolean; walletBalance: number | null; totalSpent: number | null; servers: number; providers: string[]; createdAt: string };
 
 function Hidden() {
-  return <span className="badge border border-line bg-white/5 text-zinc-400" title="Your Admin has not granted access to this"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
+  return <span className="badge border border-line bg-bg-elevated text-text-secondary" title="Your Admin has not granted access to this"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
 }
 
-const PROVIDER_STYLE: Record<string, string> = { google: "bg-white/[0.08] text-zinc-300", apple: "bg-zinc-200/15 text-zinc-100", email: "bg-white/[0.08] text-zinc-200" };
+const PROVIDER_STYLE: Record<string, string> = { google: "bg-bg-elevated text-text-secondary", apple: "bg-text-secondary/15 text-text-primary", email: "bg-bg-elevated text-text-primary" };
 
 export function UserManager({ isAdmin, viewerId, canInspect, currency, users, total, filters }: { isAdmin: boolean; viewerId: string; canInspect: boolean; currency: string; users: Row[]; total: number; filters: { q: string; role: string; status: string; provider: string } }) {
   const router = useRouter();
@@ -47,18 +47,18 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="display text-2xl">Users & wallets</h1>
-          <p className="text-sm text-zinc-400">{total} user(s). Click a row to open the {isAdmin ? "wallet & account" : "read-only account"} drawer.{!isAdmin && " Some details are hidden by your Admin."}</p>
+          <p className="text-sm text-text-secondary">{total} user(s). Click a row to open the {isAdmin ? "wallet & account" : "read-only account"} drawer.{!isAdmin && " Some details are hidden by your Admin."}</p>
         </div>
         {isAdmin && <CreateStaffButton />}
       </div>
       <div className="flex flex-wrap gap-2" data-testid="role-chips">
         {([["", "All"], ["USER", "Customers"], ["STAFF", "Staff"]] as const).map(([v, label]) => (
-          <button key={label} type="button" onClick={() => { const next = { ...f, role: v }; setF(next); apply(next); }} className={cn("rounded-full border px-3.5 py-1 text-sm font-medium transition coarse:min-h-11", f.role === v ? "border-white/40 bg-white/[0.07] text-zinc-200" : "border-line text-zinc-300 hover:bg-white/5")}>{label}</button>
+          <button key={label} type="button" onClick={() => { const next = { ...f, role: v }; setF(next); apply(next); }} className={cn("rounded-full border px-3.5 py-1 text-sm font-medium transition coarse:min-h-11", f.role === v ? "border-border-strong bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:bg-bg-elevated")}>{label}</button>
         ))}
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>
         <div className="relative min-w-64 flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-500" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-secondary" />
           <input className="input pl-9" placeholder="Search name, email or Discord…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} aria-label="Search users" />
         </div>
         {([
@@ -71,18 +71,18 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
         ))}
         <button className="btn-ghost">Search</button>
       </form>
-      <div className="card table-scroll">
+      <div className="card table-scroll table-scroll-sticky">
         <table className="data-table min-w-[44rem]">
           <thead><tr><th className="sticky-col">User</th><th>Sign-in</th><th>Role</th><th>Servers</th><th className="text-right">Wallet</th><th>Status</th><th>Joined</th></tr></thead>
           <tbody>
             {users.map((u) => (
-              <tr key={u.id} className="cursor-pointer hover:bg-white/5" onClick={() => setOpenId(u.id)}>
-                <td className="sticky-col max-w-[11rem] sm:max-w-[16rem]"><div className="truncate font-medium text-white">{u.name ?? "-"}</div><div className="truncate text-xs text-zinc-500">{u.email}</div></td>
-                <td><div className="flex flex-wrap gap-1">{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div></td>
+              <tr key={u.id} className="cursor-pointer hover:bg-bg-elevated" onClick={() => setOpenId(u.id)}>
+                <td className="sticky-col max-w-[11rem] sm:max-w-[16rem]"><div className="truncate font-medium text-text-primary">{u.name ?? "-"}</div><div className="truncate text-xs text-text-secondary">{u.email}</div></td>
+                <td><div className="flex flex-wrap gap-1">{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-bg-elevated")}>{p}</span>)}</div></td>
                 <td>
                   <div className="flex flex-wrap items-center gap-1">
-                    {u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-white/15 bg-white/[0.08] text-zinc-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}
-                    {(!u.isActive || u.status === "SUSPENDED") && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}
+                    {u.role === "ADMIN" ? <span className="badge border border-status-offline/30 bg-status-offline/15 text-status-offline"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-border-strong bg-bg-elevated text-text-secondary">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}
+                    {(!u.isActive || u.status === "SUSPENDED") && <span className="badge border border-status-pending/30 bg-status-pending/15 text-status-pending">Suspended</span>}
                   </div>
                 </td>
                 <td className="tabular-nums">{u.servers}</td>
@@ -90,15 +90,15 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
                   {u.walletBalance === null ? <Hidden /> : (
                     <>
                       <div className="font-mono">{formatMoney(u.walletBalance, currency)}</div>
-                      {u.role === "USER" && u.totalSpent !== null && u.totalSpent > 0 && <span className="badge mt-0.5 bg-white/[0.08] text-zinc-200" title="Lifetime value: total spent on servers, renewals and upgrades" data-testid="user-ltv">LTV {formatMoney(u.totalSpent, currency)}</span>}
+                      {u.role === "USER" && u.totalSpent !== null && u.totalSpent > 0 && <span className="badge mt-0.5 bg-bg-elevated text-text-primary" title="Lifetime value: total spent on servers, renewals and upgrades" data-testid="user-ltv">LTV {formatMoney(u.totalSpent, currency)}</span>}
                     </>
                   )}
                 </td>
                 <td><StatusBadge status={u.status} /></td>
-                <td className="text-xs text-zinc-400">{shortDate(u.createdAt)}</td>
+                <td className="text-xs text-text-secondary">{shortDate(u.createdAt)}</td>
               </tr>
             ))}
-            {users.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-zinc-500">No users match these filters.</td></tr>}
+            {users.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-text-secondary">No users match these filters.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -152,8 +152,8 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
   }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const accessDirty = access.serverAccessMode !== savedAccess.serverAccessMode || access.allowedServerIds.slice().sort().join(",") !== savedAccess.allowedServerIds.slice().sort().join(",");
-  if (err) return <p className="text-red-400">{err}</p>;
-  if (!u) return <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />;
+  if (err) return <p className="text-status-offline">{err}</p>;
+  if (!u) return <Loader2 className="h-6 w-6 animate-spin text-text-secondary" />;
 
   async function adjust(direction: "credit" | "debit") {
     const r = await run(() => adminAdjustWallet(userId, Number(amount), direction, note));
@@ -167,17 +167,17 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface2 text-lg font-semibold text-zinc-200">{(u.name ?? u.email).charAt(0).toUpperCase()}</span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface2 text-lg font-semibold text-text-primary">{(u.name ?? u.email).charAt(0).toUpperCase()}</span>
         <div className="min-w-0">
-          <div className="truncate text-base font-semibold text-white">{u.name ?? u.email}</div>
-          <div className="truncate text-sm text-zinc-400">{u.email}</div>
-          <div className="mt-1 flex flex-wrap gap-1">{u.role === "ADMIN" ? <span className="badge border border-red-500/30 bg-red-500/15 text-red-300"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-white/15 bg-white/[0.08] text-zinc-300">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}<StatusBadge status={u.status} />{!u.isActive && <span className="badge border border-orange-500/30 bg-orange-500/15 text-orange-300">Suspended</span>}{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-white/10")}>{p}</span>)}</div>
+          <div className="truncate text-base font-semibold text-text-primary">{u.name ?? u.email}</div>
+          <div className="truncate text-sm text-text-secondary">{u.email}</div>
+          <div className="mt-1 flex flex-wrap gap-1">{u.role === "ADMIN" ? <span className="badge border border-status-offline/30 bg-status-offline/15 text-status-offline"><Crown className="h-3 w-3" /> OWNER</span> : u.role === "STAFF" ? <span className="badge border border-border-strong bg-bg-elevated text-text-secondary">STAFF{u.staffTitle ? ` · ${u.staffTitle}` : ""}</span> : <StatusBadge status="USER" />}<StatusBadge status={u.status} />{!u.isActive && <span className="badge border border-status-pending/30 bg-status-pending/15 text-status-pending">Suspended</span>}{u.providers.map((p) => <span key={p} className={cn("badge capitalize", PROVIDER_STYLE[p] ?? "bg-bg-elevated")}>{p}</span>)}</div>
         </div>
       </div>
       <div className="rounded-2xl bg-surface p-4">
-        <div className="text-xs text-zinc-300">Wallet balance</div>
-        {u.walletBalance === null ? <div className="mt-1"><Hidden /></div> : <div className="text-3xl font-semibold text-white">{formatMoney(u.walletBalance, currency)}</div>}
-        {u.role === "USER" && u.totalSpent !== null && <div className="mt-1 text-xs text-zinc-300">Lifetime value <b className="text-white">{formatMoney(u.totalSpent, currency)}</b> · {u.servers.length} active server(s)</div>}
+        <div className="text-xs text-text-secondary">Wallet balance</div>
+        {u.walletBalance === null ? <div className="mt-1"><Hidden /></div> : <div className="text-3xl font-semibold text-text-primary">{formatMoney(u.walletBalance, currency)}</div>}
+        {u.role === "USER" && u.totalSpent !== null && <div className="mt-1 text-xs text-text-secondary">Lifetime value <b className="text-text-primary">{formatMoney(u.totalSpent, currency)}</b> · {u.servers.length} active server(s)</div>}
       </div>
       {canInspect && u.role === "USER" && (
         <Link href={`/admin/users/${u.id}/view`} className="btn-ghost w-full" data-testid="inspect-panel"><Eye className="h-4 w-4" /> Inspect panel (read-only)</Link>
@@ -207,8 +207,8 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
               if (r.ok) await load();
             }}
           >
-            <div className="text-sm font-semibold text-white">Spend limits for this customer</div>
-            <p className="text-xs text-zinc-500">Leave blank to use the global limits from the Command center.</p>
+            <div className="text-sm font-semibold text-text-primary">Spend limits for this customer</div>
+            <p className="text-xs text-text-secondary">Leave blank to use the global limits from the Command center.</p>
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="label">Max order ({currency})</span>
@@ -222,25 +222,25 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
             <button className="btn-ghost btn-sm" disabled={pending}>Save limits</button>
           </form>}
           <div>
-            <div className="mb-2 text-xs uppercase tracking-wide text-zinc-500">Transaction log</div>
+            <div className="mb-2 text-xs uppercase tracking-wide text-text-secondary">Transaction log</div>
             <ul className="divide-y divide-line text-sm">
               {u.transactions.map((t) => (
                 <li key={t.id} className="flex items-start justify-between gap-3 py-2">
                   <span className="min-w-0">
-                    <span className="block text-zinc-200">{t.note ?? (t.amount === null ? "Transaction" : t.type)}</span>
-                    <span className="text-xs text-zinc-500">{t.type} · {dateTime(t.createdAt)}{t.actor ? ` · by ${t.actor}` : ""}</span>
+                    <span className="block text-text-primary">{t.note ?? (t.amount === null ? "Transaction" : t.type)}</span>
+                    <span className="text-xs text-text-secondary">{t.type} · {dateTime(t.createdAt)}{t.actor ? ` · by ${t.actor}` : ""}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     {t.amount === null || t.balanceAfter === null ? <Hidden /> : (
                       <>
-                        <span className={cn("block font-mono", t.amount >= 0 ? "text-zinc-200" : "text-red-400")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, currency)}</span>
-                        <span className="text-[11px] text-zinc-500">bal {formatMoney(t.balanceAfter, currency)}</span>
+                        <span className={cn("block font-mono", t.amount >= 0 ? "text-text-primary" : "text-status-offline")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, currency)}</span>
+                        <span className="text-[11px] text-text-secondary">bal {formatMoney(t.balanceAfter, currency)}</span>
                       </>
                     )}
                   </span>
                 </li>
               ))}
-              {u.transactions.length === 0 && <li className="py-3 text-zinc-500">No transactions.</li>}
+              {u.transactions.length === 0 && <li className="py-3 text-text-secondary">No transactions.</li>}
             </ul>
           </div>
         </div>
@@ -250,13 +250,13 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
         <div className="space-y-4">
           <Field label="Role">
             {u.role === "ADMIN" ? (
-              <div className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-sm text-red-200" data-testid="owner-lock">
-                <Crown className="h-4 w-4" /> <b>Owner</b> <span className="text-xs text-red-300/80">· locked, the Owner account cannot be changed or duplicated</span>
+              <div className="flex items-center gap-2 rounded-xl border border-status-offline/30 bg-status-offline/15 px-3 py-2.5 text-sm text-status-offline" data-testid="owner-lock">
+                <Crown className="h-4 w-4" /> <b>Owner</b> <span className="text-xs text-status-offline">· locked, the Owner account cannot be changed or duplicated</span>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 {([["USER", "Customer (USER)"], ["STAFF", "Staff Member (STAFF)"]] as const).map(([r, label]) => (
-                  <button key={r} disabled={!isAdmin || pending || isSelf} onClick={async () => { if (u.role === r) return; const res = await run(() => updateUserRoleAction(userId, r)); if (res.ok) await load(); }} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold", u.role === r ? "border-white/40 bg-white/[0.07] text-zinc-200" : "border-line text-zinc-300 hover:bg-white/5 disabled:opacity-40")} data-testid={`role-${r}`}>
+                  <button key={r} disabled={!isAdmin || pending || isSelf} onClick={async () => { if (u.role === r) return; const res = await run(() => updateUserRoleAction(userId, r)); if (res.ok) await load(); }} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold", u.role === r ? "border-border-strong bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:bg-bg-elevated disabled:opacity-40")} data-testid={`role-${r}`}>
                     <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />{label}
                   </button>
                 ))}
@@ -267,8 +267,8 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
             <div className="space-y-4 rounded-2xl border border-line p-4" data-testid="staff-editor">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-white">Account active</div>
-                  <div className="text-xs text-zinc-500">Switching off signs them out of every device immediately.</div>
+                  <div className="text-sm font-semibold text-text-primary">Account active</div>
+                  <div className="text-xs text-text-secondary">Switching off signs them out of every device immediately.</div>
                 </div>
                 <span data-testid="staff-active-toggle">
                   <OptimisticToggle checked={u.isActive} label={u.isActive ? "Active" : "Suspended"} action={(v) => setStaffActiveAction(userId, v)} onDone={() => void load()} />
@@ -279,8 +279,8 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
               <ServerAccessPicker value={access} onChange={setAccess} presetLabel={perms.presetName === "CUSTOM" ? "Custom" : STAFF_PRESETS[perms.presetName].label} />
               <StaffPreviewButton perms={perms} access={access} />
               {(!permissionsEqual(perms, savedPerms) || accessDirty || title !== (u.staffTitle ?? "")) && (
-                <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-between gap-2 rounded-b-2xl border-t border-line bg-zinc-950/95 px-4 py-3 backdrop-blur" data-testid="save-permissions-bar">
-                  <span className="text-xs text-zinc-400">Unsaved changes</span>
+                <div className="sticky bottom-0 -mx-4 -mb-4 flex items-center justify-between gap-2 rounded-b-2xl border-t border-line bg-bg-surface px-4 py-3" data-testid="save-permissions-bar">
+                  <span className="text-xs text-text-secondary">Unsaved changes</span>
                   <span className="flex gap-2">
                     <button className="btn-ghost btn-sm" onClick={() => { setPerms(savedPerms); setAccess(savedAccess); setTitle(u.staffTitle ?? ""); }}>Discard</button>
                     <button className="btn-primary btn-sm" disabled={pending} data-testid="save-permissions" onClick={async () => { const r = await run(() => updateStaffPermissionsAction(userId, perms.presetName, perms, title, access)); if (r.ok) await load(); }}>Save permissions</button>
@@ -291,10 +291,10 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
           )}
           {isAdmin && !isSelf && u.role === "USER" && (
             <div className="space-y-2 rounded-xl border border-line p-3">
-              <div className="text-sm font-semibold text-white">Account status</div>
+              <div className="text-sm font-semibold text-text-primary">Account status</div>
               {u.status === "ACTIVE" ? (
                 <>
-                  <label className="flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={suspendServers} onChange={(e) => setSuspendServers(e.target.checked)} className="accent-[var(--brand)]" /> Also suspend their servers</label>
+                  <label className="flex items-center gap-2 text-sm text-text-secondary"><input type="checkbox" checked={suspendServers} onChange={(e) => setSuspendServers(e.target.checked)} className="accent-[var(--brand)]" /> Also suspend their servers</label>
                   <button className="btn-danger w-full" disabled={pending} onClick={async () => { if (await confirm({ title: "Suspend this account?", body: "They are signed out immediately.", confirmLabel: "Suspend account" })) { const r = await run(() => setUserStatus(userId, "SUSPENDED", suspendServers)); if (r.ok) await load(); } }}><UserX className="h-4 w-4" /> Suspend account</button>
                 </>
               ) : (
@@ -307,11 +307,11 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
           )}
           {isAdmin && u.role !== "ADMIN" && (
             <div className="space-y-2 rounded-xl border border-line p-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white"><KeyRound className="h-4 w-4" /> Password reset</div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-text-primary"><KeyRound className="h-4 w-4" /> Password reset</div>
               <button className="btn-ghost w-full" disabled={pending} onClick={async () => { const r = await run(() => adminResetPassword(userId, "link")); if (r.ok && r.data?.link) setResetLink(r.data.link); }}>Generate & email reset link</button>
               {resetLink && <div className="break-all"><CopyButton value={resetLink} label="Copy reset link" /></div>}
-              <div className="flex flex-wrap items-center gap-2 border-t border-white/5 pt-2 text-xs text-zinc-400">
-                <span>2FA: <b className={u.totpEnabled ? "text-zinc-200" : "text-zinc-300"}>{u.totpEnabled ? "on" : "off"}</b> · {u.activeSessions} active session(s)</span>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-2 text-xs text-text-secondary">
+                <span>2FA: <b className={u.totpEnabled ? "text-text-primary" : "text-text-secondary"}>{u.totpEnabled ? "on" : "off"}</b> · {u.activeSessions} active session(s)</span>
                 {u.totpEnabled && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (await confirm({ title: "Reset two-factor authentication?", body: "Their 2FA is removed and they are signed out everywhere.", confirmLabel: "Reset 2FA" })) { const r = await run(() => adminResetTwoFactor(userId)); if (r.ok) await load(); } }}>Reset 2FA</button>}
                 {u.activeSessions > 0 && <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { const r = await run(() => adminRevokeSessions(userId)); if (r.ok) await load(); }}>Sign out everywhere</button>}
               </div>
@@ -322,17 +322,17 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
             </div>
           )}
           <div>
-            <div className="mb-2 text-xs uppercase tracking-wide text-zinc-500">Servers ({u.servers.length})</div>
+            <div className="mb-2 text-xs uppercase tracking-wide text-text-secondary">Servers ({u.servers.length})</div>
             <ul className="space-y-1 text-sm">
               {u.servers.map((s) => (
-                <li key={s.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-                  {canInspect ? <Link href={`/dashboard/servers/${s.id}`} className="text-zinc-200 hover:text-zinc-200">{s.name}</Link> : <span className="text-zinc-200">{s.name}</span>}
-                  <span className="flex items-center gap-2 text-xs text-zinc-400">{s.ramGb} GB <StatusBadge status={s.status} /></span>
+                <li key={s.id} className="flex items-center justify-between rounded-lg bg-bg-elevated px-3 py-2">
+                  {canInspect ? <Link href={`/dashboard/servers/${s.id}`} className="text-text-primary hover:text-text-primary">{s.name}</Link> : <span className="text-text-primary">{s.name}</span>}
+                  <span className="flex items-center gap-2 text-xs text-text-secondary">{s.ramGb} GB <StatusBadge status={s.status} /></span>
                 </li>
               ))}
             </ul>
           </div>
-          <p className="text-xs text-zinc-500">Joined {dateTime(u.createdAt)} · last login {dateTime(u.lastLoginAt)}</p>
+          <p className="text-xs text-text-secondary">Joined {dateTime(u.createdAt)} · last login {dateTime(u.lastLoginAt)}</p>
         </div>
       )}
 

@@ -245,13 +245,18 @@ code, kbd, pre, samp, .font-mono {
     @apply text-white/58;
 }
 
+/* Admin tables: scroll vertically inside the card so the sticky header row has a scroll container to stick to. */
+@utility table-scroll-sticky {
+    @apply max-h-[min(70vh,48rem)] overflow-y-auto;
+}
+
 @utility data-table {
     @apply w-full text-left text-sm;
 }
 
 @layer components {
   .data-table th {
-      @apply whitespace-nowrap border-b border-border-subtle px-3 py-2 text-[11px] font-medium uppercase tracking-[0.08em] text-white/50;
+      @apply whitespace-nowrap border-b border-border-subtle px-3 py-2 text-[11px] font-medium uppercase tracking-[0.08em] text-text-secondary;
   }
   .data-table .badge {
       @apply whitespace-nowrap;
@@ -268,6 +273,17 @@ code, kbd, pre, samp, .font-mono {
   }
   .data-table tbody tr { transition: background-color 150ms ease; }
   .data-table tbody tr:hover { background-color: rgba(255, 255, 255, 0.02); }
+  /* Admin tables only: sticky header, tabular figures and a token hover, scoped so customer tables keep their look. */
+  .table-scroll-sticky .data-table th {
+      @apply sticky top-0 z-[2] bg-bg-surface;
+  }
+  .table-scroll-sticky .data-table th.sticky-col {
+      @apply z-[3];
+  }
+  .table-scroll-sticky .data-table td {
+      @apply border-border-subtle tabular-nums;
+  }
+  .table-scroll-sticky .data-table tbody tr:hover { background-color: var(--bg-elevated); }
 }
 
 input[type="range"] { accent-color: var(--accent-primary); }

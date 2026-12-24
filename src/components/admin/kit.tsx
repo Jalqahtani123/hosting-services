@@ -7,7 +7,7 @@ export function PageHeader({ title, children, actions, testId }: { title: ReactN
     <header className="flex flex-wrap items-end justify-between gap-3" data-testid={testId}>
       <div className="min-w-0">
         <h1 className="display text-2xl">{title}</h1>
-        {children && <p className="mt-1 max-w-3xl text-sm text-white/58">{children}</p>}
+        {children && <p className="mt-1 max-w-3xl text-sm text-text-secondary">{children}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -17,11 +17,11 @@ export function PageHeader({ title, children, actions, testId }: { title: ReactN
 /** A hairline section card with an eyebrow-style title row. */
 export function SectionCard({ title, icon, action, children, className, testId }: { title?: ReactNode; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; testId?: string }) {
   return (
-    <section className={cn("rounded-xl border border-white/[0.08]", className)} data-testid={testId}>
+    <section className={cn("rounded-xl border border-border-subtle", className)} data-testid={testId}>
       {(title || action) && (
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-5">
-          <h2 className="flex min-w-0 items-center gap-2 text-sm font-medium tracking-tight text-white">
-            {icon && <span className="text-white/40">{icon}</span>}
+        <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-4 py-3 sm:px-5">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-medium tracking-tight text-text-primary">
+            {icon && <span className="text-text-secondary">{icon}</span>}
             <span className="truncate">{title}</span>
           </h2>
           {action}
@@ -37,8 +37,8 @@ export function StatTile({ label, value, sub, tone = "neutral", className }: { l
   return (
     <div className={cn("min-w-0 p-3 sm:p-4", className)}>
       <div className="eyebrow truncate">{label}</div>
-      <div className={cn("num mt-1 break-words text-xl font-semibold sm:text-2xl", tone === "ice" ? "text-ice" : tone === "warn" ? "text-ember" : tone === "alert" ? "text-red-300" : "text-white")}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-zinc-500">{sub}</div>}
+      <div className={cn("num mt-1 break-words text-xl font-semibold sm:text-2xl", tone === "ice" ? "text-accent-primary" : tone === "warn" ? "text-status-pending" : tone === "alert" ? "text-status-offline" : "text-text-primary")}>{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-text-secondary">{sub}</div>}
     </div>
   );
 }
@@ -47,8 +47,8 @@ export function StatTile({ label, value, sub, tone = "neutral", className }: { l
 export function EmptyPanel({ title, children, testId }: { title: string; children?: ReactNode; testId?: string }) {
   return (
     <div className="px-4 py-8 text-center" data-testid={testId}>
-      <div className="text-sm font-medium text-zinc-300">{title}</div>
-      {children && <p className="mx-auto mt-1 max-w-md text-xs text-zinc-500">{children}</p>}
+      <div className="text-sm font-medium text-text-secondary">{title}</div>
+      {children && <p className="mx-auto mt-1 max-w-md text-xs text-text-secondary">{children}</p>}
     </div>
   );
 }

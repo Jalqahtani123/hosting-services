@@ -50,11 +50,11 @@ export function BillingRulesCard({
 
   return (
     <section className="grid min-w-0 gap-4 xl:grid-cols-[1.6fr_1fr]" data-testid="capacity-card">
-      <div className={cn("card card-pad min-w-0", previewRemaining === 0 ? "border-red-500/40" : "border-line")}>
+      <div className={cn("card card-pad min-w-0", previewRemaining === 0 ? "border-status-offline/30" : "border-line")}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Lock className="h-4 w-4 text-zinc-200" /> Capacity &amp; billing rules</h2>
-            <p className="text-xs text-zinc-400">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><Lock className="h-4 w-4 text-text-primary" /> Capacity &amp; billing rules</h2>
+            <p className="text-xs text-text-secondary">
               Hosting spots and the RAM pool are the strict limits for customer servers (staff-only servers never use a spot). When either runs out the storefront
               shows “Currently Full” and collects a waitlist.
             </p>
@@ -89,13 +89,13 @@ export function BillingRulesCard({
               <button type="button" className="btn-ghost btn-sm" disabled={!isAdmin} onClick={() => setMaxSpots((v) => Math.min(100, v + 1))} aria-label="More spots"><Plus className="h-3.5 w-3.5" /></button>
             </div>
             <div className="mt-3 mb-1 flex justify-between text-sm">
-              <span className="text-zinc-300">{spots.used} occupied</span>
-              <span className={cn("font-semibold", previewRemaining ? "text-zinc-200" : "text-red-400")}>
+              <span className="text-text-secondary">{spots.used} occupied</span>
+              <span className={cn("font-semibold", previewRemaining ? "text-text-primary" : "text-status-offline")}>
                 {previewRemaining ? `${previewRemaining} open` : (maxSpots > 0 ? `Currently full (${spots.used}/${maxSpots})` : "Currently full")}
               </span>
             </div>
             <ProgressBar value={spots.used} max={maxSpots || 1} />
-            {maxSpots < spots.used && <p className="mt-2 text-xs text-amber-300">Below the {spots.used} servers already running, nobody is removed, but no new orders are taken until enough are released.</p>}
+            {maxSpots < spots.used && <p className="mt-2 text-xs text-status-pending">Below the {spots.used} servers already running, nobody is removed, but no new orders are taken until enough are released.</p>}
           </div>
           <div>
             <span className="label flex items-center gap-1.5"><MemoryStick className="h-3.5 w-3.5" /> Max RAM pool (GB)</span>
@@ -113,16 +113,16 @@ export function BillingRulesCard({
                 data-testid="capacity-max-ram"
               />
               <button type="button" className="btn-ghost btn-sm" disabled={!isAdmin} onClick={() => setMaxRam((v) => Math.min(100000, v + 1))} aria-label="More RAM"><Plus className="h-3.5 w-3.5" /></button>
-              <span className="text-sm text-zinc-400">GB</span>
+              <span className="text-sm text-text-secondary">GB</span>
             </div>
             <div className="mt-3 mb-1 flex justify-between text-sm">
-              <span className="text-zinc-300">{rules.usedRamGb} GB allocated</span>
-              <span className={cn("font-semibold", freeRam ? "text-zinc-200" : "text-red-400")}>{freeRam} GB free</span>
+              <span className="text-text-secondary">{rules.usedRamGb} GB allocated</span>
+              <span className={cn("font-semibold", freeRam ? "text-text-primary" : "text-status-offline")}>{freeRam} GB free</span>
             </div>
             <ProgressBar value={rules.usedRamGb} max={maxRam || 1} tone="accent" />
-            <p className="mt-2 text-xs text-zinc-500" data-testid="capacity-effective">
-              Effective now: <span className="num text-zinc-300">{maxRam} GB</span> pool, <span className="num text-zinc-300">{maxSpots}</span> customer spot(s)
-              {nodes.length > 0 && <>, node limits <span className="num text-zinc-300">{nodes.reduce((a, n) => a + n.maxSlots, 0)}</span> slot(s) / <span className="num text-zinc-300">{nodes.reduce((a, n) => a + n.maxRamGb, 0)} GB</span> (the lower limit wins)</>}.
+            <p className="mt-2 text-xs text-text-secondary" data-testid="capacity-effective">
+              Effective now: <span className="num text-text-secondary">{maxRam} GB</span> pool, <span className="num text-text-secondary">{maxSpots}</span> customer spot(s)
+              {nodes.length > 0 && <>, node limits <span className="num text-text-secondary">{nodes.reduce((a, n) => a + n.maxSlots, 0)}</span> slot(s) / <span className="num text-text-secondary">{nodes.reduce((a, n) => a + n.maxRamGb, 0)} GB</span> (the lower limit wins)</>}.
             </p>
           </div>
           <div className="space-y-3 md:col-span-2 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
@@ -137,19 +137,19 @@ export function BillingRulesCard({
             <label className="block">
               <span className="label">Unpaid grace period (days)</span>
               <input className="input w-24 font-mono" type="number" min={1} max={30} value={grace} disabled={!isAdmin} onChange={(e) => setGrace(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} />
-              <span className="mt-1 block text-xs text-zinc-500">
+              <span className="mt-1 block text-xs text-text-secondary">
                 Unrenewed servers are paused for this many days, then deleted and their spot released. {rules.inGrace} server(s) in grace right now.
               </span>
             </label>
           </div>
         </div>
-        <div className="table-scroll mt-6" data-testid="capacity-nodes">
+        <div className="table-scroll table-scroll-sticky mt-6" data-testid="capacity-nodes">
           <table className="data-table min-w-[26rem]">
             <thead><tr><th className="sticky-col">Node</th><th>Status</th><th>Slots</th><th>RAM (GB)</th></tr></thead>
             <tbody>
               {nodes.map((n) => (
                 <tr key={n.id}>
-                  <td className="sticky-col"><span className="me-1">{n.flag}</span><span className="font-medium text-white">{n.name}</span><div className="text-xs text-zinc-500">{n.region} · {n.provisioner}</div></td>
+                  <td className="sticky-col"><span className="me-1">{n.flag}</span><span className="font-medium text-text-primary">{n.name}</span><div className="text-xs text-text-secondary">{n.region} · {n.provisioner}</div></td>
                   <td><StatusBadge status={n.status} /></td>
                   <td className="font-mono text-sm tabular-nums">{n.usedSlots} / {n.maxSlots}<div className="mt-1 w-28"><ProgressBar value={n.usedSlots} max={n.maxSlots || 1} /></div></td>
                   <td className="font-mono text-sm tabular-nums">{n.usedRamGb} / {n.maxRamGb}<div className="mt-1 w-28"><ProgressBar value={n.usedRamGb} max={n.maxRamGb || 1} tone="accent" /></div></td>
@@ -157,9 +157,9 @@ export function BillingRulesCard({
               ))}
             </tbody>
           </table>
-          {isAdmin && <p className="mt-2 text-xs text-zinc-500">Per-node limits and ports are edited in Operations → Nodes.</p>}
+          {isAdmin && <p className="mt-2 text-xs text-text-secondary">Per-node limits and ports are edited in Operations → Nodes.</p>}
         </div>
-        <p className="mt-4 text-xs text-zinc-500">
+        <p className="mt-4 text-xs text-text-secondary">
           Per-customer overrides live in Users &amp; wallets. Current global caps: orders {rules.maxOrderAmount === null ? "unlimited" : formatMoney(rules.maxOrderAmount, currency)} ·
           wallets {rules.maxWalletCap === null ? "unlimited" : formatMoney(rules.maxWalletCap, currency)}.
         </p>
@@ -167,7 +167,7 @@ export function BillingRulesCard({
 
       <div className="card card-pad">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white"><BellRing className="h-4 w-4 text-ice" /> Waitlist</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><BellRing className="h-4 w-4 text-accent-primary" /> Waitlist</h2>
           {isAdmin && (
             <div className="flex flex-wrap items-center gap-1.5">
               <label className="sr-only" htmlFor="waitlist-notify-mode">Who to notify</label>
@@ -187,26 +187,26 @@ export function BillingRulesCard({
             </div>
           )}
         </div>
-        <p className="mb-3 text-xs text-zinc-400">{waiting.length} waiting · emailed automatically as soon as a spot frees up.</p>
+        <p className="mb-3 text-xs text-text-secondary">{waiting.length} waiting · emailed automatically as soon as a spot frees up.</p>
         <ul className="max-h-72 divide-y divide-line overflow-y-auto text-sm scrollbar-thin">
           {waitlist.map((w, i) => (
             <li key={w.id} className="flex items-center gap-3 py-2">
-              <span className="w-6 text-right font-mono text-xs text-zinc-500">#{i + 1}</span>
+              <span className="w-6 text-right font-mono text-xs text-text-secondary">#{i + 1}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-zinc-200">{w.name ? `${w.name} · ` : ""}{w.email}</span>
-                <span className="text-xs text-zinc-500">
+                <span className="block truncate text-text-primary">{w.name ? `${w.name} · ` : ""}{w.email}</span>
+                <span className="text-xs text-text-secondary">
                   joined <TimeAgo date={w.createdAt} />
-                  {w.notifiedAt && <> · <span className="text-zinc-200">emailed <TimeAgo date={w.notifiedAt} /></span></>}
+                  {w.notifiedAt && <> · <span className="text-text-primary">emailed <TimeAgo date={w.notifiedAt} /></span></>}
                 </span>
               </span>
               {isAdmin && (
-                <button className="rounded p-1 text-zinc-500 hover:text-red-400" onClick={() => run(() => removeWaitlistEntry(w.id))} aria-label={`Remove ${w.email}`}>
+                <button className="rounded p-1 text-text-secondary hover:text-status-offline" onClick={() => run(() => removeWaitlistEntry(w.id))} aria-label={`Remove ${w.email}`}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
             </li>
           ))}
-          {!waitlist.length && <li className="py-6 text-center text-zinc-500">Nobody is waiting.</li>}
+          {!waitlist.length && <li className="py-6 text-center text-text-secondary">Nobody is waiting.</li>}
         </ul>
       </div>
     </section>

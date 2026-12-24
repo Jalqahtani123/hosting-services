@@ -24,15 +24,15 @@ function state(s: CraftyServer) {
 function CraftySetupCard() {
   return (
     <div className="card card-pad space-y-3" data-testid="crafty-setup-card">
-      <h2 className="flex items-center gap-2 text-base font-semibold text-white"><PlugZap className="h-5 w-5 text-zinc-200" /> Connect Crafty Controller</h2>
-      <p className="text-sm text-zinc-400">
+      <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><PlugZap className="h-5 w-5 text-text-primary" /> Connect Crafty Controller</h2>
+      <p className="text-sm text-text-secondary">
         Crafty Controller is not connected, so there is nothing to show yet. Customer servers on Crafty nodes are created and managed through its API, add these variables to the panel&apos;s environment and restart it:
       </p>
       <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_URL</code><div className="text-xs text-zinc-400">Address of Crafty, e.g. https://192.168.1.50:8443</div></li>
-        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_API_TOKEN</code><div className="text-xs text-zinc-400">Crafty → your user → API Keys (full access)</div></li>
-        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_ALLOW_SELF_SIGNED_TLS=true</code><div className="text-xs text-zinc-400">Needed for Crafty&apos;s default self-signed certificate</div></li>
-        <li className="rounded-xl bg-white/5 p-3"><code className="font-mono text-white">CRAFTY_SERVERS_DIR</code><div className="text-xs text-zinc-400">Optional: Crafty&apos;s servers folder mounted here (enables binary files, world tools, SFTP, local backups)</div></li>
+        <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_URL</code><div className="text-xs text-text-secondary">Address of Crafty, e.g. https://192.168.1.50:8443</div></li>
+        <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_API_TOKEN</code><div className="text-xs text-text-secondary">Crafty → your user → API Keys (full access)</div></li>
+        <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_ALLOW_SELF_SIGNED_TLS=true</code><div className="text-xs text-text-secondary">Needed for Crafty&apos;s default self-signed certificate</div></li>
+        <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_SERVERS_DIR</code><div className="text-xs text-text-secondary">Optional: Crafty&apos;s servers folder mounted here (enables binary files, world tools, SFTP, local backups)</div></li>
       </ul>
       <a className="btn-ghost btn-sm w-fit" href="https://docs.craftycontrol.com/pages/getting-started/" target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Crafty documentation</a>
     </div>
@@ -108,38 +108,38 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
   const card = (s: CraftyServer, children?: React.ReactNode) => {
     const st = state(s);
     return (
-      <div key={s.id} data-testid="crafty-server" className={cn("card min-w-0 space-y-3 p-4", st === "CRASHED" && "border-red-500/40")}>
+      <div key={s.id} data-testid="crafty-server" className={cn("card min-w-0 space-y-3 p-4", st === "CRASHED" && "border-status-offline/30")}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="truncate font-semibold text-white">{s.name}</div>
-            <div className="truncate font-mono text-[11px] text-zinc-500">{s.version} · port {s.port ?? "-"}</div>
+            <div className="truncate font-semibold text-text-primary">{s.name}</div>
+            <div className="truncate font-mono text-[11px] text-text-secondary">{s.version} · port {s.port ?? "-"}</div>
           </div>
           <StatusBadge status={st} />
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <div className="mb-1 flex justify-between text-zinc-400"><span className="inline-flex items-center gap-1"><Cpu className="h-3 w-3" /> CPU</span><span className="font-mono text-white">{s.cpuPercent}%</span></div>
+            <div className="mb-1 flex justify-between text-text-secondary"><span className="inline-flex items-center gap-1"><Cpu className="h-3 w-3" /> CPU</span><span className="font-mono text-text-primary">{s.cpuPercent}%</span></div>
             <ProgressBar value={s.cpuPercent} max={100} />
           </div>
           <div>
-            <div className="mb-1 flex justify-between text-zinc-400"><span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" /> RAM</span><span className="font-mono text-white">{(s.memMb / 1024).toFixed(1)} GB</span></div>
+            <div className="mb-1 flex justify-between text-text-secondary"><span className="inline-flex items-center gap-1"><MemoryStick className="h-3 w-3" /> RAM</span><span className="font-mono text-text-primary">{(s.memMb / 1024).toFixed(1)} GB</span></div>
             <ProgressBar value={s.memPercent} max={100} tone="accent" />
           </div>
         </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
+        <div className="flex items-center gap-2 text-xs text-text-secondary">
           <Users className="h-3.5 w-3.5 shrink-0" /> {s.players}/{s.maxPlayers || "-"} players
-          {s.playerNames.length > 0 && <span className="truncate text-zinc-300">· {s.playerNames.join(", ")}</span>}
+          {s.playerNames.length > 0 && <span className="truncate text-text-secondary">· {s.playerNames.join(", ")}</span>}
         </div>
         {can.control && (
           <div className="flex flex-wrap gap-1.5">
             <button className="btn-ghost btn-sm" disabled={pending || s.running} onClick={() => power(s, "start")}><Play className="h-3.5 w-3.5" /> Start</button>
             <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "restart")}><RotateCw className="h-3.5 w-3.5" /> Restart</button>
             <button className="btn-ghost btn-sm" disabled={pending || !s.running} onClick={() => power(s, "stop")}><Square className="h-3.5 w-3.5" /> Stop</button>
-            {can.kill && <button className="btn-ghost btn-sm text-red-300" disabled={pending || (!s.running && !s.crashed)} onClick={() => power(s, "kill")} aria-label="Kill"><Skull className="h-3.5 w-3.5" /></button>}
+            {can.kill && <button className="btn-ghost btn-sm text-status-offline" disabled={pending || (!s.running && !s.crashed)} onClick={() => power(s, "kill")} aria-label="Kill"><Skull className="h-3.5 w-3.5" /></button>}
             <button className="btn-ghost btn-sm" disabled={!s.running} onClick={() => setConsoleFor(s)}><Terminal className="h-3.5 w-3.5" /> Console</button>
           </div>
         )}
-        {children && <div className="border-t border-white/5 pt-3">{children}</div>}
+        {children && <div className="border-t border-border-subtle pt-3">{children}</div>}
       </div>
     );
   };
@@ -155,23 +155,23 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
   return (
     <div className="space-y-5">
       <Header craftyUrl={craftyUrl} onRefresh={load} />
-      {(feed?.error || loadError) && <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{feed?.error ?? loadError}</p>}
+      {(feed?.error || loadError) && <p className="rounded-xl border border-status-offline/30 bg-status-offline/15 px-4 py-3 text-sm text-status-offline">{feed?.error ?? loadError}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          { k: "ALL", label: "All servers", v: all.length, c: "text-white" },
-          { k: "RUNNING", label: "Running", v: counts.RUNNING, c: "text-emerald-300" },
-          { k: "STOPPED", label: "Stopped", v: counts.STOPPED, c: "text-zinc-300" },
-          { k: "CRASHED", label: "Crashed", v: counts.CRASHED, c: "text-red-300" },
+          { k: "ALL", label: "All servers", v: all.length, c: "text-text-primary" },
+          { k: "RUNNING", label: "Running", v: counts.RUNNING, c: "text-status-online" },
+          { k: "STOPPED", label: "Stopped", v: counts.STOPPED, c: "text-text-secondary" },
+          { k: "CRASHED", label: "Crashed", v: counts.CRASHED, c: "text-status-offline" },
         ].map((x) => (
-          <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-white/30")}>
-            <div className="text-xs uppercase tracking-wide text-zinc-400">{x.label}</div>
+          <button key={x.k} onClick={() => setFilter(x.k as typeof filter)} className={cn("card p-4 text-left transition", filter === x.k && "border-border-strong")}>
+            <div className="text-xs uppercase tracking-wide text-text-secondary">{x.label}</div>
             <div className={cn("text-3xl font-semibold tabular-nums", x.c)}>{feed ? x.v : "-"}</div>
           </button>
         ))}
         <div className="card p-4">
-          <div className="text-xs uppercase tracking-wide text-zinc-400">Players online</div>
-          <div className="text-3xl font-semibold tabular-nums text-ice">{feed ? players : "-"}</div>
+          <div className="text-xs uppercase tracking-wide text-text-secondary">Players online</div>
+          <div className="text-3xl font-semibold tabular-nums text-accent-primary">{feed ? players : "-"}</div>
         </div>
       </div>
 
@@ -193,23 +193,23 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                 <div className="space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="truncate font-semibold text-white">{site.name}</div>
-                      <div className="truncate text-zinc-400">{site.owner}</div>
+                      <div className="truncate font-semibold text-text-primary">{site.name}</div>
+                      <div className="truncate text-text-secondary">{site.owner}</div>
                     </div>
-                    <span className="badge bg-white/10 text-zinc-200">{site.plan}</span>
+                    <span className="badge bg-bg-elevated text-text-primary">{site.plan}</span>
                   </div>
-                  {site.vcpu.state === "enforced" && <span className="badge bg-white/[0.08] text-zinc-200" data-testid="vcpu-enforced">vCPU Enforced ({site.vcpu.vcpu} vCPU)</span>}
-                  {site.vcpu.state === "not-enforced" && <span className="badge bg-amber-500/15 text-amber-300" data-testid="vcpu-not-enforced" title="The stored startup command has no matching -XX:ActiveProcessorCount flag.">vCPU not enforced</span>}
-                  <div className="text-zinc-400">{site.staffOnly ? "Staff only, not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
+                  {site.vcpu.state === "enforced" && <span className="badge bg-bg-elevated text-text-primary" data-testid="vcpu-enforced">vCPU Enforced ({site.vcpu.vcpu} vCPU)</span>}
+                  {site.vcpu.state === "not-enforced" && <span className="badge bg-status-pending/15 text-status-pending" data-testid="vcpu-not-enforced" title="The stored startup command has no matching -XX:ActiveProcessorCount flag.">vCPU not enforced</span>}
+                  <div className="text-text-secondary">{site.staffOnly ? "Staff only, not billed" : site.expiresAt ? <>Expires <TimeAgo date={site.expiresAt} /></> : "No expiry"}</div>
                   <div className="flex flex-wrap gap-1.5">
                     <Link className="btn-ghost btn-sm w-fit" href={`/dashboard/servers/${site.serverId}`}>Open website control panel</Link>
                     {can.link && (
-                      <button className="btn-ghost btn-sm w-fit hover:!text-red-300" disabled={pending} data-testid={`unlink-${site.serverId}`} onClick={() => unlink(site.serverId, site.name)}>
+                      <button className="btn-ghost btn-sm w-fit hover:!text-status-offline" disabled={pending} data-testid={`unlink-${site.serverId}`} onClick={() => unlink(site.serverId, site.name)}>
                         <Unlink className="h-3.5 w-3.5" /> Unlink
                       </button>
                     )}
                     {can.link && site.external && (
-                      <button className="btn-ghost btn-sm w-fit text-red-300" disabled={pending} data-testid={`delete-record-${site.serverId}`} onClick={() => deleteRecord(site.serverId, site.name)}>
+                      <button className="btn-ghost btn-sm w-fit text-status-offline" disabled={pending} data-testid={`delete-record-${site.serverId}`} onClick={() => deleteRecord(site.serverId, site.name)}>
                         <Trash2 className="h-3.5 w-3.5" /> Delete record
                       </button>
                     )}
@@ -217,13 +217,13 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <p className="text-xs text-amber-300">Not matched to a website server.</p>
+                  <p className="text-xs text-status-pending">Not matched to a website server.</p>
                   {linkButtons(s)}
                 </div>
               ),
             ),
           )}
-          {feed && !customer.some((c) => match(c.crafty)) && <p className="text-sm text-zinc-500">No customer servers match.</p>}
+          {feed && !customer.some((c) => match(c.crafty)) && <p className="text-sm text-text-secondary">No customer servers match.</p>}
         </div>
       )}
 
@@ -254,7 +254,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
               </div>,
             ),
           )}
-          {feed && !owner.some(match) && <p className="text-sm text-zinc-500">No owner servers match.</p>}
+          {feed && !owner.some(match) && <p className="text-sm text-text-secondary">No owner servers match.</p>}
         </div>
       )}
 
@@ -284,7 +284,7 @@ function Header({ craftyUrl, onRefresh }: { craftyUrl: string | null; onRefresh:
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h1 className="display text-2xl">Crafty Controller monitor</h1>
-        <p className="text-sm text-zinc-400">Live view of customer dedicated servers and your own network servers. Power and console need the &ldquo;control Crafty servers&rdquo; permission.</p>
+        <p className="text-sm text-text-secondary">Live view of customer dedicated servers and your own network servers. Power and console need the &ldquo;control Crafty servers&rdquo; permission.</p>
       </div>
       <div className="flex items-center gap-2">
         {craftyUrl && <a className="btn-ghost btn-sm" href={craftyUrl} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /> Open Crafty</a>}
@@ -335,7 +335,7 @@ function LinkModal({ server, staffOnly: initialStaff, users, viewerId, defaultIp
           if (r.ok) onSaved();
         }}
       >
-        <p className="text-xs text-zinc-400">The server stays in Crafty. Linking adds it to this panel so the owner sees it, gets billed from their wallet and can use power/console controls.</p>
+        <p className="text-xs text-text-secondary">The server stays in Crafty. Linking adds it to this panel so the owner sees it, gets billed from their wallet and can use power/console controls.</p>
         <Toggle checked={f.staffOnly} onChange={(v) => setF({ ...f, staffOnly: v, ownerId: v ? viewerId : f.ownerId })} label="Staff Only, internal server, hidden from the storefront, never uses a customer spot" />
         <Field label={f.staffOnly ? "Managed by" : "Customer"}>
           <select className="input" value={f.ownerId} onChange={(e) => setF({ ...f, ownerId: e.target.value })}>
