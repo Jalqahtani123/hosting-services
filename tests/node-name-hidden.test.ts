@@ -35,3 +35,17 @@ describe("server page DTO", () => {
     }
   });
 });
+
+describe("customerErrorMessage port allocation", () => {
+  it("never leaks the node name from port allocation errors", async () => {
+    const { customerErrorMessage } = await import("@/lib/customer-safe");
+    for (const m of ["No free customer ports left on ZimaOS Local (25000-25100)", "Node ZimaOS Local has no ports inside the customer pool 25600-25699"]) {
+      const out = customerErrorMessage(new Error(m));
+      expect(out).not.toContain("ZimaOS");
+      expect(out).toBe("No free ports are available right now, please try again later.");
+    }
+  });
+  it("leaves staff-only paths (trial/deploy services) raw", () => {
+    expect(fs.readFileSync("src/lib/servers.ts", "utf8")).toContain("No free customer ports left on ${node.name}");
+  });
+});

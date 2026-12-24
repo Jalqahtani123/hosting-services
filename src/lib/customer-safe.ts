@@ -80,12 +80,17 @@ const FS_MESSAGES: Record<string, string> = {
   EMFILE: "The host is busy, please try again.",
 };
 
+const PORT_ALLOCATION_PATTERN = /has no ports inside the customer pool|No free customer ports left/;
+const NO_PORTS_MESSAGE = "No free ports are available right now, please try again later.";
+
 /**
  * One customer-safe message for anything thrown: filesystem errors become plain sentences, database/ORM errors
  * (write conflicts, constraint failures) become "try again", and every message is scrubbed of backend names and host paths.
  */
 export function customerErrorMessage(err: unknown, fallback = "Something went wrong"): string {
   if (!(err instanceof Error)) return fallback;
+  // Port-allocation failures interpolate the internal node name; customers get a neutral sentence (the full text is logged by safe()).
+  if (PORT_ALLOCATION_PATTERN.test(err.message)) return NO_PORTS_MESSAGE;
   const code = (err as { code?: unknown }).code;
   if (typeof code === "string" && FS_MESSAGES[code]) return FS_MESSAGES[code];
   if (/^PrismaClient/.test(err.name) || /^\s*Invalid \x60prisma\./.test(err.message)) {
