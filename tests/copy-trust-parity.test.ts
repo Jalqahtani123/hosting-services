@@ -39,7 +39,7 @@ describe("payment story: manual top-ups (bank transfer / Discord ticket), no onl
     expect(page).not.toContain("Wallet Top-Ups & Card Audit");
   });
   it("uses consistent ticket names in the modal dictionary (EN and AR)", () => {
-    expect(DICT["topup.openWebsite"].en).toBe("Open Website ticket");
+    expect(DICT["topup.openWebsite"].en).toBe("Open Website Ticket");
     expect(DICT["topup.openDiscord"].en).toBe("Open Discord Ticket");
     expect(DICT["topup.openSupport"].en).toBe("Open a support ticket");
     for (const k of ["topup.openWebsite", "topup.openDiscord", "topup.openSupport"]) expect(DICT[k].ar).toMatch(/تذكرة/);
