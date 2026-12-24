@@ -21,9 +21,9 @@ function device(ua: string | null) {
 
 function BackupCodes({ codes }: { codes: string[] }) {
   return (
-    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4" data-testid="backup-codes">
-      <p className="mb-2 text-sm font-semibold text-amber-200">Save these backup codes now, each works once if you lose your phone. They won&apos;t be shown again.</p>
-      <div className="grid grid-cols-2 gap-1 font-mono text-sm text-white sm:grid-cols-4">{codes.map((c) => <span key={c}>{c}</span>)}</div>
+    <div className="rounded-xl border border-status-pending/30 bg-status-pending/10 p-4" data-testid="backup-codes">
+      <p className="mb-2 text-sm font-semibold text-status-pending">Save these backup codes now, each works once if you lose your phone. They won&apos;t be shown again.</p>
+      <div className="grid grid-cols-2 gap-1 font-mono text-sm text-text-primary sm:grid-cols-4">{codes.map((c) => <span key={c}>{c}</span>)}</div>
       <div className="mt-2"><CopyButton value={codes.join("\n")} label="Copy all" /></div>
     </div>
   );
@@ -42,10 +42,10 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
       <div className="card card-pad space-y-4" data-testid="twofactor-card">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Smartphone className="h-5 w-5 text-zinc-200" /> Two-factor authentication</h2>
-            <p className="text-sm text-zinc-400">After your password (or Google / Discord), we&apos;ll ask for a 6-digit code from an authenticator app.</p>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><Smartphone className="h-5 w-5 text-text-primary" /> Two-factor authentication</h2>
+            <p className="text-sm text-text-secondary">After your password (or Google / Discord), we&apos;ll ask for a 6-digit code from an authenticator app.</p>
           </div>
-          <span className={totpEnabled ? "badge bg-emerald-500/15 text-emerald-300" : "badge bg-white/10 text-zinc-300"}>{totpEnabled ? <><ShieldCheck className="h-3 w-3" /> On</> : "Off"}</span>
+          <span className={totpEnabled ? "badge bg-status-online/15 text-status-online" : "badge bg-text-primary/10 text-text-secondary"}>{totpEnabled ? <><ShieldCheck className="h-3 w-3" /> On</> : "Off"}</span>
         </div>
         {codes && <BackupCodes codes={codes} />}
         {!totpEnabled && !setup && (
@@ -65,7 +65,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
         {!totpEnabled && setup && (
           <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={setup.qr} alt="QR code for your authenticator app" width={220} height={220} className="rounded-xl bg-white p-2" />
+            <img src={setup.qr} alt="QR code for your authenticator app" width={220} height={220} className="rounded-xl bg-text-primary p-2" />
             <form
               className="space-y-3"
               onSubmit={async (e) => {
@@ -78,9 +78,9 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
                 }
               }}
             >
-              <ol className="list-decimal space-y-1 ps-5 text-sm text-zinc-300">
+              <ol className="list-decimal space-y-1 ps-5 text-sm text-text-secondary">
                 <li>Scan the QR code with your authenticator app.</li>
-                <li>Can&apos;t scan? Enter this key: <span className="font-mono text-white" data-testid="totp-secret">{setup.secret}</span> <CopyButton value={setup.secret} /></li>
+                <li>Can&apos;t scan? Enter this key: <span className="font-mono text-text-primary" data-testid="totp-secret">{setup.secret}</span> <CopyButton value={setup.secret} /></li>
                 <li>Type the 6-digit code it shows:</li>
               </ol>
               <input className="input w-40 text-center font-mono text-lg tracking-widest" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="123456" aria-label="Authenticator code" />
@@ -94,10 +94,10 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
             <button className="btn-ghost btn-sm" disabled={pending || !code} onClick={async () => { const r = await run(() => regenerateBackupCodes(code)); if (r.ok && r.data) { setCodes(r.data.backupCodes); setCode(""); } }}>
               <KeyRound className="h-3.5 w-3.5" /> New backup codes
             </button>
-            <button className="btn-ghost btn-sm hover:!text-red-300" disabled={pending || !code} onClick={async () => { if (await confirm({ title: "Turn off two-factor authentication?", body: "Your account will be protected by your password only.", confirmLabel: "Turn off 2FA" })) await run(() => disableTwoFactor(code)).then(() => setCode("")); }}>
+            <button className="btn-ghost btn-sm hover:!text-status-offline" disabled={pending || !code} onClick={async () => { if (await confirm({ title: "Turn off two-factor authentication?", body: "Your account will be protected by your password only.", confirmLabel: "Turn off 2FA" })) await run(() => disableTwoFactor(code)).then(() => setCode("")); }}>
               <ShieldOff className="h-3.5 w-3.5" /> Turn off
             </button>
-            <span className="text-xs text-zinc-500 tabular-nums">{backupLeft} backup code(s) left</span>
+            <span className="text-xs text-text-muted tabular-nums">{backupLeft} backup code(s) left</span>
           </div>
         )}
       </div>
@@ -105,8 +105,8 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
       {discord.enabled && (
         <div className="card card-pad flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-white">Discord</h2>
-            <p className="text-sm text-zinc-400">{discord.linked ? "Linked, you get the Client role in our Discord while you have an active server." : "Link Discord to sign in with it and get the Client role in our server."}</p>
+            <h2 className="text-base font-semibold text-text-primary">Discord</h2>
+            <p className="text-sm text-text-secondary">{discord.linked ? "Linked, you get the Client role in our Discord while you have an active server." : "Link Discord to sign in with it and get the Client role in our server."}</p>
           </div>
           {discord.linked ? (
             <span className="badge bg-[#5865F2]/20 text-[#aab3ff]">Linked</span>
@@ -114,7 +114,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
             <form action={loginWithProvider}>
               <input type="hidden" name="provider" value="discord" />
               <input type="hidden" name="callbackUrl" value="/dashboard/account" />
-              <button className="btn bg-[#5865F2] text-white hover:bg-[#4752c4]">Link Discord</button>
+              <button className="btn bg-[#5865F2] text-text-primary hover:bg-[#4752c4]">Link Discord</button>
             </form>
           )}
         </div>
@@ -122,7 +122,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
 
       <div className="card card-pad space-y-3" data-testid="sessions-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Laptop className="h-5 w-5 text-zinc-200" /> Where you&apos;re signed in</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><Laptop className="h-5 w-5 text-text-primary" /> Where you&apos;re signed in</h2>
           {sessions.some((s) => !s.current) && (
             <button className="btn-ghost btn-sm" disabled={pending} onClick={async () => { if (await confirm({ title: "Sign out every other device?", body: "Every session except this one will be signed out.", confirmLabel: "Sign out others", danger: false })) await run(() => revokeOtherSessions()); }}>
               <LogOut className="h-3.5 w-3.5" /> Sign out all others
@@ -130,14 +130,14 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
           )}
         </div>
         {sessions.length === 0 ? (
-          <p className="text-sm text-zinc-400">No recorded sessions.</p>
+          <p className="text-sm text-text-secondary">No recorded sessions.</p>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-border-subtle">
             {sessions.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <div className="min-w-0">
-                  <div className="font-medium text-white">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-white/[0.07] text-zinc-200">This device</span>}</div>
-                  <div className="text-xs text-zinc-500">{ipLabel(s.ip)} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
+                  <div className="font-medium text-text-primary">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-text-primary/[0.07] text-text-primary">This device</span>}</div>
+                  <div className="text-xs text-text-muted">{ipLabel(s.ip)} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
                 </div>
                 {!s.current && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
               </li>

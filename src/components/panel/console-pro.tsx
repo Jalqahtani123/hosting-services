@@ -109,13 +109,13 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
 
   const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary sm:h-8 sm:w-8";
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-line bg-bg-inset", full && "fixed inset-3 z-50 shadow-2xl")}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-3 py-2.5 sm:px-4">
+    <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-inset", full && "fixed inset-3 z-50 shadow-2xl")}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
         <span className="font-mono text-xs font-semibold tracking-wider text-text-primary">&gt;_ LIVE CONSOLE</span>
         <span className={cn("badge border", running ? "border-status-online/30 bg-status-online/10 text-status-online" : "border-border-subtle bg-text-muted/10 text-text-secondary")}>
           <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse motion-reduce:animate-none")} /> {running ? "Live" : "Offline"}
         </span>
-        <span className="badge border border-line bg-bg-elevated tabular-nums text-text-primary" title="Ticks per second, 20 is perfect, below 15 players feel lag">
+        <span className="badge border border-border-subtle bg-bg-elevated tabular-nums text-text-primary" title="Ticks per second, 20 is perfect, below 15 players feel lag">
           <Zap className="h-3 w-3 text-status-pending" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
         </span>
         <div className="flex w-full flex-wrap items-center justify-between gap-1 sm:ms-auto sm:w-auto sm:justify-end">
@@ -128,7 +128,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           >
             <Stethoscope className="h-4 w-4" /> Diagnose log
           </button>
-          <div className="me-1 inline-flex rounded-lg border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs">
+          <div className="me-1 inline-flex rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
               <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:text-text-primary")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
                 {m === "lite" ? "Lite" : "Terminal"}
@@ -150,20 +150,20 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         </div>
       )}
       {showFilters && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
           <div className="relative w-full sm:min-w-48 sm:flex-1">
             <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-text-secondary" />
             <input className="input !py-1.5 ps-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
           </div>
           {CONSOLE_FILTERS.map(({ id, label }) => (
-            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:text-text-primary")}>
+            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>
               {label}{" "}
               {id !== "all" && counts[id] > 0 && (
                 <span className={cn("ms-1 rounded px-1 tabular-nums", id === "errors" ? "bg-status-offline/20 text-status-offline" : id === "warnings" ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{counts[id]}</span>
               )}
             </button>
           ))}
-          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")} title="Show the time of each line (Qatar time)">
+          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary")} title="Show the time of each line (Qatar time)">
             <Clock className="h-3 w-3" /> Time
           </button>
         </div>
@@ -214,7 +214,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         />
         {stopLen !== null && (
           <button
-            className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-line bg-surface2 px-4 text-xs font-medium text-text-primary shadow-lg backdrop-blur hover:bg-bg-elevated sm:min-h-8 sm:px-3"
+            className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-border-subtle bg-bg-elevated px-4 text-xs font-medium text-text-primary shadow-lg hover:bg-bg-elevated sm:min-h-8 sm:px-3"
             onClick={() => {
               resume();
               list.current?.scrollToBottom();
@@ -225,9 +225,9 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           </button>
         )}
       </div>
-      {error && visible.length > 0 && <div className="border-t border-line px-4 py-1 font-mono text-xs text-status-offline">[panel] {error}</div>}
+      {error && visible.length > 0 && <div className="border-t border-border-subtle px-4 py-1 font-mono text-xs text-status-offline">[panel] {error}</div>}
       {canSend && (
-        <div className="space-y-2.5 border-t border-line px-3 py-3 sm:px-4">
+        <div className="space-y-2.5 border-t border-border-subtle px-3 py-3 sm:px-4">
           {isProxy ? (
             <p className="text-xs text-status-pending" data-testid="console-proxy-note">Proxies do not accept remote console commands: use the Proxy tool and restart.</p>
           ) : (
@@ -236,7 +236,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               {QUICK_COMMANDS.map((q) => (
                 <button
                   key={q.label}
-                  className="min-h-8 rounded-lg border border-line bg-bg-elevated px-2.5 py-1 font-mono text-xs text-text-primary transition hover:border-border-strong hover:text-text-primary"
+                  className="min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-xs text-text-primary transition hover:border-border-strong hover:text-text-primary"
                   onClick={() => {
                     if (q.arg) {
                       setCmd(q.cmd);

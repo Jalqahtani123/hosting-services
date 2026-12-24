@@ -24,7 +24,7 @@ export function DemoRail({ tab, state, onPick, onSearch }: { tab: DemoTabId; sta
   const { ref, box, animate } = useSlidingPill(tab);
   return (
     <aside className="glass-surface flex h-full w-64 flex-col rounded-none border-y-0 border-s-0" data-testid="demo-rail">
-      <div className="border-b border-line p-3">
+      <div className="border-b border-border-subtle p-3">
         <div className="flex w-full items-center gap-3 rounded-lg p-1.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-bg-elevated font-medium text-text-primary" aria-hidden>D</span>
           <span className="min-w-0 flex-1">
@@ -73,7 +73,7 @@ export function DemoRail({ tab, state, onPick, onSearch }: { tab: DemoTabId; sta
           ))}
         </div>
       </nav>
-      <Link href="/" className="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-text-secondary hover:text-text-primary min-h-11">
+      <Link href="/" className="flex items-center gap-2 border-t border-border-subtle px-5 py-3 text-sm text-text-secondary hover:text-text-primary min-h-11">
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden /> {tr("demo.rail.back")}
       </Link>
     </aside>
@@ -90,7 +90,7 @@ export function DemoPills({ tab, onPick }: { tab: DemoTabId; onPick: (id: DemoTa
     el?.scrollIntoView({ inline: "center", block: "nearest", behavior: reduce ? "auto" : "smooth" });
   }, [tab, ref]);
   return (
-    <nav aria-label={tr("demo.tabs.label")} className="border-b border-line lg:hidden" data-testid="tool-tabs">
+    <nav aria-label={tr("demo.tabs.label")} className="border-b border-border-subtle lg:hidden" data-testid="tool-tabs">
       <FadeScroller innerRef={ref} className="snap-tabs relative scroll-px-4 px-3 py-1.5" role="tablist" aria-label={tr("demo.tabs.label")}>
         {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-bg-elevated shadow-[inset_0_-2px_0_var(--accent)]", animate && "pill-slide")} style={pillStyle(box)} />}
         {DEMO_TOOLS.map((t) => {
@@ -151,10 +151,10 @@ export function DemoHeader({ state, copied, onCopy, tab, onPick, onReset, onSear
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex" data-testid="demo-power">
           <button type="button" disabled aria-disabled="true" aria-describedby="demo-power-note" title={why} data-testid="demo-power-start" className={cn(powerBtn, "bg-accent-primary text-accent-text")}><Play className="h-4 w-4" aria-hidden /> {tr("demo.btn.start")}</button>
           <button type="button" disabled aria-disabled="true" aria-describedby="demo-power-note" title={why} data-testid="demo-power-restart" className={cn(powerBtn, "border border-border-strong bg-bg-elevated text-text-primary")}><RotateCw className="h-4 w-4" aria-hidden /> {tr("demo.btn.restart")}</button>
-          <button type="button" disabled aria-disabled="true" aria-describedby="demo-power-note" title={why} data-testid="demo-power-stop" className={cn(powerBtn, "border border-line bg-transparent text-text-primary")}><Square className="h-4 w-4" aria-hidden /> {tr("demo.btn.stop")}</button>
+          <button type="button" disabled aria-disabled="true" aria-describedby="demo-power-note" title={why} data-testid="demo-power-stop" className={cn(powerBtn, "border border-border-subtle bg-transparent text-text-primary")}><Square className="h-4 w-4" aria-hidden /> {tr("demo.btn.stop")}</button>
         </div>
       </div>
-      <p id="demo-power-note" role="note" className="border-b border-line px-3 py-1.5 text-[11px] leading-snug text-text-secondary lg:px-6 lg:text-xs" data-testid="demo-power-note">{why}</p>
+      <p id="demo-power-note" role="note" className="border-b border-border-subtle px-3 py-1.5 text-[11px] leading-snug text-text-secondary lg:px-6 lg:text-xs" data-testid="demo-power-note">{why}</p>
     </>
   );
 }
@@ -190,7 +190,7 @@ export function DemoSummary({ state, metrics }: { state: DemoState; metrics: Met
   const live = state === "ONLINE";
   const dash = "-";
   return (
-    <div data-testid="server-summary" aria-label={tr("demo.sum.label")} role="group" className="snap-tabs scroll-px-3 border-b border-line px-3 py-2 lg:grid lg:grid-cols-6 lg:gap-2 lg:overflow-visible lg:px-6 lg:py-3">
+    <div data-testid="server-summary" aria-label={tr("demo.sum.label")} role="group" className="snap-tabs scroll-px-3 border-b border-border-subtle px-3 py-2 lg:grid lg:grid-cols-6 lg:gap-2 lg:overflow-visible lg:px-6 lg:py-3">
       <Chip label={tr("demo.meter.players")} testId="demo-players">
         <div className="num flex items-center gap-1.5 text-sm font-semibold tabular-nums text-text-primary" dir="ltr"><Users className="h-3.5 w-3.5 text-text-secondary" aria-hidden /> {live ? `${metrics.players} / ${DEMO_MAX_PLAYERS}` : dash}</div>
       </Chip>

@@ -177,12 +177,12 @@ function Sim({ lang, initialTab, onReset }: { lang: Lang; initialTab: DemoTabId;
       case "console":
         return (
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-2xl border border-line bg-bg-inset">
+            <div className="overflow-hidden rounded-2xl border border-border-subtle bg-bg-inset">
               <div className="num h-64 overflow-y-auto bg-bg-inset px-3 py-2 font-mono text-[12px] leading-relaxed text-text-secondary" dir="ltr" role="log" aria-label={tr("demo.con.output")} data-testid="demo-console">
                 {lines.map((l, i) => <div key={i} className={cn("break-words", /ERROR|OutOfMemory/.test(l) && "text-status-offline", /WARN/.test(l) && "text-status-pending", l.startsWith(">") && "text-accent-primary")}>{l}</div>)}
                 <div ref={logEnd} />
               </div>
-              <form onSubmit={submit} className="flex gap-2 border-t border-line p-2">
+              <form onSubmit={submit} className="flex gap-2 border-t border-border-subtle p-2">
                 <input className="input num min-w-0 flex-1" dir="ltr" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="/help, /list, /tps, /say hello" aria-label={tr("demo.con.cmd")} maxLength={200} autoComplete="off" spellCheck={false} />
                 <button type="submit" className="btn-primary btn-sm min-h-11 lg:min-h-9">{tr("demo.con.send")}</button>
               </form>
@@ -244,7 +244,7 @@ export function DemoPanel({ initialTab = "console", lang = "en" }: { initialTab?
     <AppScopeProvider>
       <div className="min-h-screen bg-bg-canvas text-text-primary" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-app="">
         <SkipLink label={tr("nav.skip")} />
-        <div className="border-b border-line bg-bg-surface px-3 py-1.5 sm:px-6 sm:py-2" data-testid="demo-banner">
+        <div className="border-b border-border-subtle bg-bg-surface px-3 py-1.5 sm:px-6 sm:py-2" data-testid="demo-banner">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <div className="min-w-0">
               <p className="text-xs font-semibold leading-snug text-accent-primary sm:text-sm">{tr("demo.banner")}</p>

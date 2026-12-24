@@ -20,9 +20,9 @@ export function LangSwitch({ lang }: { lang: Lang }) {
       }}
     >
       <Languages className="h-4 w-4" />
-      <span className={lang === "en" ? "font-semibold text-amber-100" : "text-amber-300/85"}>EN</span>
-      <span className="text-amber-300/40" aria-hidden>|</span>
-      <span className={lang === "ar" ? "font-semibold text-amber-100" : "text-amber-300/85"}>عربي</span>
+      <span className={lang === "en" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>EN</span>
+      <span className="text-border-strong" aria-hidden>|</span>
+      <span className={lang === "ar" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>عربي</span>
     </button>
   );
 }

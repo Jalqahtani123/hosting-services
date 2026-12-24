@@ -164,12 +164,12 @@ export function tokenize(text: string, lang: HlLang): Token[] {
 }
 
 export const TOKEN_CLASS: Record<TokenType, string> = {
-  key: "text-sky-300",
-  string: "text-emerald-300",
-  number: "text-amber-300",
-  bool: "text-amber-300",
-  comment: "text-zinc-500 italic",
-  punct: "text-zinc-500",
-  section: "text-amber-300 font-semibold",
-  plain: "text-zinc-200",
+  key: "text-status-info",
+  string: "text-status-online",
+  number: "text-status-pending",
+  bool: "text-status-pending",
+  comment: "text-text-muted italic",
+  punct: "text-text-muted",
+  section: "text-status-pending font-semibold",
+  plain: "text-text-primary",
 };

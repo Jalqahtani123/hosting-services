@@ -15,7 +15,7 @@ function keep(dispatch: (fd: FormData) => void) {
 
 function Msg({ s }: { s: ActionResult | null }) {
   if (!s) return null;
-  return s.ok ? <p className="text-sm text-zinc-200">{s.message}</p> : <p className="text-sm text-red-400">{s.error}</p>;
+  return s.ok ? <p className="text-sm text-text-primary">{s.message}</p> : <p className="text-sm text-status-offline">{s.error}</p>;
 }
 
 export function AccountForms({ user, providers }: { user: { name: string; email: string; discord: string; image: string; hasPassword: boolean }; providers: string[] }) {
@@ -24,7 +24,7 @@ export function AccountForms({ user, providers }: { user: { name: string; email:
   return (
     <>
       <form onSubmit={keep(profileAction)} className="card card-pad space-y-4">
-        <h2 className="font-semibold text-white">Profile</h2>
+        <h2 className="font-semibold text-text-primary">Profile</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block"><span className="label">Name</span><input className="input" name="name" defaultValue={user.name} required /></label>
           <label className="block"><span className="label">Email</span><input className="input opacity-60" value={user.email} disabled /></label>
@@ -34,14 +34,14 @@ export function AccountForms({ user, providers }: { user: { name: string; email:
         <div className="flex items-center gap-3"><button className="btn-primary" disabled={p1}>Save profile</button><Msg s={p} /></div>
       </form>
       <div className="card card-pad">
-        <h2 className="mb-2 font-semibold text-white">Sign-in methods</h2>
+        <h2 className="mb-2 font-semibold text-text-primary">Sign-in methods</h2>
         <div className="flex flex-wrap gap-2">
-          {user.hasPassword && <span className="badge bg-white/10 text-zinc-200">Email & password</span>}
-          {providers.map((pr) => <span key={pr} className="badge bg-white/10 capitalize text-zinc-200">{pr}</span>)}
+          {user.hasPassword && <span className="badge bg-text-primary/10 text-text-primary">Email & password</span>}
+          {providers.map((pr) => <span key={pr} className="badge bg-text-primary/10 capitalize text-text-primary">{pr}</span>)}
         </div>
       </div>
       <form onSubmit={keep(pwAction)} className="card card-pad space-y-4">
-        <h2 className="font-semibold text-white">{user.hasPassword ? "Change password" : "Set a password"}</h2>
+        <h2 className="font-semibold text-text-primary">{user.hasPassword ? "Change password" : "Set a password"}</h2>
         {user.hasPassword && <label className="block"><span className="label">Current password</span><input className="input" type="password" name="current" required autoComplete="current-password" /></label>}
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block"><span className="label">New password</span><input className="input" type="password" name="password" required minLength={8} autoComplete="new-password" /></label>

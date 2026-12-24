@@ -15,7 +15,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix, onTool }: { ope
   return (
     <Modal open={open} onClose={onClose} title="How to join your server" wide>
       <div className="space-y-5 text-sm text-text-secondary">
-        <section className="rounded-2xl border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="how-to-join-addresses">
+        <section className="rounded-2xl border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="how-to-join-addresses">
           <h3 className="mb-2 font-semibold text-text-primary">Your server address</h3>
           <ConnectAddresses server={server} domainSuffix={domainSuffix} withTest />
         </section>

@@ -14,8 +14,8 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
           <ResetForm token={token} />
         </div>
       ) : (
-        <p className="mt-4 text-sm text-zinc-400">
-          This link is missing its token. <Link href="/forgot-password" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300">Request a new one</Link>.
+        <p className="mt-4 text-sm text-text-secondary">
+          This link is missing its token. <Link href="/forgot-password" className="font-semibold text-text-primary underline underline-offset-2 hover:text-text-secondary">Request a new one</Link>.
         </p>
       )}
     </>

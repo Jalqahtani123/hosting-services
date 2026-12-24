@@ -40,7 +40,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         <button
           disabled={!canEdit || pending}
           onClick={() => run(() => setJavaVersion(server.id, null))}
-          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-start", isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-line hover:bg-bg-elevated")}
+          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-start", isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")}
         >
           <span className="mt-0.5 font-mono text-sm font-semibold text-accent-primary">AUTO</span>
           <span>
@@ -54,7 +54,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
               key={v}
               disabled={!canEdit || pending}
               onClick={() => run(() => setJavaVersion(server.id, v))}
-              className={cn("rounded-xl border p-3 text-start", server.javaVersion === v && !isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-line hover:bg-bg-elevated")}
+              className={cn("rounded-xl border p-3 text-start", server.javaVersion === v && !isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")}
             >
               <span className="block font-semibold text-text-primary">
                 Java {v} {v === auto && <span className="badge ms-1 bg-accent-muted text-accent-primary">best match</span>}
@@ -79,7 +79,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         <h3 className="font-semibold text-text-primary">Performance flags (advanced)</h3>
         <p className="text-sm text-text-secondary">Extra Java settings that reduce lag spikes. The default (Aikar&apos;s flags) is right for almost everyone.</p>
         {JVM_PRESETS.map((p) => (
-          <label key={p.value} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3", preset === p.value ? "border-accent-primary/50 bg-bg-elevated" : "border-line")}>
+          <label key={p.value} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3", preset === p.value ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle")}>
             <input type="radio" name="jvm" checked={preset === p.value} onChange={() => setPreset(p.value)} className="mt-1 accent-accent-primary" />
             <span>
               <span className="block text-sm font-semibold text-text-primary">{p.label}</span>

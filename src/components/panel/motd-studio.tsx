@@ -114,13 +114,13 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {FORMAT_CODES.map((f) => (
-              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="min-h-11 rounded-md border border-line bg-bg-elevated px-2 py-1 font-mono text-xs text-text-primary hover:border-border-strong sm:min-h-0">
+              <button key={f.code} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(`&${f.code}`)} className="min-h-11 rounded-md border border-border-subtle bg-bg-elevated px-2 py-1 font-mono text-xs text-text-primary hover:border-border-strong sm:min-h-0">
                 &amp;{f.code} {f.name}
               </button>
             ))}
           </div>
         </div>
-        <div className="rounded-xl border border-line p-3">
+        <div className="rounded-xl border border-border-subtle p-3">
           <span className="label flex items-center gap-1"><Wand2 className="h-3.5 w-3.5" /> Gradient maker</span>
           <div className="flex flex-wrap items-center gap-2">
             <input className="input max-w-56" value={grad.text} onChange={(e) => setGrad({ ...grad, text: e.target.value })} aria-label="Gradient text" />

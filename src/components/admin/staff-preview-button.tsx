@@ -35,7 +35,7 @@ export function StaffPreviewButton({ perms, access }: { perms: StaffPermissionSe
             <>
               <section className="space-y-1">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Tabs and tools they see</h3>
-                {preview.tabs.length ? <div className="flex flex-wrap gap-1.5">{preview.tabs.map((t) => <span key={t} className="badge border border-line bg-bg-elevated text-text-primary">{t}</span>)}</div> : <p className="text-text-secondary">Nothing yet.</p>}
+                {preview.tabs.length ? <div className="flex flex-wrap gap-1.5">{preview.tabs.map((t) => <span key={t} className="badge border border-border-subtle bg-bg-elevated text-text-primary">{t}</span>)}</div> : <p className="text-text-secondary">Nothing yet.</p>}
                 {preview.allowedTools.map((g) => <p key={g.group} className="text-xs text-text-secondary"><b className="text-text-secondary">{g.group}:</b> {g.labels.join(", ")}</p>)}
               </section>
               <section className="space-y-1" data-testid="staff-preview-servers">
@@ -43,7 +43,7 @@ export function StaffPreviewButton({ perms, access }: { perms: StaffPermissionSe
                 {!perms.canViewAllServers && <p className="text-xs text-status-pending">The Servers board permission is off, so they see no servers.</p>}
                 {preview.servers.length === 0 ? <p className="text-text-secondary">No servers.</p> : (
                   <ul className="grid gap-1.5 sm:grid-cols-2">
-                    {preview.servers.map((s) => <li key={s.id} className="min-w-0 truncate rounded-lg border border-line px-2.5 py-1.5"><span className="text-text-primary">{s.name}</span> <span className="text-xs text-text-secondary">{s.owner} · {s.software}</span></li>)}
+                    {preview.servers.map((s) => <li key={s.id} className="min-w-0 truncate rounded-lg border border-border-subtle px-2.5 py-1.5"><span className="text-text-primary">{s.name}</span> <span className="text-xs text-text-secondary">{s.owner} · {s.software}</span></li>)}
                   </ul>
                 )}
               </section>

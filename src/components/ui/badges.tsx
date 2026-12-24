@@ -4,14 +4,14 @@ import { cn } from "@/lib/utils";
 export type SemanticBadgeKind = "OWNER" | "STAFF" | "ACTIVE" | "GRACE" | "SUSPENDED" | "DNS_LIVE" | "POOL" | "CRAFTY";
 
 const BADGES: Record<SemanticBadgeKind, { label: string; cls: string; title: string }> = {
-  OWNER: { label: "OWNER", cls: "border-amber-400/40 bg-amber-400/10 text-amber-300", title: "You own this server" },
-  STAFF: { label: "STAFF", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "You are viewing this as staff" },
-  ACTIVE: { label: "ACTIVE", cls: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300", title: "Paid and running normally" },
-  GRACE: { label: "GRACE", cls: "border-red-500/40 bg-red-500/10 text-red-300", title: "Payment overdue, renew before the grace period ends" },
-  SUSPENDED: { label: "SUSPENDED", cls: "border-orange-500/40 bg-orange-500/10 text-orange-300", title: "Switched off by an administrator" },
-  DNS_LIVE: { label: "DNS LIVE", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "Your subdomain is live (A + SRV records)" },
-  POOL: { label: "25600+ POOL", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "Hosted in the customer port pool (25600 and above)" },
-  CRAFTY: { label: "CRAFTY MANAGED", cls: "border-white/15 bg-white/[0.08] text-zinc-300", title: "Managed by Crafty (staff only)" },
+  OWNER: { label: "OWNER", cls: "border-status-pending/40 bg-status-pending/10 text-status-pending", title: "You own this server" },
+  STAFF: { label: "STAFF", cls: "border-text-primary/15 bg-text-primary/[0.08] text-text-secondary", title: "You are viewing this as staff" },
+  ACTIVE: { label: "ACTIVE", cls: "border-status-online/25 bg-status-online/10 text-status-online", title: "Paid and running normally" },
+  GRACE: { label: "GRACE", cls: "border-status-offline/40 bg-status-offline/10 text-status-offline", title: "Payment overdue, renew before the grace period ends" },
+  SUSPENDED: { label: "SUSPENDED", cls: "border-dashed border-status-pending/40 bg-status-pending/10 text-status-pending", title: "Switched off by an administrator" },
+  DNS_LIVE: { label: "DNS LIVE", cls: "border-text-primary/15 bg-text-primary/[0.08] text-text-secondary", title: "Your subdomain is live (A + SRV records)" },
+  POOL: { label: "25600+ POOL", cls: "border-text-primary/15 bg-text-primary/[0.08] text-text-secondary", title: "Hosted in the customer port pool (25600 and above)" },
+  CRAFTY: { label: "CRAFTY MANAGED", cls: "border-text-primary/15 bg-text-primary/[0.08] text-text-secondary", title: "Managed by Crafty (staff only)" },
 };
 
 export function SemanticBadge({ kind, className }: { kind: SemanticBadgeKind; className?: string }) {

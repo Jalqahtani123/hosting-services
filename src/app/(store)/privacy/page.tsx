@@ -18,11 +18,11 @@ export default async function PrivacyPage() {
 
       <PolicySection title="What we collect">
         <ul>
-          <li><b className="text-white">Account:</b> your name, email address and password (stored as a hash, never in plain text). If you sign in with Google, Apple or Discord we receive your name, email and a provider ID.</li>
-          <li><b className="text-white">Orders and wallet:</b> your servers, wallet balance, payment references, amounts and receipts.</li>
-          <li><b className="text-white">Support:</b> your tickets, messages and any screenshots you upload.</li>
-          <li><b className="text-white">Security and logs:</b> the IP address and browser of each sign-in (shown to you under "Where you're signed in"), and audit records of account and server actions.</li>
-          <li><b className="text-white">Your servers:</b> the files, worlds and console output on servers you run with us, and basic resource use such as CPU and memory.</li>
+          <li><b className="text-text-primary">Account:</b> your name, email address and password (stored as a hash, never in plain text). If you sign in with Google, Apple or Discord we receive your name, email and a provider ID.</li>
+          <li><b className="text-text-primary">Orders and wallet:</b> your servers, wallet balance, payment references, amounts and receipts.</li>
+          <li><b className="text-text-primary">Support:</b> your tickets, messages and any screenshots you upload.</li>
+          <li><b className="text-text-primary">Security and logs:</b> the IP address and browser of each sign-in (shown to you under "Where you're signed in"), and audit records of account and server actions.</li>
+          <li><b className="text-text-primary">Your servers:</b> the files, worlds and console output on servers you run with us, and basic resource use such as CPU and memory.</li>
         </ul>
         <p>We do not collect your full card number. Card, Apple Pay, Google Pay and NAPS payments are taken by Stripe and SkipCash, who give us a payment reference and the result.</p>
       </PolicySection>

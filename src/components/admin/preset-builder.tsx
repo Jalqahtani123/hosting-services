@@ -166,13 +166,13 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
 
             <div>
               <span className="label">Bundle contents</span>
-              <Droppable id="bundle" className="min-h-40 rounded-2xl border-2 border-dashed border-line p-3 transition" activeClassName="border-border-strong bg-bg-elevated">
+              <Droppable id="bundle" className="min-h-40 rounded-2xl border-2 border-dashed border-border-subtle p-3 transition" activeClassName="border-border-strong bg-bg-elevated">
                 <SortableContext items={draft.items.map((i) => `item:${i.id}`)} strategy={verticalListSortingStrategy}>
                   <div className="space-y-2">
                     {draft.items.map((item) => (
                       <SortableItem key={item.id} id={`item:${item.id}`} data={{ label: item.name }}>
                         {(h) => (
-                          <div className="min-w-0 rounded-xl border border-line bg-canvas p-2">
+                          <div className="min-w-0 rounded-xl border border-border-subtle bg-bg-canvas p-2">
                             <div className="flex min-w-0 items-center gap-2">
                               <DragHandle {...h} />
                               {KIND_ICON[item.kind]}
@@ -219,7 +219,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
               <div className="flex gap-4">
                 <Toggle checked={draft.featured} onChange={(v) => setDraft({ ...draft, featured: v })} label="Featured" />
                 <Toggle checked={draft.active} onChange={(v) => setDraft({ ...draft, active: v })} label="Active" />
@@ -252,7 +252,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                 return (
                   <div key={item.id} className="flex min-w-0 items-center gap-1">
                     <Draggable id={`lib:${item.id}`} data={{ label: item.name }} className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 rounded-xl border border-line bg-canvas px-2.5 py-2 hover:border-border-strong">
+                      <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-canvas px-2.5 py-2 hover:border-border-strong">
                         {KIND_ICON[item.kind]}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm text-text-primary">{item.name}</span>

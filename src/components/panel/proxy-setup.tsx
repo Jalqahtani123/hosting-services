@@ -43,7 +43,7 @@ export function ProxySetupTool({ server, isOwner }: { server: CtrlServer; isOwne
             <p className="mb-2 text-xs text-text-secondary">Generated for you when the proxy was installed. Paste it into each backend&apos;s Velocity forwarding setting. Treat it like a password. {PROXY_SECRET_NOTE}</p>
             {isOwner ? (
               <div className="flex flex-wrap items-center gap-2">
-                <code className="num min-h-9 flex-1 break-all rounded-lg border border-line bg-bg-inset px-3 py-2 text-sm text-text-primary" data-testid="forwarding-secret" dir="ltr">
+                <code className="num min-h-9 flex-1 break-all rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-primary" data-testid="forwarding-secret" dir="ltr">
                   {secret ?? "••••••••••••••••••••••••"}
                 </code>
                 <button className="btn-ghost" onClick={toggle} disabled={pending} data-testid="reveal-secret">

@@ -34,33 +34,33 @@ export function AppShell({
         <div className="mb-5 flex items-center justify-between px-2 pt-1">
           <Brand name={brand} logoUrl={logoUrl} />
         </div>
-        {badge && <span className="eyebrow mb-3 ml-2 w-fit rounded-md border border-line px-2 py-0.5">{badge}</span>}
+        {badge && <span className="eyebrow mb-3 ml-2 w-fit rounded-md border border-border-subtle px-2 py-0.5">{badge}</span>}
         <NavLinks items={nav} />
-        <div className="mt-auto border-t border-white/[0.08] pt-3">
+        <div className="mt-auto border-t border-text-primary/[0.08] pt-3">
           <div className="flex items-center gap-3">
             {user.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={user.image} alt="" className="h-9 w-9 rounded-full" />
             ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] font-medium text-zinc-200">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-text-primary/10 bg-text-primary/[0.06] font-medium text-text-primary">
                 {(user.name ?? user.email).charAt(0).toUpperCase()}
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-white">{user.name ?? "Account"}</div>
-              <div className="truncate text-xs text-zinc-400">{user.email}</div>
+              <div className="truncate text-sm font-medium text-text-primary">{user.name ?? "Account"}</div>
+              <div className="truncate text-xs text-text-secondary">{user.email}</div>
             </div>
             <SignOutButton />
           </div>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 glass-elevated rounded-none border-x-0 border-t-0 shadow-none bg-[rgba(8,8,10,0.6)] px-3 sm:px-4 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 glass-elevated rounded-none border-x-0 border-t-0 shadow-none px-3 sm:px-4 lg:px-8">
           <div className="min-w-0 lg:hidden">
             <Brand name={brand} logoUrl={logoUrl} />
           </div>
-          <div className="hidden min-w-0 items-center gap-4 text-sm text-zinc-500 lg:flex">
-            <Link href="/" className="shrink-0 hover:text-zinc-300">← Storefront</Link>
+          <div className="hidden min-w-0 items-center gap-4 text-sm text-text-muted lg:flex">
+            <Link href="/" className="shrink-0 hover:text-text-secondary">← Storefront</Link>
             <Breadcrumbs />
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -68,7 +68,7 @@ export function AppShell({
             {topRight}
           </div>
         </header>
-        <nav aria-label="Sections" className="border-b border-line lg:hidden">
+        <nav aria-label="Sections" className="border-b border-border-subtle lg:hidden">
           <FadeScroller className="snap-tabs scroll-px-3 px-3 py-1.5">
             <NavLinks items={nav} horizontal />
             <SignOutButton variant="tab" />

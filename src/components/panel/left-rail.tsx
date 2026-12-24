@@ -46,7 +46,7 @@ export function LeftRail({
   const { ref: navRef, box, animate } = useSlidingPill(tool);
   return (
     <aside className="glass-surface flex h-full w-64 flex-col rounded-none border-y-0 border-s-0">
-      <div className="relative border-b border-line p-3">
+      <div className="relative border-b border-border-subtle p-3">
         {onClose && (
           <button className="absolute end-2 top-2 rounded p-1 text-text-secondary hover:text-text-primary" onClick={onClose} aria-label="Close menu"><X className="h-4 w-4" /></button>
         )}
@@ -82,7 +82,7 @@ export function LeftRail({
         <button onClick={onSearch} className="flex w-full items-center gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-secondary hover:text-text-primary">
           <Search className="h-4 w-4" />
           <span className="flex-1 text-start">Search server page</span>
-          <kbd className="rounded border border-line px-1 text-[10px]">Ctrl K</kbd>
+          <kbd className="rounded border border-border-subtle px-1 text-[10px]">Ctrl K</kbd>
         </button>
       </div>
       <nav ref={navRef as React.RefObject<HTMLElement>} className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-thin" aria-label="Server tools">
@@ -119,7 +119,7 @@ export function LeftRail({
           </div>
         ))}
       </nav>
-      <Link href={backHref} className="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-text-secondary hover:text-text-primary min-h-11">
+      <Link href={backHref} className="flex items-center gap-2 border-t border-border-subtle px-5 py-3 text-sm text-text-secondary hover:text-text-primary min-h-11">
         <ArrowLeft className="h-4 w-4" /> {backLabel}
       </Link>
       <SignOutButton variant="row" />

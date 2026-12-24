@@ -33,7 +33,7 @@ function AvailableChip({ p, currency, onAdd }: { p: PromoRow; currency: string; 
     <div
       ref={setNodeRef}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
-      className={cn("flex items-center gap-2 rounded-xl border border-line bg-bg-surface px-3 py-2 text-sm", isDragging && "opacity-40")}
+      className={cn("flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-sm", isDragging && "opacity-40")}
       data-testid={`promo-available-${p.code}`}
     >
       <DragHandle attributes={attributes as unknown as Record<string, unknown>} listeners={listeners} />
@@ -55,7 +55,7 @@ function QueueItem({ p, index, currency, onRemove, onSaveText, pending }: { p: P
   return (
     <SortableItem id={`q:${p.id}`}>
       {(h) => (
-        <div className="rounded-xl border border-line bg-bg-surface p-3" data-testid={`promo-queue-item-${p.code}`}>
+        <div className="rounded-xl border border-border-subtle bg-bg-surface p-3" data-testid={`promo-queue-item-${p.code}`}>
           <div className="flex flex-wrap items-center gap-2">
             <DragHandle attributes={h.attributes} listeners={h.listeners} />
             <span className="w-6 text-center font-mono text-xs text-text-secondary">#{index + 1}</span>

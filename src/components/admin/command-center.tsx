@@ -115,7 +115,7 @@ export function CommandCenter({
                         <span data-testid="kpi-label" className="eyebrow min-w-0 leading-tight">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-primary" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-line bg-surface2 text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
+                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-primary" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-border-subtle bg-bg-elevated text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
                       <div className="mt-1 text-xs text-text-secondary">{k.sub}</div>
                       {k.href && <Link href={k.href} className="mt-2 inline-flex min-h-8 items-center text-xs text-text-secondary hover:text-text-primary">Open →</Link>}
                     </div>
@@ -132,7 +132,7 @@ export function CommandCenter({
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card card-pad">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary"><UserPlus className="h-4 w-4 text-text-secondary" /> Recent signups</h3>
-          <ul className="divide-y divide-line text-sm">
+          <ul className="divide-y divide-border-subtle text-sm">
             {recentUsers.map((u) => (
               <li key={u.id} className="flex justify-between gap-3 py-2"><span className="min-w-0 truncate text-text-primary">{u.name ?? u.email}<span className="ms-2 text-xs text-text-secondary">{u.email}</span></span><span className="text-xs text-text-secondary"><TimeAgo date={u.createdAt} /></span></li>
             ))}
@@ -140,7 +140,7 @@ export function CommandCenter({
         </div>
         <div className="card card-pad">
           <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary"><ScrollText className="h-4 w-4 text-text-secondary" /> Latest audit events</h3>
-          <ul className="divide-y divide-line text-sm">
+          <ul className="divide-y divide-border-subtle text-sm">
             {audit.map((a) => (
               <li key={a.id} className="flex justify-between gap-3 py-2"><span><span className="font-mono text-xs text-text-primary">{a.action}</span><span className="ml-2 text-text-secondary">by {a.actor}</span></span><span className="shrink-0 text-xs text-text-secondary"><TimeAgo date={a.createdAt} /></span></li>
             ))}

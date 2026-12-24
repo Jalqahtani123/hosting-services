@@ -25,7 +25,7 @@ export function ServerCrumbs({ serverId, serverName, tool, servers, backHref }: 
   const crumbs = buildCrumbs(`/dashboard/servers/${serverId}`, { [serverId]: serverName }, tool);
   const staffBack = backHref.startsWith("/admin");
   return (
-    <nav aria-label="Breadcrumb" data-testid="server-crumbs" className="hidden items-center gap-1 border-b border-line px-4 py-2 text-xs text-text-secondary lg:flex lg:px-6">
+    <nav aria-label="Breadcrumb" data-testid="server-crumbs" className="hidden items-center gap-1 border-b border-border-subtle px-4 py-2 text-xs text-text-secondary lg:flex lg:px-6">
       {staffBack && (
         <>
           <Link href={backHref} className="hover:text-text-secondary">Admin</Link>

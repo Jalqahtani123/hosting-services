@@ -20,7 +20,7 @@ export function DemoChart({ series, state }: { series: DemoSeries; state: DemoSt
   const cpuLabel = tr("demo.chart.cpuLabel", { v: cpu });
   const netLabel = tr("demo.chart.netLabel", { v: netText });
   return (
-    <div className="rounded-2xl border border-line bg-bg-surface p-4" data-testid="demo-chart" data-state={state}>
+    <div className="rounded-2xl border border-border-subtle bg-bg-surface p-4" data-testid="demo-chart" data-state={state}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-xs font-semibold text-text-primary">{tr("demo.chart.title")}</h3>
         <span className="text-[11px] text-text-secondary" data-testid="demo-chart-hint">

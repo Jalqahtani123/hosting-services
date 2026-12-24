@@ -190,12 +190,12 @@ export function TicketDesk({
   return (
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
       <div className="card flex min-h-0 flex-col">
-        <div className="flex items-center justify-between border-b border-line p-3">
-          <h2 className="text-sm font-medium tracking-tight text-white">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
+        <div className="flex items-center justify-between border-b border-border-subtle p-3">
+          <h2 className="text-sm font-medium tracking-tight text-text-primary">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
           {mode === "staff" && (
-            <div className="flex rounded-lg border border-line text-xs" role="group" aria-label="View">
-              <span className="rounded-l-lg bg-white/[0.07] px-2 py-1 text-zinc-200 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-list" aria-current="true">List</span>
-              <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-zinc-400 hover:bg-white/10 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-board">Board</Link>
+            <div className="flex rounded-lg border border-border-subtle text-xs" role="group" aria-label="View">
+              <span className="rounded-l-lg bg-text-primary/[0.07] px-2 py-1 text-text-primary coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-list" aria-current="true">List</span>
+              <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-text-secondary hover:bg-text-primary/10 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-board">Board</Link>
             </div>
           )}
           {mode === "user" && (
@@ -203,40 +203,40 @@ export function TicketDesk({
           )}
         </div>
         {mode === "staff" && (
-          <div className="flex flex-wrap items-center gap-1 border-b border-line p-2">
+          <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle p-2">
             {filters.map((f) => (
-              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs coarse:inline-flex coarse:min-h-11 coarse:items-center", (filter ?? "OPEN") === f ? "bg-white/[0.07] text-zinc-200" : "text-zinc-400 hover:bg-white/10")}>{f}</Link>
+              <Link key={f} href={`${basePath}?filter=${f}${archivedQs}`} className={cn("rounded-md px-2 py-0.5 text-xs coarse:inline-flex coarse:min-h-11 coarse:items-center", (filter ?? "OPEN") === f ? "bg-text-primary/[0.07] text-text-primary" : "text-text-secondary hover:bg-text-primary/10")}>{f}</Link>
             ))}
             <Link
               href={`${basePath}?filter=${showClosed && filter === "CLOSED" ? "OPEN" : filter ?? "OPEN"}${showClosed ? "" : "&archived=1"}`}
-              className="ms-auto rounded-md px-2 py-0.5 text-xs coarse:inline-flex coarse:min-h-11 coarse:items-center text-zinc-500 hover:bg-white/10 hover:text-zinc-300"
+              className="ms-auto rounded-md px-2 py-0.5 text-xs coarse:inline-flex coarse:min-h-11 coarse:items-center text-text-muted hover:bg-text-primary/10 hover:text-text-secondary"
               data-testid="toggle-archived"
             >
               {showClosed ? "Hide archived / closed" : "Show archived / closed"}
             </Link>
           </div>
         )}
-        <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto scrollbar-thin">
+        <ul className="min-h-0 flex-1 divide-y divide-text-primary/[0.06] overflow-y-auto scrollbar-thin">
           {tickets.map((t) => (
             <li key={t.id}>
-              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-white/5", selected?.id === t.id && "bg-white/[0.07]")}>
+              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-text-primary/5", selected?.id === t.id && "bg-text-primary/[0.07]")}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-white">
-                    {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-red-400" aria-label="Urgent" />}
-                    {t.priority === "HIGH" && <Flame className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-label="High priority" />}
+                  <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-text-primary">
+                    {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-status-offline" aria-label="Urgent" />}
+                    {t.priority === "HIGH" && <Flame className="h-3.5 w-3.5 shrink-0 text-status-pending" aria-label="High priority" />}
                     <span className="truncate"><span className="num">#{t.id}</span> {t.subject}</span>
                   </span>
                   <StatusBadge status={t.status} />
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-white/58">
-                  {t.category === "WORLD_BACKUP" && <span className="badge bg-red-500/15 text-red-300"><Archive className="h-3 w-3" />World hold</span>}
+                <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-text-secondary">
+                  {t.category === "WORLD_BACKUP" && <span className="badge bg-status-offline/15 text-status-offline"><Archive className="h-3 w-3" />World hold</span>}
                   {mode === "staff" && <span className="truncate">{t.user.name ?? t.user.email}</span>}
                   <span className="ml-auto shrink-0"><TimeAgo date={t.updatedAt} /></span>
                 </div>
               </Link>
             </li>
           ))}
-          {tickets.length === 0 && mode === "staff" && <li className="p-6 text-center text-sm text-zinc-500">No tickets here.</li>}
+          {tickets.length === 0 && mode === "staff" && <li className="p-6 text-center text-sm text-text-muted">No tickets here.</li>}
         </ul>
       </div>
 
@@ -253,10 +253,10 @@ export function TicketDesk({
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle p-4">
               <div className="min-w-0">
-                <h3 className="truncate text-base font-medium tracking-tight text-white"><span className="num">#{selected.id}</span> · {selected.subject}</h3>
-                <div className="text-xs text-zinc-400">
+                <h3 className="truncate text-base font-medium tracking-tight text-text-primary"><span className="num">#{selected.id}</span> · {selected.subject}</h3>
+                <div className="text-xs text-text-secondary">
                   {selected.category}{selected.serverName ? ` · ${selected.serverName}` : ""}
                   {mode === "staff" && ` · ${selected.user.email}${selected.user.discordUsername ? ` · Discord: ${selected.user.discordUsername}` : ""} · wallet ${selected.user.walletBalance === null ? "Hidden by Admin" : formatMoney(selected.user.walletBalance, currency)}`}
                 </div>
@@ -278,13 +278,13 @@ export function TicketDesk({
               </div>
             </div>
             {mode === "staff" && selected.category === "WORLD_BACKUP" && (
-              <div className="flex flex-wrap items-center gap-3 border-b border-line bg-red-500/5 p-4 text-sm">
-                <Archive className="h-5 w-5 text-red-300" />
-                <div className="min-w-0 flex-1 text-zinc-300">
+              <div className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-status-offline/5 p-4 text-sm">
+                <Archive className="h-5 w-5 text-status-offline" />
+                <div className="min-w-0 flex-1 text-text-secondary">
                   {selected.serverStatus === "TERMINATED" ? (
                     "The server has already been deleted, the automatic archive (if any) is mentioned in the thread below."
                   ) : selected.graceEndsAt ? (
-                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="num font-semibold text-red-200" />. Archive the world now so you can send it later, the archive is also made automatically at deletion while this ticket is open.</>
+                    <>Server deletes in <Countdown to={selected.graceEndsAt} className="num font-semibold text-status-offline" />. Archive the world now so you can send it later, the archive is also made automatically at deletion while this ticket is open.</>
                   ) : (
                     "Archive the customer's world folder now so you can send it to them later."
                   )}
@@ -297,12 +297,12 @@ export function TicketDesk({
               </div>
             )}
             {selected.attachments.length > 0 && (
-              <div className="flex flex-wrap gap-3 border-b border-line p-4" aria-label="Attached receipts">
+              <div className="flex flex-wrap gap-3 border-b border-border-subtle p-4" aria-label="Attached receipts">
                 {selected.attachments.map((a) => (
-                  <a key={a.id} href={`/api/tickets/attachments/${a.id}`} target="_blank" rel="noreferrer" className="group block w-40 overflow-hidden rounded-xl border border-line bg-black/30" title="Open full size">
+                  <a key={a.id} href={`/api/tickets/attachments/${a.id}`} target="_blank" rel="noreferrer" className="group block w-40 overflow-hidden rounded-xl border border-border-subtle bg-bg-canvas/30" title="Open full size">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/api/tickets/attachments/${a.id}`} alt={`Receipt ${a.filename}`} className="h-28 w-full object-cover transition group-hover:opacity-90" loading="lazy" />
-                    <div className="truncate px-2 py-1 text-[11px] text-zinc-400">🧾 {a.filename}</div>
+                    <div className="truncate px-2 py-1 text-[11px] text-text-secondary">🧾 {a.filename}</div>
                   </a>
                 ))}
               </div>
@@ -310,9 +310,9 @@ export function TicketDesk({
             <div ref={thread} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-thin">
               {shown.map((m) => (
                 <div key={m.id} className={cn("flex", m.isStaff === (mode === "staff") ? "justify-end" : "justify-start")}>
-                  <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 text-sm", m.isStaff ? "bg-white/[0.10] text-zinc-100" : "bg-white/[0.05] text-zinc-100")}>
-                    <div className="mb-1 flex items-center gap-1.5 text-xs text-zinc-400">
-                      {m.isStaff && <Shield className="h-3 w-3 text-white/60" />}
+                  <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 text-sm", m.isStaff ? "bg-text-primary/[0.10] text-text-primary" : "bg-text-primary/[0.05] text-text-primary")}>
+                    <div className="mb-1 flex items-center gap-1.5 text-xs text-text-secondary">
+                      {m.isStaff && <Shield className="h-3 w-3 text-text-secondary" />}
                       {m.author} · {dateTime(m.createdAt)}
                     </div>
                     <div className="whitespace-pre-wrap">{m.body}</div>
@@ -321,16 +321,16 @@ export function TicketDesk({
               ))}
               {pendingReplies.map((p) => (
                 <div key={p.tempId} className="flex justify-end" data-testid="pending-reply" data-state={p.state}>
-                  <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 text-sm", p.state === "failed" ? "border border-red-500/40 bg-red-500/10 text-zinc-100" : "bg-white/[0.10] text-zinc-100 opacity-70")}>
+                  <div className={cn("max-w-[80%] rounded-xl px-4 py-2.5 text-sm", p.state === "failed" ? "border border-status-offline/40 bg-status-offline/10 text-text-primary" : "bg-text-primary/[0.10] text-text-primary opacity-70")}>
                     <div className="whitespace-pre-wrap">{p.body}</div>
                     <div className="mt-1.5 flex items-center gap-2 text-xs">
                       {p.state === "sending" ? (
-                        <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" /> Sending…</span>
+                        <span className="inline-flex items-center gap-1 text-text-secondary"><Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" /> Sending…</span>
                       ) : (
                         <>
-                          <span className="text-red-300">{p.error ?? "Not sent"}</span>
-                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-white hover:bg-white/10" onClick={() => void sendReply(p.ticketId, p.tempId, p.body, p.files)} data-testid="retry-reply"><RotateCcw className="h-3 w-3" /> Retry</button>
-                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-zinc-400 hover:bg-white/10" onClick={() => setPendingAll((x) => x.filter((y) => y.tempId !== p.tempId))} aria-label="Discard unsent reply"><X className="h-3 w-3" /></button>
+                          <span className="text-status-offline">{p.error ?? "Not sent"}</span>
+                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-text-primary hover:bg-text-primary/10" onClick={() => void sendReply(p.ticketId, p.tempId, p.body, p.files)} data-testid="retry-reply"><RotateCcw className="h-3 w-3" /> Retry</button>
+                          <button type="button" className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-text-secondary hover:bg-text-primary/10" onClick={() => setPendingAll((x) => x.filter((y) => y.tempId !== p.tempId))} aria-label="Discard unsent reply"><X className="h-3 w-3" /></button>
                         </>
                       )}
                     </div>
@@ -340,7 +340,7 @@ export function TicketDesk({
             </div>
             {(mode === "staff" ? canReply : selected.status !== "CLOSED") && (
               <form
-                className="space-y-2 border-t border-line p-3"
+                className="space-y-2 border-t border-border-subtle p-3"
                 onSubmit={(e) => {
                   e.preventDefault();
                   const text = reply.trim() || (replyFiles.length ? "Attached screenshot(s)." : "");
@@ -412,15 +412,15 @@ export function TicketDesk({
           </div>
           <label className="block"><span className="label">Message</span><textarea className="input min-h-32" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} required minLength={3} /></label>
           {draft.category === "BILLING" ? (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100" data-testid="payment-proof-checklist">
+            <div className="rounded-xl border border-status-pending/30 bg-status-pending/10 p-3 text-sm text-status-pending" data-testid="payment-proof-checklist">
               <p className="font-semibold">Money taken but no wallet credit? Send all 5 of these:</p>
-              <ol className="mt-2 list-decimal space-y-1 ps-5 text-amber-50/90">
+              <ol className="mt-2 list-decimal space-y-1 ps-5 text-status-pending/90">
                 {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}
               </ol>
-              <p className="mt-2 text-xs text-amber-100/70">Attach the screenshot below, or paste a link to it in your message. We can&apos;t credit you without all five.</p>
+              <p className="mt-2 text-xs text-status-pending/70">Attach the screenshot below, or paste a link to it in your message. We can&apos;t credit you without all five.</p>
             </div>
           ) : (
-            <p className="text-xs text-zinc-500">Need to add funds? Use Add Funds on the Wallet page. Your wallet updates by itself after you pay.</p>
+            <p className="text-xs text-text-muted">Need to add funds? Use Add Funds on the Wallet page. Your wallet updates by itself after you pay.</p>
           )}
           <div>
             <span className="label">Screenshots</span>

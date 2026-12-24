@@ -77,7 +77,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="flex flex-wrap gap-2">
             {activity.map((a) => (
-              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-line px-3 py-1.5 text-xs hover:bg-bg-elevated">
+              <Link key={a.action} href={`?${new URLSearchParams({ actor: actorRow.id, action: a.action })}`} className="rounded-xl border border-border-subtle px-3 py-1.5 text-xs hover:bg-bg-elevated">
                 <span className="font-mono text-text-primary">{a.action}</span> <span className="tabular-nums text-text-secondary">×{a._count._all}</span>
               </Link>
             ))}

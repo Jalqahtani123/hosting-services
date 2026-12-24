@@ -19,7 +19,7 @@ export function ToolTabs({ tool, locks, onPick, tools = TOOLS }: { tool: ToolId;
   }, [tool, ref]);
 
   return (
-    <nav aria-label="Server tool tabs" className="border-b border-line lg:hidden" data-testid="tool-tabs">
+    <nav aria-label="Server tool tabs" className="border-b border-border-subtle lg:hidden" data-testid="tool-tabs">
       <FadeScroller innerRef={ref} className="snap-tabs relative scroll-px-4 px-3 py-1.5" role="tablist">
         {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-bg-elevated shadow-[inset_0_-2px_0_var(--accent)]", animate && "pill-slide")} style={pillStyle(box)} />}
         {tools.map((t) => {

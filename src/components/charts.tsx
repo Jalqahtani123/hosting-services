@@ -37,7 +37,7 @@ export function LineChart({
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1="0" x2={w} y1={height * f} y2={height * f} stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+          <line key={f} x1="0" x2={w} y1={height * f} y2={height * f} stroke="var(--border-subtle)" strokeWidth="1" />
         ))}
         <path d={area} fill={`url(#g${id})`} />
         <path d={line} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />

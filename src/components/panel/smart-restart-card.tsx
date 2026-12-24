@@ -45,7 +45,7 @@ export function SmartRestartCard({ serverId, running }: { serverId: string; runn
       <p className="text-sm text-text-secondary">Tell players first, save the world, then restart. Nobody loses progress to a surprise restart.</p>
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Warning time">
         {CHOICES.map((s) => (
-          <button key={s} role="radio" aria-checked={seconds === s} disabled={!!endsAt} onClick={() => setSeconds(s)} className={cn("min-h-11 rounded-lg border px-4 text-sm font-medium transition sm:min-h-9", seconds === s ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:text-text-primary", endsAt && "opacity-50")}>{s} sec</button>
+          <button key={s} role="radio" aria-checked={seconds === s} disabled={!!endsAt} onClick={() => setSeconds(s)} className={cn("min-h-11 rounded-lg border px-4 text-sm font-medium transition sm:min-h-9", seconds === s ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary", endsAt && "opacity-50")}>{s} sec</button>
         ))}
       </div>
       <p className="text-xs text-text-secondary">Players see a message with {marks.join(", ")} seconds left, then the world is saved.</p>

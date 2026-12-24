@@ -88,7 +88,7 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
               <input className="input ps-9" placeholder="Search by email or name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search customer" autoComplete="off" data-testid="deploy-search" />
             </div>
             {hits.length > 0 && (
-              <ul className="mt-2 divide-y divide-line rounded-xl border border-line" data-testid="deploy-hits">
+              <ul className="mt-2 divide-y divide-border-subtle rounded-xl border border-border-subtle" data-testid="deploy-hits">
                 {hits.map((h) => (
                   <li key={h.id}>
                     <button type="button" className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 px-3 text-start text-sm hover:bg-bg-elevated" onClick={() => setCustomer(h)}>
@@ -135,7 +135,7 @@ export function DeployServerCard({ packages, cfg, currency }: { packages: StoreP
 
       <div>
         <span className="label" id="deploy-billing-label">Billing</span>
-        <div role="radiogroup" aria-labelledby="deploy-billing-label" className="grid grid-cols-1 gap-1 rounded-xl border border-line p-1 sm:grid-cols-3">
+        <div role="radiogroup" aria-labelledby="deploy-billing-label" className="grid grid-cols-1 gap-1 rounded-xl border border-border-subtle p-1 sm:grid-cols-3">
           {BILLING_MODES.map((m) => (
             <button
               key={m}

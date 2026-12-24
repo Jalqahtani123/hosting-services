@@ -60,7 +60,7 @@ export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverI
 function Breakdown({ p, currency }: { p: Preview; currency: string }) {
   const b = upgradeBreakdown(p);
   return (
-    <div data-testid="upgrade-breakdown" className="space-y-3 rounded-xl border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4 text-sm">
+    <div data-testid="upgrade-breakdown" className="space-y-3 rounded-xl border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4 text-sm">
       <div>
         <div className="mb-1 flex justify-between text-xs text-text-secondary"><span>Days remaining in this cycle</span><span className="tabular-nums">{b.daysLeft} / 30</span></div>
         <div className="h-2 overflow-hidden rounded-full bg-bg-elevated"><div className="h-full rounded-full bg-accent-primary transition-all" style={{ width: `${b.remainingPct}%` }} /></div>

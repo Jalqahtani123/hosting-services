@@ -19,9 +19,9 @@ export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { chec
         onClick={() => onChange(!checked)}
         className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-accent-primary" : "bg-border-strong")}
       >
-        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text" : "bg-white/80")} />
+        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text" : "bg-text-primary/80")} />
       </button>
-      {label && <span className="text-sm text-zinc-200">{label}</span>}
+      {label && <span className="text-sm text-text-primary">{label}</span>}
     </label>
   );
 }
@@ -49,7 +49,7 @@ export function Slider({
     <div className={cn(disabled && "opacity-50")}>
       <div className="mb-1 flex items-center justify-between">
         <span className="label !mb-0">{label}</span>
-        <span className="num text-sm font-semibold text-white">
+        <span className="num text-sm font-semibold text-text-primary">
           {value}
           {suffix}
         </span>
@@ -65,7 +65,7 @@ export function Slider({
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label={label}
       />
-      <div className="num flex justify-between text-[10px] text-zinc-500">
+      <div className="num flex justify-between text-[10px] text-text-muted">
         <span>
           {min}
           {suffix}
@@ -174,7 +174,7 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="display min-w-0 text-lg">{title}</h2>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label={closeLabel}>
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={closeLabel}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -194,7 +194,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
   if (!mounted) return null;
   return createPortal(
     <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")} data-app={appScope ? "" : undefined}>
-      <div className={cn("absolute inset-0 bg-black/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
+      <div className={cn("absolute inset-0 bg-bg-canvas/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside
         ref={box}
         role="dialog"
@@ -205,9 +205,9 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
           open ? "visible translate-x-0" : "invisible translate-x-full",
         )}
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
+        <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
           <div className="display text-lg">{title}</div>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Close">
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -274,9 +274,9 @@ export function ProgressBar({ value, max, tone = "brand" }: { value: number; max
 export function EmptyState({ icon, title, children, action, testId }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode; testId?: string }) {
   return (
     <div data-testid={testId} className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border-strong px-6 py-10 text-center">
-      {icon && <div className="mb-3 text-zinc-500">{icon}</div>}
-      <div className="font-semibold text-zinc-200">{title}</div>
-      {children && <div className="mt-1 max-w-md text-sm text-zinc-400">{children}</div>}
+      {icon && <div className="mb-3 text-text-muted">{icon}</div>}
+      <div className="font-semibold text-text-primary">{title}</div>
+      {children && <div className="mt-1 max-w-md text-sm text-text-secondary">{children}</div>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -287,7 +287,7 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <label className="block">
       <span className="label">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-zinc-500">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-text-muted">{hint}</span>}
     </label>
   );
 }

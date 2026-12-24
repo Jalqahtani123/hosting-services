@@ -262,7 +262,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
         }}
       >
         {dragOver && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-canvas/95 text-text-primary" role="status" data-testid="file-drop-overlay">
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-bg-canvas/95 text-text-primary" role="status" data-testid="file-drop-overlay">
             <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-strong bg-bg-elevated">
               <UploadCloud className="h-12 w-12" />
               <div className="mt-2 px-3 text-center font-semibold">Drop files or whole folders into {dir}</div>
@@ -270,7 +270,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             </div>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle p-3">
           <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
             <Droppable id="dir:/" className="rounded-lg">
               <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-text-secondary hover:bg-bg-elevated"><Home className="h-4 w-4" /> root</button>
@@ -300,13 +300,13 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 text-xs" data-testid="pinned-row">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2 text-xs" data-testid="pinned-row">
           <button
             onClick={togglePinHere}
             disabled={dir === "/"}
             aria-pressed={isPinned(pins, dir)}
             title={dir === "/" ? "Open a folder to pin it" : isPinned(pins, dir) ? "Unpin this folder" : "Pin this folder"}
-            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-status-pending/40 bg-status-pending/10 text-status-pending" : "border-line text-text-secondary hover:bg-bg-elevated")}
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-status-pending/40 bg-status-pending/10 text-status-pending" : "border-border-subtle text-text-secondary hover:bg-bg-elevated")}
           >
             <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? "Pinned" : "Pin folder"}
           </button>
@@ -328,7 +328,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
           <span className="ms-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
         </div>
         {uploads.map((u) => (
-          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-xs", u.error && "bg-status-offline/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
+          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-4 py-2 text-xs", u.error && "bg-status-offline/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
             {u.error ? <X className="h-3.5 w-3.5 text-status-offline" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-text-primary motion-reduce:animate-none" />}
             <span className="min-w-0 flex-1 truncate sm:flex-none sm:max-w-[40%]">{u.error ? "Failed" : "Uploading"} {u.name}</span>
             {u.error ? (
@@ -345,7 +345,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
           </div>
         ))}
         {extractable.map((z) => (
-          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-line bg-bg-elevated px-4 py-2 text-xs" data-testid="extract-offer">
+          <div key={z} className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-bg-elevated px-4 py-2 text-xs" data-testid="extract-offer">
             <FolderOpen className="h-3.5 w-3.5 text-text-primary" />
             <span className="min-w-0 flex-1 truncate">Uploaded <span className="font-mono">{z}</span>, unpack it here?</span>
             <button className="btn-primary btn-sm min-h-11 sm:min-h-0" disabled={extracting === z} onClick={() => void extractZip(z)}>
@@ -414,7 +414,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             </tbody>
           </table>
         </div>
-        <p className="border-t border-line px-4 py-2 text-xs text-text-secondary">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
+        <p className="border-t border-border-subtle px-4 py-2 text-xs text-text-secondary">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
       </div>
       <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-status-pending" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
       <Modal open={!!editor} onClose={async () => {

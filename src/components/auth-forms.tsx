@@ -17,8 +17,8 @@ function keep(dispatch: (fd: FormData) => void) {
 
 function Result({ state }: { state: ActionResult | null }) {
   if (!state) return null;
-  if (!state.ok) return <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{state.error}</p>;
-  if (state.message) return <p className="rounded-xl border border-amber-300/20 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">{state.message}</p>;
+  if (!state.ok) return <p className="rounded-lg border border-status-offline/25 bg-status-offline/10 px-3 py-2 text-sm text-status-offline">{state.error}</p>;
+  if (state.message) return <p className="rounded-lg border border-status-pending/25 bg-status-pending/10 px-3 py-2 text-sm text-status-pending">{state.message}</p>;
   return null;
 }
 
@@ -34,7 +34,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       <label className="block">
         <span className="label flex justify-between coarse:items-center">
           Password
-          <Link href="/forgot-password" className="coarse:inline-flex coarse:min-h-11 coarse:items-center normal-case tracking-normal text-zinc-300 underline underline-offset-2 hover:text-white">Forgot?</Link>
+          <Link href="/forgot-password" className="coarse:inline-flex coarse:min-h-11 coarse:items-center normal-case tracking-normal text-text-secondary underline underline-offset-2 hover:text-text-primary">Forgot?</Link>
         </span>
         <input className="input min-h-11" name="password" type="password" autoComplete="current-password" required />
       </label>
@@ -126,12 +126,12 @@ export function VerifyTwoFactorForm({ callbackUrl }: { callbackUrl: string }) {
           <span className="label">Authentication code</span>
           <input className="input num min-h-12 text-center text-2xl tracking-[0.4em]" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={11} autoFocus required placeholder="123456" data-testid="totp-input" />
         </label>
-        <p className="text-xs text-zinc-400">Lost your phone? Enter one of your backup codes (like <span className="font-mono">abcde-fghjk</span>) instead.</p>
+        <p className="text-xs text-text-secondary">Lost your phone? Enter one of your backup codes (like <span className="font-mono">abcde-fghjk</span>) instead.</p>
         <Result state={state} />
         <button className="btn-primary min-h-11 w-full" disabled={pending}>{pending ? "Checking…" : "Verify"}</button>
       </form>
       <form action={cancelSecondFactor}>
-        <button className="w-full text-center text-sm text-zinc-400 hover:text-white">Cancel and sign out</button>
+        <button className="w-full text-center text-sm text-text-secondary hover:text-text-primary">Cancel and sign out</button>
       </form>
     </div>
   );

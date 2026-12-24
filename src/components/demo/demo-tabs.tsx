@@ -109,7 +109,7 @@ export function MotdTab({ lang }: { lang: Lang }) {
       field.current?.setSelectionRange(r.caret, r.caret);
     });
   };
-  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-line text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9";
+  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9";
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="min-w-0 space-y-3">
@@ -133,7 +133,7 @@ export function MotdTab({ lang }: { lang: Lang }) {
       </div>
       <div className="min-w-0">
         <div className="eyebrow mb-2">{tr("demo.motd.preview")}</div>
-        <div className="rounded-xl border border-line bg-bg-inset p-3" data-testid="demo-motd-preview" aria-live="polite">
+        <div className="rounded-xl border border-border-subtle bg-bg-inset p-3" data-testid="demo-motd-preview" aria-live="polite">
           <div className="flex items-center justify-between gap-2 text-[13px] text-text-primary"><span className="truncate">Demo SMP</span><span className="num text-xs text-text-secondary" dir="ltr">{DEMO_PLAYERS.length}/{DEMO_MAX_PLAYERS}</span></div>
           <div className="num break-words text-[13px] leading-snug" dir="ltr">
             {segs.length === 0 ? <span className="text-text-secondary">{tr("demo.motd.empty")}</span> : segs.map((s, n) => (

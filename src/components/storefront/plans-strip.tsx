@@ -73,7 +73,7 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
                 </div>
               ))}
             </dl>
-            {it.soldOut && <span className="badge mt-4 self-start bg-ember/15 text-ember">{tr("cfg.pkgSoldOut")}</span>}
+            {it.soldOut && <span className="badge mt-4 self-start bg-status-pending/15 text-status-pending">{tr("cfg.pkgSoldOut")}</span>}
             {link(it.href, cn("btn-ghost min-h-11 w-full", it.soldOut ? "mt-2" : "mt-4"), tr("plans.open"))}
           </article>
         ))}

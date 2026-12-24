@@ -111,12 +111,12 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
                   const b = backups[i];
                   if (!b)
                     return (
-                      <div key={`empty-${i}`} className="flex h-[74px] items-center justify-center rounded-xl border border-dashed border-line text-xs text-text-secondary">
+                      <div key={`empty-${i}`} className="flex h-[74px] items-center justify-center rounded-xl border border-dashed border-border-subtle text-xs text-text-secondary">
                         Empty slot {i + 1}
                       </div>
                     );
                   return (
-                    <div key={b.id} className={cn("rounded-xl border p-3", b.locked ? "border-status-pending/30 bg-status-pending/5" : "border-line bg-bg-elevated")}>
+                    <div key={b.id} className={cn("rounded-xl border p-3", b.locked ? "border-status-pending/30 bg-status-pending/5" : "border-border-subtle bg-bg-elevated")}>
                       <Draggable id={b.id}>
                         <BackupCard b={b} />
                       </Draggable>

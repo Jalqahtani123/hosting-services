@@ -186,7 +186,7 @@ export function PanelHeader({
             </button>
             {menuOpen && (
               <div className="absolute end-0 top-full z-40 mt-1 w-64 glass-elevated rounded-xl p-1.5">
-                <div className="space-y-1.5 border-b border-line px-2.5 pb-2 pt-1.5 text-xs text-text-secondary">
+                <div className="space-y-1.5 border-b border-border-subtle px-2.5 pb-2 pt-1.5 text-xs text-text-secondary">
                   <div>Node: <span className="text-text-primary">{nodeLabel}</span></div>
                   <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
                 </div>
@@ -225,7 +225,7 @@ export function PanelHeader({
           <button className={cn(powerBtn, "border border-border-strong bg-bg-elevated text-text-primary hover:border-accent-primary/60")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
             <RotateCw className="h-4 w-4" /> Restart
           </button>
-          <button className={cn(powerBtn, "border border-line bg-transparent text-text-primary hover:bg-bg-elevated")} disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
+          <button className={cn(powerBtn, "border border-border-subtle bg-transparent text-text-primary hover:bg-bg-elevated")} disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
             <Square className="h-4 w-4" /> Stop
           </button>
         </div>

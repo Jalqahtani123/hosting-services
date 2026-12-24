@@ -74,7 +74,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
     return (
       <div className="space-y-4" data-testid="staff-credentials">
         <p className="text-sm text-text-secondary">Account created. Share these sign-in details securely, the password is not stored anywhere readable and will not be shown again.</p>
-        <div className="space-y-2 rounded-2xl border border-line bg-bg-canvas p-4">
+        <div className="space-y-2 rounded-2xl border border-border-subtle bg-bg-canvas p-4">
           {([["Login URL", done.loginUrl], ["Email", done.email], ["Password", done.password]] as const).map(([label, value]) => (
             <div key={label} className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
@@ -115,7 +115,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
                 return (
                   <SortableItem key={k} id={k}>
                     {(handle) => (
-                      <div className={cn("flex items-start gap-2 rounded-2xl border p-3 transition", active ? "border-border-strong bg-bg-elevated" : "border-line hover:bg-bg-elevated")} data-testid={`preset-card-${k}`}>
+                      <div className={cn("flex items-start gap-2 rounded-2xl border p-3 transition", active ? "border-border-strong bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")} data-testid={`preset-card-${k}`}>
                         <DragHandle attributes={handle.attributes} listeners={handle.listeners} />
                         <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPerms(permissionsForPreset(k, perms))}>
                           <span className="block text-sm font-semibold text-text-primary">{info.label}</span>
@@ -134,7 +134,7 @@ function CreateStaffForm({ onClose }: { onClose: () => void }) {
       <PermissionMatrix value={perms} onChange={setPerms} showPresets={false} />
       <ServerAccessPicker value={access} onChange={setAccess} presetLabel={perms.presetName === "CUSTOM" ? "Custom" : STAFF_PRESETS[perms.presetName].label} />
 
-      <div className="flex justify-end gap-2 border-t border-line pt-4">
+      <div className="flex justify-end gap-2 border-t border-border-subtle pt-4">
         <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
         <button className="btn-primary" disabled={pending} data-testid="staff-submit"><UserPlus className="h-4 w-4" /> Create account</button>
       </div>

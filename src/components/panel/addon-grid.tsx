@@ -58,7 +58,7 @@ export function AddonGrid({
   }, [serverId, projectType, category, source, debounced]);
 
   const cats = CATEGORIES.filter((c) => (c.id !== "modpacks" || modded) && showCategories);
-  const pill = (active: boolean) => cn("min-h-8 shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition", active ? "border-border-strong bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:text-text-primary");
+  const pill = (active: boolean) => cn("min-h-8 shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition", active ? "border-border-strong bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary");
   const loading = projects === null;
 
   return (
@@ -68,7 +68,7 @@ export function AddonGrid({
           {looksLikeLink(query) ? <Link2 className="absolute start-3 top-2.5 h-4 w-4 text-accent-primary" /> : <Search className="absolute start-3 top-2.5 h-4 w-4 text-text-secondary" />}
           <input className="input ps-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label="Search or paste a Modrinth or CurseForge link" data-testid="addon-search" autoComplete="off" spellCheck={false} />
         </div>
-        <div className="inline-flex shrink-0 self-start rounded-lg border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs" role="tablist" aria-label="Source">
+        <div className="inline-flex shrink-0 self-start rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs" role="tablist" aria-label="Source">
           {SOURCES.map((s) => (
             <button key={s.id} role="tab" aria-selected={source === s.id} data-testid={`addon-source-${s.id}`} onClick={() => setSource(s.id)} className={cn("min-h-8 whitespace-nowrap rounded-md px-3 py-1 font-medium transition", source === s.id ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:text-text-primary")}>
               {s.label}

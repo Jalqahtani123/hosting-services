@@ -50,7 +50,7 @@ export function BillingRulesCard({
 
   return (
     <section className="grid min-w-0 gap-4 xl:grid-cols-[1.6fr_1fr]" data-testid="capacity-card">
-      <div className={cn("card card-pad min-w-0", previewRemaining === 0 ? "border-status-offline/30" : "border-line")}>
+      <div className={cn("card card-pad min-w-0", previewRemaining === 0 ? "border-status-offline/30" : "border-border-subtle")}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><Lock className="h-4 w-4 text-text-primary" /> Capacity &amp; billing rules</h2>
@@ -188,7 +188,7 @@ export function BillingRulesCard({
           )}
         </div>
         <p className="mb-3 text-xs text-text-secondary">{waiting.length} waiting · emailed automatically as soon as a spot frees up.</p>
-        <ul className="max-h-72 divide-y divide-line overflow-y-auto text-sm scrollbar-thin">
+        <ul className="max-h-72 divide-y divide-border-subtle overflow-y-auto text-sm scrollbar-thin">
           {waitlist.map((w, i) => (
             <li key={w.id} className="flex items-center gap-3 py-2">
               <span className="w-6 text-right font-mono text-xs text-text-secondary">#{i + 1}</span>

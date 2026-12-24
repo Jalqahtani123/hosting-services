@@ -423,7 +423,7 @@ export function OrderWizard({
                       <li><span className="font-mono font-semibold text-text-primary">{p.storageGb} GB</span> NVMe</li>
                       <li className="font-sans"><span className="font-semibold text-text-primary">{tr("cfg.pkgPlayers", { n: p.maxPlayers })}</span></li>
                     </ul>
-                    {soldOut && <span className="badge mt-3 self-start bg-ember/15 text-ember">{tr("cfg.pkgSoldOut")}</span>}
+                    {soldOut && <span className="badge mt-3 self-start bg-status-pending/15 text-status-pending">{tr("cfg.pkgSoldOut")}</span>}
                   </button>
                 );
               })}
@@ -663,8 +663,8 @@ export function OrderWizard({
           ) : (
             <>
               {deployAction("deploy-button", false)}
-              {formError && <p className="text-center text-xs leading-snug text-ember">{formError}</p>}
-              {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-ember">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
+              {formError && <p className="text-center text-xs leading-snug text-status-pending">{formError}</p>}
+              {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-status-pending">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
               <PolicyNotice className="text-center text-xs text-text-secondary" lang={lang} />
             </>
           )}
@@ -676,7 +676,7 @@ export function OrderWizard({
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-bg-canvas px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
           data-testid="mobile-deploy-bar"
         >
-          {formError && <p className="mx-auto mb-2 max-w-xl text-xs leading-snug text-ember">{formError}</p>}
+          {formError && <p className="mx-auto mb-2 max-w-xl text-xs leading-snug text-status-pending">{formError}</p>}
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="shrink-0 leading-tight" data-testid="mobile-bar-price">
               <div className="num whitespace-nowrap text-xl font-semibold text-text-primary" dir="ltr">{formatMoney(quote.total, currency)}</div>

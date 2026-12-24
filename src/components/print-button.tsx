@@ -4,7 +4,7 @@ import { Printer } from "lucide-react";
 
 export function PrintButton() {
   return (
-    <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700">
+    <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-bg-inset px-4 py-2 text-sm font-semibold text-text-primary hover:bg-bg-elevated">
       <Printer className="h-4 w-4" /> Print / Download PDF
     </button>
   );

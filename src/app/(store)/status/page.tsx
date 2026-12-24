@@ -19,10 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
 const DAY = 86_400_000;
 
 function barColor(pct: number | null) {
-  if (pct === null) return "bg-white/10";
-  if (pct >= 99.5) return "bg-emerald-500";
-  if (pct >= 95) return "bg-amber-400";
-  return "bg-red-500";
+  if (pct === null) return "bg-text-primary/10";
+  if (pct >= 99.5) return "bg-status-online";
+  if (pct >= 95) return "bg-status-pending";
+  return "bg-status-offline";
 }
 
 export default async function StatusPage() {
@@ -43,16 +43,16 @@ export default async function StatusPage() {
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 sm:py-10">
       <div>
         <div className="flex items-center gap-3">
-          <span className={allOk ? "dot-live" : "inline-block h-1.5 w-1.5 rounded-full bg-ember"} />
+          <span className={allOk ? "dot-live" : "inline-block h-1.5 w-1.5 rounded-full bg-status-pending"} />
           <h1 className="display text-xl sm:text-2xl">{allOk ? t(lang, "status.allOk") : t(lang, "status.partial")}</h1>
         </div>
-        <p className="num mt-2 text-sm text-white/58">{t(lang, "status.running", { running, total })}</p>
+        <p className="num mt-2 text-sm text-text-secondary">{t(lang, "status.running", { running, total })}</p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-white/[0.08] py-4" data-testid="status-spots">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-text-primary/[0.08] py-4" data-testid="status-spots">
         <div>
           <div className="eyebrow">{t(lang, "status.spots")}</div>
-          <div className={cn("num text-xl font-semibold", spots.remaining ? "text-white" : "text-red-300")}>
+          <div className={cn("num text-xl font-semibold", spots.remaining ? "text-text-primary" : "text-status-offline")}>
             {spotsStatusLine(spots, lang)}
           </div>
         </div>
@@ -62,7 +62,7 @@ export default async function StatusPage() {
       <PublicServers initial={publicServers} lang={lang} />
 
       <div className="space-y-6">
-        <h2 className="text-lg font-medium tracking-tight text-white">{t(lang, "status.uptime")}</h2>
+        <h2 className="text-lg font-medium tracking-tight text-text-primary">{t(lang, "status.uptime")}</h2>
         {nodes.map((n) => {
           const bars = Array.from({ length: 30 }, (_, i) => {
             const d = new Date(from.getTime() + i * DAY);
@@ -75,10 +75,10 @@ export default async function StatusPage() {
           return (
             <div key={n.id} data-testid="status-node">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="font-medium text-white">{n.flag} {n.name} <span className="text-sm font-normal text-zinc-400">· {n.region}</span></div>
+                <div className="font-medium text-text-primary">{n.flag} {n.name} <span className="text-sm font-normal text-text-secondary">· {n.region}</span></div>
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="tabular-nums text-zinc-300">{tot ? `${((up / tot) * 100).toFixed(2)}%` : "-"} {t(lang, "status.last30")}</span>
-                  <span className={cn("badge border", n.status === "ONLINE" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : n.status === "MAINTENANCE" ? "border-amber-500/25 bg-amber-500/10 text-amber-300" : "border-red-500/25 bg-red-500/10 text-red-300")}>
+                  <span className="tabular-nums text-text-secondary">{tot ? `${((up / tot) * 100).toFixed(2)}%` : "-"} {t(lang, "status.last30")}</span>
+                  <span className={cn("badge border", n.status === "ONLINE" ? "border-status-online/25 bg-status-online/10 text-status-online" : n.status === "MAINTENANCE" ? "border-status-pending/25 bg-status-pending/10 text-status-pending" : "border-status-offline/25 bg-status-offline/10 text-status-offline")}>
                     {t(lang, `node.${n.status}`)}
                   </span>
                 </div>
@@ -87,7 +87,7 @@ export default async function StatusPage() {
                 label={t(lang, "status.uptimeAria", { name: n.name })}
                 bars={bars.map((b) => ({ key: b.day.toISOString(), color: barColor(b.pct), ...uptimeTip(b.day, b.pct, lang) }))}
               />
-              <div className="mt-1 flex justify-between text-[11px] text-zinc-400"><span>{t(lang, "status.30ago")}</span><span>{t(lang, "status.today")}</span></div>
+              <div className="mt-1 flex justify-between text-[11px] text-text-secondary"><span>{t(lang, "status.30ago")}</span><span>{t(lang, "status.today")}</span></div>
             </div>
           );
         })}

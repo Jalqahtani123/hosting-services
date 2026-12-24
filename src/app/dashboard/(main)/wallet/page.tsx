@@ -63,7 +63,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           Payment received, your wallet is credited within a few seconds. Refresh if the balance hasn&apos;t updated yet.
         </p>
       )}
-      {sp.cancelled && <p className="rounded-xl border border-ember/30 bg-status-pending/10 px-4 py-3 text-sm text-status-pending">Checkout was cancelled, nothing was charged.</p>}
+      {sp.cancelled && <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-3 text-sm text-status-pending">Checkout was cancelled, nothing was charged.</p>}
       <div className={cn("grid gap-4", !isAdmin && "lg:grid-cols-[3fr_2fr]")}>
         <div className="glass-surface card-pad">
           <div className="eyebrow">Account balance</div>

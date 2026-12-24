@@ -43,7 +43,7 @@ export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDir
 
   return (
     <div className="space-y-3" data-testid="properties-raw">
-      <p className="flex items-start gap-2 rounded-xl border border-line bg-bg-elevated px-3 py-2 text-xs text-text-secondary">
+      <p className="flex items-start gap-2 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-secondary">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-secondary" />
         <span><b className="text-text-secondary">server-port</b> and <b className="text-text-secondary">max-players</b> are locked: if you change them here they are put back to your assigned port and your plan&apos;s player limit when you save.</span>
       </p>

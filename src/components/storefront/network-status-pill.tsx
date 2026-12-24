@@ -16,8 +16,8 @@ export function NetworkStatusPill({ modes, lang = "en", preview, className }: { 
   const label = up ? translate(lang, "net.serversOnline", { n: pill.onlineServers, total: pill.totalServers }) : translate(lang, "net.statusDown");
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)} data-testid="hero-network-status" data-state={pill.state}>
-      <span className={cn("pill-sand inline-flex min-h-9 max-w-full items-center gap-2 px-3.5 text-sm font-semibold", up ? "text-zinc-100" : "text-ember")}>
-        <span className={up ? "dot-live shrink-0" : "inline-block h-2 w-2 shrink-0 rounded-full bg-ember"} />
+      <span className={cn("pill-sand inline-flex min-h-9 max-w-full items-center gap-2 px-3.5 text-sm font-semibold", up ? "text-text-primary" : "text-status-pending")}>
+        <span className={up ? "dot-live shrink-0" : "inline-block h-2 w-2 shrink-0 rounded-full bg-status-pending"} />
         <span className="min-w-0 truncate tabular-nums">{label}</span>
       </span>
       {pill.address && (
@@ -28,8 +28,8 @@ export function NetworkStatusPill({ modes, lang = "en", preview, className }: { 
           aria-label={`${translate(lang, "net.copyIp")}: ${pill.address}`}
           data-testid="hero-copy-ip"
         >
-          <code className="num min-w-0 truncate text-zinc-100" dir="ltr">{pill.address}</code>
-          {copied === pill.address ? <Check className="h-3.5 w-3.5 shrink-0 text-zinc-300" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
+          <code className="num min-w-0 truncate text-text-primary" dir="ltr">{pill.address}</code>
+          {copied === pill.address ? <Check className="h-3.5 w-3.5 shrink-0 text-text-secondary" /> : <Copy className="h-3.5 w-3.5 shrink-0" />}
           <span className="shrink-0">{copied === pill.address ? translate(lang, "net.copied") : translate(lang, "net.copyIp")}</span>
         </button>
       )}

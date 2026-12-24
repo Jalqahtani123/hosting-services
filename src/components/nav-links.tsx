@@ -26,12 +26,12 @@ export function NavLinks({ items, horizontal }: { items: NavItem[]; horizontal?:
             className={cn(
               horizontal
                 ? "tab-pill"
-                : cn("flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150", active ? "bg-white/[0.09] text-white" : "text-white/58 hover:bg-white/[0.05] hover:text-white"),
+                : cn("flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150", active ? "bg-text-primary/[0.09] text-text-primary" : "text-text-secondary hover:bg-text-primary/[0.05] hover:text-text-primary"),
             )}
           >
-            <Icon className={cn("h-4 w-4 shrink-0", !horizontal && (active ? "text-white" : "text-white/40"))} />
+            <Icon className={cn("h-4 w-4 shrink-0", !horizontal && (active ? "text-text-primary" : "text-text-muted"))} />
             <span className={cn(!horizontal && "flex-1")}>{item.label}</span>
-            {!!item.count && <span className="badge num bg-white/[0.10] text-white">{item.count}</span>}
+            {!!item.count && <span className="badge num bg-text-primary/[0.10] text-text-primary">{item.count}</span>}
           </Link>
         );
       })}

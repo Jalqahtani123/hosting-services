@@ -20,12 +20,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <h1 className="mb-1 display text-xl sm:text-2xl">Welcome back</h1>
-      <p className="mb-6 text-sm text-zinc-400">Sign in to manage your servers and wallet.</p>
-      {error && <p className="mb-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">{ERRORS[error] ?? "Sign-in failed. Please try again."}</p>}
+      <p className="mb-6 text-sm text-text-secondary">Sign in to manage your servers and wallet.</p>
+      {error && <p className="mb-4 rounded-lg border border-status-offline/25 bg-status-offline/10 px-3 py-2 text-sm text-status-offline">{ERRORS[error] ?? "Sign-in failed. Please try again."}</p>}
       <OAuthButtons callbackUrl={cb} />
       <LoginForm callbackUrl={cb} />
-      <p className="mt-6 text-center text-sm text-zinc-400">
-        New here? <Link href="/register" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300 coarse:inline-flex coarse:min-h-11 coarse:items-center">Create an account</Link>
+      <p className="mt-6 text-center text-sm text-text-secondary">
+        New here? <Link href="/register" className="font-semibold text-text-primary underline underline-offset-2 hover:text-text-secondary coarse:inline-flex coarse:min-h-11 coarse:items-center">Create an account</Link>
       </p>
     </>
   );

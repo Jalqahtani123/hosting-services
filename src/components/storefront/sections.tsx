@@ -276,22 +276,22 @@ function GamePresetsShowcase({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">
       <SectionTitle title={s.props.title} subtitle={s.props.subtitle} />
-      <div className="grid divide-y divide-white/[0.06] border-y border-white/[0.08] md:grid-cols-2 md:gap-x-10">
+      <div className="grid divide-y divide-text-primary/[0.06] border-y border-text-primary/[0.08] md:grid-cols-2 md:gap-x-10">
         {ctx.presets.map((p) => (
           <Cta
             key={p.id}
             preview={ctx.preview}
             href={`/configure?preset=${p.id}`}
-            className="group flex items-start gap-4 py-4 transition-colors duration-150 hover:bg-white/[0.02]"
+            className="group flex items-start gap-4 py-4 transition-colors duration-150 hover:bg-text-primary/[0.02]"
           >
             <span className="text-2xl">{p.icon}</span>
             <span className="min-w-0">
-              <span className="block font-medium text-white"><bdi>{p.name}</bdi></span>
-              <span className="mt-0.5 block text-sm text-zinc-400"><bdi>{p.description}</bdi></span>
+              <span className="block font-medium text-text-primary"><bdi>{p.name}</bdi></span>
+              <span className="mt-0.5 block text-sm text-text-secondary"><bdi>{p.description}</bdi></span>
               <span className="mt-2 flex flex-wrap gap-1.5">
-                <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-amber-300/20 sf:bg-amber-400/10 sf:text-amber-100">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
-                <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-amber-300/20 sf:bg-amber-400/10 sf:text-amber-100">{p.recommendedRamGb} GB+</span>
-                {p.itemCount > 0 && <span className="badge bg-white/10 text-zinc-200 sf:border sf:border-amber-300/20 sf:bg-amber-400/10 sf:text-amber-100">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
+                <span className="badge border border-accent-primary/20 bg-accent-muted text-accent-hover">{SOFTWARE_INFO[p.software as keyof typeof SOFTWARE_INFO]?.label ?? p.software} {p.version}</span>
+                <span className="badge border border-accent-primary/20 bg-accent-muted text-accent-hover">{p.recommendedRamGb} GB+</span>
+                {p.itemCount > 0 && <span className="badge border border-accent-primary/20 bg-accent-muted text-accent-hover">{tr(ctx, "preset.addons", { n: p.itemCount })}</span>}
               </span>
             </span>
           </Cta>

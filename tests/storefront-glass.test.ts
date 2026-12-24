@@ -201,7 +201,7 @@ describe("landing wiring", () => {
     const sw = renderToStaticMarkup(createElement(LangSwitch, { lang: "en" }));
     expect(sw).toContain('data-testid="lang-switch"');
     expect(sw).toMatch(/class="[^"]*\bbtn-sand-ghost\b/);
-    expect(sw).toMatch(/text-amber-100[^>]*>EN</);
+    expect(sw).toMatch(/font-semibold text-accent-hover[^>]*>EN</);
     expect(sw).toContain("عربي");
     expect(sw).not.toMatch(PURPLE);
   });

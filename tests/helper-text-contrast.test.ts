@@ -83,13 +83,13 @@ describe("no low-contrast zinc helper text on public files", () => {
   });
 });
 
-describe("shared files pair text-zinc-500 with the storefront-scoped sf:text-zinc-400", () => {
+describe("shared files use the AA-safe secondary token for helper text", () => {
   // The 20px/600 "GB" is NOT WCAG large text (needs 18.66px bold 700 or 24px), so it is paired too.
   for (const f of ["src/components/brand.tsx", "src/components/version-picker.tsx"]) {
     it(f, () => {
-      const lines = read(f).split("\n").filter((l) => /text-zinc-500/.test(l));
-      expect(lines.length).toBeGreaterThan(0);
-      for (const l of lines) expect(l).toContain("sf:text-zinc-400");
+      const src = read(f);
+      expect(src).toContain("text-text-secondary");
+      expect(src).not.toMatch(/text-zinc-|sf:text-/);
     });
   }
   it("ram-picker is fully token based: helper text uses text-text-secondary (AA on every surface), no zinc", () => {
@@ -99,25 +99,25 @@ describe("shared files pair text-zinc-500 with the storefront-scoped sf:text-zin
   });
 });
 
-describe("shared/dashboard files keep their default zinc classes", () => {
-  it("primitives, global-chrome and tickets are untouched (no sf: zinc overrides, zinc-500 still present)", () => {
+describe("shared/dashboard files keep the muted token class", () => {
+  it("primitives, global-chrome and tickets carry text-text-muted and no sf: overrides", () => {
     for (const f of ["src/components/ui/primitives.tsx", "src/components/global-chrome.tsx", "src/components/tickets/ticket-desk.tsx", "src/components/tickets/ticket-board.tsx"]) {
       const src = read(f);
-      expect(src).not.toContain("sf:text-zinc-400");
-      expect(src).toMatch(/text-zinc-(500|600)/);
+      expect(src).not.toMatch(/sf:text-|text-zinc-/);
+      expect(src).toMatch(/text-text-muted/);
     }
   });
 });
 
 describe("globals.css scoped brightening", () => {
   const css = read("src/app/globals.css");
-  it("lifts eyebrow and input placeholder to white/58 in storefront and sand contexts", () => {
-    expect(css).toMatch(/\[data-storefront\] \.eyebrow[^{]*\.topup-glass-panel \.eyebrow\s*\{\s*color: rgb\(255 255 255 \/ 0\.58\);/);
-    expect(css).toMatch(/\[data-storefront\] \.input::placeholder[^{]*\.topup-glass-panel \.input::placeholder\s*\{\s*color: rgb\(255 255 255 \/ 0\.58\);/);
+  it("lifts eyebrow and input placeholder to text-secondary in storefront and sand contexts", () => {
+    expect(css).toMatch(/\[data-storefront\] \.eyebrow[^{]*\.topup-glass-panel \.eyebrow\s*\{\s*color: var\(--text-secondary\);/);
+    expect(css).toMatch(/\[data-storefront\] \.input::placeholder[^{]*\.topup-glass-panel \.input::placeholder\s*\{\s*color: var\(--text-secondary\);/);
   });
   it("keeps the neutral global defaults", () => {
-    expect(css).toContain("text-[11px] font-medium uppercase tracking-[0.08em] text-white/50");
-    expect(css).toContain("placeholder:text-white/50");
+    expect(css).toContain("text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted");
+    expect(css).toContain("placeholder:text-text-muted");
   });
 });
 

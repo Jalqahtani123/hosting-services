@@ -52,7 +52,7 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
             { icon: <Gamepad2 className="h-5 w-5" />, t: "Consoles", d: "Xbox, PlayStation, Switch" },
             { icon: <CheckCircle2 className="h-5 w-5" />, t: "Same world", d: "Everyone plays together" },
           ].map((x) => (
-            <div key={x.t} className="rounded-xl border border-line p-3 text-sm">
+            <div key={x.t} className="rounded-xl border border-border-subtle p-3 text-sm">
               <div className="mb-1 text-accent-primary">{x.icon}</div>
               <div className="font-semibold text-text-primary">{x.t}</div>
               <div className="text-xs text-text-secondary">{x.d}</div>

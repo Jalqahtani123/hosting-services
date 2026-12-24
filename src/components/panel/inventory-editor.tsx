@@ -47,7 +47,7 @@ function ItemTile({ item }: { item: InvItem }) {
   const enchanted = item.enchantments.length > 0;
   return (
     <span
-      className={cn("pointer-events-none absolute inset-[3px] flex items-center justify-center rounded-[3px] border text-[10px] font-extrabold leading-none text-text-primary sm:text-xs", enchanted ? "border-border-strong shadow-[0_0_8px_rgba(168,85,247,0.8)]" : "border-black/40")}
+      className={cn("pointer-events-none absolute inset-[3px] flex items-center justify-center rounded-[3px] border text-[10px] font-extrabold leading-none text-text-primary sm:text-xs", enchanted ? "border-accent-primary shadow-[0_0_8px_var(--accent-primary)]" : "border-bg-canvas/40")}
       style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 48%), hsl(${(hue + 40) % 360} 55% 30%))` }}
     >
       <span className="drop-shadow-[0_1px_0_rgba(0,0,0,0.8)]">{initialsOf(item.id)}</span>
@@ -103,7 +103,7 @@ function Slot({
         onFocus={(e) => showTip(e.currentTarget)}
         onBlur={() => onTip(null)}
         className={cn(
-          "absolute inset-0 touch-none rounded-[4px] border-2 border-b-white/20 border-l-black/60 border-r-white/20 border-t-black/60 bg-[#8b8b8b]/25 bg-bg-elevated shadow-inner outline-none transition focus-visible:ring-2 focus-visible:ring-accent-primary",
+          "absolute inset-0 touch-none rounded-[4px] border border-border-strong bg-bg-elevated shadow-inner outline-none transition focus-visible:ring-2 focus-visible:ring-accent-primary",
           drop.isOver && "bg-accent-primary/30 ring-2 ring-accent-primary",
           drag.isDragging && "opacity-40",
           !item && !disabled && "hover:bg-bg-elevated",
@@ -167,17 +167,17 @@ function GiveItemModal({
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-text-secondary" />
           <input data-testid="item-search" className="input pl-9" placeholder="Search items or type a custom id (mod:item)" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search items" autoFocus />
         </div>
-        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-line p-1 scrollbar-thin" aria-label="Items">
+        <ul className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-border-subtle p-1 scrollbar-thin" aria-label="Items">
           {customId && (
             <li>
-              <button type="button" data-testid="item-custom" onClick={() => { setPicked(customId); setCount((c) => Math.min(c, maxStackSize(customId))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-bg-elevated", picked === customId && "bg-white/[0.08]")}>
+              <button type="button" data-testid="item-custom" onClick={() => { setPicked(customId); setCount((c) => Math.min(c, maxStackSize(customId))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-bg-elevated", picked === customId && "bg-text-primary/[0.08]")}>
                 <span className="font-mono text-xs text-text-secondary">Use custom id</span> <span className="font-mono text-accent-primary">{customId}</span>
               </button>
             </li>
           )}
           {results.map((i) => (
             <li key={i.id}>
-              <button type="button" data-testid={`item-option-${i.id.replace("minecraft:", "")}`} onClick={() => { setPicked(i.id); setCount((c) => Math.min(c, maxStackSize(i.id))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-bg-elevated", picked === i.id && "bg-white/[0.08]")}>
+              <button type="button" data-testid={`item-option-${i.id.replace("minecraft:", "")}`} onClick={() => { setPicked(i.id); setCount((c) => Math.min(c, maxStackSize(i.id))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-bg-elevated", picked === i.id && "bg-text-primary/[0.08]")}>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[10px] font-extrabold text-text-primary" style={{ background: `hsl(${hueOf(i.id)} 50% 38%)` }}>{initialsOf(i.id)}</span>
                 <span className="flex-1 truncate text-text-primary">{i.name}</span>
                 <span className="hidden truncate font-mono text-[11px] text-text-secondary sm:block">{i.id}</span>
@@ -334,7 +334,7 @@ function EditorBody({ serverId, player }: { serverId: string; player: EditorPlay
         <>
           <Tabs tabs={[{ id: "inventory", label: "Inventory & armor" }, { id: "ender", label: "Ender chest" }]} value={tab} onChange={setTab} />
           <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
-            <div className={cn("rounded-2xl border border-black/50 bg-[#2b2b2b] p-3 shadow-inner sm:p-4", busy && "opacity-80")} aria-busy={busy}>
+            <div className={cn("rounded-2xl border border-bg-canvas/50 bg-[#2b2b2b] p-3 shadow-inner sm:p-4", busy && "opacity-80")} aria-busy={busy}>
               {tab === "inventory" ? (
                 <div className="flex flex-col gap-4 sm:flex-row">
                   <div className="flex shrink-0 flex-row gap-1.5 sm:w-14 sm:flex-col">
