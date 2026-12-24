@@ -21,18 +21,18 @@ function ratio(fg: Rgb, a: number, bg: Rgb) {
 }
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 
-const SURFACES = ["#2a1f48", "#15101f", "#08080a"].map(hex);
+const SURFACES = ["#171c24", "#11151b", "#090b0e"].map(hex);
 const ZINC400 = hex("#a1a1aa");
 const ZINC500 = hex("#71717a");
 const WHITE: Rgb = [255, 255, 255];
-const VIOLET300 = hex("#c4b5fd");
+const GOLD300 = hex("#fcd34d");
 
 describe("WCAG contrast of helper text colours", () => {
   it("passes AA (4.5:1) on every realistic surface", () => {
     for (const bg of SURFACES) {
       expect(ratio(ZINC400, 1, bg)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(WHITE, 0.58, bg)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(VIOLET300, 0.85, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(GOLD300, 0.85, bg)).toBeGreaterThanOrEqual(4.5);
     }
   });
   it("documents that zinc-500 and white/45 fail on the worst surface", () => {
@@ -77,7 +77,7 @@ describe("no low-contrast zinc helper text on public files", () => {
     });
   }
   it("brightened the storefront timestamps and kept the line-through", () => {
-    expect(read("src/components/storefront/sections.tsx")).not.toMatch(/text-violet-300\/70/);
+    expect(read("src/components/storefront/sections.tsx")).not.toMatch(/text-amber-300\/70/);
     // the disabled-plugin strike-through moved with the plugin list to the demo's Plugins tab
     expect(read("src/components/demo/demo-plugins-tab.tsx")).toContain("line-through decoration-zinc-400/60");
   });
@@ -109,7 +109,7 @@ describe("shared/dashboard files keep their default zinc classes", () => {
 
 describe("globals.css scoped brightening", () => {
   const css = read("src/app/globals.css");
-  it("lifts eyebrow and input placeholder to white/58 in violet contexts", () => {
+  it("lifts eyebrow and input placeholder to white/58 in storefront and sand contexts", () => {
     expect(css).toMatch(/\[data-storefront\] \.eyebrow[^{]*\.topup-glass-panel \.eyebrow\s*\{\s*color: rgb\(255 255 255 \/ 0\.58\);/);
     expect(css).toMatch(/\[data-storefront\] \.input::placeholder[^{]*\.topup-glass-panel \.input::placeholder\s*\{\s*color: rgb\(255 255 255 \/ 0\.58\);/);
   });

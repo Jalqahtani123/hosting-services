@@ -18,7 +18,7 @@ export function NetherConverter({ lang = "en", resultTestId = "demo-nether-out" 
   const out = netherCalc(mode, x, z);
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label={tr("demo.nether.direction")} className="grid grid-cols-2 gap-1 rounded-lg bg-white/[0.04] p-1 text-xs font-semibold sf:border sf:border-indigo-300/15 sf:bg-indigo-400/[0.05]">
+      <div role="tablist" aria-label={tr("demo.nether.direction")} className="grid grid-cols-2 gap-1 rounded-lg bg-white/[0.04] p-1 text-xs font-semibold sf:border sf:border-amber-300/15 sf:bg-amber-400/[0.05]">
         {([["toNether", "demo.nether.toNether"], ["toOverworld", "demo.nether.toOverworld"]] as const).map(([v, key]) => (
           <button
             key={v}
@@ -27,8 +27,8 @@ export function NetherConverter({ lang = "en", resultTestId = "demo-nether-out" 
             aria-selected={mode === v}
             onClick={() => setMode(v)}
             className={cn(
-              "min-h-11 rounded-md px-2 transition motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-300 sm:min-h-10",
-              mode === v ? "bg-white/[0.1] text-white sf:border sf:border-indigo-300/30 sf:bg-indigo-400/[0.14] sf:text-indigo-50" : "text-zinc-400 hover:text-white sf:border sf:border-transparent sf:hover:bg-indigo-400/[0.08] sf:hover:text-indigo-100",
+              "min-h-11 rounded-md px-2 transition motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 sm:min-h-10",
+              mode === v ? "bg-white/[0.1] text-white sf:border sf:border-amber-300/30 sf:bg-amber-400/[0.14] sf:text-amber-50" : "text-zinc-400 hover:text-white sf:border sf:border-transparent sf:hover:bg-amber-400/[0.08] sf:hover:text-amber-100",
             )}
           >
             {tr(key)}

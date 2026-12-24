@@ -29,7 +29,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
   it("storefront footer links (desktop height unchanged)", () => {
     const src = read("src/app/(store)/layout.tsx");
     const footer = src.slice(src.indexOf("<footer"));
-    const links = footer.match(/<Link [^>]*hover:text-indigo-100[^>]*>/g) ?? [];
+    const links = footer.match(/<Link [^>]*hover:text-amber-100[^>]*>/g) ?? [];
     expect(links.length).toBe(8);
     for (const l of links) expect(l).toMatch(/coarse:inline-flex coarse:min-h-11 coarse:items-center/);
   });
@@ -42,7 +42,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
     expect(read("src/app/(auth)/login/page.tsx")).toMatch(/coarse:min-h-11[^>]*>Create an account/);
     expect(read("src/app/(auth)/forgot-password/page.tsx")).toMatch(/coarse:min-h-11[^>]*>Back to sign in/);
   });
-  it("404 link", () => expect(read("src/app/not-found.tsx")).toMatch(/btn-violet coarse:min-h-11/));
+  it("404 link", () => expect(read("src/app/not-found.tsx")).toMatch(/btn-sand coarse:min-h-11/));
   it("RAM ticks keep their pinned classes and gain a hit area", () => {
     const src = read("src/components/order/ram-picker.tsx");
     expect(src).toContain("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition\"");
@@ -91,7 +91,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
   });
   it("no offender uses a desktop-only height fix", () => {
     for (const f of ["src/app/(store)/layout.tsx", "src/components/tickets/ticket-desk.tsx", "src/app/not-found.tsx"]) {
-      expect(read(f)).not.toMatch(/\b(?:py-3|h-11)\b[^"]*hover:text-indigo-100/);
+      expect(read(f)).not.toMatch(/\b(?:py-3|h-11)\b[^"]*hover:text-amber-100/);
     }
   });
 });

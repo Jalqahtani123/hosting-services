@@ -19,18 +19,18 @@ const STATUS_STYLE = {
   REJECTED: "border-red-500/25 bg-red-500/10 text-red-300",
 } as const;
 
-/** Translucent purple liquid glass: never an opaque fill. Unlayered fallbacks in globals.css ([data-glass="purple"]) keep it solid for reduced transparency. */
-export const PURPLE_GLASS_CLASS = "bg-[#7c3aed]/70 hover:bg-[#6d28d9]/85 text-[#f5f5f7] backdrop-blur-md border border-violet-300/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+/** Gold primary button, dark text. Unlayered fallbacks in globals.css ([data-glass="gold"]) keep it solid for reduced transparency. */
+export const GOLD_GLASS_CLASS = "bg-[#d9a441] hover:bg-[#e6b555] text-[#090b0e] border border-[#d9a441]/60 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 
-/** Soft violet focus for the top-up card only. Important (`!`) because the global :focus-visible outline is unlayered and `.input` sets a white ring/border; the outline keeps a visible indicator for keyboard users. */
-export const TOPUP_BUTTON_FOCUS_CLASS = "focus-visible:ring-2 focus-visible:ring-violet-400/40 focus-visible:outline-violet-300/60!";
-export const TOPUP_FOCUS_CLASS = "focus:border-violet-300/50! focus:ring-2 focus:ring-violet-400/30! focus-visible:outline-violet-300/60!";
+/** Soft gold focus for the top-up card only. Important (`!`) because the global :focus-visible outline is unlayered and `.input` sets a white ring/border; the outline keeps a visible indicator for keyboard users. */
+export const TOPUP_BUTTON_FOCUS_CLASS = "focus-visible:ring-2 focus-visible:ring-amber-400/40 focus-visible:outline-amber-300/60!";
+export const TOPUP_FOCUS_CLASS = "focus:border-amber-300/50! focus:ring-2 focus:ring-amber-400/30! focus-visible:outline-amber-300/60!";
 
 const websiteTicketButtonClass = (selected: boolean) => selected
-  ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/20 text-[#ede9fe] border border-[#a78bfa]/45 shadow-[inset_0_1px_0_rgba(196,181,253,0.30),0_8px_24px_rgba(76,29,149,0.28)] backdrop-blur-md transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
-  : cn("w-full rounded-xl px-4 py-2.5 text-sm font-medium", PURPLE_GLASS_CLASS);
+  ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#d9a441]/15 text-[#f3f4f6] border border-[#d9a441]/45 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
+  : cn("w-full rounded-xl px-4 py-2.5 text-sm font-medium", GOLD_GLASS_CLASS);
 const discordTicketButtonClass = (selected: boolean) => selected
-  ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#8b5cf6]/16 text-[#ede9fe] border border-[#a78bfa]/40 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
+  ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-[#d9a441]/12 text-[#f3f4f6] border border-[#d9a441]/40 transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"
   : "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-white/[0.05] text-white/80 hover:bg-white/[0.09] border border-white/[0.12] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 const copyDiscordMessageButtonClass = "w-full rounded-xl px-3 py-2 text-xs font-medium text-white/70 hover:text-white bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -38,7 +38,7 @@ const HEADROOM_TONE = { ok: "text-white/70", over: "text-amber-200", full: "text
 
 function OpenWebsiteTicketButton({ selected, loading, disabled, label, onClick }: { selected: boolean; loading: boolean; disabled: boolean; label: string; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={selected} disabled={disabled} className={cn(websiteTicketButtonClass(selected), "inline-flex min-h-11 items-center justify-center gap-2")} onClick={onClick} data-glass={selected ? "purple-selected" : "purple"} data-testid="topup-open-website-ticket">
+    <button type="button" aria-pressed={selected} disabled={disabled} className={cn(websiteTicketButtonClass(selected), "inline-flex min-h-11 items-center justify-center gap-2")} onClick={onClick} data-glass={selected ? "gold-selected" : "gold"} data-testid="topup-open-website-ticket">
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ticket className="h-4 w-4" />} {label}
     </button>
   );
@@ -186,7 +186,7 @@ export function BankTopupCard({
               {destination === "website" && website && (
                 <div className="space-y-3 text-sm" data-testid="topup-website-ticket" role="status">
                   <p className="text-zinc-200">{website.existing ? tr("topup.ticketExisting") : tr("topup.ticketOpen")} {tr("topup.ticketContains")}</p>
-                  <a className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium", PURPLE_GLASS_CLASS)} data-glass="purple" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> {withVars("topup.viewTicket", { id: String(website.ticketId) })}</a>
+                  <a className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium", GOLD_GLASS_CLASS)} data-glass="gold" href={website.url} data-testid="topup-website-ticket-link"><Ticket className="h-4 w-4" /> {withVars("topup.viewTicket", { id: String(website.ticketId) })}</a>
                 </div>
               )}
             </>
@@ -214,9 +214,9 @@ export function BankTopupCard({
         </div>
       ) : (
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
-          <div className="inline-flex rounded-lg border border-white/[0.08] sf:border-indigo-300/20 bg-black/30 p-1" role="group" aria-label={tr("topup.method")}>
+          <div className="inline-flex rounded-lg border border-white/[0.08] sf:border-amber-300/20 bg-black/30 p-1" role="group" aria-label={tr("topup.method")}>
             {TOPUP_METHODS.map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "text-white/58 hover:text-white sf:hover:text-indigo-100")}>
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-white/[0.12] text-white sf:bg-amber-400/[0.16] sf:text-amber-50" : "text-white/58 hover:text-white sf:hover:text-amber-100")}>
                 {tr(`topup.method.${m}`)}
               </button>
             ))}
@@ -224,11 +224,11 @@ export function BankTopupCard({
           {presets.length > 0 && (
             <div className="flex flex-wrap gap-2" role="group" aria-label={tr("topup.quick")} data-testid="topup-presets">
               {presets.map((p) => (
-                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
+                <button key={p} type="button" aria-pressed={!ask && Number(amount) === p} onClick={() => { setAsk(false); setAmount(String(p)); }} data-testid={`topup-preset-${p}`} className={cn("num min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, !ask && Number(amount) === p ? "border-white/40 bg-white/[0.12] text-white sf:border-amber-300/50 sf:bg-amber-400/[0.16] sf:text-amber-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                   {ltr(`${p} ${currency}`)}
                 </button>
               ))}
-              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, ask ? "border-white/40 bg-white/[0.12] text-white sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
+              <button type="button" aria-pressed={ask} onClick={() => setAsk(!ask)} data-testid="topup-preset-ask" className={cn("min-h-11 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150", TOPUP_BUTTON_FOCUS_CLASS, ask ? "border-white/40 bg-white/[0.12] text-white sf:border-amber-300/50 sf:bg-amber-400/[0.16] sf:text-amber-50" : "border-white/[0.10] text-white/70 hover:bg-white/[0.06]")}>
                 {tr("topup.ask")}
               </button>
             </div>
@@ -250,7 +250,7 @@ export function BankTopupCard({
             </p>
           )}
           <p id="topup-hint" className="text-xs text-white/58">{tr(activeMethod === "BANK_TRANSFER" ? "topup.hint.bank" : "topup.hint.discord")}</p>
-          <button className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium sm:w-auto", PURPLE_GLASS_CLASS)} data-glass="purple" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
+          <button className={cn("inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium sm:w-auto", GOLD_GLASS_CLASS)} data-glass="gold" disabled={pending || (!ask && !amount.trim())} data-testid="topup-submit">
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Landmark className="h-4 w-4" />} {tr("topup.submit")}
           </button>
         </form>

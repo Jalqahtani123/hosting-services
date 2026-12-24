@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, IBM_Plex_Sans_Arabic, JetBrains_Mono } from "next/font/google";
 import { themeColor, themeVars } from "@/lib/theme";
 import type { CSSProperties, ReactNode } from "react";
 import "./globals.css";
@@ -8,6 +9,10 @@ import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { ClientBoot } from "@/components/pwa";
 import { configuredOrigin } from "@/lib/origin";
 import { siteDescription } from "@/lib/seo";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-plex-arabic", display: "swap" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
 // Every page reads live data (capacity, wallet, settings) — never prerender at build time.
 export const dynamic = "force-dynamic";
@@ -49,7 +54,7 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const s = await getSettings();
   return (
-    <html lang="en" dir="ltr">
+    <html lang="en" dir="ltr" className={`${inter.variable} ${plexArabic.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen font-sans antialiased" style={themeVars(s.primaryColor, s.accentColor) as CSSProperties}>
         <ToastProvider>
           <ConfirmProvider>{children}</ConfirmProvider>

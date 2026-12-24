@@ -7,9 +7,9 @@ export const metadata: Metadata = { title: "Page not found" };
 export default function NotFound() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-7xl font-semibold text-indigo-200">404</h1>
+      <h1 className="text-7xl font-semibold text-amber-200">404</h1>
       <p className="text-zinc-400">This page wandered off into the Nether.</p>
-      <Link href="/" className="btn-violet">Back to spawn</Link>
+      <Link href="/" className="btn-sand">Back to spawn</Link>
     </div>
   );
 }

@@ -214,7 +214,7 @@ describe("landing page: See Demo call to action", () => {
     expect(html).toContain("See Demo");
     expect(html).not.toContain('href="/demo');
     expect(html).not.toContain('data-testid="demo-cta-link"');
-    expect(html).toMatch(/<span class="btn-violet[^"]*cursor-default"/);
+    expect(html).toMatch(/<span class="btn-sand[^"]*cursor-default"/);
   });
   it("sections.tsx passes preview through to PlatformFeatures", () => {
     expect(read("src/components/storefront/sections.tsx")).toMatch(/<PlatformFeatures [^>]*preview=\{props\.preview\}/);
@@ -287,7 +287,7 @@ describe("guarded files stay untouched by this feature", () => {
     for (const f of ["src/actions/topup-requests.ts", "src/components/wallet/bank-topup-card.tsx", "next.config.ts"]) {
       expect(read(f), f).not.toMatch(/demo-files|demo-doctor|nether-converter|resolveDemoTab/);
     }
-    expect(read("src/components/wallet/bank-topup-card.tsx")).toContain("sf:border-indigo-300/50 sf:bg-indigo-400/[0.16] sf:text-indigo-50");
+    expect(read("src/components/wallet/bank-topup-card.tsx")).toContain("sf:border-amber-300/50 sf:bg-amber-400/[0.16] sf:text-amber-50");
   });
 });
 

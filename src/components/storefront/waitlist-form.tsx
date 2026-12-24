@@ -12,17 +12,17 @@ export function WaitlistForm({ preview, compact, lang = "en" }: { preview?: bool
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   return (
-    <div className={compact ? "space-y-3" : "glass-violet mx-auto max-w-xl p-5 text-start sm:p-6"}>
+    <div className={compact ? "space-y-3" : "glass-sand mx-auto max-w-xl p-5 text-start sm:p-6"}>
       {!compact && (
         <>
           <div className="flex items-center gap-2 text-lg font-semibold text-white">
-            <BellRing className="h-5 w-5 shrink-0 text-violet-200" /> <h2 className="min-w-0">{translate(lang, "waitlist.heading")}</h2>
+            <BellRing className="h-5 w-5 shrink-0 text-amber-200" /> <h2 className="min-w-0">{translate(lang, "waitlist.heading")}</h2>
           </div>
           <p className="mt-1 text-sm text-zinc-200">{translate(lang, "waitlist.title")}</p>
         </>
       )}
       {state?.ok ? (
-        <p className="mt-4 flex items-center gap-2 rounded-xl border border-violet-300/20 bg-violet-400/[0.12] px-3 py-2 text-sm text-zinc-100"><CheckCircle2 className="h-4 w-4" /> {state.text}</p>
+        <p className="mt-4 flex items-center gap-2 rounded-xl border border-amber-300/20 bg-amber-400/[0.12] px-3 py-2 text-sm text-zinc-100"><CheckCircle2 className="h-4 w-4" /> {state.text}</p>
       ) : (
         <form
           className="mt-4 flex flex-wrap gap-2"
@@ -37,7 +37,7 @@ export function WaitlistForm({ preview, compact, lang = "en" }: { preview?: bool
         >
           <input className="input min-h-11 min-w-40 flex-1" placeholder={translate(lang, "waitlist.name")} value={name} onChange={(e) => setName(e.target.value)} aria-label={translate(lang, "waitlist.nameLabel")} />
           <input className="input min-h-11 min-w-52 flex-[2]" type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={translate(lang, "waitlist.emailLabel")} />
-          <button className="btn-violet min-h-11" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
+          <button className="btn-sand min-h-11" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : translate(lang, "waitlist.notify")}</button>
           {state && !state.ok && <p className="w-full text-sm text-red-300">{state.text}</p>}
         </form>
       )}

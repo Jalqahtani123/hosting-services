@@ -13,9 +13,9 @@ type Push = (kind: Kind, text: string, link?: ToastLink) => void;
 const ToastCtx = createContext<Push>(() => {});
 
 const STYLE: Record<Kind, string> = {
-  success: "text-zinc-100 [&>svg]:text-brand",
-  error: "text-red-100 [&>svg]:text-red-400",
-  info: "text-zinc-100 [&>svg]:text-ice",
+  success: "text-zinc-100 [&>svg]:text-status-online",
+  error: "text-red-100 [&>svg]:text-status-offline",
+  info: "text-zinc-100 [&>svg]:text-status-info",
 };
 const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info };
 

@@ -10,3 +10,4 @@ e2e/.certs
 test-results
 playwright-report
 .claude/worktrees
+uploads/

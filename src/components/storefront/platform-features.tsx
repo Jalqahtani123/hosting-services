@@ -39,14 +39,14 @@ const DEMO_LINES = [
 /** Leads to the interactive /demo panel. In the admin appearance preview nothing may navigate, so it renders a span. */
 function DemoCta({ lang, preview }: { lang: Lang; preview?: boolean }) {
   const tr = (k: string) => translate(lang, k);
-  const button = "btn-violet min-h-12 px-6 text-base";
+  const button = "btn-sand min-h-12 px-6 text-base";
   const label = (
     <>
       {tr("demo.cta.button")} <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden />
     </>
   );
   return (
-    <article className="glass-violet flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:col-span-4" data-testid="demo-cta">
+    <article className="glass-sand flex min-w-0 flex-col gap-5 p-6 sm:p-8 lg:col-span-4" data-testid="demo-cta">
       <header>
         <div className="eyebrow mb-2">{tr("demo.cta.eyebrow")}</div>
         <h3 className="display text-xl sm:text-2xl">{tr("demo.cta.title")}</h3>
@@ -54,8 +54,8 @@ function DemoCta({ lang, preview }: { lang: Lang; preview?: boolean }) {
       </header>
       <ul className="grid gap-2.5 sm:grid-cols-3" data-testid="demo-cta-lines">
         {DEMO_LINES.map(({ icon: Icon, key }) => (
-          <li key={key} className="flex min-w-0 items-start gap-3 rounded-lg bg-white/10 p-3 text-sm leading-snug text-zinc-100 sf:border sf:border-indigo-300/15 sf:bg-indigo-400/[0.10]">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-white/70 sf:text-indigo-200" aria-hidden />
+          <li key={key} className="flex min-w-0 items-start gap-3 rounded-lg bg-white/10 p-3 text-sm leading-snug text-zinc-100 sf:border sf:border-amber-300/15 sf:bg-amber-400/[0.10]">
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-white/70 sf:text-amber-200" aria-hidden />
             <span className="min-w-0">{tr(key)}</span>
           </li>
         ))}

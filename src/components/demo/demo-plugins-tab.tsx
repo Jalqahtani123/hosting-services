@@ -79,7 +79,7 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
           </div>
           <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" onClick={() => apply(createMockFile(files, undefined, fsTaken))} data-testid="demo-files-mock"><Sparkles className="h-4 w-4" aria-hidden /> {tr("demo.files.mock")}</button>
         </div>
-        <ul className="glass-violet mt-3 divide-y divide-violet-200/10 rounded-lg" data-testid="demo-files">
+        <ul className="glass-sand mt-3 divide-y divide-amber-200/10 rounded-lg" data-testid="demo-files">
           {files.map((f) => {
             const on = isEnabled(f);
             const toggleable = isToggleable(f);
