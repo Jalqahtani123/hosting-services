@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { Prisma, type Role } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { requireAnyPermission, rootAdminId, assertAssignableRole, ForbiddenError, normalizePermissions, type StaffPermissionSet } from "@/lib/rbac";

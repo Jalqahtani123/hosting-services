@@ -34,7 +34,7 @@ const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "St
 type Attention = { key: string; label: string; title: string; dot: string };
 
 /** Problems worth a glance on a phone, where the full badges live in the overflow menu: grace period and DNS trouble (a suspension already shows in the title row). */
-function attentionChips(server: CtrlServer, status: string, isStaff: boolean): Attention[] {
+function attentionChips(server: CtrlServer, isStaff: boolean): Attention[] {
   const out: Attention[] = [];
   if (server.billingState === "GRACE_PERIOD") out.push({ key: "grace", label: "Grace", title: "Payment overdue, renew before the grace period ends", dot: "bg-status-offline" });
   if (server.subdomain) {
@@ -54,14 +54,11 @@ function fmtUptime(s: number) {
 
 export function PanelHeader({
   server,
-  status,
   latest,
-  history,
   iconUrl,
   domainSuffix,
   canPower,
   canKill,
-  canSettings,
   isStaff,
   isOwner,
   welcome,
@@ -142,7 +139,7 @@ export function PanelHeader({
       document.removeEventListener("keydown", key);
     };
   }, [menuOpen]);
-  const attention = attentionChips(server, status, isStaff);
+  const attention = attentionChips(server, isStaff);
   const nodeLabel = server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
   const powerBtn = "press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
 

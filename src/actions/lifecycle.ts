@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser, requireAdmin, requireStaff, requireUser } from "@/lib/session";
+import { getSessionUser, requireAdmin, requireUser } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
 import { getServerAccess } from "@/lib/access";
 import { assertServerInScope } from "@/lib/staff-scope";
