@@ -56,8 +56,21 @@ describe("final token sweep", () => {
     expect(bad).toEqual([]);
   });
 
-  it("no backdrop blur anywhere", () => {
-    expect(FILES.filter((f) => /backdrop-blur|backdrop-filter/.test(read(f)))).toEqual([]);
+  // Liquid glass is deliberate: backdrop-filter is allowed ONLY inside the dedicated lg-* utility block of globals.css (and its -webkit- pair).
+  // backdrop-blur-* utility classes and backdrop-filter in any other file or outside that block still fail.
+  const LG_BLOCK = /\/\* @lg-glass:start \*\/[\s\S]*?\/\* @lg-glass:end \*\//;
+  it("no backdrop blur anywhere except the lg-* glass utilities in globals.css", () => {
+    const bad = FILES.filter((f) => {
+      const text = f.replaceAll("\\", "/") === "src/app/globals.css" ? read(f).replace(LG_BLOCK, "") : read(f);
+      return /backdrop-blur|backdrop-filter/.test(text);
+    });
+    expect(bad).toEqual([]);
+  });
+  it("every backdrop-filter in the glass block belongs to an lg-* rule", () => {
+    const block = LG_BLOCK.exec(read("src/app/globals.css"))?.[0] ?? "";
+    const rules = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /backdrop-filter/.test(m[2]) && !/backdrop-filter:\s*none/.test(m[2]));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) for (const sel of r[1].split(",")) expect(sel.trim(), sel).toMatch(/^\.lg-[a-z-]+$/);
   });
 
   it("no purple family outside the allowed files", () => {

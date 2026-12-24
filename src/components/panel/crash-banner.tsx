@@ -14,7 +14,7 @@ export function CrashBanner({ crash, onTool }: { crash: CrashInfo; onTool: (tool
   const loop = !crash.restarted;
   const d = diagnose(crash.kind, crash.restarted, loop);
   return (
-    <div role="alert" data-testid="crash-banner" className="rounded-2xl border border-status-pending/40 bg-status-pending/10 p-4">
+    <div role="alert" data-testid="crash-banner" className="banner-in rounded-2xl border border-status-pending/40 bg-status-pending/10 p-4">
       <div className="flex items-start gap-3">
         <AlertOctagon className="mt-0.5 h-5 w-5 shrink-0 text-status-pending" />
         <div className="min-w-0 flex-1">

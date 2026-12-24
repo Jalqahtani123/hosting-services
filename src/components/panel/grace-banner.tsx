@@ -45,7 +45,7 @@ export function GraceBanner({
   const [ticket, setTicket] = useState(holdTicketId);
   const canRenew = walletBalance >= monthlyPrice;
   return (
-    <div role="alert" className="rounded-2xl border border-status-offline/40 bg-status-offline/10 p-4">
+    <div role="alert" className="banner-in rounded-2xl border border-status-offline/40 bg-status-offline/10 p-4">
       <div className="flex flex-wrap items-start gap-4">
         <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-status-offline" />
         <div className="min-w-0 flex-1">

@@ -138,8 +138,8 @@ function Panel(props: Props) {
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
           <div ref={railBox} role="dialog" aria-modal="true" aria-label="Server menu" className="fixed inset-0 z-50 flex lg:hidden">
-            <div className="h-full">{rail(() => setRailOpen(false))}</div>
-            <div className="flex-1 bg-bg-canvas/80" onClick={() => setRailOpen(false)} />
+            <div className="rail-in h-full">{rail(() => setRailOpen(false))}</div>
+            <div className="fade-in flex-1 bg-bg-canvas/80" onClick={() => setRailOpen(false)} />
           </div>
         )}
         <div className="relative min-w-0 flex-1">

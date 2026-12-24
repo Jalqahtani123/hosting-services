@@ -132,7 +132,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   let n = -1;
   return (
     <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-bg-canvas/55 p-4 pt-[10vh]" onMouseDown={onClose}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Command palette" className="modal-in lg-sheet w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border-subtle px-4">
           <Search className="h-4 w-4 text-text-muted" />
           <input

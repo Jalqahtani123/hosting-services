@@ -55,7 +55,7 @@ export function AppShell({
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 glass-elevated rounded-none border-x-0 border-t-0 shadow-none px-3 sm:px-4 lg:px-8">
+        <header className="lg-bar lg-bar--elevated sticky top-0 z-30 flex h-14 items-center justify-between gap-2 glass-elevated rounded-none border-x-0 border-t-0 shadow-none px-3 sm:px-4 lg:px-8">
           <div className="min-w-0 lg:hidden">
             <Brand name={brand} logoUrl={logoUrl} />
           </div>
@@ -74,7 +74,7 @@ export function AppShell({
             <SignOutButton variant="tab" />
           </FadeScroller>
         </nav>
-        <main id="main" tabIndex={-1} className="flex-1 scroll-mt-14 focus:outline-none! px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>
+        <main id="main" tabIndex={-1} className="page-in flex-1 scroll-mt-14 focus:outline-none! px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>
       </div>
       <GlobalChrome canAdmin={user.role === "ADMIN" || user.role === "STAFF"} />
     </div>

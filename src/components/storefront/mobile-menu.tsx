@@ -40,7 +40,7 @@ export function MobileMenu({ lang, discordUrl, signedIn }: { lang: Lang; discord
       {open && mounted &&
         createPortal(
           <div className="fixed inset-0 z-50 flex lg:hidden" data-storefront dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
-            <div ref={box} id={panelId} role="dialog" aria-modal="true" aria-label={tr("nav.menu.title")} className="glass-elevated flex h-full w-[min(20rem,85vw)] flex-col rounded-none border-y-0 border-s-0 pb-[env(safe-area-inset-bottom)]">
+            <div ref={box} id={panelId} role="dialog" aria-modal="true" aria-label={tr("nav.menu.title")} className="glass-elevated lg-sheet menu-in flex h-full w-[min(20rem,85vw)] flex-col rounded-none border-y-0 border-s-0 pb-[env(safe-area-inset-bottom)]">
               <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2">
                 <span className="display text-lg">{tr("nav.menu")}</span>
                 <button type="button" onClick={close} className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={tr("nav.menu.close")}>
@@ -67,7 +67,7 @@ export function MobileMenu({ lang, discordUrl, signedIn }: { lang: Lang; discord
                 )}
               </div>
             </div>
-            <div className="flex-1 bg-bg-canvas/80" onClick={close} aria-hidden />
+            <div className="fade-in flex-1 bg-bg-canvas/80" onClick={close} aria-hidden />
           </div>,
           document.body,
         )}

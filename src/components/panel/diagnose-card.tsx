@@ -49,7 +49,7 @@ export function DiagnoseCard({
   }
 
   return (
-    <section className="border-b border-border-subtle bg-bg-inset px-3 py-3 sm:px-4" aria-label={dxUi(lang, "title")} data-testid="diagnose-card">
+    <section className="banner-in border-b border-border-subtle bg-bg-inset px-3 py-3 sm:px-4" aria-label={dxUi(lang, "title")} data-testid="diagnose-card">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-text-primary">
           <Stethoscope className="h-4 w-4 text-accent-primary" /> {dxUi(lang, "title")}

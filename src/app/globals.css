@@ -548,3 +548,93 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .service-card[data-allowed="true"] { border-color: rgba(217, 164, 65, 0.45); background: var(--accent-muted); }
 .service-card[data-allowed="false"] { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .service-card { transition: none; } }
+
+/* ══ Motion layer ══
+   Rules: 120-180ms for hover / press / toggle feedback, 180-260ms for drawers, modals, menus and tabs, easing cubic-bezier(0.22, 1, 0.36, 1),
+   no springs. Keyframes move only transform and opacity. Hover feedback transitions may also fade colours (background-color, border-color, color);
+   layout properties (height, padding, margin, top, left...) are never animated, so there is no layout shift. The sliding rail / tool-tab pill
+   (.pill-slide) also transitions width, and the panel resource bars transition width in their own classes. The two infinite loops (skeleton
+   shimmer 1400ms, starting/pending dot 1800ms) are exempt from the duration range. Every keyframe and transition below sits inside prefers-reduced-motion: no-preference, so "reduce" gets the static UI.
+   Enter-only: panels unmount immediately on close, so focus restore, Escape and the focus trap never wait on an animation. ══ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mo-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-rise-back { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes mo-sheet { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-sheet-up { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-slide-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-slide-in-rtl { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-banner { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  @keyframes mo-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes mo-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.75); } }
+
+  /* entrances: opacity + 8px slide, children staggered 30ms apart and capped (the existing .stagger-in delays stop at 210ms) */
+  .page-in, .tab-pane { animation: mo-rise 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .tab-pane[data-dir="1"] { animation: mo-rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .tab-pane[data-dir="-1"] { animation: mo-rise-back 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .stagger-in > * { animation: mo-rise 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .fade-in { animation: mo-fade 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .banner-in { animation: mo-banner 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+  /* dialogs, toasts and palettes */
+  .glass-backdrop { animation: mo-fade 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .glass-sheet, .modal-in, .toast-in { animation: mo-sheet 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .menu-in, .rail-in { animation: mo-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  [dir="rtl"] .menu-in, [dir="rtl"] .rail-in { animation-name: mo-slide-in-rtl; }
+  @media (max-width: 767px) {
+    .glass-sheet { animation: mo-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+  }
+
+  /* sliding pill (rail, tool tabs): the same curve everywhere */
+  .pill-slide { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .glass-switch-thumb { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .glass-toast { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* hover and press feedback */
+  .btn, .btn-primary, .btn-accent, .btn-ghost, .btn-danger, .btn-sand, .btn-sand-ghost, .tab-pill, .press, .lift {
+    transition-property: background-color, border-color, color, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .lift { transition-duration: 180ms; }
+  :where(a:not([class*="transition"])) { transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .data-table tbody tr { transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled):not([aria-disabled="true"]), .btn-primary:hover:not(:disabled):not([aria-disabled="true"]), .btn-accent:hover:not(:disabled):not([aria-disabled="true"]),
+    .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]), .btn-sand:not(:disabled):not([aria-disabled="true"]):hover, .btn-sand-ghost:not(:disabled):not([aria-disabled="true"]):hover { transform: translateY(-1px); }
+    .lift:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  }
+  .btn:active:not(:disabled):not([aria-disabled="true"]), .btn-primary:active:not(:disabled):not([aria-disabled="true"]), .btn-accent:active:not(:disabled):not([aria-disabled="true"]),
+  .btn-ghost:active:not(:disabled):not([aria-disabled="true"]), .btn-danger:active:not(:disabled):not([aria-disabled="true"]), .btn-sand:active:not(:disabled):not([aria-disabled="true"]),
+  .btn-sand-ghost:active:not(:disabled):not([aria-disabled="true"]), .tab-pill:active, .press:active:not(:disabled) { transform: scale(0.97); }
+
+  /* skeleton: a gloss band slides across (transform only, no background repaint) */
+  .skeleton:not(.absolute, .fixed, .sticky) { position: relative; overflow: hidden; animation: none; background: var(--bg-surface); }
+  .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(230, 181, 85, 0.07), transparent); transform: translateX(-100%); animation: mo-shimmer 1400ms cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+  /* status dot: a soft breath, only for things that are still starting / pending */
+  .status-dot-pulse { animation: mo-dot 1800ms ease-in-out infinite; }
+}
+
+/* ══ Liquid glass: light frosted chrome for floating surfaces only ══
+   Headers, drawers, the mobile menu, palettes and toasts. Never on text-heavy content areas, never nested, never full-page. A translucent
+   #11151B, one 8-12px blur, a gold hairline highlight on the top edge and a faint gold sheen. The border itself stays whatever the element
+   already has (so toast kinds keep their tint). Solid var(--bg-surface) wherever blur is unsupported or transparency is reduced. ══ */
+/* @lg-glass:start */
+.lg-surface, .lg-bar, .lg-pill { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14); }
+.lg-sheet { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14), 0 8px 24px rgba(0, 0, 0, 0.4); }
+.lg-surface { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+.lg-bar { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+.lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.lg-pill { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-surface, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-sheet, .lg-bar--elevated { background: var(--bg-elevated); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-bar--canvas { background: var(--bg-canvas); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg-surface, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-sheet, .lg-bar--elevated { background: var(--bg-elevated); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-bar--canvas { background: var(--bg-canvas); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+/* @lg-glass:end */

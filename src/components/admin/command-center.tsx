@@ -8,6 +8,7 @@ import { SortableContext, rectSortingStrategy, arrayMove } from "@dnd-kit/sortab
 import { Cpu, HardDrive, Printer, MemoryStick, ScrollText, UserPlus } from "lucide-react";
 import { useDndSensors, SortableItem, DragHandle } from "@/components/dnd";
 import { ProgressBar } from "@/components/ui/primitives";
+import { CountUp } from "@/components/ui/count-up";
 import { saveAdminLayout } from "@/actions/admin/core";
 import { cn } from "@/lib/utils";
 import type { Gauge } from "@/lib/host-stats";
@@ -115,7 +116,7 @@ export function CommandCenter({
                         <span data-testid="kpi-label" className="eyebrow min-w-0 leading-tight">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-primary" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-border-subtle bg-bg-elevated text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : k.value}</div>
+                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-primary" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-border-subtle bg-bg-elevated text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : <CountUp id={id} value={k.value} />}</div>
                       <div className="mt-1 text-xs text-text-secondary">{k.sub}</div>
                       {k.href && <Link href={k.href} className="mt-2 inline-flex min-h-8 items-center text-xs text-text-secondary hover:text-text-primary">Open →</Link>}
                     </div>
