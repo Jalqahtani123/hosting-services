@@ -621,10 +621,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 /* @lg-glass:start */
 .lg-surface, .lg-bar, .lg-pill { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14); }
 .lg-sheet { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14), 0 8px 24px rgba(0, 0, 0, 0.4); }
-.lg-surface { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
-.lg-bar { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
-.lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }
-.lg-pill { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); backdrop-filter: blur(8px) saturate(1.2); -webkit-backdrop-filter: blur(8px) saturate(1.2); }
+.lg-surface { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+.lg-bar { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+.lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.lg-pill { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); }
 }

@@ -5,6 +5,13 @@ import { useEffect, useLayoutEffect, useState } from "react";
 /** Keys that already played in this browser session. Remounts (tab switches, navigation back) never replay a count-up. */
 const PLAYED = new Set<string>();
 const DURATION_MS = 260;
+let hydrated = false;
+
+/** Called by an always-mounted root client component. Deferred to a timeout so children that mount in the same hydration commit (whose effects run first) still see `hydrated === false`. */
+export function markHydrated() {
+  if (hydrated) return;
+  setTimeout(() => { hydrated = true; }, 0);
+}
 // Layout effects warn on the server in some setups; the server render never runs effects, so fall back to useEffect there.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -39,8 +46,8 @@ export function CountUp({ value, id }: { value: string; id: string }) {
 
   useIsoLayoutEffect(() => {
     if (PLAYED.has(id)) return;
-    if (document.readyState !== "complete") {
-      // mounting during the initial page load = hydration of server HTML that already shows the final value: never reset it to 0 (that would flicker)
+    if (!hydrated) {
+      // mounted as part of the initial hydration of server HTML that already shows the final value: never reset it to 0 (that would flicker)
       PLAYED.add(id);
       return;
     }

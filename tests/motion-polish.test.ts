@@ -115,6 +115,8 @@ describe("liquid glass", () => {
       expect(b).toBeLessThanOrEqual(12);
     }
     expect(glass).toContain("inset 0 1px 0 rgba(217, 164, 65, 0.14)");
+    // lightningcss emits only the -webkit- form when the unprefixed line comes first, so the prefixed line must come FIRST in every blur rule
+    for (const m of glass.matchAll(/(?<!-webkit-)backdrop-filter:\s*blur\(\d+px\) saturate/g)) expect(glass.slice(0, m.index).trimEnd().split(";").at(-2)!, "prefixed line first").toMatch(/^\s*-webkit-backdrop-filter: blur/);
     expect((glass.match(/-webkit-backdrop-filter/g) ?? []).length).toBeGreaterThanOrEqual(5); // pair for every rule + reduced-transparency none
   });
   it("has the solid fallbacks: unsupported backdrop-filter and prefers-reduced-transparency", () => {
@@ -167,7 +169,10 @@ describe("count-up", () => {
     expect(src).toContain("shown ?? value");
     expect(src).toMatch(/\[\]\);\s*\n\s*\n?\s*return <span/); // effect has an empty dependency list: value refreshes never replay it
     expect(src).toMatch(/DURATION_MS = (1[2-9]\d|2[0-5]\d|260);/);
-    expect(src).toContain('document.readyState !== "complete"'); // hard-load hydration never resets the SSR value
+    expect(src).toContain("if (!hydrated)"); // mounted during the initial hydration: keep the SSR value
+    expect(src).toMatch(/setTimeout\(\(\) => \{ hydrated = true; \}, 0\)/); // deferred so same-commit children still see false
+    expect(read("src/components/pwa.tsx")).toContain("markHydrated();"); // set by the always-mounted root ClientBoot (rendered in the root layout)
+    expect(read("src/app/layout.tsx")).toContain("<ClientBoot />");
     expect(src).toContain("tabular-nums");
     expect(read("src/components/admin/command-center.tsx")).toContain("<CountUp id={id} value={k.value} />");
   });
@@ -191,5 +196,13 @@ describe("server panel", () => {
     const status = read("src/components/ui/status.tsx");
     expect(status).toContain('const pulse = status === "STARTING" || status === "INSTALLING" || status === "PENDING"');
     expect(status).not.toContain("animate-pulse");
+  });
+});
+
+describe("panel stacking", () => {
+  it("the server-switcher popover sits above the sticky z-30 glass header and below modals (z-50), the drawer and toasts", () => {
+    const src = read("src/components/panel/server-crumbs.tsx");
+    expect(src).toMatch(/role="listbox" className="absolute start-0 top-full z-40 /);
+    expect(read("src/components/panel/header.tsx")).toContain("lg-bar sticky top-0 z-30");
   });
 });
