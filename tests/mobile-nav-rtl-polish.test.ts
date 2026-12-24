@@ -52,10 +52,27 @@ describe("mobile menu SSR (closed)", () => {
 });
 
 describe("language switch", () => {
-  it("writes the cookie, then plain router.refresh(); the button is never disabled", () => {
+  it("calls the setLocale server action with the explicit target; no client cookie, refresh or disabled state", () => {
     const src = read("src/components/storefront/lang-switch.tsx");
-    expect(src.indexOf("document.cookie")).toBeLessThan(src.indexOf("router.refresh()"));
-    expect(src).not.toMatch(/useTransition|startTransition|disabled=|aria-busy/);
+    expect(src).toContain("onClick={() => void setLocale(next)}");
+    expect(src).not.toMatch(/document\.cookie|router\.refresh|useTransition|startTransition|disabled=|aria-busy|documentElement/);
+  });
+  it("setLocale only accepts en or ar and writes the cookie getLocale reads", async () => {
+    const set = vi.fn();
+    vi.resetModules();
+    vi.doMock("next/headers", () => ({ cookies: async () => ({ set }) }));
+    const { setLocale } = await import("@/actions/locale");
+    await setLocale("ar");
+    await setLocale("en");
+    await setLocale("fr");
+    await setLocale("");
+    await setLocale("AR");
+    expect(set.mock.calls).toEqual([
+      ["lang", "ar", { path: "/", maxAge: 31536000, sameSite: "lax" }],
+      ["lang", "en", { path: "/", maxAge: 31536000, sameSite: "lax" }],
+    ]);
+    expect(read("src/lib/i18n.ts")).toContain('get("lang")');
+    expect(read("src/actions/locale.ts").startsWith('"use server"')).toBe(true);
   });
 });
 
