@@ -126,7 +126,7 @@ describe("billing/top-up constraints are untouched", () => {
     expect(read("src/actions/topup-requests.ts")).toContain("await ensureTopupWebsiteTicket(");
     expect(read("src/actions/topup-requests.ts")).toContain("async function ensureTopupWebsiteTicket(");
   });
-  it("bank-topup-card keeps separate bank-transfer and Discord branches", () => {
+  it("bank-topup-card keeps separate website-ticket and Discord branches", () => {
     const src = read("src/components/wallet/bank-topup-card.tsx");
     expect(src).toContain('created.method === "BANK_TRANSFER"');
     expect(src).toContain('created.method === "DISCORD_TICKET"');

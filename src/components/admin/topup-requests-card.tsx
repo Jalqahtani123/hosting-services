@@ -43,7 +43,7 @@ export function TopupRequestsCard({ requests, currency }: { requests: PendingTop
         <span className="badge border border-border-subtle bg-bg-elevated text-text-secondary" data-testid="topup-pending-count">{requests.length}</span>
       </div>
       {requests.length === 0 ? (
-        <EmptyState testId="topup-empty" icon={<Landmark className="h-6 w-6" />} title="No pending top-ups">Bank-transfer and Discord-ticket requests from customers show up here for approval.</EmptyState>
+        <EmptyState testId="topup-empty" icon={<Landmark className="h-6 w-6" />} title="No pending top-ups">Website-ticket and Discord-ticket requests from customers show up here for approval.</EmptyState>
       ) : (
         <ul className="divide-y divide-border-subtle" data-testid="topup-list">
           {requests.map((r) => (

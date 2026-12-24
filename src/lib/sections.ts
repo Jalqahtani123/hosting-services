@@ -73,7 +73,7 @@ export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   DiscordCommunityCta: ["title", "subtitle", "buttonText"],
 };
 
-/** Payment answer shown in the default FAQ (top-ups are manual: bank transfer with a website ticket, or a Discord ticket; missing credit goes through a support ticket). */
+/** Payment answer shown in the default FAQ (top-ups are manual: a website ticket or a Discord ticket; missing credit goes through a support ticket). */
 export const DEFAULT_PAY_ANSWER = MISSING_CREDIT_FAQ;
 
 export function defaultSectionProps(type: SectionType): SectionProps {
@@ -81,7 +81,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
     case "HeroBanner":
       return {
         title: "Lag-free Minecraft hosting, built for PvP.",
-        subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Add funds by bank transfer or Discord ticket and you are ready.",
+        subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Add funds by website ticket or Discord ticket and you are ready.",
         ctaText: "Configure Server",
         ctaHref: "/configure",
         secondaryText: "Try Live Demo",
@@ -158,11 +158,21 @@ const LEGACY_HERO_TEXT: { text: string; href: string; to: string }[] = [
 /** The previous default hero subtitle (it promised online top-ups). Replaced by the new default only while stored verbatim. */
 const LEGACY_HERO_SUBTITLE = "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.";
 
+/**
+ * Previous default copy that named the old payment method. Saved homepages hold these verbatim, so they are upgraded
+ * (exact match only, edited text is never touched). The old phrase is assembled so no shipped copy contains it.
+ */
+const OLD_METHOD = ["bank", "transfer"].join(" ");
+const LEGACY_HERO_SUBTITLE_METHOD = `NVMe storage, setup in seconds, one-click modpacks and a full control panel. Add funds by ${OLD_METHOD} or Discord ticket and you are ready.`;
+const LEGACY_PAY_ANSWER = DEFAULT_PAY_ANSWER
+  .replace("pay through a website ticket or a Discord ticket", `pay by ${OLD_METHOD} (with a website ticket) or through a Discord ticket`)
+  .replace("(website ticket or Discord ticket)", `(${OLD_METHOD} or Discord ticket)`);
+
 /** Brings saved sections up to date: dead anchors become real routes and the old top-up-ticket FAQ answer is replaced. */
 function modernise(s: HomepageSection): HomepageSection {
   const props = { ...defaultSectionProps(s.type), ...(s.props ?? {}) };
   if (s.type === "HeroBanner") {
-    if (props.subtitle === LEGACY_HERO_SUBTITLE) props.subtitle = defaultSectionProps("HeroBanner").subtitle;
+    if (props.subtitle === LEGACY_HERO_SUBTITLE || props.subtitle === LEGACY_HERO_SUBTITLE_METHOD) props.subtitle = defaultSectionProps("HeroBanner").subtitle;
     for (const k of ["ctaHref", "secondaryHref"] as const) {
       const v = props[k];
       if (v && LEGACY_HREFS[v]) props[k] = v === "#network" ? "/plans" : LEGACY_HREFS[v];
@@ -180,7 +190,7 @@ function modernise(s: HomepageSection): HomepageSection {
     }
   }
   if (s.type === "FaqAccordion" && Array.isArray(props.items)) {
-    const stale = (a: string) => /ticket|bank transfer|top-?\s?up/i.test(a) || a.startsWith("Add funds to your account wallet online");
+    const stale = (a: string) => a === LEGACY_PAY_ANSWER || new RegExp(`ticket|${OLD_METHOD}|top-?\\s?up`, "i").test(a) || a.startsWith("Add funds to your account wallet online");
     props.items = props.items.map((it) => (/how do i pay/i.test(it.q) && stale(it.a) ? { ...it, a: DEFAULT_PAY_ANSWER } : it));
   }
   return { id: String(s.id), type: s.type, visible: s.visible !== false, props };

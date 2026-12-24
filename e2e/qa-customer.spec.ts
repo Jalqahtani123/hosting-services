@@ -46,7 +46,7 @@ test("register a new player through the UI", async ({ page }) => {
   expect(await money(page)).toMatch(/^0 QAR$/);
 });
 
-test("Add Funds modal: bank transfer / Discord ticket only, no Stripe sandbox checkout", async ({ page }) => {
+test("Add Funds modal: website ticket / Discord ticket only, no Stripe sandbox checkout", async ({ page }) => {
   await loginPlayer(page);
   await page.goto(`${BASE}/dashboard/wallet`);
   await page.getByRole("button", { name: /Add Funds/ }).click();

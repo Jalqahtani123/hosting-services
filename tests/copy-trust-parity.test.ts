@@ -14,12 +14,12 @@ import { ALL_PERMISSIONS, NO_PERMISSIONS, maskIp } from "@/lib/rbac-types";
 const read = (p: string) => readFileSync(p, "utf8");
 const ONLINE_CLAIM = /NAPS|online and automatic|top up your wallet online|wallet online/i;
 
-describe("payment story: manual top-ups (bank transfer / Discord ticket), no online checkout", () => {
+describe("payment story: manual top-ups (website ticket / Discord ticket), no online checkout", () => {
   it("the add-funds modal has no online gateway, so no public or admin copy may promise one", () => {
     expect(read("src/components/wallet/topup-modal.tsx")).not.toMatch(/from "@\/(actions|lib)\/[\w-]*(stripe|skipcash|checkout)/i);
     const hero = defaultSectionProps("HeroBanner").subtitle as string;
     expect(hero).not.toMatch(ONLINE_CLAIM);
-    expect(hero).toContain("bank transfer or Discord ticket");
+    expect(hero).toContain("website ticket or Discord ticket");
     expect(String(DEFAULT_SECTION_AR.HeroBanner.subtitle)).not.toMatch(/أونلاين/);
     const arFaq = JSON.stringify(DEFAULT_SECTION_AR.FaqAccordion);
     expect(arFaq).not.toMatch(/أونلاين|NAPS/);
@@ -31,7 +31,7 @@ describe("payment story: manual top-ups (bank transfer / Discord ticket), no onl
     expect(read("src/components/admin/operations.tsx")).not.toContain("credited automatically via Stripe");
     const hint = read("src/components/admin/appearance-builder.tsx");
     expect(hint).not.toContain("Customers add funds online");
-    expect(hint).toContain("bank transfer (with a website ticket) or a Discord ticket");
+    expect(hint).toContain("through a website ticket or a Discord ticket");
     expect(read("src/app/admin/layout.tsx")).toContain('label: "Top-ups & card audit"');
     const page = read("src/app/admin/topups/page.tsx");
     expect(page).toContain('title: "Top-ups & card audit"');

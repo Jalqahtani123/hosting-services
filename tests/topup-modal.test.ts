@@ -28,7 +28,7 @@ describe("Add funds modal", () => {
     expect(out).not.toMatch(/>Pay \d/);
   });
 
-  it("renders the Bank transfer / Discord ticket request flow inside the modal", () => {
+  it("renders the Website ticket / Discord ticket request flow inside the modal", () => {
     const out = html();
     expect(out).toContain('aria-label="Add funds to your wallet"');
     expect(out).toContain('data-testid="topup-modal"');

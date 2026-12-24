@@ -46,7 +46,7 @@ export default async function AdminHome() {
   ]);
   const g = cap.global;
   const [deployCfg, deployPackages] = user.role === "ADMIN" ? await Promise.all([getPlanConfig(), getPackages({ includeHidden: true })]) : [null, []];
-  // manual bank-transfer / Discord-ticket top-ups waiting for the owner (only the ADMIN ever sees or approves these)
+  // manual website-ticket / Discord-ticket top-ups waiting for the owner (only the ADMIN ever sees or approves these)
   const pendingTopups = user.role === "ADMIN"
     ? await prisma.walletTopupRequest.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 50, include: { user: { select: { name: true, email: true } } } })
     : [];
