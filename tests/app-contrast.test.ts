@@ -60,7 +60,9 @@ describe("app-shell scoped contrast lift", () => {
     expect(ratio(hex("#f3f4f6"), strong)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(hex("#f3f4f6"), hex("#ef4444"))).toBeLessThan(4.5); // the old fill that failed at 3.42
     const hover = strong.map((c) => Math.round(c * 0.9)) as Rgb;
-    expect(ratio(hex("#f3f4f6"), hover)).toBeGreaterThanOrEqual(4.5);
+    // brightness-90 is a filter: it darkens the label as well as the fill.
+    const hoverText = hex("#f3f4f6").map((c) => Math.round(c * 0.9)) as Rgb;
+    expect(ratio(hoverText, hover)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("only AppShell and ServerPanel roots carry data-app", () => {

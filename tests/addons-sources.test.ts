@@ -240,6 +240,15 @@ describe("unified browse", () => {
     expect(we[0].source).toBe("modrinth");
   });
 
+  it("keeps projects whose titles have no ASCII letters apart (they must not hide each other)", async () => {
+    mockFetch(() => json({ hits: [
+      { slug: "ar-one", title: "إضافة أولى", description: "Arabic one", downloads: 5000, server_side: "required", client_side: "unsupported" },
+      { slug: "ar-two", title: "إضافة ثانية", description: "Arabic two", downloads: 4000, server_side: "required", client_side: "unsupported" },
+    ] }));
+    const { projects } = await browseAddons(input);
+    expect(projects.filter((p) => p.slug === "ar-one" || p.slug === "ar-two")).toHaveLength(2);
+  });
+
   it("falls back gracefully when Modrinth is down", async () => {
     mockFetch(() => new Response("nope", { status: 503 }));
     const { projects, notes } = await browseAddons(input);
