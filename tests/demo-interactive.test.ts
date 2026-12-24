@@ -88,7 +88,7 @@ describe("demo i18n and banner", () => {
     expect(en).toContain('data-testid="demo-banner"');
     expect(en).toContain("Interactive Demo Mode — Simulated Server (No Account Required)");
     expect(en).toContain("live temporary sandbox");
-    expect(en).toContain("Sandbox: servers can&#x27;t be started or stopped in the demo.");
+    expect(en).toContain("This demo server is already running. Sandbox: power controls (Start, Restart, Stop) are switched off in the demo.");
     expect(en).toContain("never saved to a real server");
     const ar = html("ar");
     expect(ar).toContain('data-testid="demo-banner"');
@@ -247,7 +247,7 @@ describe("no power controls: the panel is browse and sandbox only", () => {
       const btn = html.match(new RegExp(`<button[^>]*data-testid="demo-power-${id}"[^>]*>`))?.[0] ?? "";
       expect(btn, id).toMatch(/\sdisabled(=""|\s|>)/);
       expect(btn, id).toContain('aria-disabled="true"');
-      expect(btn, id).toContain('title="Sandbox: servers can&#x27;t be started or stopped in the demo."');
+      expect(btn, id).toContain('title="This demo server is already running. Sandbox: power controls (Start, Restart, Stop) are switched off in the demo."');
       expect(btn, id).toContain('aria-describedby="demo-power-note"');
     }
     expect(html).toContain('data-testid="demo-power-note"');

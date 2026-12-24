@@ -24,7 +24,7 @@ export default async function TermsPage() {
       </PolicySection>
 
       <PolicySection title="2. Wallet and payments">
-        <p>Prices are in {s.currency} (QAR). You add money to your {name} wallet online with Apple Pay, Google Pay, NAPS or card, and your balance updates automatically once the payment is confirmed. Payments are handled by our payment providers; we never see or store your full card number.</p>
+        <p>Prices are in {s.currency} (QAR). You add money to your {name} wallet by bank transfer, opening a ticket on the website or on Discord, and your balance is credited once our staff confirm the payment. We never see or store your full card number.</p>
         <p>Wallet balance is store credit for {name} services. It is not a bank account, it earns nothing, and it cannot be transferred to another customer or withdrawn as cash except as described in the <a href="/refunds" className="text-brand hover:underline">Refund Policy</a>.</p>
         <p>If you were charged but your balance did not change, open a Support Ticket with your payment reference, the exact amount and time, the payment method, a screenshot of the receipt and your account email. We check every claim against the payment provider before crediting it.</p>
       </PolicySection>

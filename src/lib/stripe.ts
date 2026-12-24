@@ -6,7 +6,7 @@ import { requestOrigin } from "./request-origin";
 import { cardFromStripeCharge, type CardInfo } from "./topup-audit";
 
 /**
- * Online top-ups through Stripe Checkout (Apple Pay / Google Pay / cards are shown on Stripe's own
+ * Online top-ups through Stripe Checkout (wallets and cards are shown on Stripe's own
  * hosted page — no card fields are ever rendered on this site). Disabled unless both keys are set:
  *   STRIPE_SECRET_KEY=sk_live_…   STRIPE_WEBHOOK_SECRET=whsec_…
  */
@@ -18,7 +18,7 @@ function form(data: Record<string, string | number>) {
   return new URLSearchParams(Object.entries(data).map(([k, v]) => [k, String(v)])).toString();
 }
 
-/** Creates a hosted Checkout Session in QAR. Payment methods are left automatic so Apple Pay / Google Pay / cards appear per device. */
+/** Creates a hosted Checkout Session in QAR. Payment methods are left automatic so supported wallets and cards appear per device. */
 export async function createCheckoutSession(user: { id: string; email: string }, amount: number): Promise<string> {
   const currency = GATEWAY_CURRENCY;
   const origin = await requestOrigin();

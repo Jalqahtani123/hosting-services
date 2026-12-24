@@ -7,6 +7,11 @@ export const UPTIME_MAX_DAYS = 30;
 /** Sampled minutes required in total: at least half of the minimum window must actually have been measured. */
 const MIN_TOTAL_MINUTES = UPTIME_MIN_DAYS * 720;
 
+/** Days that hold at least one measured minute (what "Collecting data (N of 30 days)" counts). */
+export function sampledDays(rows: readonly Pick<UptimeRow, "totalMinutes">[]): number {
+  return rows.filter((r) => r.totalMinutes > 0).length;
+}
+
 export type UptimeRow = { day: Date; upMinutes: number; totalMinutes: number };
 export type UptimeSummary = { pct: number; days: number };
 

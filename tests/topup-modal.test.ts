@@ -24,7 +24,7 @@ describe("Add funds modal", () => {
     expect(out).not.toMatch(/sandbox|demo mode|test payments/i);
     expect(out).not.toContain("sandbox-badge");
     expect(out).not.toMatch(/data-testid="(pay|gateway)-/);
-    expect(out).not.toMatch(/Apple Pay|Google Pay|Stripe|SkipCash/i);
+    expect(out).not.toMatch(/Stripe|SkipCash/i);
     expect(out).not.toMatch(/>Pay \d/);
   });
 

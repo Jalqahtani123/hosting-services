@@ -246,9 +246,24 @@ export function ramStops(cfg: Pick<PlanConfig, "minRamGb" | "maxRamGb" | "ramSte
 
 export type Workload = { key: "small" | "medium" | "large"; en: string; ar: string };
 
-export function workloadFor(ramGb: number): Workload {
-  if (ramGb <= 4) return { key: "small", en: "Best for 2–8 friends & Vanilla/Paper SMP", ar: "مناسب لـ 2–8 أصدقاء وسيرفر Vanilla/Paper SMP" };
-  if (ramGb <= 10) return { key: "medium", en: "Best for 15–35 players, BoxPvP & 30+ plugins", ar: "مناسب لـ 15–35 لاعباً وBoxPvP وأكثر من 30 إضافة" };
+/**
+ * "What this RAM suits" line. With `cfg` the recommended player range is clamped to the slots this RAM grants
+ * (ram x maxPlayersPerGb), so it never promises more players than the plan allows.
+ */
+export function workloadFor(ramGb: number, cfg?: Pick<PlanConfig, "maxPlayersPerGb">): Workload {
+  const slots = cfg ? Math.max(1, Math.round(ramGb * cfg.maxPlayersPerGb)) : Infinity;
+  const range = (lo: number, hi: number) => {
+    const top = Math.min(hi, slots);
+    return top > lo ? { en: `${lo}–${top}`, ar: `${lo}–${top}`, one: false } : { en: `up to ${top}`, ar: `حتى ${top}`, one: top === 1 };
+  };
+  if (ramGb <= 4) {
+    const r = range(2, 8);
+    return { key: "small", en: `Best for ${r.en} ${r.one ? "friend" : "friends"} & Vanilla/Paper SMP`, ar: `مناسب لـ ${r.ar} أصدقاء وسيرفر Vanilla/Paper SMP` };
+  }
+  if (ramGb <= 10) {
+    const r = range(15, 35);
+    return { key: "medium", en: `Best for ${r.en} ${r.one ? "player" : "players"}, BoxPvP & 30+ plugins`, ar: `مناسب لـ ${r.ar} لاعباً وBoxPvP وأكثر من 30 إضافة` };
+  }
   return { key: "large", en: "Best for heavy modpacks & large worlds", ar: "مناسب للمودباكات الثقيلة والعوالم الكبيرة" };
 }
 

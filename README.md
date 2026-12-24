@@ -1,6 +1,6 @@
 # Minecraft Hosting Platform
 
-A Minecraft server hosting & management panel for selling servers from your own ZimaOS box. It has a visual storefront (English / Arabic RTL), wallet billing (automated online payments: Stripe Apple Pay / Google Pay, SkipCash NAPS / Visa / Mastercard, with printable receipts), live slot/RAM capacity, a full server control panel for customers, and a drag-and-drop admin panel.
+A Minecraft server hosting & management panel for selling servers from your own ZimaOS box. It has a visual storefront (English / Arabic RTL), wallet billing (bank-transfer top-ups confirmed by staff, with printable receipts), live slot/RAM capacity, a full server control panel for customers, and a drag-and-drop admin panel.
 
 **Stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · Prisma 6 + PostgreSQL 16 · Auth.js v5 (Google, Apple, Discord, email/password + TOTP 2FA) · @dnd-kit · Docker
 

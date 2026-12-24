@@ -127,7 +127,7 @@ export function searchScopes(viewer: NavViewer) {
 const SEGMENT_LABEL: Record<string, string> = {
   dashboard: "Dashboard", admin: "Admin", servers: "Servers", deploy: "Deploy", wallet: "Wallet", support: "Support", account: "Account",
   users: "Users", tickets: "Tickets", network: "Network", ports: "Ports", plans: "Plans", presets: "Presets", appearance: "Appearance",
-  settings: "Promos & growth", operations: "Operations", audit: "Audit log", crafty: "Crafty", receipts: "Receipts",
+  settings: "Promos & growth", operations: "Operations", audit: "Audit log", crafty: "Crafty", receipts: "Receipts", topups: "Top-ups",
   reports: "Reports", monthly: "Monthly report", view: "Inspect",
 };
 export const TOOL_CRUMB: Record<string, string> = {

@@ -8,7 +8,7 @@ import { dateTime, cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/money";
 import { buildTopupWhere, maskedCardLabel, type CreditStatus, type TopupFilter } from "@/lib/topup-audit";
 
-export const metadata: Metadata = { title: "Wallet Top-Ups & Card Audit" };
+export const metadata: Metadata = { title: "Top-ups & card audit" };
 
 const PAGE = 50;
 
@@ -42,7 +42,7 @@ export default async function TopupsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Wallet Top-Ups & Card Audit">Every online and manual top-up with the card brand and last 4 digits only. Full card numbers are never stored. {total} record(s).</PageHeader>
+      <PageHeader title="Top-ups & card audit">Every online and manual top-up with the card brand and last 4 digits only. Full card numbers are never stored. {total} record(s).</PageHeader>
       <form className="flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={sp.q ?? ""} className="input min-w-0 basis-full sm:max-w-md sm:flex-1 sm:basis-0" placeholder="Card last 4 (•••• 1234), email, username, QAR amount, reference…" aria-label="Search top-ups" data-testid="topup-search" />
         {filter === "uncredited" && <input type="hidden" name="filter" value="uncredited" />}

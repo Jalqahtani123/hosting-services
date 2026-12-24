@@ -28,7 +28,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: m.prisma }));
 vi.mock("@/lib/session", () => ({ requireUser: m.requireUser, requireAdmin: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
 vi.mock("@/lib/notify", () => ({ notifyUser: vi.fn() }));
-vi.mock("@/lib/settings", () => ({ getSettings: async () => ({ currency: "QAR", brandName: "DriftPVP", discordInviteUrl: "https://discord.gg/abc", minTopUp: 1000 }) }));
+vi.mock("@/lib/settings", () => ({ getSettings: async () => ({ currency: "QAR", brandName: "DriftPVP", discordInviteUrl: "https://discord.gg/driftpvp", minTopUp: 1000 }) }));
 vi.mock("@/lib/wallet", () => ({ adjustWallet: vi.fn() }));
 vi.mock("@/lib/request-origin", () => ({ linkBase: async () => "https://panel.example.test" }));
 vi.mock("@/lib/topup", () => ({ validateTopUpAmount: () => null }));
@@ -190,7 +190,7 @@ describe("request creation", () => {
 });
 
 // useState order in BankTopupCard: 0 method, 1 amount, 2 ask, 3 created, 4 copied, 5 destination, 6 website.
-const created = (method: "BANK_TRANSFER" | "DISCORD_TICKET") => ({ code: "DP-7K3M", email: "cust@example.com", amount: 5000, method, discordUrl: "https://discord.gg/abc", ticket: null });
+const created = (method: "BANK_TRANSFER" | "DISCORD_TICKET") => ({ code: "DP-7K3M", email: "cust@example.com", amount: 5000, method, discordUrl: "https://discord.gg/driftpvp", ticket: null });
 const TICKET42 = { ticketId: 42, url: "/dashboard/support?ticket=42", existing: false };
 const card = (overrides: Record<number, unknown> = {}) => {
   hook.overrides = overrides;
