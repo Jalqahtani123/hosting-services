@@ -11,7 +11,7 @@ import type { CtrlServer } from "../server/types";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 const ICON = { good: CheckCircle2, info: Info, warn: TriangleAlert, bad: Flame };
-const TONE = { good: "text-zinc-200 border-white/20", info: "text-zinc-300 border-white/15", warn: "text-amber-300 border-amber-500/30", bad: "text-red-300 border-red-500/30" };
+const TONE = { good: "text-text-primary border-border-strong", info: "text-text-secondary border-border-strong", warn: "text-status-pending border-status-pending/30", bad: "text-status-offline border-status-offline/30" };
 
 export function LagProfilerTool({ server, history, onTool, running }: { server: CtrlServer; history: Telemetry[]; onTool: (tool: string) => void; running: boolean }) {
   const { run, pending } = useAction();
@@ -52,20 +52,20 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
         last few minutes of live data, so leave this open while players are online.
       </ToolHeader>
       {!report ? (
-        <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse motion-reduce:animate-none rounded-2xl bg-white/5" />)}</div>
+        <div className="grid gap-3 md:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse motion-reduce:animate-none rounded-2xl bg-bg-elevated" />)}</div>
       ) : (
         <>
           <PanelCard className="flex flex-wrap items-center gap-6" >
             <div className="relative flex h-28 w-28 items-center justify-center" data-testid="lag-score">
               <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke={report.score >= 85 ? "#34d399" : report.score >= 60 ? "#fbbf24" : "#f87171"} strokeWidth="3" strokeDasharray={`${running ? report.score : 0} 100`} strokeLinecap="round" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke={report.score >= 85 ? "var(--status-online)" : report.score >= 60 ? "var(--status-pending)" : "var(--status-offline)"} strokeWidth="3" strokeDasharray={`${running ? report.score : 0} 100`} strokeLinecap="round" />
               </svg>
-              <span className="text-3xl font-semibold tabular-nums text-white">{running ? report.score : "–"}</span>
+              <span className="text-3xl font-semibold tabular-nums text-text-primary">{running ? report.score : "–"}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xl font-semibold text-white">{running ? report.verdict : "Server offline"}</div>
-              <div className="text-sm text-zinc-400">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
+              <div className="text-xl font-semibold text-text-primary">{running ? report.verdict : "Server offline"}</div>
+              <div className="text-sm text-text-secondary">{history.length} live samples analysed · {running ? "server online" : "server offline, start it for TPS & memory readings"}</div>
             </div>
             {ctx?.hasSpark ? (
               <button className="btn-ghost" disabled={pending || !running} onClick={() => run(() => runSparkProfiler(server.id), { refresh: false })}>
@@ -82,9 +82,9 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
                 <div key={i} className={cn("flex items-start gap-3 rounded-xl border bg-surface p-4", TONE[f.severity])}>
                   <Icon className="mt-0.5 h-5 w-5 shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-white">{f.title}</div>
-                    <div className="text-sm text-zinc-300">{f.detail}</div>
-                    {f.fix && <div className="mt-1 text-sm text-zinc-400">💡 {f.fix}</div>}
+                    <div className="font-semibold text-text-primary">{f.title}</div>
+                    <div className="text-sm text-text-secondary">{f.detail}</div>
+                    {f.fix && <div className="mt-1 text-sm text-text-secondary">💡 {f.fix}</div>}
                   </div>
                   {f.tool && f.severity !== "good" && <button className="btn-ghost btn-sm shrink-0" onClick={() => onTool(f.tool!)}>Fix it →</button>}
                 </div>

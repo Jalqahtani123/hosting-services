@@ -33,19 +33,19 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
         one for {server.version}.
       </ToolHeader>
       <PanelCard className="space-y-3">
-        <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
+        <div className="flex items-center gap-1.5 text-sm font-semibold text-text-primary">
           Choose a Java version
           <HelpTip label="Which Java version should I pick?">Newer Minecraft versions need newer Java (1.21 needs Java 21, 1.18–1.20 need Java 17, older ones run on Java 8 or 11). A wrong choice can stop the server from starting, if in doubt leave it on Automatic.</HelpTip>
         </div>
         <button
           disabled={!canEdit || pending}
           onClick={() => run(() => setJavaVersion(server.id, null))}
-          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-left", isAuto ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
+          className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-start", isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-line hover:bg-bg-elevated")}
         >
-          <span className="mt-0.5 font-mono text-sm font-semibold text-ice">AUTO</span>
+          <span className="mt-0.5 font-mono text-sm font-semibold text-accent-primary">AUTO</span>
           <span>
-            <span className="block font-semibold text-white">Automatic (recommended). Java {auto}</span>
-            <span className="text-xs text-zinc-400">Always uses the right Java for your Minecraft version.</span>
+            <span className="block font-semibold text-text-primary">Automatic (recommended). Java {auto}</span>
+            <span className="text-xs text-text-secondary">Always uses the right Java for your Minecraft version.</span>
           </span>
         </button>
         <div className="grid gap-2 md:grid-cols-2">
@@ -54,36 +54,36 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
               key={v}
               disabled={!canEdit || pending}
               onClick={() => run(() => setJavaVersion(server.id, v))}
-              className={cn("rounded-xl border p-3 text-left", server.javaVersion === v && !isAuto ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
+              className={cn("rounded-xl border p-3 text-start", server.javaVersion === v && !isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-line hover:bg-bg-elevated")}
             >
-              <span className="block font-semibold text-white">
-                Java {v} {v === auto && <span className="badge ml-1 bg-ice/10 text-ice">best match</span>}
+              <span className="block font-semibold text-text-primary">
+                Java {v} {v === auto && <span className="badge ms-1 bg-accent-muted text-accent-primary">best match</span>}
               </span>
-              <span className="text-xs text-zinc-400">{JAVA_INFO[v]}</span>
+              <span className="text-xs text-text-secondary">{JAVA_INFO[v]}</span>
             </button>
           ))}
         </div>
         {raised && (
-          <p className="rounded-xl bg-white/[0.06] px-3 py-2 text-sm text-zinc-300" data-testid="proxy-java-raised">
+          <p className="rounded-xl bg-bg-elevated px-3 py-2 text-sm text-text-secondary" data-testid="proxy-java-raised">
             Your Velocity version needs Java {imageJava(proxyMin)}; it is raised automatically (Java {current} will be used).
           </p>
         )}
-        <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-ice/10 text-ice" : "bg-ember/10 text-amber-300")}>
+        <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-accent-muted text-accent-primary" : "bg-status-pending/10 text-status-pending")}>
           {compat.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />} {compat.message}
         </p>
         {server.provisioner !== "DOCKER" && server.provisioner !== "MOCK" && (
-          <p className="text-xs text-zinc-500">Java switching applies to servers hosted on this machine. Remote panel servers use their egg&apos;s Java image.</p>
+          <p className="text-xs text-text-secondary">Java switching applies to servers hosted on this machine. Remote panel servers use their egg&apos;s Java image.</p>
         )}
       </PanelCard>
       <PanelCard className="space-y-3">
-        <h3 className="font-semibold text-white">Performance flags (advanced)</h3>
-        <p className="text-sm text-zinc-400">Extra Java settings that reduce lag spikes. The default (Aikar&apos;s flags) is right for almost everyone.</p>
+        <h3 className="font-semibold text-text-primary">Performance flags (advanced)</h3>
+        <p className="text-sm text-text-secondary">Extra Java settings that reduce lag spikes. The default (Aikar&apos;s flags) is right for almost everyone.</p>
         {JVM_PRESETS.map((p) => (
-          <label key={p.value} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3", preset === p.value ? "border-ice/50 bg-white/[0.08]" : "border-line")}>
-            <input type="radio" name="jvm" checked={preset === p.value} onChange={() => setPreset(p.value)} className="mt-1 accent-ice" />
+          <label key={p.value} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3", preset === p.value ? "border-accent-primary/50 bg-bg-elevated" : "border-line")}>
+            <input type="radio" name="jvm" checked={preset === p.value} onChange={() => setPreset(p.value)} className="mt-1 accent-accent-primary" />
             <span>
-              <span className="block text-sm font-semibold text-white">{p.label}</span>
-              <span className="text-xs text-zinc-400">{p.description}</span>
+              <span className="block text-sm font-semibold text-text-primary">{p.label}</span>
+              <span className="text-xs text-text-secondary">{p.description}</span>
             </span>
           </label>
         ))}

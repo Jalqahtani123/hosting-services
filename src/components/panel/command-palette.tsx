@@ -28,13 +28,13 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
     onClose();
   };
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-bg-canvas/80 p-4 pt-[12vh]" onMouseDown={onClose}>
       <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-line px-4">
-          <Search className="h-4 w-4 text-zinc-500" />
+          <Search className="h-4 w-4 text-text-secondary" />
           <input
             ref={input}
-            className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-zinc-500"
+            className="w-full bg-transparent py-3 text-sm text-text-primary outline-none placeholder:text-text-secondary"
             placeholder="Search tools… (e.g. whitelist, world, java)"
             value={q}
             onChange={(e) => {
@@ -52,7 +52,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
               else if (e.key === "Escape") onClose();
             }}
           />
-          <kbd className="rounded border border-line px-1.5 text-[10px] text-zinc-400">ESC</kbd>
+          <kbd className="rounded border border-line px-1.5 text-[10px] text-text-secondary">ESC</kbd>
         </div>
         <ul className="max-h-80 overflow-y-auto p-2 scrollbar-thin">
           {results.map((t, idx) => {
@@ -63,16 +63,16 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
                 <button
                   onMouseEnter={() => setI(idx)}
                   onClick={() => pick(t.id)}
-                  className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm", idx === i ? "bg-white/[0.06] text-white" : "text-zinc-300", lock && "opacity-50")}
+                  className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm", idx === i ? "bg-bg-elevated text-text-primary" : "text-text-secondary", lock && "opacity-50")}
                 >
-                  <Icon className="h-4 w-4 text-ice" />
+                  <Icon className="h-4 w-4 text-accent-primary" />
                   <span className="flex-1">{t.label}</span>
-                  {lock ? <Lock className="h-3.5 w-3.5" /> : <span className="text-[10px] uppercase text-zinc-500">{t.group}</span>}
+                  {lock ? <Lock className="h-3.5 w-3.5" /> : <span className="text-[10px] uppercase text-text-secondary">{t.group}</span>}
                 </button>
               </li>
             );
           })}
-          {!results.length && <li className="px-3 py-6 text-center text-sm text-zinc-500">No tool matches “{q}”.</li>}
+          {!results.length && <li className="px-3 py-6 text-center text-sm text-text-secondary">No tool matches “{q}”.</li>}
         </ul>
       </div>
     </div>

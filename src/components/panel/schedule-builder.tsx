@@ -148,8 +148,8 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
-        <div className="flex items-center gap-2 text-sm text-zinc-300">
-          <Clock className="h-4 w-4 text-ice" /> Doha time now <span className="font-mono text-base font-semibold tabular-nums text-white" data-testid="qatar-clock">{qatarNow}</span>
+        <div className="flex items-center gap-2 text-sm text-text-secondary">
+          <Clock className="h-4 w-4 text-accent-primary" /> Doha time now <span className="font-mono text-base font-semibold tabular-nums text-text-primary" data-testid="qatar-clock">{qatarNow}</span>
         </div>
         {canEdit && (
           <button className="btn-primary btn-sm" onClick={() => setDraft(blank())} data-testid="new-schedule">
@@ -169,23 +169,23 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               <div key={t.id} className={cn("rounded-2xl border border-line bg-surface p-4", !t.enabled && "opacity-60")}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="truncate font-semibold text-white">{t.name}</div>
-                    <div className="text-sm text-zinc-400">{describeCron(t.cron)}</div>
+                    <div className="truncate font-semibold text-text-primary">{t.name}</div>
+                    <div className="text-sm text-text-secondary">{describeCron(t.cron)}</div>
                   </div>
-                  <span className="badge shrink-0 bg-white/10">{t.action === "COMMAND" && t.payload === "save-all" ? "SAVE" : t.action}</span>
+                  <span className="badge shrink-0 bg-bg-elevated">{t.action === "COMMAND" && t.payload === "save-all" ? "SAVE" : t.action}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                   {t.enabled ? (
-                    <span className="rounded-full bg-ice/10 px-2 py-0.5 text-ice tabular-nums">Next in {countdown(next, now)}</span>
+                    <span className="rounded-full bg-accent-muted px-2 py-0.5 text-accent-primary tabular-nums">Next in {countdown(next, now)}</span>
                   ) : (
-                    <span className="rounded-full bg-white/5 px-2 py-0.5 text-zinc-400">Paused</span>
+                    <span className="rounded-full bg-bg-elevated px-2 py-0.5 text-text-secondary">Paused</span>
                   )}
                   {kids.map((k) => (
-                    <span key={k.id} className="inline-flex items-center gap-1 rounded-full bg-ember/10 px-2 py-0.5 text-amber-300">
+                    <span key={k.id} className="inline-flex items-center gap-1 rounded-full bg-status-pending/10 px-2 py-0.5 text-status-pending">
                       <BellRing className="h-3 w-3" /> {k.name.match(/(\d+) min warning$/)?.[1] ?? "?"} min
                     </span>
                   ))}
-                  {t.lastRunAt && <span className="text-zinc-500">Last: {dateTime(t.lastRunAt)} · {t.lastResult}</span>}
+                  {t.lastRunAt && <span className="text-text-secondary">Last: {dateTime(t.lastRunAt)} · {t.lastResult}</span>}
                 </div>
                 {canEdit && (
                   <div className="mt-3 flex gap-1">
@@ -202,7 +202,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                     >
                       {t.enabled ? <><Pause className="h-3.5 w-3.5" /> Pause</> : <><Play className="h-3.5 w-3.5" /> Resume</>}
                     </button>
-                    <button className="btn-ghost btn-sm hover:!text-red-300" onClick={async () => (await confirm({ title: `Delete "${t.name}"?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))} aria-label={`Delete schedule ${t.name}`} title="Delete schedule"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button className="btn-ghost btn-sm hover:!text-status-offline" onClick={async () => (await confirm({ title: `Delete "${t.name}"?`, confirmLabel: "Delete schedule" })) && run(() => deleteTask(serverId, t.id))} aria-label={`Delete schedule ${t.name}`} title="Delete schedule"><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 )}
               </div>
@@ -226,9 +226,9 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               <span className="label">1 · What should happen?</span>
               <div className="grid gap-2 sm:grid-cols-3">
                 {ACTIONS.map((a) => (
-                  <button type="button" key={a.id} onClick={() => setDraft({ ...draft, action: a.id })} className={cn("rounded-xl border p-3 text-left text-sm transition", draft.action === a.id ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-300 hover:border-white/30")}>
+                  <button type="button" key={a.id} onClick={() => setDraft({ ...draft, action: a.id })} className={cn("rounded-xl border p-3 text-start text-sm transition", draft.action === a.id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:border-border-strong")}>
                     <div className="font-semibold">{a.label}</div>
-                    <div className="text-xs text-zinc-400">{a.hint}</div>
+                    <div className="text-xs text-text-secondary">{a.hint}</div>
                   </button>
                 ))}
               </div>
@@ -241,7 +241,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               <span className="label">2 · When? (Doha / Qatar time)</span>
               <div className="mb-3 flex flex-wrap gap-1.5">
                 {([["daily", "Every day"], ["weekly", "Specific days"], ["every", "Every few hours"], ["cron", "Advanced (cron)"]] as const).map(([m, l]) => (
-                  <button type="button" key={m} onClick={() => setDraft({ ...draft, mode: m })} className={cn("rounded-full border px-3 py-1 text-sm", draft.mode === m ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-300")}>{l}</button>
+                  <button type="button" key={m} onClick={() => setDraft({ ...draft, mode: m })} className={cn("rounded-full border px-3 py-1 text-sm", draft.mode === m ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")}>{l}</button>
                 ))}
               </div>
               {(draft.mode === "daily" || draft.mode === "weekly") && (
@@ -249,14 +249,14 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                   <input type="time" className="input w-36 font-mono" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Time" />
                   {draft.mode === "weekly" &&
                     DAYS.map((d, i) => (
-                      <button type="button" key={d} onClick={() => setDraft({ ...draft, days: draft.days.includes(i) ? draft.days.filter((x) => x !== i) : [...draft.days, i] })} className={cn("h-9 w-11 rounded-lg border text-sm", draft.days.includes(i) ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-400")}>{d}</button>
+                      <button type="button" key={d} onClick={() => setDraft({ ...draft, days: draft.days.includes(i) ? draft.days.filter((x) => x !== i) : [...draft.days, i] })} className={cn("h-9 w-11 rounded-lg border text-sm", draft.days.includes(i) ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")}>{d}</button>
                     ))}
                 </div>
               )}
               {draft.mode === "every" && (
                 <div className="flex flex-wrap gap-1.5">
                   {[1, 2, 3, 4, 6, 8, 12].map((h) => (
-                    <button type="button" key={h} onClick={() => setDraft({ ...draft, hours: h })} className={cn("rounded-lg border px-3 py-1.5 text-sm", draft.hours === h ? "border-ice/50 bg-white/[0.08] text-white" : "border-line text-zinc-300")}>{h === 1 ? "Hourly" : `${h} h`}</button>
+                    <button type="button" key={h} onClick={() => setDraft({ ...draft, hours: h })} className={cn("rounded-lg border px-3 py-1.5 text-sm", draft.hours === h ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")}>{h === 1 ? "Hourly" : `${h} h`}</button>
                   ))}
                 </div>
               )}
@@ -268,25 +268,25 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                 <span className="label">3 · Warn players first</span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {WARNINGS.map((m) => (
-                    <button type="button" key={m} onClick={() => setDraft({ ...draft, warnings: draft.warnings.includes(m) ? draft.warnings.filter((x) => x !== m) : [...draft.warnings, m] })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm", draft.warnings.includes(m) ? "border-amber-400/60 bg-ember/10 text-amber-200" : "border-line text-zinc-400")}>
+                    <button type="button" key={m} onClick={() => setDraft({ ...draft, warnings: draft.warnings.includes(m) ? draft.warnings.filter((x) => x !== m) : [...draft.warnings, m] })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm", draft.warnings.includes(m) ? "border-status-pending/60 bg-status-pending/10 text-status-pending" : "border-line text-text-secondary")}>
                       <BellRing className="h-3.5 w-3.5" /> {m} min
                     </button>
                   ))}
                   {draft.action === "RESTART" && (
-                    <span className="ml-2"><Toggle checked={draft.warn10s} onChange={(v) => setDraft({ ...draft, warn10s: v })} label="10-second final countdown" /></span>
+                    <span className="ms-2"><Toggle checked={draft.warn10s} onChange={(v) => setDraft({ ...draft, warn10s: v })} label="10-second final countdown" /></span>
                   )}
                 </div>
-                <p className="mt-1 text-xs text-zinc-500">Players see “⚠ Server {draft.action === "RESTART" ? "restarting" : draft.action === "STOP" ? "shutting down" : "backing up"} in 5 minutes!” in chat.</p>
+                <p className="mt-1 text-xs text-text-secondary">Players see “⚠ Server {draft.action === "RESTART" ? "restarting" : draft.action === "STOP" ? "shutting down" : "backing up"} in 5 minutes!” in chat.</p>
               </div>
             )}
 
-            <div className="rounded-xl border border-line bg-white/5 p-3 text-sm" data-testid="schedule-preview">
+            <div className="rounded-xl border border-line bg-bg-elevated p-3 text-sm" data-testid="schedule-preview">
               {preview && "error" in preview ? (
-                <span className="text-amber-300">{preview.error}</span>
+                <span className="text-status-pending">{preview.error}</span>
               ) : preview ? (
                 <>
-                  <div className="text-white">{preview.text}</div>
-                  <div className="text-xs text-zinc-400 tabular-nums">Next run {preview.next ? `${dateTime(preview.next.toISOString())} · in ${countdown(preview.next, now)}` : "-"} · <span className="font-mono">{preview.cron}</span></div>
+                  <div className="text-text-primary">{preview.text}</div>
+                  <div className="text-xs text-text-secondary tabular-nums">Next run {preview.next ? `${dateTime(preview.next.toISOString())} · in ${countdown(preview.next, now)}` : "-"} · <span className="font-mono">{preview.cron}</span></div>
                 </>
               ) : null}
             </div>

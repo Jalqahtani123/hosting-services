@@ -45,32 +45,32 @@ export function LeftRail({
   const icon = useImageOk(iconUrl);
   const { ref: navRef, box, animate } = useSlidingPill(tool);
   return (
-    <aside className="glass-surface flex h-full w-64 flex-col rounded-none border-y-0 border-l-0">
+    <aside className="glass-surface flex h-full w-64 flex-col rounded-none border-y-0 border-s-0">
       <div className="relative border-b border-line p-3">
         {onClose && (
-          <button className="absolute right-2 top-2 rounded p-1 text-zinc-400 hover:text-white" onClick={onClose} aria-label="Close menu"><X className="h-4 w-4" /></button>
+          <button className="absolute end-2 top-2 rounded p-1 text-text-secondary hover:text-text-primary" onClick={onClose} aria-label="Close menu"><X className="h-4 w-4" /></button>
         )}
-        <button onClick={() => setSwitcher((v) => !v)} className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left hover:bg-white/[0.05]" aria-expanded={switcher} aria-label="Switch server">
+        <button onClick={() => setSwitcher((v) => !v)} className="flex w-full items-center gap-3 rounded-lg p-1.5 text-start hover:bg-bg-elevated" aria-expanded={switcher} aria-label="Switch server">
           {icon.ok ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img ref={icon.ref} src={iconUrl} alt="" className="h-10 w-10 rounded-lg bg-black/40 [image-rendering:pixelated]" onError={icon.onError} />
+            <img ref={icon.ref} src={iconUrl} alt="" className="h-10 w-10 rounded-lg bg-bg-inset [image-rendering:pixelated]" onError={icon.onError} />
           ) : (
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/[0.06] font-medium text-zinc-200">{serverName.charAt(0).toUpperCase()}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-bg-elevated font-medium text-text-primary">{serverName.charAt(0).toUpperCase()}</span>
           )}
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium tracking-tight text-white">{serverName}</span>
-            <span className="block text-[11px] text-zinc-500">Server control</span>
+            <span className="block truncate font-medium tracking-tight text-text-primary">{serverName}</span>
+            <span className="block text-[11px] text-text-secondary">Server control</span>
           </span>
-          <ChevronDown className={cn("h-4 w-4 text-zinc-500 transition-colors", switcher && "rotate-180")} />
+          <ChevronDown className={cn("h-4 w-4 text-text-secondary transition-colors", switcher && "rotate-180")} />
         </button>
         <div className="mt-2 flex items-center justify-between px-1.5">
           <StatusBadge status={status} />
-          <CopyButton value={serverId} label={serverId.slice(-8)} />
+          <CopyButton className="font-mono" value={serverId} label={serverId.slice(-8)} />
         </div>
         {switcher && (
-          <div className="absolute left-3 right-3 top-full z-20 mt-1 max-h-72 overflow-y-auto glass-elevated rounded-xl p-1 scrollbar-thin">
+          <div className="absolute inset-x-3 top-full z-20 mt-1 max-h-72 overflow-y-auto glass-elevated rounded-xl p-1 scrollbar-thin">
             {servers.map((s) => (
-              <Link key={s.id} href={`/dashboard/servers/${s.id}`} className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/5", s.id === serverId ? "text-white" : "text-zinc-300")}>
+              <Link key={s.id} href={`/dashboard/servers/${s.id}`} className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm hover:bg-bg-elevated", s.id === serverId ? "text-text-primary" : "text-text-secondary")}>
                 <span className="truncate">{s.name}</span>
                 <StatusBadge status={s.status} />
               </Link>
@@ -79,14 +79,14 @@ export function LeftRail({
         )}
       </div>
       <div className="p-3">
-        <button onClick={onSearch} className="flex w-full items-center gap-2 rounded-lg border border-white/[0.10] bg-black/30 px-3 py-2 text-sm text-white/58 hover:text-white">
+        <button onClick={onSearch} className="flex w-full items-center gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-secondary hover:text-text-primary">
           <Search className="h-4 w-4" />
-          <span className="flex-1 text-left">Search server page</span>
+          <span className="flex-1 text-start">Search server page</span>
           <kbd className="rounded border border-line px-1 text-[10px]">Ctrl K</kbd>
         </button>
       </div>
       <nav ref={navRef as React.RefObject<HTMLElement>} className="relative min-h-0 flex-1 overflow-y-auto px-3 pb-3 scrollbar-thin" aria-label="Server tools">
-        {box && <span aria-hidden data-testid="rail-pill" className={cn("pointer-events-none absolute rounded-lg bg-white/[0.09]", animate && "pill-slide")} style={pillStyle(box)} />}
+        {box && <span aria-hidden data-testid="rail-pill" className={cn("pointer-events-none absolute rounded-lg bg-bg-elevated before:absolute before:inset-y-1.5 before:start-0 before:w-[3px] before:rounded-full before:bg-accent-primary", animate && "pill-slide")} style={pillStyle(box)} />}
         {(["SERVER", "MANAGEMENT"] as const).map((group) => (
           <div key={group} className="mb-3">
             <div className="eyebrow mb-1 px-2 text-[10px]">{group}</div>
@@ -102,16 +102,16 @@ export function LeftRail({
                   data-pill-active={active}
                   data-testid={`rail-tab-${t.id}`}
                   className={cn(
-                    "relative z-10 mb-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    active ? (box ? "text-white" : "bg-white/[0.09] text-white") : "text-white/70 hover:bg-white/[0.05] hover:text-white",
+                    "relative z-10 mb-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-2 coarse:min-h-11 text-sm font-medium transition-colors",
+                    active ? (box ? "text-text-primary" : "bg-bg-elevated text-text-primary before:absolute before:inset-y-1.5 before:start-0 before:w-[3px] before:rounded-full before:bg-accent-primary") : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                     lock && "cursor-not-allowed opacity-40 hover:bg-transparent",
                   )}
                   aria-current={active ? "page" : undefined}
                 >
-                  <span className={cn("flex h-6 w-6 items-center justify-center", active ? "text-white" : "text-white/40")}>
+                  <span className={cn("flex h-6 w-6 items-center justify-center", active ? "text-text-primary" : "text-text-secondary")}>
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="flex-1 text-left">{t.label}</span>
+                  <span className="flex-1 text-start">{t.label}</span>
                   {lock && <Lock className="h-3 w-3" />}
                 </button>
               );
@@ -119,7 +119,7 @@ export function LeftRail({
           </div>
         ))}
       </nav>
-      <Link href={backHref} className="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-zinc-400 hover:text-white">
+      <Link href={backHref} className="flex items-center gap-2 border-t border-line px-5 py-3 text-sm text-text-secondary hover:text-text-primary min-h-11">
         <ArrowLeft className="h-4 w-4" /> {backLabel}
       </Link>
       <SignOutButton variant="row" />

@@ -47,14 +47,14 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {canBilling && (
         <div className="card card-pad space-y-4">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><CalendarCheck className="h-5 w-5 text-ice" /> Billing</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><CalendarCheck className="h-5 w-5 text-accent-primary" /> Billing</h3>
           {server.isExternal || server.monthlyPrice === 0 ? (
-            <p className="text-sm text-zinc-400">This server is not billed through the wallet.</p>
+            <p className="text-sm text-text-secondary">This server is not billed through the wallet.</p>
           ) : (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-                <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Monthly price</div><div className="text-xl font-semibold text-white">{formatMoney(server.monthlyPrice, currency)}</div></div>
-                <div className="rounded-xl bg-white/5 p-3"><div className="text-xs text-zinc-400">Renews / expires</div><div className="font-semibold text-white">{dateTime(server.expiresAt)}</div><div className={daysLeft !== null && daysLeft < 4 ? "text-xs text-amber-400" : "text-xs text-zinc-500"}>{daysLeft !== null ? `${daysLeft} day(s) left` : ""}</div></div>
+                <div className="rounded-xl bg-bg-elevated p-3"><div className="text-xs text-text-secondary">Monthly price</div><div className="num font-mono text-xl font-semibold text-text-primary" dir="ltr">{formatMoney(server.monthlyPrice, currency)}</div></div>
+                <div className="rounded-xl bg-bg-elevated p-3"><div className="text-xs text-text-secondary">Renews / expires</div><div className="font-semibold text-text-primary">{dateTime(server.expiresAt)}</div><div className={daysLeft !== null && daysLeft < 4 ? "text-xs text-status-pending" : "text-xs text-text-secondary"}>{daysLeft !== null ? `${daysLeft} day(s) left` : ""}</div></div>
               </div>
               <Toggle
                 checked={autoRenew}
@@ -66,16 +66,16 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
                 label="Auto-renew from wallet balance"
               />
               <div className="flex items-center justify-between rounded-xl border border-line p-3 text-sm">
-                <span className="text-zinc-300">Wallet: <span className="font-mono text-white">{formatMoney(walletBalance, currency)}</span></span>
+                <span className="text-text-secondary">Wallet: <span className="num font-mono text-text-primary" dir="ltr">{formatMoney(walletBalance, currency)}</span></span>
                 {server.isTrial ? (
-                  <span className="text-xs text-zinc-400">Free trial: use Keep Server &amp; Renew to continue.</span>
+                  <span className="text-xs text-text-secondary">Free trial: use Keep Server &amp; Renew to continue.</span>
                 ) : (
                 <button className="btn-primary btn-sm" disabled={pending || walletBalance < server.monthlyPrice} onClick={async () => (await confirm({ title: `Renew for 30 days?`, body: `${formatMoney(server.monthlyPrice, currency)} is charged from your wallet.`, confirmLabel: "Renew now", danger: false })) && run(() => renewServer(server.id))}>
                   <RefreshCcw className="h-3.5 w-3.5" /> Renew 30 days
                 </button>
                 )}
               </div>
-              {!server.isTrial && walletBalance < server.monthlyPrice && <p className="text-xs text-amber-400">Top up your wallet to renew. Servers that can&apos;t be renewed are suspended (files are kept).</p>}
+              {!server.isTrial && walletBalance < server.monthlyPrice && <p className="text-xs text-status-pending">Top up your wallet to renew. Servers that can&apos;t be renewed are suspended (files are kept).</p>}
             </>
           )}
         </div>
@@ -83,11 +83,11 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       <DomainCard server={server} domainSuffix={domainSuffix} canEdit={canSettings} isStaff={isStaff} />
       {canSettings && (
         <div className="card card-pad space-y-4">
-          <h3 className="text-lg font-semibold text-white">General</h3>
+          <h3 className="text-lg font-semibold text-text-primary">General</h3>
           <div className="space-y-1" data-testid="server-name-locked">
             <span className="label">Server name</span>
             <input className="input min-w-0 cursor-not-allowed opacity-70" value={server.name} readOnly aria-label="Server name (permanent)" />
-            <p className="text-xs text-zinc-500">The name is permanent once a server is created. You can change the MOTD in server.properties.</p>
+            <p className="text-xs text-text-secondary">The name is permanent once a server is created. You can change the MOTD in server.properties.</p>
           </div>
           {switchable && (
             <form
@@ -99,8 +99,8 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
               }}
             >
               <div className="flex items-center justify-between text-sm">
-                <span className="text-zinc-400">Server port</span>
-                <span className="font-mono text-white" data-testid="current-port">{server.port}</span>
+                <span className="text-text-secondary">Server port</span>
+                <span className="font-mono tabular-nums text-text-primary" dir="ltr" data-testid="current-port">{server.port}</span>
               </div>
               <div className="flex gap-2">
                 <select className="input min-w-0 flex-1 font-mono" value={newPort} onChange={(e) => setNewPort(e.target.value)} aria-label="New port" data-testid="port-select" disabled={!portOptions.length}>
@@ -109,15 +109,15 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
                 </select>
                 <button className="btn-ghost" data-testid="port-apply" disabled={pending || !newPort}>Apply</button>
               </div>
-              <p className="text-xs text-zinc-500">Changing the port updates your Bedrock port and DNS records. Restart the server to apply.</p>
+              <p className="text-xs text-text-secondary">Changing the port updates your Bedrock port and DNS records. Restart the server to apply.</p>
             </form>
           )}
           <dl className="grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-zinc-400">Resources</dt><dd className="text-white">{server.ramGb} GB · {server.cpuCores} vCPU · {server.storageGb} GB</dd>
-            <dt className="text-zinc-400">Databases</dt><dd className="text-white">{server.databases}</dd>
-            <dt className="text-zinc-400">Node</dt><dd className="text-white">{server.nodeFlag} {server.nodeName ?? "External"}</dd>
-            <dt className="text-zinc-400">Backend</dt><dd className="text-white">{isStaff ? (server.provisioner === "MANAGED" ? "Managed" : server.provisioner) : "Managed"}</dd>
-            <dt className="text-zinc-400">Owner</dt><dd className="text-white">{server.ownerEmail}</dd>
+            <dt className="text-text-secondary">Resources</dt><dd className="num font-mono text-text-primary" dir="ltr">{server.ramGb} GB · {server.cpuCores} vCPU · {server.storageGb} GB</dd>
+            <dt className="text-text-secondary">Databases</dt><dd className="text-text-primary">{server.databases}</dd>
+            <dt className="text-text-secondary">Node</dt><dd className="text-text-primary">{server.nodeFlag} {server.nodeName ?? "External"}</dd>
+            <dt className="text-text-secondary">Backend</dt><dd className="text-text-primary">{isStaff ? (server.provisioner === "MANAGED" ? "Managed" : server.provisioner) : "Managed"}</dd>
+            <dt className="text-text-secondary">Owner</dt><dd className="text-text-primary">{server.ownerEmail}</dd>
           </dl>
         </div>
       )}
@@ -128,29 +128,29 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {canSettings && (
         <div className="card card-pad space-y-3" data-testid="directory-optin">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><Globe2 className="h-5 w-5 text-ice" /> Public server directory</h3>
-          <p className="text-sm text-zinc-400">Show this server on our public <a href="/servers" className="text-ice hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Globe2 className="h-5 w-5 text-accent-primary" /> Public server directory</h3>
+          <p className="text-sm text-text-secondary">Show this server on our public <a href="/servers" className="text-accent-primary hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
           <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
           <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description, e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
           <div>
             <input className="input" value={banner} onChange={(e) => { setBanner(e.target.value); setBannerBroken(false); }} placeholder="Optional banner image, https://… (wide image, e.g. 800×200)" aria-label="Directory banner image URL" data-testid="listing-banner-input" />
-            {bannerCheck.error && <p className="mt-1 text-xs text-amber-300">{bannerCheck.error}</p>}
+            {bannerCheck.error && <p className="mt-1 text-xs text-status-pending">{bannerCheck.error}</p>}
           </div>
           {bannerCheck.url && !bannerBroken && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-line object-cover" />
           )}
-          {bannerCheck.url && bannerBroken && <p className="text-xs text-amber-300">That image could not be loaded, check the link.</p>}
+          {bannerCheck.url && bannerBroken && <p className="text-xs text-status-pending">That image could not be loaded, check the link.</p>}
           <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>Save listing</button>
         </div>
       )}
       {canFiles && !server.isExternal && server.provisioner !== "EXTERNAL" && (
-        <div className="card card-pad space-y-4 border-red-500/30 lg:col-span-2" data-testid="danger-zone">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-red-300"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
+        <div className="card card-pad space-y-4 border-status-offline/30 lg:col-span-2" data-testid="danger-zone">
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-status-offline"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 rounded-xl border border-line p-4">
-              <div className="flex items-center gap-1.5 font-semibold text-white">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
-              <p className="text-sm text-zinc-400">Keeps all files; re-creates the runtime. The server is stopped first.</p>
+              <div className="flex items-center gap-1.5 font-semibold text-text-primary">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
+              <p className="text-sm text-text-secondary">Keeps all files; re-creates the runtime. The server is stopped first.</p>
               <button
                 className="btn-ghost btn-sm"
                 data-testid="reinstall-server"
@@ -163,9 +163,9 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
                 <Wrench className="h-3.5 w-3.5" /> Reinstall software
               </button>
             </div>
-            <div className="space-y-2 rounded-xl border border-red-500/30 p-4">
-              <div className="flex items-center gap-1.5 font-semibold text-white">Wipe all files <HelpTip label="What does wipe do?">Deletes EVERYTHING in the server folder: worlds, plugins, configs. We take an automatic backup first, so you can restore it from the Backups tool. If no backup slot is available the wipe is refused.</HelpTip></div>
-              <p className="text-sm text-zinc-400">Deletes everything in the server folder after an automatic backup.</p>
+            <div className="space-y-2 rounded-xl border border-status-offline/30 p-4">
+              <div className="flex items-center gap-1.5 font-semibold text-text-primary">Wipe all files <HelpTip label="What does wipe do?">Deletes EVERYTHING in the server folder: worlds, plugins, configs. We take an automatic backup first, so you can restore it from the Backups tool. If no backup slot is available the wipe is refused.</HelpTip></div>
+              <p className="text-sm text-text-secondary">Deletes everything in the server folder after an automatic backup.</p>
               <button
                 className="btn-danger btn-sm"
                 data-testid="wipe-server"
@@ -183,8 +183,8 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {isStaff && (
         <div className="card card-pad space-y-3">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-white"><Copy className="h-5 w-5 text-ice" /> Staff: clone as template</h3>
-          <p className="text-sm text-zinc-400">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Copy className="h-5 w-5 text-accent-primary" /> Staff: clone as template</h3>
+          <p className="text-sm text-text-secondary">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
           <button
             className="btn-ghost btn-sm"
             data-testid="save-template"

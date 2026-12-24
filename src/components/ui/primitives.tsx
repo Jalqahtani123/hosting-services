@@ -248,7 +248,7 @@ export function CopyButton({ value, label, ariaLabel, title, className, messages
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-primary transition-colors duration-150 hover:bg-white/[0.04]", className)}
+      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-primary transition-colors duration-150 hover:bg-bg-elevated", className)}
       title={title ?? "Copy to clipboard"}
       aria-label={ariaLabel ?? `Copy ${label ?? value}`}
     >
@@ -263,7 +263,7 @@ export function CopyButton({ value, label, ariaLabel, title, className, messages
 
 export function ProgressBar({ value, max, tone = "brand" }: { value: number; max: number; tone?: "brand" | "accent" | "warn" }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  const color = pct > 90 ? "bg-status-offline" : tone === "warn" ? "bg-ember" : "bg-accent-primary";
+  const color = pct > 90 ? "bg-status-offline" : tone === "warn" ? "bg-status-pending" : "bg-accent-primary";
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-inset">
       <div className={cn("h-full rounded-full", color)} style={{ width: `${pct}%` }} />

@@ -12,13 +12,13 @@ export function LiveResources({ history }: { history: Telemetry[] }) {
   const net = history.map((h, i) => netRate(history[i - 1], h));
   const rate = net[net.length - 1] ?? 0;
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4" data-testid="live-network-card">
+    <div className="rounded-xl border border-border-subtle bg-bg-surface p-4" data-testid="live-network-card">
       <div className="flex items-baseline justify-between text-xs">
-        <span className="font-semibold text-white">Network traffic</span>
-        <span className="font-mono text-sm tabular-nums text-white" data-testid="live-network">{rate.toFixed(1)} KB/s</span>
+        <span className="font-semibold text-text-primary">Network traffic</span>
+        <span className="font-mono text-sm tabular-nums text-text-primary" dir="ltr" data-testid="live-network">{rate.toFixed(1)} KB/s</span>
       </div>
-      <LineChart values={net.length ? net : [0]} max={undefined} color="#38bdf8" label="Network" height={48} />
-      <div className="text-[10px] tabular-nums text-zinc-500">in + out, live</div>
+      <LineChart values={net.length ? net : [0]} max={undefined} color="var(--status-info)" label="Network" height={48} />
+      <div className="text-[10px] tabular-nums text-text-secondary">in + out, live</div>
     </div>
   );
 }

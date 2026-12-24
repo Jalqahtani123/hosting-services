@@ -15,12 +15,12 @@ export function AddressPill({ address, className }: { address: SummaryAddress; c
   return (
     <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5 max-lg:flex-nowrap max-lg:gap-1 max-lg:[&>div]:min-w-0 max-lg:[&>div]:flex-1 max-lg:[&_button]:w-full max-lg:[&_button]:justify-between max-lg:[&_button]:px-2 max-lg:[&_button]:text-[11px]", className)} data-testid="header-address">
       {address.domain && (
-        <div className="min-w-0" data-testid="header-domain"><CopyButton value={address.domain} /></div>
+        <div className="min-w-0" data-testid="header-domain"><CopyButton className="font-mono" value={address.domain} /></div>
       )}
       {address.numeric ? (
-        <div className="min-w-0" data-testid="header-ip-port">{address.masked ? <span className="num text-xs text-zinc-300">{address.numeric}</span> : <CopyButton value={address.numeric} />}</div>
+        <div className="min-w-0" data-testid="header-ip-port">{address.masked ? <span className="num font-mono text-xs text-text-secondary" dir="ltr">{address.numeric}</span> : <CopyButton className="font-mono" value={address.numeric} />}</div>
       ) : (
-        !address.domain && <span className="text-xs text-zinc-500">Appears once the server is installed</span>
+        !address.domain && <span className="text-xs text-text-secondary">Appears once the server is installed</span>
       )}
     </div>
   );
@@ -39,11 +39,11 @@ function Chip({ label, className, children, testId }: { label: string; className
 function Gauge({ value, limitLabel, pct, testId }: { value: string; limitLabel: string; pct: number | null; testId: string }) {
   return (
     <>
-      <div className="num truncate text-sm font-semibold text-white" data-testid={testId}>{value}</div>
-      <div className="mt-1 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-        <div className="h-full rounded-full bg-ice transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, pct ?? 0)) * 100)}%` }} />
+      <div className="num font-mono truncate text-sm font-semibold text-text-primary" dir="ltr" data-testid={testId}>{value}</div>
+      <div className="mt-1 h-1 overflow-hidden rounded-full bg-bg-elevated" aria-hidden>
+        <div className="h-full rounded-full bg-accent-primary transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, pct ?? 0)) * 100)}%` }} />
       </div>
-      <div className="num mt-0.5 text-[10px] leading-tight text-zinc-500">{limitLabel}</div>
+      <div className="num mt-0.5 text-[10px] leading-tight text-text-secondary">{limitLabel}</div>
     </>
   );
 }
@@ -74,16 +74,16 @@ export function ServerSummary({
   return (
     <div data-testid="server-summary" className={`snap-tabs scroll-px-3 border-b border-line px-3 py-2 lg:grid lg:gap-2 ${showTps ? "lg:grid-cols-6" : "lg:grid-cols-5"} lg:overflow-visible lg:px-6 lg:py-3`}>
       <Chip label="Players" testId="header-players">
-        <div className="num flex items-center gap-1.5 text-sm font-semibold tabular-nums text-white">
-          <Users className="h-3.5 w-3.5 text-zinc-500" /> {live ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "-"}
+        <div className="num flex items-center gap-1.5 text-sm font-semibold tabular-nums text-text-primary">
+          <Users className="h-3.5 w-3.5 text-text-secondary" /> {live ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "-"}
         </div>
       </Chip>
       {showTps && (
       <Chip label="TPS">
-        <div className={cn("num text-sm font-semibold", tps === null ? "text-zinc-500" : tps >= 18 ? "text-white" : tps >= 15 ? "text-ember" : "text-red-300")} data-testid="summary-tps" title="Ticks per second. 20 is perfect, below 15 players feel lag.">
+        <div className={cn("num text-sm font-semibold", tps === null ? "text-text-secondary" : tps >= 18 ? "text-text-primary" : tps >= 15 ? "text-status-pending" : "text-status-offline")} data-testid="summary-tps" title="Ticks per second. 20 is perfect, below 15 players feel lag.">
           {tps === null ? "-" : tps.toFixed(1)}
         </div>
-        <div className="mt-0.5 text-[10px] text-zinc-500">20 = no lag</div>
+        <div className="mt-0.5 text-[10px] text-text-secondary">20 = no lag</div>
       </Chip>
       )}
       <Chip label="CPU">
@@ -96,7 +96,7 @@ export function ServerSummary({
         <Gauge value={latest?.diskMb != null ? `${latest.diskMb.toLocaleString("en-US")} MB` : "-"} limitLabel={`of ${limits.storageGb} GB`} pct={latest?.diskMb != null ? latest.diskMb / diskMax : null} testId="summary-disk" />
       </Chip>
       <Chip label="Uptime">
-        <div className="num flex items-center gap-1 text-sm font-semibold text-white"><Clock className="h-3.5 w-3.5 text-zinc-500" /> {running ? uptimeLabel : "-"}</div>
+        <div className="num flex items-center gap-1 text-sm font-semibold text-text-primary"><Clock className="h-3.5 w-3.5 text-text-secondary" /> {running ? uptimeLabel : "-"}</div>
       </Chip>
     </div>
   );

@@ -57,7 +57,7 @@ describe("app-shell scoped contrast lift", () => {
 
   it("only AppShell and ServerPanel roots carry data-app", () => {
     expect(read("src/components/app-shell.tsx")).toMatch(/<div className="flex min-h-screen" data-app="">/);
-    expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-canvas text-zinc-200" data-app="">/);
+    expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-canvas text-text-primary" data-app="">/);
     for (const f of ["src/app/dashboard/layout.tsx", "src/app/dashboard/receipts/[txId]/page.tsx", "src/app/layout.tsx"]) {
       expect(read(f), f).not.toContain("data-app");
     }
@@ -90,7 +90,7 @@ describe("app-shell scoped contrast lift", () => {
 
   it("disabled plugin icon and decorative separator opt out", () => {
     expect(read("src/components/panel/plugins.tsx")).toContain('data-contrast={f.enabled ? undefined : "keep"}');
-    expect(read("src/components/panel/header.tsx")).toContain('className="text-zinc-600" data-contrast="keep" aria-hidden');
+    expect(read("src/components/panel/header.tsx")).toContain('className="text-text-muted" data-contrast="keep" aria-hidden');
   });
 
   it("shared pinned files keep their zinc classes (the scoped CSS lifts them)", () => {

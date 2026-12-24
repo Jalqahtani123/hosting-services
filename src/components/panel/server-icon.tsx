@@ -29,18 +29,18 @@ function ListRow({ label, name, motd, src }: { label: string; name: string; motd
   return (
     <div>
       <div className="eyebrow mb-1.5">{label}</div>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-black/50 p-2" data-testid="icon-list-preview">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-zinc-800">
+      <div className="flex items-center gap-3 rounded-lg border border-line bg-bg-inset p-2" data-testid="icon-list-preview">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-bg-elevated">
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={src} alt="" className="h-16 w-16 [image-rendering:pixelated]" />
           ) : (
-            <span className="text-[10px] text-zinc-500">No icon</span>
+            <span className="text-[10px] text-text-secondary">No icon</span>
           )}
         </div>
         <div className="min-w-0 flex-1 font-mono text-sm leading-snug">
-          <div className="truncate text-white">{name}</div>
-          <div className="truncate text-zinc-400">{motd}</div>
+          <div className="truncate text-text-primary">{name}</div>
+          <div className="truncate text-text-secondary">{motd}</div>
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
         The little picture next to your server in the multiplayer list. Drop any image here, we resize it to the 64×64 PNG Minecraft needs and show you a preview first.
       </ToolHeader>
       <div
-        className={cn("card space-y-5 p-4 transition sm:p-5", over && "ring-2 ring-white/40")}
+        className={cn("card space-y-5 p-4 transition sm:p-5", over && "ring-2 ring-accent-primary/60")}
         data-testid="icon-dropzone"
         onDragOver={(e: React.DragEvent) => {
           if (e.dataTransfer.types.includes("Files")) {
@@ -113,9 +113,9 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
         }}
       >
         <div className="flex flex-wrap items-center gap-6">
-          <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-line bg-black/40">
+          <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-line bg-bg-inset">
             {missing ? (
-              <span className="px-2 text-center text-xs text-zinc-500">No icon yet</span>
+              <span className="px-2 text-center text-xs text-text-secondary">No icon yet</span>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img ref={icon.ref} src={iconUrl} alt="Server icon" className="h-32 w-32 rounded-2xl [image-rendering:pixelated]" onError={icon.onError} />
@@ -141,7 +141,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
                 <Trash2 className="h-4 w-4" /> Remove icon
               </button>
             )}
-            <p className="text-xs text-zinc-500">Drag an image anywhere on this card. PNG, JPG, GIF or WebP; the whole picture is kept, square images look best.</p>
+            <p className="text-xs text-text-secondary">Drag an image anywhere on this card. PNG, JPG, GIF or WebP; the whole picture is kept, square images look best.</p>
           </div>
         </div>
         <div className={cn("grid gap-3", pending && "md:grid-cols-2")}>

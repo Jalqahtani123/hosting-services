@@ -16,10 +16,10 @@ import type { CtrlBackup, CtrlServer } from "./types";
 function BackupCard({ b }: { b: CtrlBackup }) {
   return (
     <div className="flex items-center gap-3">
-      <Archive className={cn("h-5 w-5 shrink-0", b.locked ? "text-amber-400" : "text-ice")} />
+      <Archive className={cn("h-5 w-5 shrink-0", b.locked ? "text-status-pending" : "text-accent-primary")} />
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold text-white">{b.name}</div>
-        <div className="text-xs text-zinc-400">
+        <div className="truncate font-semibold text-text-primary">{b.name}</div>
+        <div className="text-xs text-text-secondary">
           {dateTime(b.createdAt)} · {formatBytes(b.sizeBytes)} · {b.status.toLowerCase()}
         </div>
       </div>
@@ -85,8 +85,8 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
             <div className="card card-pad">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-semibold text-white">Backup slots</h3>
-                  <p className="text-xs text-zinc-400">
+                  <h3 className="text-lg font-semibold text-text-primary">Backup slots</h3>
+                  <p className="text-xs text-text-secondary">
                     {used} / {server.backupSlots} used · the oldest unlocked backup rotates out when slots are full
                   </p>
                 </div>
@@ -111,12 +111,12 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
                   const b = backups[i];
                   if (!b)
                     return (
-                      <div key={`empty-${i}`} className="flex h-[74px] items-center justify-center rounded-xl border border-dashed border-line text-xs text-zinc-600">
+                      <div key={`empty-${i}`} className="flex h-[74px] items-center justify-center rounded-xl border border-dashed border-line text-xs text-text-secondary">
                         Empty slot {i + 1}
                       </div>
                     );
                   return (
-                    <div key={b.id} className={cn("rounded-xl border p-3", b.locked ? "border-amber-500/30 bg-amber-500/5" : "border-line bg-white/5")}>
+                    <div key={b.id} className={cn("rounded-xl border p-3", b.locked ? "border-status-pending/30 bg-status-pending/5" : "border-line bg-bg-elevated")}>
                       <Draggable id={b.id}>
                         <BackupCard b={b} />
                       </Draggable>
@@ -126,17 +126,17 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
                           {b.locked ? <Unlock className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
                         </button>
                         <button className="btn-ghost btn-sm" onClick={() => b.status === "READY" && void askRestore(b)} title="Restore" aria-label={`Restore ${b.name}`}><History className="h-3.5 w-3.5" /></button>
-                        <button className="btn-ghost btn-sm hover:!text-red-300" disabled={b.locked} onClick={async () => (await confirm({ title: `Delete ${b.name}?`, body: "This backup is removed permanently.", confirmLabel: "Delete backup" })) && run(() => backupDelete(server.id, b.id))} title="Delete" aria-label={`Delete ${b.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button className="btn-ghost btn-sm hover:!text-status-offline" disabled={b.locked} onClick={async () => (await confirm({ title: `Delete ${b.name}?`, body: "This backup is removed permanently.", confirmLabel: "Delete backup" })) && run(() => backupDelete(server.id, b.id))} title="Delete" aria-label={`Delete ${b.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </div>
                   );
                 })}
               </div>
-              {server.backupSlots === 0 && <p className="mt-3 text-sm text-zinc-400">This server has no backup slots. Contact support to have backup slots added.</p>}
+              {server.backupSlots === 0 && <p className="mt-3 text-sm text-text-secondary">This server has no backup slots. Contact support to have backup slots added.</p>}
             </div>
             <div
               data-testid="world-slot"
-              className={cn("rounded-2xl transition", zipOver && !blocked && " ring-2 ring-white/40", zipOver && blocked && "ring-2 ring-red-500/60")}
+              className={cn("rounded-2xl transition", zipOver && !blocked && " ring-2 ring-accent-primary/60", zipOver && blocked && "ring-2 ring-status-offline/60")}
               onDragOver={(e) => {
                 if (e.dataTransfer.types.includes("Files")) {
                   e.preventDefault();
@@ -153,24 +153,24 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
                 onZipDrop(e.dataTransfer.files);
               }}
             >
-              <Droppable id="restore-zone" className="rounded-2xl" activeClassName="ring-4 ring-red-500/60 bg-red-500/10">
-                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-red-500/40 p-6 text-center">
-                  <History className="h-10 w-10 text-red-400" />
-                  <div className="mt-2 font-semibold text-white">Restore Server</div>
-                  <p className="mt-1 text-xs text-zinc-400">Drag a backup snapshot here to roll the server back to it. The server is stopped, files are replaced, then it restarts.</p>
-                  <p className="mt-3 flex items-center gap-1.5 text-xs text-zinc-300"><UploadCloud className="h-3.5 w-3.5 text-zinc-200" /> Or drop a world / backup .zip to replace the active world</p>
-                  {blocked && <p className="mt-2 text-xs text-amber-300" role="status" data-testid="restore-blocked">{blocked}</p>}
+              <Droppable id="restore-zone" className="rounded-2xl" activeClassName="ring-4 ring-status-offline/60 bg-status-offline/10">
+                <div className="flex h-full min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-status-offline/40 p-6 text-center">
+                  <History className="h-10 w-10 text-status-offline" />
+                  <div className="mt-2 font-semibold text-text-primary">Restore Server</div>
+                  <p className="mt-1 text-xs text-text-secondary">Drag a backup snapshot here to roll the server back to it. The server is stopped, files are replaced, then it restarts.</p>
+                  <p className="mt-3 flex items-center gap-1.5 text-xs text-text-secondary"><UploadCloud className="h-3.5 w-3.5 text-text-primary" /> Or drop a world / backup .zip to replace the active world</p>
+                  {blocked && <p className="mt-2 text-xs text-status-pending" role="status" data-testid="restore-blocked">{blocked}</p>}
                 </div>
               </Droppable>
             </div>
           </div>
           <Modal open={!!pendingZip} onClose={() => !importing && setPendingZip(null)} title="Replace the active world?">
             <div className="space-y-4">
-              <p className="text-sm text-zinc-300">
-                This replaces the current world with <strong className="break-all text-white">{pendingZip?.name}</strong>. The server stops while the world is swapped. Download or back up the current world first if you want to keep it.
+              <p className="text-sm text-text-secondary">
+                This replaces the current world with <strong className="break-all text-text-primary">{pendingZip?.name}</strong>. The server stops while the world is swapped. Download or back up the current world first if you want to keep it.
               </p>
-              <label className="block text-xs text-zinc-400">
-                Type <span className="font-mono text-white">{RESTORE_CONFIRM_PHRASE}</span> to confirm
+              <label className="block text-xs text-text-secondary">
+                Type <span className="font-mono text-text-primary">{RESTORE_CONFIRM_PHRASE}</span> to confirm
                 <input className="input mt-1" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" aria-label="Type RESTORE to confirm" data-testid="restore-confirm-input" />
               </label>
               <div className="flex justify-end gap-2">
@@ -181,7 +181,7 @@ export function BackupsPanel({ server, backups, canBackups }: { server: CtrlServ
               </div>
             </div>
           </Modal>
-          <DragOverlay>{dragId && backups.find((b) => b.id === dragId) ? <div className="card p-3 shadow-2xl"><BackupCard b={backups.find((b) => b.id === dragId)!} /></div> : null}</DragOverlay>
+          <DragOverlay>{dragId && backups.find((b) => b.id === dragId) ? <div className="card p-3"><BackupCard b={backups.find((b) => b.id === dragId)!} /></div> : null}</DragOverlay>
         </DndContext>
       )}
     </div>

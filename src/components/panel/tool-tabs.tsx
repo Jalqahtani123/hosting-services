@@ -21,7 +21,7 @@ export function ToolTabs({ tool, locks, onPick, tools = TOOLS }: { tool: ToolId;
   return (
     <nav aria-label="Server tool tabs" className="border-b border-line lg:hidden" data-testid="tool-tabs">
       <FadeScroller innerRef={ref} className="snap-tabs relative scroll-px-4 px-3 py-1.5" role="tablist">
-        {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-white/[0.08] shadow-[inset_0_-2px_0_var(--accent)]", animate && "pill-slide")} style={pillStyle(box)} />}
+        {box && <span aria-hidden data-testid="tool-pill" className={cn("pointer-events-none absolute rounded-lg bg-bg-elevated shadow-[inset_0_-2px_0_var(--accent)]", animate && "pill-slide")} style={pillStyle(box)} />}
         {tools.map((t) => {
           const Icon = TOOL_ICONS[t.icon];
           const lock = locks[t.id];
@@ -37,7 +37,7 @@ export function ToolTabs({ tool, locks, onPick, tools = TOOLS }: { tool: ToolId;
               onClick={() => !lock && onPick(t.id)}
               className={cn(
                 "tab-pill z-10 aria-selected:bg-transparent! aria-selected:shadow-none!",
-                active && "text-white",
+                active && "text-text-primary",
                 lock && "cursor-not-allowed opacity-40",
               )}
             >

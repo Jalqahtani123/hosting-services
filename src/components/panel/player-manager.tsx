@@ -16,7 +16,7 @@ type Tab = "online" | "whitelist" | "ops" | "banned" | "saved";
 
 function Avatar({ name }: { name: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/32`} alt="" className="h-8 w-8 rounded-md bg-white/5" loading="lazy" />;
+  return <img src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/32`} alt="" className="h-8 w-8 rounded-md bg-bg-elevated" loading="lazy" />;
 }
 
 export function PlayerManagerTool({ serverId, online, running, canManage = true, canOp = true }: { serverId: string; online: string[]; running: boolean; canManage?: boolean; canOp?: boolean }) {
@@ -103,12 +103,12 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
         {entries.length === 0 ? (
           <EmptyState icon={<ListChecks className="h-8 w-8" />} title={tab === "online" ? (running ? "Nobody is online right now" : "The server is offline") : tab === "saved" ? "No player has saved data in this world yet" : "This list is empty"} />
         ) : (
-          <ul className="divide-y divide-white/5">
+          <ul className="divide-y divide-border-subtle">
             {entries.map((p) => (
               <li key={p.name} className="flex flex-wrap items-center gap-3 py-2">
                 <Avatar name={p.name} />
-                <span className="flex-1 font-medium text-white">{p.name}</span>
-                {p.reason && <span className="text-xs text-zinc-500">{p.reason}</span>}
+                <span className="flex-1 font-medium text-text-primary">{p.name}</span>
+                {p.reason && <span className="text-xs text-text-secondary">{p.reason}</span>}
                 {canInspect && (
                   <button
                     className="btn-ghost btn-sm"

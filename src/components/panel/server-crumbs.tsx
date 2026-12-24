@@ -25,10 +25,10 @@ export function ServerCrumbs({ serverId, serverName, tool, servers, backHref }: 
   const crumbs = buildCrumbs(`/dashboard/servers/${serverId}`, { [serverId]: serverName }, tool);
   const staffBack = backHref.startsWith("/admin");
   return (
-    <nav aria-label="Breadcrumb" data-testid="server-crumbs" className="hidden items-center gap-1 border-b border-line px-4 py-2 text-xs text-zinc-500 lg:flex lg:px-6">
+    <nav aria-label="Breadcrumb" data-testid="server-crumbs" className="hidden items-center gap-1 border-b border-line px-4 py-2 text-xs text-text-secondary lg:flex lg:px-6">
       {staffBack && (
         <>
-          <Link href={backHref} className="hover:text-zinc-300">Admin</Link>
+          <Link href={backHref} className="hover:text-text-secondary">Admin</Link>
           <ChevronRight className="h-3 w-3" />
         </>
       )}
@@ -39,13 +39,13 @@ export function ServerCrumbs({ serverId, serverName, tool, servers, backHref }: 
             {i > 0 && <ChevronRight className="h-3 w-3" />}
             {isServer && servers.length > 1 ? (
               <>
-                <button type="button" data-testid="server-switcher" className="flex items-center gap-1 rounded px-1 font-semibold text-zinc-200 hover:bg-white/5" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((v) => !v)}>
+                <button type="button" data-testid="server-switcher" className="flex items-center gap-1 rounded px-1 font-semibold text-text-primary hover:bg-bg-elevated" aria-expanded={open} aria-haspopup="listbox" onClick={() => setOpen((v) => !v)}>
                   {c.label} <ChevronDown className={cn("h-3 w-3 transition", open && "rotate-180")} />
                 </button>
                 {open && (
-                  <div role="listbox" className="absolute left-0 top-full z-30 mt-1 max-h-64 w-64 overflow-y-auto glass-elevated rounded-xl p-1 scrollbar-thin">
+                  <div role="listbox" className="absolute start-0 top-full z-30 mt-1 max-h-64 w-64 overflow-y-auto glass-elevated rounded-xl p-1 scrollbar-thin">
                     {servers.map((s) => (
-                      <Link key={s.id} href={`/dashboard/servers/${s.id}`} role="option" aria-selected={s.id === serverId} onClick={() => setOpen(false)} className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-white/5", s.id === serverId ? "text-white" : "text-zinc-300")}>
+                      <Link key={s.id} href={`/dashboard/servers/${s.id}`} role="option" aria-selected={s.id === serverId} onClick={() => setOpen(false)} className={cn("flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-sm hover:bg-bg-elevated", s.id === serverId ? "text-text-primary" : "text-text-secondary")}>
                         <span className="truncate">{s.name}</span>
                         <StatusBadge status={s.status} />
                       </Link>
@@ -54,9 +54,9 @@ export function ServerCrumbs({ serverId, serverName, tool, servers, backHref }: 
                 )}
               </>
             ) : c.href ? (
-              <Link href={c.href} className="hover:text-zinc-300">{c.label}</Link>
+              <Link href={c.href} className="hover:text-text-secondary">{c.label}</Link>
             ) : (
-              <span className="text-zinc-300" aria-current="page">{c.label}</span>
+              <span className="text-text-secondary" aria-current="page">{c.label}</span>
             )}
           </span>
         );

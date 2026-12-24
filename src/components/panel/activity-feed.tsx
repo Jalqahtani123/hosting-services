@@ -68,20 +68,20 @@ export function ActivityFeedTool({ serverId }: { serverId: string }) {
       <ToolHeader icon={<History className="h-5 w-5" />} title="Activity">Who did what, and when, every action by you, your sub-users and our support team on this server.</ToolHeader>
       <PanelCard>
         {error ? (
-          <p className="text-sm text-amber-300">{error}</p>
+          <p className="text-sm text-status-pending">{error}</p>
         ) : !rows ? (
-          <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 animate-pulse motion-reduce:animate-none rounded-lg bg-white/5" />)}</div>
+          <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 animate-pulse motion-reduce:animate-none rounded-lg bg-bg-elevated" />)}</div>
         ) : rows.length === 0 ? (
-          <p className="text-sm text-zinc-400">No activity recorded yet.</p>
+          <p className="text-sm text-text-secondary">No activity recorded yet.</p>
         ) : (
-          <ol className="divide-y divide-white/5" data-testid="activity-list">
+          <ol className="divide-y divide-border-subtle" data-testid="activity-list">
             {rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 text-sm">
-                <span className="w-40 shrink-0 text-xs text-zinc-500 tabular-nums">{dateTime(r.createdAt)}</span>
-                <span className="font-medium text-white">{r.who ?? "System"}</span>
-                {r.staff && <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-2 text-[11px] text-ice"><ShieldCheck className="h-3 w-3" /> staff</span>}
-                <span className="text-zinc-300">{LABELS[r.action] ?? r.action}</span>
-                {r.detail && <span className="min-w-0 truncate font-mono text-xs text-zinc-500" title={r.detail}>{r.detail}</span>}
+                <span className="w-40 shrink-0 text-xs text-text-secondary tabular-nums">{dateTime(r.createdAt)}</span>
+                <span className="font-medium text-text-primary">{r.who ?? "System"}</span>
+                {r.staff && <span className="inline-flex items-center gap-1 rounded-full bg-bg-elevated px-2 text-[11px] text-accent-primary"><ShieldCheck className="h-3 w-3" /> staff</span>}
+                <span className="text-text-secondary">{LABELS[r.action] ?? r.action}</span>
+                {r.detail && <span className="min-w-0 truncate font-mono text-xs text-text-secondary" title={r.detail}>{r.detail}</span>}
               </li>
             ))}
           </ol>

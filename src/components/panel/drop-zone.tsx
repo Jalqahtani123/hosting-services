@@ -36,8 +36,8 @@ export function DropZone({ onFiles, label, disabled, children }: { onFiles: (fil
     >
       {children}
       {over && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-white/20 bg-[#090A0E]/85 backdrop-blur-sm" data-testid="drop-overlay" aria-hidden>
-          <div className="flex flex-col items-center gap-2 px-4 text-center text-zinc-200">
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-border-strong bg-bg-canvas/85" data-testid="drop-overlay" aria-hidden>
+          <div className="flex flex-col items-center gap-2 px-4 text-center text-text-primary">
             <UploadCloud className={cn("h-10 w-10")} />
             <span className="text-sm font-semibold">{label}</span>
           </div>
@@ -50,8 +50,8 @@ export function DropZone({ onFiles, label, disabled, children }: { onFiles: (fil
 export function ProgressBar({ pct, label }: { pct: number; label: string }) {
   return (
     <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label} data-testid="upload-progress">
-      <div className="mb-1 flex justify-between text-xs tabular-nums text-zinc-400"><span>{label}</span><span>{pct}%</span></div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-zinc-200 transition-[width] motion-reduce:transition-none" style={{ width: `${pct}%` }} /></div>
+      <div className="mb-1 flex justify-between text-xs tabular-nums text-text-secondary"><span>{label}</span><span>{pct}%</span></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-bg-elevated"><div className="h-full rounded-full bg-accent-primary transition-[width] motion-reduce:transition-none" style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }

@@ -45,18 +45,18 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
                 setSoftware(sw);
                 if (!versionsFor(sw).includes(version)) setVersion(versionsFor(sw)[0]);
               }}
-              className={cn("rounded-xl border p-3 text-left transition", software === sw ? "border-ice/50 bg-white/[0.08]" : "border-line hover:bg-white/5")}
+              className={cn("rounded-xl border p-3 text-start transition", software === sw ? "border-accent-primary/50 bg-bg-elevated" : "border-line hover:bg-bg-elevated")}
             >
-              <div className="font-semibold text-white">{SOFTWARE_INFO[sw].label}</div>
-              <div className="text-xs text-zinc-400">{SOFTWARE_INFO[sw].description}</div>
+              <div className="font-semibold text-text-primary">{SOFTWARE_INFO[sw].label}</div>
+              <div className="text-xs text-text-secondary">{SOFTWARE_INFO[sw].description}</div>
             </button>
           ))}
         </div>
         {proxy && software === "BUNGEECORD" ? (
-          <p className="text-sm text-zinc-400">BungeeCord always runs the newest build, so there is no version to pick.</p>
+          <p className="text-sm text-text-secondary">BungeeCord always runs the newest build, so there is no version to pick.</p>
         ) : proxy ? (
           <div className="space-y-2">
-            <p className="text-sm text-zinc-400">Velocity runs exactly the version you choose. Newer lines need a newer Java; the Java runtime is raised automatically when required.</p>
+            <p className="text-sm text-text-secondary">Velocity runs exactly the version you choose. Newer lines need a newer Java; the Java runtime is raised automatically when required.</p>
             <VersionPicker software={software} value={version} onChange={setVersion} label="Velocity version" currentVersion={software === server.software ? server.version : undefined} />
           </div>
         ) : bedrock ? (
@@ -72,7 +72,7 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
           <VersionPicker software={software} value={version} onChange={setVersion} label="Minecraft version" currentVersion={software === server.software ? server.version : undefined} />
         )}
         {change.message && (
-          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" data-testid="version-change-warning">{change.message}</p>
+          <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-3 py-2 text-sm text-status-pending" data-testid="version-change-warning">{change.message}</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -85,8 +85,8 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
           >
             <Save className="h-4 w-4" /> Apply version
           </button>
-          <span className="text-sm text-zinc-400">
-            Current: <span className="text-white">{SOFTWARE_INFO[server.software as Software]?.label} {server.version}</span>
+          <span className="text-sm text-text-secondary">
+            Current: <span className="text-text-primary">{SOFTWARE_INFO[server.software as Software]?.label} {server.version}</span>
           </span>
         </div>
       </PanelCard>

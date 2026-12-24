@@ -45,15 +45,15 @@ export function GraceBanner({
   const [ticket, setTicket] = useState(holdTicketId);
   const canRenew = walletBalance >= monthlyPrice;
   return (
-    <div role="alert" className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
+    <div role="alert" className="rounded-2xl border border-status-offline/40 bg-status-offline/10 p-4">
       <div className="flex flex-wrap items-start gap-4">
-        <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-red-400" />
+        <AlertOctagon className="mt-0.5 h-6 w-6 shrink-0 text-status-offline" />
         <div className="min-w-0 flex-1">
-          <div className="text-base font-semibold text-white">
-            Payment overdue: You have <Countdown to={graceEndsAt} className="rounded bg-red-500/20 px-1.5 font-mono text-red-200" /> remaining to renew or download your files
+          <div className="text-base font-semibold text-text-primary">
+            Payment overdue: You have <Countdown to={graceEndsAt} className="rounded bg-status-offline/20 px-1.5 font-mono text-status-offline" /> remaining to renew or download your files
             before your server is permanently deleted.
           </div>
-          <p className="mt-1 text-sm text-red-200/80">
+          <p className="mt-1 text-sm text-status-offline">
             Your server is paused until it&apos;s renewed. Deletion: {dateTime(graceEndsAt)} (Qatar time). Your world, files and backups can still be downloaded until then.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -71,10 +71,10 @@ export function GraceBanner({
             <button className="btn-ghost btn-sm" onClick={onOpenBackups}><Archive className="h-3.5 w-3.5" /> Backups</button>
             {isOwner &&
               (ticket ? (
-                <Link href={`/dashboard/support?ticket=${ticket}`} className="btn-ghost btn-sm text-ice"><LifeBuoy className="h-3.5 w-3.5" /> World hold requested · ticket #{ticket}</Link>
+                <Link href={`/dashboard/support?ticket=${ticket}`} className="btn-ghost btn-sm text-accent-primary"><LifeBuoy className="h-3.5 w-3.5" /> World hold requested · ticket #{ticket}</Link>
               ) : (
                 <button
-                  className="btn btn-sm border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                  className="btn btn-sm border border-status-pending/40 bg-status-pending/15 text-status-pending hover:bg-status-pending/25"
                   disabled={pending}
                   onClick={async () => {
                     const r = await run(() => requestWorldBackupHold(serverId));
