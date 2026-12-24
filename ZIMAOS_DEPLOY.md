@@ -100,7 +100,7 @@ Every integration below is **optional**. When its variables are empty the featur
 | Automatic DNS (A + SRV per subdomain) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | 5 |
 | Instant Discord alert for manual (bank transfer / Discord ticket) top-up requests | `DISCORD_TOPUP_WEBHOOK_URL` (a Discord channel webhook URL; leave unset to skip) | - |
 | Discord login + "Client" role | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_CLIENT_ROLE_ID` | 7, 13 |
-| Online wallet payments (Apple Pay / Google Pay / cards via Stripe; NAPS / Visa / Mastercard via SkipCash) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET`, `SKIPCASH_WEBHOOK_SECRET` | 11 |
+| Online wallet payments (cards via Stripe; NAPS / Visa / Mastercard via SkipCash) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET`, `SKIPCASH_WEBHOOK_SECRET` | 11 |
 | Off-site backups to S3 / Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | 12 |
 | Built-in SFTP | `SFTP_ENABLED` (default on), `SFTP_PORT`, `SFTP_PUBLIC_HOST`, `SFTP_PUBLIC_PORT` | 10 |
 | Password-reset email | `SMTP_*` | 7 |
@@ -294,11 +294,11 @@ More tools:
 
 Wallet funding is fully automated through online gateways. A customer clicks **Add Funds**, picks an amount (min 10 QAR; also checked against your max-order and wallet caps) and pays on the provider's hosted page. The signed webhook credits the exact amount stored when the payment was created, once, with a ledger entry and audit record. If no gateway has keys, customers see "Online payment gateway awaiting API keys"; if only one is configured, only that one is shown. Manual adjustments (corrections) are made from **Admin -> Users & wallets -> user -> Add Credit / Deduct Credit** (a note is required).
 
-**Stripe (Apple Pay / Google Pay / cards).** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`:
+**Stripe (cards).** Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`:
 
 1. Stripe Dashboard -> **Developers -> API keys**: copy the secret key into `STRIPE_SECRET_KEY`.
 2. **Developers -> Webhooks -> Add endpoint** `https://servers.driftpvp.fun/api/webhooks/stripe` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
-3. Enable Apple Pay / Google Pay under **Settings -> Payment methods**, and check that QAR is supported for your Stripe account. Checkout Sessions are created in QAR with automatic payment methods.
+3. Enable the payment methods you want under **Settings -> Payment methods**, and check that QAR is supported for your Stripe account. Checkout Sessions are created in QAR with automatic payment methods.
 
 **SkipCash (NAPS debit cards, Visa, Mastercard - Qatar).** Set `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET` (signs payment requests) and `SKIPCASH_WEBHOOK_SECRET`. In the SkipCash dashboard set the webhook URL to `https://servers.driftpvp.fun/api/webhooks/skipcash` and paste its webhook key into `SKIPCASH_WEBHOOK_SECRET`. `SKIPCASH_SANDBOX=1` targets SkipCash's sandbox; `SKIPCASH_API_URL` overrides the API base (default `https://api.skipcash.app`).
 

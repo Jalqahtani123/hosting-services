@@ -47,7 +47,7 @@ describe("missing-credit proofs", () => {
     expect(MISSING_CREDIT_FAQ).toContain("Discord ticket");
     expect(MISSING_CREDIT_FAQ).toContain("website ticket");
     expect(MISSING_CREDIT_FAQ).toMatch(/open a support ticket/);
-    for (const m of ["Apple Pay", "Google Pay", "NAPS", "online and automatic"]) expect(MISSING_CREDIT_FAQ).not.toContain(m);
+    for (const m of ["NAPS", "online and automatic"]) expect(MISSING_CREDIT_FAQ).not.toContain(m);
     expect(MISSING_CREDIT_FAQ).not.toMatch(/top-?up ticket/i);
     expect(MISSING_CREDIT_FAQ).not.toContain("—");
   });

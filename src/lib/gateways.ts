@@ -39,9 +39,9 @@ export function availableGateways(env: GatewayEnv): GatewayId[] {
 
 export const GATEWAY_INFO: Record<GatewayId, { label: string; methods: string; blurb: string }> = {
   STRIPE: {
-    label: "Apple Pay / Google Pay",
+    label: "Card (Stripe)",
     methods: "pay on Stripe's secure page, cards work too",
-    blurb: "Pay securely on Stripe's checkout page. Apple Pay and Google Pay appear automatically on supported devices.",
+    blurb: "Pay securely on Stripe's checkout page.",
   },
   SKIPCASH: {
     label: "NAPS / Visa / Mastercard",
@@ -75,4 +75,4 @@ export function parseGatewayReference(reference: string | null | undefined): { p
   return null;
 }
 
-export const GATEWAY_NAME: Record<GatewayId, string> = { STRIPE: "Stripe (Apple Pay / Google Pay / card)", SKIPCASH: "SkipCash (NAPS / Visa / Mastercard)" };
+export const GATEWAY_NAME: Record<GatewayId, string> = { STRIPE: "Stripe (card)", SKIPCASH: "SkipCash (NAPS / Visa / Mastercard)" };

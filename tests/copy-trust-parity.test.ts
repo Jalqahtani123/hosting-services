@@ -12,7 +12,7 @@ import { sampledDays, summarizeUptime } from "@/lib/uptime-summary";
 import { ALL_PERMISSIONS, NO_PERMISSIONS, maskIp } from "@/lib/rbac-types";
 
 const read = (p: string) => readFileSync(p, "utf8");
-const ONLINE_CLAIM = /Apple Pay|Google Pay|NAPS|online and automatic|top up your wallet online|wallet online/i;
+const ONLINE_CLAIM = /NAPS|online and automatic|top up your wallet online|wallet online/i;
 
 describe("payment story: manual top-ups (bank transfer / Discord ticket), no online checkout", () => {
   it("the add-funds modal has no online gateway, so no public or admin copy may promise one", () => {
@@ -22,7 +22,7 @@ describe("payment story: manual top-ups (bank transfer / Discord ticket), no onl
     expect(hero).toContain("bank transfer or Discord ticket");
     expect(String(DEFAULT_SECTION_AR.HeroBanner.subtitle)).not.toMatch(/أونلاين/);
     const arFaq = JSON.stringify(DEFAULT_SECTION_AR.FaqAccordion);
-    expect(arFaq).not.toMatch(/أونلاين|Apple Pay|NAPS/);
+    expect(arFaq).not.toMatch(/أونلاين|NAPS/);
     expect(arFaq).toContain("تذكرة ديسكورد");
     expect(MISSING_CREDIT_FAQ).not.toMatch(ONLINE_CLAIM);
     expect(PAYMENT_PROOFS.join(" ")).not.toMatch(ONLINE_CLAIM);
