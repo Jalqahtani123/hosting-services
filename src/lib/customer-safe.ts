@@ -96,3 +96,21 @@ export function customerErrorMessage(err: unknown, fallback = "Something went wr
   if (fs) return FS_MESSAGES[fs[1]];
   return isInternalMessage(err.message) || err.name === "CraftyError" ? scrubInternalMessage(err.message) : err.message;
 }
+
+/**
+ * Label for the node a server runs on. Staff see the real node name; customers only ever get the flag and public
+ * region (or the generic "Hosting node"), never Node.name, which is an internal inventory label.
+ */
+export function customerNodeLabel(
+  node: { flag?: string | null; region?: string | null; name?: string | null },
+  viewerIsStaff: boolean,
+): string {
+  const flag = node.flag?.trim() ?? "";
+  const join = (text: string) => (flag ? `${flag} ${text}` : text);
+  if (viewerIsStaff) {
+    const name = node.name?.trim();
+    if (name) return join(name);
+  }
+  const region = node.region?.trim();
+  return region ? join(region) : "Hosting node";
+}

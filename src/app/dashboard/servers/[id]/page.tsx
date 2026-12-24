@@ -9,7 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { nextRun } from "@/lib/cron";
 import { scheduleOffset } from "@/lib/scheduler";
 import { openHoldTicket } from "@/lib/lifecycle";
-import { viewerProvisioner } from "@/lib/customer-safe";
+import { customerNodeLabel, viewerProvisioner } from "@/lib/customer-safe";
 import { cloudflareConfigured } from "@/lib/dns";
 import { ServerPanel } from "@/components/panel/server-panel";
 
@@ -71,8 +71,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         autoRenew: server.autoRenew,
         expiresAt: server.expiresAt?.toISOString() ?? null,
         suspendedReason: server.suspendedReason,
-        nodeName: server.node?.name ?? null,
-        nodeFlag: server.node?.flag ?? null,
+        nodeLabel: server.node ? customerNodeLabel(server.node, isStaff(user)) : null,
         ownerEmail: maskOwner ? maskEmailForStaff(server.owner.email, viewerPerms) : server.owner.email,
         javaVersion: server.javaVersion,
         bedrockEnabled: server.bedrockEnabled,

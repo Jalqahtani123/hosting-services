@@ -143,7 +143,7 @@ export function PanelHeader({
     };
   }, [menuOpen]);
   const attention = attentionChips(server, status, isStaff);
-  const nodeLabel = server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
+  const nodeLabel = server.nodeLabel ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
   const powerBtn = "press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
 
   return (

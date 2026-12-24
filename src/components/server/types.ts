@@ -26,8 +26,8 @@ export type CtrlServer = {
   autoRenew: boolean;
   expiresAt: string | null;
   suspendedReason: string | null;
-  nodeName: string | null;
-  nodeFlag: string | null;
+  /** Customer-safe node label (flag + region); staff get the real node name. Never Node.name for customers. */
+  nodeLabel: string | null;
   ownerEmail: string;
   javaVersion: number | null;
   bedrockEnabled: boolean;

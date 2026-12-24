@@ -115,7 +115,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-text-secondary">Resources</dt><dd className="num font-mono text-text-primary" dir="ltr">{server.ramGb} GB · {server.cpuCores} vCPU · {server.storageGb} GB</dd>
             <dt className="text-text-secondary">Databases</dt><dd className="text-text-primary">{server.databases}</dd>
-            <dt className="text-text-secondary">Node</dt><dd className="text-text-primary">{server.nodeFlag} {server.nodeName ?? "External"}</dd>
+            <dt className="text-text-secondary">Node</dt><dd className="text-text-primary">{server.nodeLabel ?? "External"}</dd>
             <dt className="text-text-secondary">Backend</dt><dd className="text-text-primary">{isStaff ? (server.provisioner === "MANAGED" ? "Managed" : server.provisioner) : "Managed"}</dd>
             <dt className="text-text-secondary">Owner</dt><dd className="text-text-primary">{server.ownerEmail}</dd>
           </dl>
