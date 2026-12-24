@@ -23,9 +23,9 @@ describe("home page sections", () => {
   it("hero buttons are real routes", () => {
     const hero = defaultHomepageSections()[0].props;
     expect(hero.ctaHref).toBe("/configure");
-    expect(hero.secondaryHref).toBe("/plans");
-    expect(hero.ctaText).toBe("Build Custom Server");
-    expect(hero.secondaryText).toBe("View Plans");
+    expect(hero.secondaryHref).toBe("/demo");
+    expect(hero.ctaText).toBe("Configure Server");
+    expect(hero.secondaryText).toBe("Try Live Demo");
   });
   it("saved layouts with dead anchors and the old pay answer are upgraded", () => {
     const out = parseSections([

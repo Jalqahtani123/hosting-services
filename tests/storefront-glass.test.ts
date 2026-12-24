@@ -172,7 +172,7 @@ describe("globals.css flat Obsidian & Sandstone", () => {
 describe("landing wiring", () => {
   const hero = () => {
     const ctx = {
-      settings: { homepageSections: [{ id: "h", type: "HeroBanner", visible: true, props: { title: "T", subtitle: "S", ctaText: "Build", ctaHref: "/configure", secondaryText: "Plans", secondaryHref: "/plans" } }], homepageSectionsAr: {}, currency: "QAR", discordInviteUrl: null },
+      settings: { homepageSections: [{ id: "h", type: "HeroBanner", visible: true, props: { title: "T", subtitle: "S", ctaText: "Build", ctaHref: "/configure", secondaryText: "Live Demo", secondaryHref: "/demo" } }], homepageSectionsAr: {}, currency: "QAR", discordInviteUrl: null },
       network: [],
       capacity: cap(),
       lang: "en",
@@ -186,7 +186,9 @@ describe("landing wiring", () => {
     expect(classOf(html, "trust-badges")).toMatch(/class="[^"]*\bglass-sand\b/);
     expect(classOf(html, "capacity-badge")).toMatch(/class="[^"]*\bpill-sand\b/);
     expect(html).toMatch(/<a[^>]*class="[^"]*\bbtn-sand\b[^"]*"[^>]*>Build</);
-    expect(html).toMatch(/<a[^>]*class="[^"]*\bbtn-sand-ghost\b[^"]*"[^>]*>Plans</);
+    // exactly one primary (configure) and one secondary (live demo) hero action (the stored /demo href)
+    expect(html.match(/\bbtn-sand\b(?!-)/g)).toHaveLength(1);
+    expect(html.match(/<a[^>]*href="\/demo"[^>]*class="[^"]*\bbtn-sand-ghost\b|<a[^>]*class="[^"]*\bbtn-sand-ghost\b[^"]*"[^>]*href="\/demo"/g)).toHaveLength(1);
     expect(html).not.toMatch(/\bbtn-primary\b/);
     expect(html).not.toMatch(PURPLE);
   });

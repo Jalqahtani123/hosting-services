@@ -155,7 +155,7 @@ describe("review round 2", () => {
   it("the oldest default hero label still gets its Arabic text", () => {
     const hero = { id: "h", type: "HeroBanner", visible: true, props: { ctaText: "Build your server", ctaHref: "/configure" } as Record<string, unknown> };
     const [out] = localizeSections([hero], {}, "ar");
-    expect(out.props.ctaText).toBe("اصنع سيرفرك");
+    expect(out.props.ctaText).toBe("اضبط سيرفرك");
     expect(out.props.ctaHref).toBe("/configure");
   });
 });
