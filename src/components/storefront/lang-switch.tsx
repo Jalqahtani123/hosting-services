@@ -68,7 +68,7 @@ export function LangSwitch({ lang }: { lang: Lang }) {
       aria-label={next === "ar" ? "التبديل إلى العربية" : "Switch to English"}
       onClick={onClick}
     >
-      <Languages className="h-4 w-4" />
+      <Languages className="h-4 w-4 rtl:max-[400px]:hidden" />
       <span className={lang === "en" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>EN</span>
       <span className="text-border-strong" aria-hidden>|</span>
       <span className={lang === "ar" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>عربي</span>

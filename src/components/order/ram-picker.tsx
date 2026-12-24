@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/money";
 import { translate, type Lang } from "@/lib/i18n-dict";
 import { limitLabel, limitUnit, localizeCapReason } from "@/lib/checkout-message-i18n";
 import { cn } from "@/lib/utils";
+import { LtrText } from "@/components/storefront/ltr-text";
 
 /** Accessible RAM slider: glowing fill, clickable GB ticks, −/+ buttons and keyboard support. */
 export function RamSlider({
@@ -245,7 +246,7 @@ export function OrderSummaryCard({
           <span className="min-w-0 text-sm text-text-secondary">{tr("cfg.monthlyLabel")}</span>
           <span className="num shrink-0 whitespace-nowrap text-end font-mono text-3xl font-semibold text-text-primary" data-testid="summary-price" dir="ltr">{formatMoney(monthly, currency)}</span>
         </div>
-        <p className="num mt-1 break-words text-xs text-text-secondary" data-testid="summary-math" dir="ltr">{override ? override.label : `${priceMath(ram, cfg, currency)} ${tr("cfg.perMonth")}`}</p>
+        <p className="num mt-1 break-words text-xs text-text-secondary" data-testid="summary-math"><bdi dir={override ? "auto" : "ltr"}>{override ? override.label : priceMath(ram, cfg, currency)}</bdi>{!override && ` ${tr("cfg.perMonth")}`}</p>
       </div>
       {limits && <LimitsCard rows={limits.rows} cfg={cfg} currency={currency} onExtrasChange={onExtrasChange} extras={extras} lang={lang} />}
       {lines.length > 0 && (
@@ -292,12 +293,12 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
           <li key={r.id} className="min-w-0" data-testid={`limit-${r.id}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <span className="min-w-0 text-text-primary">{label}</span>
-              <b className="num shrink-0 whitespace-nowrap text-end font-mono text-text-primary" dir="ltr" data-testid={`limit-qty-${r.id}`}>{r.qty} {limitUnit(lang, r.qty, r.unit)}</b>
+              <b className="num shrink-0 whitespace-nowrap text-end font-mono text-text-primary" dir="ltr" data-testid={`limit-qty-${r.id}`}><bdi dir="auto">{r.qty} {limitUnit(lang, r.qty, r.unit)}</bdi></b>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-text-secondary">
-              <span className="min-w-0 tabular-nums" dir={flow}>{r.min === r.max ? tr("cfg.lim.fixed", { n: r.max }) : tr("cfg.lim.range", { min: r.min, max: r.max })} {limitUnit(lang, r.max, r.unit)}</span>
+              <span className="min-w-0 tabular-nums" dir={flow}>{r.min === r.max ? <LtrText lang={lang} k="cfg.lim.fixed" vars={{ n: r.max }} /> : <LtrText lang={lang} k="cfg.lim.range" vars={{ min: r.min, max: r.max }} />} <bdi dir="auto">{limitUnit(lang, r.max, r.unit)}</bdi></span>
               <span className="shrink-0 whitespace-nowrap text-end tabular-nums" dir={flow}>
-                {r.included ? tr("cfg.lim.free") : tr("cfg.lim.per", { price: formatMoney(r.unitPrice, currency), unit: limitUnit(lang, 1, r.unit), total: formatMoney(r.subtotal, currency) })}
+                {r.included ? tr("cfg.lim.free") : <LtrText lang={lang} k="cfg.lim.per" vars={{ price: formatMoney(r.unitPrice, currency), unit: limitUnit(lang, 1, r.unit), total: formatMoney(r.subtotal, currency) }} />}
               </span>
             </div>
             {r.extraMax > 0 && (
@@ -317,7 +318,7 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
                   data-testid={`extra-input-${r.id}`}
                   dir="ltr"
                 />
-                <span className="min-w-0 text-text-secondary">{tr("cfg.lim.upTo", { n: r.extraMax, unit: limitUnit(lang, r.extraMax, r.unit) })}</span>
+                <span className="min-w-0 text-text-secondary"><LtrText lang={lang} k="cfg.lim.upTo" vars={{ n: r.extraMax, unit: limitUnit(lang, r.extraMax, r.unit) }} /></span>
               </label>
             )}
             {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-status-pending/15 px-2 py-0.5 text-xs font-semibold text-status-pending" data-testid={`cap-${r.id}`}>{localizeCapReason(r.capReason, lang)}</span>}

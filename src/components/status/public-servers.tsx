@@ -46,7 +46,7 @@ function CopyAddress({ address, lang }: { address: string; lang: Lang }) {
   return (
     <button
       type="button"
-      className="btn-ghost min-h-11 w-full justify-between gap-2 px-3 text-left"
+      className="btn-ghost min-h-11 w-full justify-between gap-2 px-3 text-start"
       aria-label={copied ? translate(lang, "status.copiedAria") : translate(lang, "status.copyAria", { address })}
       onClick={async () => {
         if (!(await copyText(address))) return;

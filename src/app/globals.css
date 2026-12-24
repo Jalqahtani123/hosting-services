@@ -254,7 +254,7 @@ code, kbd, pre, samp, .font-mono {
 }
 
 @utility data-table {
-    @apply w-full text-left text-sm;
+    @apply w-full text-start text-sm;
 }
 
 @layer components {
@@ -266,7 +266,7 @@ code, kbd, pre, samp, .font-mono {
   }
   /* first column that stays put while the table scrolls sideways; solid so rows never show through it */
   .data-table .sticky-col {
-      @apply sticky left-0 z-[1] bg-bg-surface shadow-[1px_0_0_var(--border-subtle)];
+      @apply sticky start-0 z-[1] bg-bg-surface shadow-[1px_0_0_var(--border-subtle)];
   }
   .data-table tr:hover > .sticky-col {
       @apply bg-bg-elevated;
