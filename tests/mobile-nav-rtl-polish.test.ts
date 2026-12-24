@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { DICT, DEFAULT_SECTION_AR, localizeRegion, localizeSections, translate } from "@/lib/i18n-dict";
 import { defaultSectionProps } from "@/lib/sections";
 import { MobileMenu } from "@/components/storefront/mobile-menu";
+import { waitForLang } from "@/lib/wait-for-lang";
 import { pickRestoreTarget } from "@/components/ui/restore-focus";
 
 const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
@@ -52,10 +53,33 @@ describe("mobile menu SSR (closed)", () => {
 });
 
 describe("language switch", () => {
-  it("calls the setLocale server action with the explicit target; no client cookie, refresh or disabled state", () => {
+  it("calls the action, then converges: poll, router.refresh() once, reload as last resort; never disabled", () => {
     const src = read("src/components/storefront/lang-switch.tsx");
-    expect(src).toContain("onClick={() => void setLocale(next)}");
-    expect(src).not.toMatch(/document\.cookie|router\.refresh|useTransition|startTransition|disabled=|aria-busy|documentElement/);
+    const i = (x: string) => src.indexOf(x);
+    expect(i("await setLocale(target)")).toBeGreaterThan(-1);
+    expect(i("await setLocale(target)")).toBeLessThan(i("    router.refresh();"));
+    expect(i("    router.refresh();")).toBeLessThan(i("window.location.reload()"));
+    expect(src).toContain('[data-storefront]")?.getAttribute("data-lang")');
+    expect(src).not.toMatch(/document\.cookie|useTransition|startTransition|disabled=|aria-busy|documentElement/);
+    expect(read("src/app/(store)/layout.tsx")).toContain("data-lang={lang} data-storefront");
+  });
+  it("waitForLang resolves when the target shows up, and false on timeout or cancel", async () => {
+    vi.useFakeTimers();
+    try {
+      let cur = "en";
+      const p = waitForLang("ar", () => cur, { timeoutMs: 800, intervalMs: 50 });
+      await vi.advanceTimersByTimeAsync(120);
+      cur = "ar";
+      await vi.advanceTimersByTimeAsync(60);
+      await expect(p).resolves.toBe(true);
+      const t = waitForLang("ar", () => "en", { timeoutMs: 800, intervalMs: 50 });
+      await vi.advanceTimersByTimeAsync(900);
+      await expect(t).resolves.toBe(false);
+      await expect(waitForLang("ar", () => "ar")).resolves.toBe(true);
+      await expect(waitForLang("ar", () => "ar", { isCancelled: () => true })).resolves.toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("setLocale only accepts en or ar and writes the cookie getLocale reads", async () => {
     const set = vi.fn();
