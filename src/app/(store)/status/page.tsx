@@ -4,6 +4,7 @@ import { getCapacity } from "@/lib/capacity";
 import { qatarDay } from "@/lib/uptime";
 import { PingTester } from "@/components/status/ping-tester";
 import { getLocale, t } from "@/lib/i18n";
+import { localizeRegion } from "@/lib/i18n-dict";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { UptimeBars } from "@/components/status/uptime-bars";
@@ -67,7 +68,7 @@ export default async function StatusPage() {
         <h2 className="text-lg font-medium tracking-tight text-text-primary">{t(lang, "status.uptime")}</h2>
         {nodes.map((n, i) => {
           // Public label from safe fields only (flag + region + position): the internal node name is never rendered here.
-          const nodeLabel = `${n.flag} ${n.region} · ${t(lang, "status.node", { n: i + 1 })}`;
+          const nodeLabel = `${n.flag} ${localizeRegion(lang, n.region)} · ${t(lang, "status.node", { n: i + 1 })}`;
           const bars = Array.from({ length: 30 }, (_, k) => {
             const d = new Date(from.getTime() + k * DAY);
             const row = days.find((x) => x.nodeId === n.id && x.day.getTime() === d.getTime());
@@ -78,7 +79,7 @@ export default async function StatusPage() {
           return (
             <div key={n.id} data-testid="status-node">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="font-medium text-text-primary">{nodeLabel}</div>
+                <div className="font-medium text-text-primary"><bdi dir="auto">{nodeLabel}</bdi></div>
                 <div className="flex items-center gap-3 text-sm">
                   <span className="tabular-nums text-text-secondary">{summary ? t(lang, "status.uptimePct", { pct: summary.pct.toFixed(1), days: summary.days }) : t(lang, "status.collecting", { n: sampledDays(withData), max: UPTIME_MAX_DAYS })}</span>
                   <span className={cn("badge border", n.status === "ONLINE" ? "border-status-online/25 bg-status-online/10 text-status-online" : n.status === "MAINTENANCE" ? "border-status-pending/25 bg-status-pending/10 text-status-pending" : "border-status-offline/25 bg-status-offline/10 text-status-offline")}>

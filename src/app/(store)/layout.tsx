@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { LangSwitch } from "@/components/storefront/lang-switch";
 import { STORE_NAV } from "@/lib/store-routes";
 import { SkipLink } from "@/components/skip-link";
+import { MobileMenu } from "@/components/storefront/mobile-menu";
 import { PromoBar } from "@/components/storefront/promo-bar";
 
 export default async function StoreLayout({ children }: { children: ReactNode }) {
@@ -20,7 +21,10 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       {promo && <PromoBar {...promo} lang={lang} />}
       <header className="glass-sand-bar sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
-          <Brand name={s.brandName} logoUrl={s.logoUrl} />
+          <div className="flex min-w-0 items-center gap-1">
+            <MobileMenu lang={lang} discordUrl={s.discordInviteUrl || null} signedIn={!!session?.user} />
+            <Brand name={s.brandName} logoUrl={s.logoUrl} />
+          </div>
           <nav className="hidden items-center gap-1 text-sm lg:flex">
             {STORE_NAV.map((n) => <Link key={n.href} href={n.href} className="tab-pill">{t(lang, n.key)}</Link>)}
             <Link href="/demo" className="tab-pill text-text-secondary" data-testid="nav-demo">{t(lang, "demo.try")}</Link>

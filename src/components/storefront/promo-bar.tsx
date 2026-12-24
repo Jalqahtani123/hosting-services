@@ -37,7 +37,7 @@ export function PromoBar({ text, code, left, lang, expiresAt = null }: { text: s
     <div data-testid="promo-bar" className="border-b border-status-pending/15 bg-status-pending/[0.08] text-text-primary">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-sm font-medium">
         <Tag className="h-4 w-4 shrink-0 text-text-secondary" />
-        <span>{text}</span>
+        <span><bdi dir="auto">{text}</bdi></span>
         {code && (
           <button
             type="button"
@@ -50,7 +50,7 @@ export function PromoBar({ text, code, left, lang, expiresAt = null }: { text: s
             }}
             aria-label={`${translate(lang, "promo.use")} ${code}`}
           >
-            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? translate(lang, "promo.copied") : code}
+            {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />} {copied ? translate(lang, "promo.copied") : <bdi dir="ltr">{code}</bdi>}
           </button>
         )}
         {expiresAt && <PromoCountdown expiresAt={expiresAt} lang={lang} onDone={() => setExpired(true)} />}

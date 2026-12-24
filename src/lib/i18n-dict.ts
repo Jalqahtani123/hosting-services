@@ -1,6 +1,6 @@
 /** Storefront dictionary — English & Arabic (pure; shared by server and client components). */
 
-import { dedupeSingletonSections, defaultSectionProps, SECTION_TYPES, type SectionType } from "./sections";
+import { dedupeSingletonSections, defaultSectionProps, SECTION_TYPES, type FaqItem, type SectionType } from "./sections";
 import { DX_DICT } from "./i18n-dx";
 
 export type Lang = "en" | "ar";
@@ -864,6 +864,12 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "err.ramPaused": { en: "New orders are paused briefly while the host frees up memory. Join the waitlist and we'll email you.", ar: "الطلبات الجديدة متوقفة مؤقتاً أثناء تفريغ ذاكرة الخادم. انضم لقائمة الانتظار وسنراسلك بالبريد." },
   "err.full": { en: "Currently full. Join the waitlist and we'll email you.", ar: "السعة ممتلئة حالياً. انضم لقائمة الانتظار وسنراسلك بالبريد." },
   "err.fullSpots": { en: "Currently full ({used}/{max} occupied). Join the waitlist and we'll email you.", ar: "السعة ممتلئة حالياً ({used}/{max} مشغولة). انضم لقائمة الانتظار وسنراسلك بالبريد." },
+  "nav.menu": { en: "Menu", ar: "القائمة" },
+  "nav.menu.open": { en: "Open menu", ar: "فتح القائمة" },
+  "nav.menu.close": { en: "Close menu", ar: "إغلاق القائمة" },
+  "nav.menu.title": { en: "Site menu", ar: "قائمة الموقع" },
+  "region.dohaQatar": { en: "Doha, Qatar", ar: "الدوحة، قطر" },
+  "cap.subtitle": { en: "Spots and memory left right now.", ar: "المواقع والذاكرة المتاحة الآن." },
 };
 
 export function translate(lang: Lang, key: string, vars: Record<string, string | number> = {}): string {
@@ -873,10 +879,15 @@ export function translate(lang: Lang, key: string, vars: Record<string, string |
   return text;
 }
 
+/** The one region string we ship by default is translated; any other admin-entered value is returned untouched (render it inside <bdi dir="auto">). */
+export function localizeRegion(lang: Lang, region: string): string {
+  return region.trim() === DICT["region.dohaQatar"].en ? translate(lang, "region.dohaQatar") : region;
+}
+
 /** Arabic copy for the default homepage sections (used until the admin writes their own in the page builder). */
 export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   HeroBanner: {
-    title: "استضافة ماينكرافت بدون لاق، مصممة للـ PvP.",
+    title: "استضافة ماينكرافت بدون لاق، مصممة للـ PvP.\u200F",
     subtitle: "تخزين NVMe، تشغيل خلال ثوانٍ، باقات جاهزة بنقرة واحدة ولوحة تحكم كاملة. أضف رصيداً بالتحويل البنكي أو عبر تذكرة ديسكورد وابدأ.",
     ctaText: "اضبط سيرفرك",
     secondaryText: "جرّب العرض المباشر",
@@ -886,7 +897,7 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   PlatformFeatures: { title: "كل ما تحتاجه لإدارة سيرفرك", subtitle: "كل الأدوات مدمجة في اللوحة لتبقى إدارة سيرفر ماينكرافت بسيطة." },
   PlansStrip: { title: "اختر حجماً أو صمّم سيرفرك", subtitle: "الأسعار محسوبة مباشرة من معادلة الباقات. المعالج والتخزين يتبعان الرام." },
   CustomRamBuilder: { title: "صمّم سيرفرك الخاص", subtitle: "اختر الرام والباقي يتحدد معه." },
-  LiveCapacityBanner: { title: "السعة المباشرة" },
+  LiveCapacityBanner: { title: "السعة المباشرة", subtitle: "المواقع والذاكرة المتاحة الآن." },
   GamePresetsShowcase: { title: "إعدادات جاهزة بنقرة" },
   FaqAccordion: {
     title: "الأسئلة الشائعة",
@@ -911,6 +922,19 @@ const HERO_LABEL_AR: Record<string, string> = (() => {
   return { [String(d.ctaText)]: String(ar.ctaText), [String(d.secondaryText)]: String(ar.secondaryText), "Build your server": String(ar.ctaText), "Build Custom Server": String(ar.ctaText), "View Plans": "عرض الباقات" };
 })();
 
+/** Per item: a question/answer that still equals the English default becomes its Arabic default; edited text is kept (so editing one item never leaves the rest English). */
+function localizeFaqItems(items: FaqItem[], defaultItems: unknown, arItems: unknown): FaqItem[] | undefined {
+  if (!Array.isArray(defaultItems) || !Array.isArray(arItems)) return undefined;
+  return items.map((it) => {
+    const idx = (defaultItems as FaqItem[]).findIndex((d) => d.q === it.q || d.a === it.a);
+    if (idx < 0) return it;
+    const d = (defaultItems as FaqItem[])[idx];
+    const ar = (arItems as FaqItem[])[idx];
+    if (!ar) return it;
+    return { ...it, q: it.q === d.q ? ar.q : it.q, a: it.a === d.a ? ar.a : it.a };
+  });
+}
+
 /**
  * Arabic visitors see admin-written Arabic copy, else our default Arabic copy, else the English text.
  * The default Arabic only replaces English that is still the default for that field; custom English is kept.
@@ -931,6 +955,11 @@ export function localizeSections<T extends { id: string; type: string; props: Re
         continue;
       }
       if (s.props[k] === undefined) continue;
+      if (k === "items" && s.type === "FaqAccordion" && Array.isArray(s.props.items)) {
+        const merged = localizeFaqItems(s.props.items as FaqItem[], defaults.items, fallback.items);
+        if (merged) props[k] = merged as never;
+        continue;
+      }
       const heroLabel = s.type === "HeroBanner" && (k === "ctaText" || k === "secondaryText");
       const fb = heroLabel ? HERO_LABEL_AR[String(s.props[k])] : sameValue(s.props[k], defaults[k]) ? fallback[k] : undefined;
       if (fb !== undefined) props[k] = fb;

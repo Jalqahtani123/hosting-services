@@ -82,14 +82,6 @@ export default async function AdminHome() {
         <HardDrive className="h-4 w-4" /> Host disk is getting low: {disk.freeGb} GB free (orders pause below {s.diskGuardMinGb} GB).
       </div>
     )}
-    {user.role === "ADMIN" && (
-      <TopupRequestsCard
-        currency={s.currency}
-        requests={pendingTopups.map((t) => ({ id: t.id, code: t.code, name: t.user.name, email: t.user.email, amount: t.amount, method: t.method, createdAt: t.createdAt.toISOString() }))}
-      />
-    )}
-    {user.role === "ADMIN" && <div className="mb-4 border-b border-border-subtle pb-4"><WalletCreditCard currency={s.currency} /></div>}
-    {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     <CommandCenter
       isAdmin={user.role === "ADMIN"}
       capacity={{ ...g }}
@@ -117,6 +109,14 @@ export default async function AdminHome() {
       recentUsers={recentUsers.map((u) => ({ ...u, email: maskEmailForStaff(u.email, perms), createdAt: u.createdAt.toISOString() }))}
       audit={audit.map((a) => ({ id: a.id, action: a.action, actor: a.actor ? a.actor.name ?? maskEmailForStaff(a.actor.email, perms) : "system", createdAt: a.createdAt.toISOString(), targetType: a.targetType }))}
     />
+    {user.role === "ADMIN" && (
+      <TopupRequestsCard
+        currency={s.currency}
+        requests={pendingTopups.map((t) => ({ id: t.id, code: t.code, name: t.user.name, email: t.user.email, amount: t.amount, method: t.method, createdAt: t.createdAt.toISOString() }))}
+      />
+    )}
+    {user.role === "ADMIN" && <div className="mt-4 border-t border-border-subtle pt-4"><WalletCreditCard currency={s.currency} /></div>}
+    {deployCfg && <DeployServerCard packages={deployPackages} cfg={deployCfg} currency={s.currency} />}
     </>
   );
 }

@@ -79,7 +79,7 @@ export function LeftRail({
         )}
       </div>
       <div className="p-3">
-        <button onClick={onSearch} className="flex w-full items-center gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-secondary hover:text-text-primary">
+        <button onClick={onSearch} data-palette-trigger className="flex w-full items-center gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-secondary hover:text-text-primary">
           <Search className="h-4 w-4" />
           <span className="flex-1 text-start">Search server page</span>
           <kbd className="rounded border border-border-subtle px-1 text-[10px]">Ctrl K</kbd>

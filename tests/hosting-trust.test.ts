@@ -45,7 +45,7 @@ describe("home trust row", () => {
   });
   it("renders the Arabic variant with isolated LTR values", () => {
     const html = home("ar", { region: "Doha, Qatar", uptime: { pct: 99.9, days: 14 } });
-    expect(html).toContain("مستضاف في <bdi dir=\"auto\">Doha, Qatar</bdi>");
+    expect(html).toContain("مستضاف في <bdi dir=\"auto\">الدوحة، قطر</bdi>");
     expect(html).toMatch(/نسبة التشغيل <bdi dir="ltr" class="num">99\.9<\/bdi>%، آخر <bdi dir="ltr" class="num">14<\/bdi> يوماً/);
     expect(home("ar", { region: "Doha, Qatar", uptime: { pct: 98.5, days: 7 } })).toContain("أيام");
   });

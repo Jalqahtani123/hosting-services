@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "@/components/ui/primitives";
+import { PALETTE_TRIGGER_SELECTOR, useRestorePaletteFocus } from "@/components/ui/restore-focus";
 import { TOOLS, type ToolDef, type ToolId } from "./tools";
 import { TOOL_ICONS } from "./icons";
 
@@ -10,6 +12,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
   const [q, setQ] = useState("");
   const [i, setI] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     return tools.filter((t) => !s || t.label.toLowerCase().includes(s) || t.keywords.includes(s));
@@ -21,6 +24,8 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
       requestAnimationFrame(() => input.current?.focus());
     }
   }, [open]);
+  useFocusTrap(open, box, onClose);
+  useRestorePaletteFocus(open, [PALETTE_TRIGGER_SELECTOR, 'button[aria-label="Open server menu"]']);
   if (!open) return null;
   const pick = (id: ToolId) => {
     if (locks[id]) return;
@@ -29,7 +34,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-bg-canvas/80 p-4 pt-[12vh]" onMouseDown={onClose}>
-      <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border-subtle px-4">
           <Search className="h-4 w-4 text-text-secondary" />
           <input
@@ -48,8 +53,10 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setI((x) => Math.max(0, x - 1));
-              } else if (e.key === "Enter" && results[i]) pick(results[i].id);
-              else if (e.key === "Escape") onClose();
+              } else if (e.key === "Enter" && results[i]) {
+                e.preventDefault();
+                pick(results[i].id);
+              }
             }}
           />
           <kbd className="rounded border border-border-subtle px-1.5 text-[10px] text-text-secondary">ESC</kbd>

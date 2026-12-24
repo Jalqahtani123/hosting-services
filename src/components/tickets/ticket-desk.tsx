@@ -191,7 +191,7 @@ export function TicketDesk({
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
       <div className="card flex min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-border-subtle p-3">
-          <h2 className="text-sm font-medium tracking-tight text-text-primary">{mode === "staff" ? "Support desk" : "My tickets"}</h2>
+          <h2 className="text-sm font-medium tracking-tight text-text-primary">{mode === "staff" ? "All tickets" : "My tickets"}</h2>
           {mode === "staff" && (
             <div className="flex rounded-lg border border-border-subtle text-xs" role="group" aria-label="View">
               <span className="rounded-l-lg bg-text-primary/[0.07] px-2 py-1 text-text-primary coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-list" aria-current="true">List</span>

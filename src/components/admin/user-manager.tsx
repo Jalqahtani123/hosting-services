@@ -255,11 +255,16 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                {([["USER", "Customer (USER)"], ["STAFF", "Staff Member (STAFF)"]] as const).map(([r, label]) => (
-                  <button key={r} disabled={!isAdmin || pending || isSelf} onClick={async () => { if (u.role === r) return; const res = await run(() => updateUserRoleAction(userId, r)); if (res.ok) await load(); }} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold", u.role === r ? "border-border-strong bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:bg-bg-elevated disabled:opacity-40")} data-testid={`role-${r}`}>
-                    <ShieldCheck className="mr-1 inline h-3.5 w-3.5" />{label}
-                  </button>
-                ))}
+                {([["USER", "Customer (USER)"], ["STAFF", "Staff Member (STAFF)"]] as const).map(([r, label]) => {
+                  const roleLocked = !isAdmin || isSelf;
+                  const lockReason = !isAdmin ? "Only the admin can change roles" : isSelf ? "You cannot change your own role" : undefined;
+                  return (
+                    <button key={r} type="button" aria-pressed={u.role === r} aria-describedby={roleLocked ? "role-lock-reason" : undefined} title={roleLocked ? lockReason : undefined} disabled={roleLocked || pending} onClick={async () => { if (u.role === r) return; const res = await run(() => updateUserRoleAction(userId, r)); if (res.ok) await load(); }} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 coarse:min-h-11", u.role === r ? "border-border-strong bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:bg-bg-elevated")} data-testid={`role-${r}`}>
+                      <ShieldCheck className="me-1 inline h-3.5 w-3.5" />{label}
+                    </button>
+                  );
+                })}
+                {(!isAdmin || isSelf) && <p id="role-lock-reason" className="col-span-2 text-xs text-text-secondary">{!isAdmin ? "Only the admin can change roles" : "You cannot change your own role"}</p>}
               </div>
             )}
           </Field>
