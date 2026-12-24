@@ -626,9 +626,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
 .lg-pill { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); }
+  .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 /* @lg-glass:end */

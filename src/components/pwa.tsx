@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { markHydrated } from "@/components/ui/count-up";
 
 /** Registers the service worker (production only) and stores ?ref=CODE referral links for 30 days. */
 export function ClientBoot() {
   useEffect(() => {
-    markHydrated();
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }

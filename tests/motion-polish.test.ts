@@ -121,7 +121,8 @@ describe("liquid glass", () => {
   });
   it("has the solid fallbacks: unsupported backdrop-filter and prefers-reduced-transparency", () => {
     expect(glass).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{[^}]*background: var\(--bg-surface\)/);
-    expect(glass).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{[^}]*background: var\(--bg-surface\); backdrop-filter: none/);
+    expect(glass).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{[^}]*background: var\(--bg-surface\); -webkit-backdrop-filter: none !important; backdrop-filter: none !important/);
+    expect(glass).toMatch(/@supports not[^{]*\{[^}]*backdrop-filter: none !important/);
   });
   it("text stays >= 4.5:1 over the darkest and the brightest content behind the translucent fill", () => {
     const lum = (rgb: number[]) => {
@@ -169,10 +170,10 @@ describe("count-up", () => {
     expect(src).toContain("shown ?? value");
     expect(src).toMatch(/\[\]\);\s*\n\s*\n?\s*return <span/); // effect has an empty dependency list: value refreshes never replay it
     expect(src).toMatch(/DURATION_MS = (1[2-9]\d|2[0-5]\d|260);/);
-    expect(src).toContain("if (!hydrated)"); // mounted during the initial hydration: keep the SSR value
-    expect(src).toMatch(/setTimeout\(\(\) => \{ hydrated = true; \}, 0\)/); // deferred so same-commit children still see false
-    expect(read("src/components/pwa.tsx")).toContain("markHydrated();"); // set by the always-mounted root ClientBoot (rendered in the root layout)
-    expect(read("src/app/layout.tsx")).toContain("<ClientBoot />");
+    expect(src).toContain("useSyncExternalStore(subscribeNever, () => false, () => true)"); // server snapshot (true) while hydrating server HTML, client snapshot (false) on a fresh mount
+    expect(src).toContain("if (hydrating) {"); // hydrating: keep the SSR value, mark played
+    expect(src).not.toMatch(/setTimeout|markHydrated/);
+    expect(read("src/components/pwa.tsx")).not.toContain("markHydrated");
     expect(src).toContain("tabular-nums");
     expect(read("src/components/admin/command-center.tsx")).toContain("<CountUp id={id} value={k.value} />");
   });
