@@ -291,7 +291,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         <div data-testid="owner-ports">
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-2 rounded-xl border border-border-subtle px-3 py-2 text-start text-sm text-text-secondary hover:bg-bg-elevated"
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-border-subtle px-3 py-2 coarse:min-h-11 text-start text-sm text-text-secondary hover:bg-bg-elevated"
             aria-expanded={showOther}
             onClick={() => setShowOther((v) => !v)}
             data-testid="toggle-other-containers"

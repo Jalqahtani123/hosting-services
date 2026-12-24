@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { FileManager } from "../server/file-manager";
@@ -40,6 +40,7 @@ import { FilesExtras } from "./files-extras";
 import { MinecraftToolsTool } from "./mc-tools";
 import { ServerCrumbs } from "./server-crumbs";
 import { GlobalChrome } from "../global-chrome";
+import { useFocusTrap } from "../ui/primitives";
 import { AppScopeProvider } from "../ui/app-scope";
 import { SkipLink } from "../skip-link";
 
@@ -52,6 +53,9 @@ function Panel(props: Props) {
   const params = useSearchParams();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
+  const railBox = useRef<HTMLDivElement>(null);
+  // Mobile menu: Escape closes, focus moves in, Tab is trapped and focus returns to the menu button on close.
+  useFocusTrap(railOpen, railBox, () => setRailOpen(false));
   const [iconVersion, setIconVersion] = useState(0);
   const [filesKey, setFilesKey] = useState(0);
 
@@ -93,6 +97,7 @@ function Panel(props: Props) {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        setRailOpen(false);
         setPaletteOpen(true);
       }
     };
@@ -114,7 +119,10 @@ function Panel(props: Props) {
       tool={tool}
       locks={locks}
       onPick={pick}
-      onSearch={() => setPaletteOpen(true)}
+      onSearch={() => {
+        setRailOpen(false);
+        setPaletteOpen(true);
+      }}
       backHref={props.backHref}
       backLabel={props.backLabel}
       onClose={onClose}
@@ -129,7 +137,7 @@ function Panel(props: Props) {
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div ref={railBox} role="dialog" aria-modal="true" aria-label="Server menu" className="fixed inset-0 z-50 flex lg:hidden">
             <div className="h-full">{rail(() => setRailOpen(false))}</div>
             <div className="flex-1 bg-bg-canvas/80" onClick={() => setRailOpen(false)} />
           </div>

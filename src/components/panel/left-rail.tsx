@@ -48,7 +48,7 @@ export function LeftRail({
     <aside className="glass-surface flex h-full w-64 flex-col rounded-none border-y-0 border-s-0">
       <div className="relative border-b border-border-subtle p-3">
         {onClose && (
-          <button className="absolute end-2 top-2 rounded p-1 text-text-secondary hover:text-text-primary" onClick={onClose} aria-label="Close menu"><X className="h-4 w-4" /></button>
+          <button className="touch-target absolute end-2 top-2 rounded p-1 text-text-secondary hover:text-text-primary" onClick={onClose} aria-label="Close menu"><X className="h-4 w-4" /></button>
         )}
         <button onClick={() => setSwitcher((v) => !v)} className="flex w-full items-center gap-3 rounded-lg p-1.5 text-start hover:bg-bg-elevated" aria-expanded={switcher} aria-label="Switch server">
           {icon.ok ? (

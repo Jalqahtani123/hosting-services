@@ -165,7 +165,7 @@ export function DashboardBoard(props: Props) {
         <div className="flex items-center gap-2 py-2">
           {handle}
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-          <button onClick={() => group && toggleCollapse(group)} className="flex min-h-9 flex-1 items-center gap-2 text-left text-sm font-medium tracking-tight text-text-primary">
+          <button onClick={() => group && toggleCollapse(group)} className="flex min-h-9 coarse:min-h-11 flex-1 items-center gap-2 text-left text-sm font-medium tracking-tight text-text-primary">
             {title}
             <span className="num text-xs font-normal text-text-muted">{ids.length}</span>
             {group && <ChevronDown className={cn("h-4 w-4 text-text-muted", collapsed && "-rotate-90")} />}
@@ -183,8 +183,8 @@ export function DashboardBoard(props: Props) {
                 className="h-6 w-6 cursor-pointer rounded bg-transparent"
                 title="Group color"
               />
-              <button onClick={() => rename(group)} className="rounded p-1 text-text-muted hover:text-text-primary" aria-label="Rename group"><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => remove(group)} className="rounded p-1 text-text-muted hover:text-status-offline" aria-label="Delete group"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button onClick={() => rename(group)} className="inline-flex coarse:min-h-11 coarse:min-w-11 items-center justify-center rounded p-1 text-text-muted hover:text-text-primary" aria-label="Rename group"><Pencil className="h-3.5 w-3.5" /></button>
+              <button onClick={() => remove(group)} className="inline-flex coarse:min-h-11 coarse:min-w-11 items-center justify-center rounded p-1 text-text-muted hover:text-status-offline" aria-label="Delete group"><Trash2 className="h-3.5 w-3.5" /></button>
             </>
           )}
         </div>

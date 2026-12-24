@@ -152,7 +152,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="display text-2xl">Servers & nodes</h1>
-          <p className="text-sm text-text-secondary">{servers.length} servers · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
+          <p className="text-sm text-text-secondary">{servers.length} servers{filtered.length !== servers.length && ` · ${filtered.length} shown`} · drag a card onto another user to reassign it, or onto another node to migrate it.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {perms.broadcast && <button className="btn-ghost" data-testid="broadcast-node" onClick={() => setCast({ id: nodes[0]?.id ?? "", text: "Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", maintenance: false })}><Megaphone className="h-4 w-4" /> Broadcast to node</button>}
@@ -170,7 +170,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
           value={view}
           onChange={(v) => setView(v as View)}
         />
-        <div className="relative min-w-56 flex-1">
+        <div className="relative min-w-40 flex-1 basis-full sm:basis-auto sm:min-w-56">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-secondary" />
           <input className="input pl-9" placeholder="Search servers, owners, IPs…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
         </div>
@@ -211,13 +211,13 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
       )}
 
       {view === "table" && servers.length > 0 && (
-        <div className="card table-scroll table-scroll-sticky">
+        <div className="card table-scroll table-scroll-sticky table-scroll-cue">
           <table className="data-table min-w-[48rem]">
-            <thead><tr><th className="w-8"><input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(visibleIds))} aria-label="Select all servers" data-testid="bulk-select-all" /></th><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
+            <thead><tr><th className="w-8"><label className="inline-flex items-center justify-center coarse:min-h-11 coarse:min-w-11"><input type="checkbox" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(visibleIds))} aria-label="Select all servers" data-testid="bulk-select-all" /></label></th><th>Server</th><th>Owner</th><th>Node</th><th>Address</th><th>Resources</th><th>Billing</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
             <tbody>
               {filtered.map((s) => (
                 <tr key={s.id}>
-                  <td><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name}`} data-testid={`bulk-select-${s.id}`} /></td>
+                  <td><label className="inline-flex items-center justify-center coarse:min-h-11 coarse:min-w-11"><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name}`} data-testid={`bulk-select-${s.id}`} /></label></td>
                   <td><div className="font-medium text-text-primary">{s.name}</div><div className="text-xs text-text-secondary">{SOFTWARE_INFO[s.software as keyof typeof SOFTWARE_INFO]?.label} {s.version} · {s.provisioner}{s.isExternal ? " · imported" : ""}</div></td>
                   <td className="text-text-secondary">{s.ownerLabel}</td>
                   <td className="text-text-secondary">{s.nodeLabel ?? <span className="text-text-secondary">external</span>}</td>
@@ -233,7 +233,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                         >
                           {s.dnsStatus === "ACTIVE" ? "DNS" : s.dnsStatus === "ERROR" ? "DNS!" : s.dnsStatus === "PENDING" ? "DNS…" : "no DNS"}
                         </span>
-                        <button className="rounded p-0.5 text-text-secondary hover:text-text-primary" title="Re-sync DNS" aria-label={`Re-sync DNS for ${s.name}`} onClick={() => run(() => resyncDns(s.id))}>
+                        <button className="touch-target relative rounded p-0.5 text-text-secondary hover:text-text-primary" title="Re-sync DNS" aria-label={`Re-sync DNS for ${s.name}`} onClick={() => run(() => resyncDns(s.id))}>
                           <RotateCw className="h-3 w-3" />
                         </button>
                       </div>

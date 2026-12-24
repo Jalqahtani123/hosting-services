@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { StickySaveBar } from "@/components/ui/sticky-save-bar";
 import { Field, Toggle } from "@/components/ui/primitives";
 import { useAction } from "@/components/ui/use-action";
@@ -73,9 +73,14 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
               aria-checked={cfg.packageMode === m}
               data-testid={`mode-${m}`}
               onClick={() => set("packageMode", m)}
-              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-border-strong bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated"}`}
+              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-accent-primary bg-accent-muted" : "border-border-subtle hover:bg-bg-elevated"}`}
             >
-              <div className="font-semibold text-text-primary">{MODE_INFO[m].title}</div>
+              <div className="flex items-center justify-between gap-2 font-semibold text-text-primary">
+                {MODE_INFO[m].title}
+                <span aria-hidden="true" data-testid={`mode-indicator-${m}`} className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${cfg.packageMode === m ? "border-accent-primary bg-accent-primary text-accent-text" : "border-border-strong"}`}>
+                  {cfg.packageMode === m && <Check className="h-3 w-3" />}
+                </span>
+              </div>
               <div className="mt-0.5 text-xs text-text-secondary">{MODE_INFO[m].body}</div>
             </button>
           ))}
@@ -150,7 +155,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
                   <span className="shrink-0 whitespace-nowrap text-sm text-text-secondary">GB →</span>
                   <input className="input min-w-0 max-w-20 flex-1 tabular-nums" type="number" min={1} value={Number.isFinite(t.vcpu) ? t.vcpu : ""} aria-label="vCPU for tier" onChange={(e) => set("vcpuTiers", cfg.vcpuTiers.map((x, j) => (j === i ? { ...x, vcpu: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} />
                   <span className="shrink-0 whitespace-nowrap text-sm text-text-secondary">vCPU</span>
-                  <button type="button" className="ms-auto shrink-0 rounded p-1.5 text-text-secondary hover:text-status-offline disabled:opacity-30" disabled={cfg.vcpuTiers.length <= 1} aria-label="Remove tier" onClick={() => set("vcpuTiers", cfg.vcpuTiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" className="touch-target relative ms-auto shrink-0 rounded p-1.5 text-text-secondary hover:text-status-offline disabled:opacity-30" disabled={cfg.vcpuTiers.length <= 1} aria-label="Remove tier" onClick={() => set("vcpuTiers", cfg.vcpuTiers.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
             </div>
@@ -184,7 +189,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
                   <input className="input" value={c.label} placeholder="Label (English)" aria-label="Chip label" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                   <input className="input order-last col-span-2 sm:order-none sm:col-span-1" dir="rtl" value={c.labelAr} placeholder="التسمية (عربي)" aria-label="Chip label Arabic" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, labelAr: e.target.value } : x)))} />
                   <div className="flex items-center gap-1"><input className="input w-20 tabular-nums" type="number" min={1} value={Number.isFinite(c.ramGb) ? c.ramGb : ""} aria-label="Chip RAM" onChange={(e) => set("workloadChips", cfg.workloadChips.map((x, j) => (j === i ? { ...x, ramGb: e.target.value === "" ? NaN : Math.round(Number(e.target.value)) } : x)))} /><span className="text-xs text-text-secondary">GB</span></div>
-                  <button type="button" className="rounded p-1.5 text-text-secondary hover:text-status-offline" aria-label="Remove chip" onClick={() => set("workloadChips", cfg.workloadChips.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" className="touch-target relative rounded p-1.5 text-text-secondary hover:text-status-offline" aria-label="Remove chip" onClick={() => set("workloadChips", cfg.workloadChips.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></button>
                 </div>
               ))}
               {cfg.workloadChips.length === 0 && <p className="text-sm text-text-secondary">No chips, the storefront will only show the slider.</p>}
