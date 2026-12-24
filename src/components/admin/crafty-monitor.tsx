@@ -29,7 +29,7 @@ function CraftySetupCard() {
         Crafty Controller is not connected, so there is nothing to show yet. Customer servers on Crafty nodes are created and managed through its API, add these variables to the panel&apos;s environment and restart it:
       </p>
       <ul className="grid gap-2 text-sm sm:grid-cols-2">
-        <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_URL</code><div className="text-xs text-text-secondary">Address of Crafty, e.g. https://192.168.1.50:8443</div></li>
+        <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_URL</code><div className="text-xs text-text-secondary">Address of Crafty, e.g. https://&lt;crafty-host&gt;:8443</div></li>
         <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_API_TOKEN</code><div className="text-xs text-text-secondary">Crafty → your user → API Keys (full access)</div></li>
         <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_ALLOW_SELF_SIGNED_TLS=true</code><div className="text-xs text-text-secondary">Needed for Crafty&apos;s default self-signed certificate</div></li>
         <li className="rounded-xl bg-bg-elevated p-3"><code className="font-mono text-text-primary">CRAFTY_SERVERS_DIR</code><div className="text-xs text-text-secondary">Optional: Crafty&apos;s servers folder mounted here (enables binary files, world tools, SFTP, local backups)</div></li>
