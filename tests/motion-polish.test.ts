@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { countUpText } from "@/components/ui/count-up";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { CountUp, countUpText } from "@/components/ui/count-up";
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const css = read("src/app/globals.css");
@@ -52,13 +54,13 @@ describe("motion layer", () => {
     }
   });
 
-  it("transitions never touch layout properties (width is allowed on the resource-bar pill only)", () => {
+  it("transitions never touch layout properties (width is allowed on the sliding rail / tool-tab .pill-slide only)", () => {
     for (const m of motion.matchAll(/transition(?:-property)?\s*:\s*([^;]+);/g)) {
       expect(m[1], m[0]).not.toMatch(/\b(height|margin|padding|top|left|right|bottom|inset)\b/);
     }
     const nonPill = [...motion.matchAll(/([^{}]+)\{([^{}]*transition[^{}]*)\}/g)].filter((m) => !/pill-slide/.test(m[1]));
     for (const m of nonPill) expect(m[2], m[1]).not.toMatch(/transition[^;]*\bwidth\b/);
-    // no rule inside the motion layer sets a layout property (transform-only movement); the skeleton gloss band is absolutely positioned inside its own box
+    // no rule inside the motion layer sets a layout property; the skeleton gloss band is absolutely positioned inside its own box. Colour transitions (background-color, border-color, color) are allowed for hover feedback
     const rules = [...noPreferenceBody().matchAll(/([^{}@]+)\{([^{}]*)\}/g)].filter((m) => !/skeleton/.test(m[1]));
     for (const m of rules) expect(m[2], m[1]).not.toMatch(LAYOUT_PROPS);
   });
@@ -120,8 +122,15 @@ describe("liquid glass", () => {
     expect((glass.match(/-webkit-backdrop-filter/g) ?? []).length).toBeGreaterThanOrEqual(5); // pair for every rule + reduced-transparency none
   });
   it("has the solid fallbacks: unsupported backdrop-filter and prefers-reduced-transparency", () => {
-    expect(glass).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\) \{[^}]*background: var\(--bg-surface\)/);
-    expect(glass).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{[^}]*background: var\(--bg-surface\); -webkit-backdrop-filter: none !important; backdrop-filter: none !important/);
+    // fallbacks restore the pre-glass surface colours: sheets and the app-shell bar were bg-elevated, the storefront bar bg-canvas, everything else bg-surface
+    for (const head of ["@supports not \\(\\(backdrop-filter: blur\\(1px\\)\\) or \\(-webkit-backdrop-filter: blur\\(1px\\)\\)\\)", "@media \\(prefers-reduced-transparency: reduce\\)"]) {
+      const block = new RegExp(`${head} \\{([\\s\\S]*?)\\n\\}`).exec(glass)?.[1] ?? "";
+      expect(block, head).toMatch(/\.lg-surface, \.lg-bar, \.lg-pill \{ background: var\(--bg-surface\);[^}]*none !important/);
+      expect(block, head).toMatch(/\.lg-sheet, \.lg-bar--elevated \{ background: var\(--bg-elevated\);/);
+      expect(block, head).toMatch(/\.lg-bar--canvas \{ background: var\(--bg-canvas\);/);
+    }
+    expect(read("src/app/(store)/layout.tsx")).toContain("lg-bar lg-bar--canvas");
+    expect(read("src/components/app-shell.tsx")).toContain("lg-bar lg-bar--elevated");
     expect(glass).toMatch(/@supports not[^{]*\{[^}]*backdrop-filter: none !important/);
   });
   it("text stays >= 4.5:1 over the darkest and the brightest content behind the translucent fill", () => {
@@ -160,6 +169,22 @@ describe("count-up", () => {
     expect(countUpText("12", 0.5)).toMatch(/^\d+$/);
     expect(countUpText("Hidden", 0.3)).toBe("Hidden");
     expect(countUpText("5,000", 0.5)).toMatch(/^\d{1,2},\d{3}$|^\d{1,3}$/);
+  });
+  it("renders the exact final value on the server (no hydration mismatch) with tabular numbers", () => {
+    const html = renderToString(createElement(CountUp, { id: "mrr", value: "QAR 1,234.50" }));
+    expect(html).toContain("QAR 1,234.50");
+    expect(html).toContain('data-countup="mrr"');
+    expect(html).toMatch(/class="num tabular-nums"/);
+    expect(renderToString(createElement(CountUp, { id: "t", value: "0" }))).toContain(">0<");
+  });
+  it("countUpText edge cases: negatives, grouping and decimals at half progress, identity at the end", () => {
+    expect(countUpText("-5", 0.5)).toMatch(/^-\d$/);
+    expect(countUpText("-5", 0)).toBe("-0");
+    const half = countUpText("1,234.50", 0.5);
+    expect(half).toMatch(/^\d{1,3}(,\d{3})*\.\d{2}$/);
+    expect(half).toBe("1,080.19");
+    for (const s of ["1,234.50", "QAR 99", "-5", "7"]) expect(countUpText(s, 1)).toBe(s);
+    expect(countUpText("1,234.50", 2)).toBe("1,234.50");
   });
   it("plays once per mount: client-only, guarded by a module-level Set, skipped under reduced motion, final value on the server", () => {
     const src = read("src/components/ui/count-up.tsx");

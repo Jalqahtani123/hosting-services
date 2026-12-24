@@ -19,7 +19,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
     <div className="flex min-h-screen flex-col" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang} data-storefront>
       <SkipLink label={t(lang, "nav.skip")} />
       {promo && <PromoBar {...promo} lang={lang} />}
-      <header className="glass-sand-bar lg-bar sticky top-0 z-40">
+      <header className="glass-sand-bar lg-bar lg-bar--canvas sticky top-0 z-40">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
           <div className="flex min-w-0 items-center gap-1">
             <MobileMenu lang={lang} discordUrl={s.discordInviteUrl || null} signedIn={!!session?.user} />

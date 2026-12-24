@@ -551,8 +551,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 
 /* ══ Motion layer ══
    Rules: 120-180ms for hover / press / toggle feedback, 180-260ms for drawers, modals, menus and tabs, easing cubic-bezier(0.22, 1, 0.36, 1),
-   no springs. Only transform and opacity move (plus width on resource bars); nothing animates height, padding, margin, top or left, so there is
-   no layout shift. Every keyframe and transition below sits inside prefers-reduced-motion: no-preference, so "reduce" gets the static UI.
+   no springs. Keyframes move only transform and opacity. Hover feedback transitions may also fade colours (background-color, border-color, color);
+   layout properties (height, padding, margin, top, left...) are never animated, so there is no layout shift. The sliding rail / tool-tab pill
+   (.pill-slide) also transitions width, and the panel resource bars transition width in their own classes. The two infinite loops (skeleton
+   shimmer 1400ms, starting/pending dot 1800ms) are exempt from the duration range. Every keyframe and transition below sits inside prefers-reduced-motion: no-preference, so "reduce" gets the static UI.
    Enter-only: panels unmount immediately on close, so focus restore, Escape and the focus trap never wait on an animation. ══ */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes mo-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -626,9 +628,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
 .lg-pill { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-surface, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-sheet, .lg-bar--elevated { background: var(--bg-elevated); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-bar--canvas { background: var(--bg-canvas); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .lg-surface, .lg-sheet, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-surface, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-sheet, .lg-bar--elevated { background: var(--bg-elevated); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg-bar--canvas { background: var(--bg-canvas); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
 /* @lg-glass:end */
