@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: vi.fn() }) }));
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DICT, DEFAULT_SECTION_AR, localizeRegion, localizeSections, translate } from "@/lib/i18n-dict";
 import { defaultSectionProps } from "@/lib/sections";
@@ -53,14 +53,18 @@ describe("mobile menu SSR (closed)", () => {
 });
 
 describe("language switch", () => {
-  it("calls the action, then converges: poll, router.refresh() once, reload as last resort; never disabled", () => {
+  it("writes the cookie synchronously, then converges: router.refresh() with one retry, reload as last resort; never disabled", () => {
     const src = read("src/components/storefront/lang-switch.tsx");
     const i = (x: string) => src.indexOf(x);
-    expect(i("await setLocale(target)")).toBeGreaterThan(-1);
-    expect(i("await setLocale(target)")).toBeLessThan(i("    router.refresh();"));
-    expect(i("    router.refresh();")).toBeLessThan(i("window.location.reload()"));
+    expect(i("document.cookie = `lang=${target}; path=/;")).toBeGreaterThan(-1);
+    expect(i("document.cookie = `lang=${target}")).toBeLessThan(i("void converge()"));
+    expect(i("router.refresh();")).toBeLessThan(i("window.location.reload()"));
     expect(src).toContain('[data-storefront]")?.getAttribute("data-lang")');
-    expect(src).not.toMatch(/document\.cookie|useTransition|startTransition|disabled=|aria-busy|documentElement/);
+    // no server action: its Set-Cookie could land after the reload fallback navigated with the old cookie
+    expect(src).not.toMatch(/setLocale|useTransition|startTransition|disabled=|aria-busy|documentElement/);
+    expect(read("src/app/(store)/layout.tsx")).not.toContain("setLocale");
+    expect(existsSync(join(__dirname, "..", "src/actions/locale.ts"))).toBe(false);
+    expect(read("src/lib/i18n.ts")).toContain('get("lang")');
     expect(read("src/app/(store)/layout.tsx")).toContain("data-lang={lang} data-storefront");
   });
   it("waitForLang resolves when the target shows up, and false on timeout or cancel", async () => {
@@ -80,23 +84,6 @@ describe("language switch", () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-  it("setLocale only accepts en or ar and writes the cookie getLocale reads", async () => {
-    const set = vi.fn();
-    vi.resetModules();
-    vi.doMock("next/headers", () => ({ cookies: async () => ({ set }) }));
-    const { setLocale } = await import("@/actions/locale");
-    await setLocale("ar");
-    await setLocale("en");
-    await setLocale("fr");
-    await setLocale("");
-    await setLocale("AR");
-    expect(set.mock.calls).toEqual([
-      ["lang", "ar", { path: "/", maxAge: 31536000, sameSite: "lax" }],
-      ["lang", "en", { path: "/", maxAge: 31536000, sameSite: "lax" }],
-    ]);
-    expect(read("src/lib/i18n.ts")).toContain('get("lang")');
-    expect(read("src/actions/locale.ts").startsWith('"use server"')).toBe(true);
   });
 });
 

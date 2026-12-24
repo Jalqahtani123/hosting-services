@@ -3,20 +3,21 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
-import { setLocale } from "@/actions/locale";
 import { waitForLang } from "@/lib/wait-for-lang";
 import type { Lang } from "@/lib/i18n-dict";
 
 const rendered = () => document.querySelector("[data-storefront]")?.getAttribute("data-lang");
+const stored = (): Lang | null => (/(?:^|; )lang=(ar|en)(?:;|$)/.exec(document.cookie)?.[1] as Lang | undefined) ?? null;
 
 /**
- * EN | عربي — the cookie is set by a server action. Because the client has been seen to drop the re-rendered payload,
- * the click then waits until the storefront wrapper really shows the new language, retries with router.refresh() once, and finally reloads.
- * Clicks never disable the button: while a switch is in flight the last intended language wins.
+ * EN | عربي. The click writes the `lang` cookie synchronously, so the browser's cookie jar always holds the last click and
+ * there is no request whose Set-Cookie can land late or out of order (the server-action version raced its own reload fallback:
+ * the reload left with the old cookie while the next action's Set-Cookie was still in flight). The storefront is then
+ * re-rendered with router.refresh(); if the wrapper still shows another language it retries once, and reloads as a last
+ * resort. A click during a refresh only changes the cookie; the running loop converges on the newest value.
  */
 export function LangSwitch({ lang }: { lang: Lang }) {
   const router = useRouter();
-  const wanted = useRef<Lang | null>(null);
   const running = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -27,31 +28,36 @@ export function LangSwitch({ lang }: { lang: Lang }) {
   }, []);
   const next: Lang = lang === "ar" ? "en" : "ar";
 
-  const switchTo = async (target: Lang) => {
-    const opts = { isCancelled: () => !alive.current };
-    await setLocale(target);
-    if (await waitForLang(target, rendered, opts)) return;
-    if (!alive.current) return;
-    router.refresh();
-    if (await waitForLang(target, rendered, opts)) return;
-    if (alive.current) window.location.reload();
-  };
-
-  const onClick = async () => {
-    // a click during an in-flight switch toggles the intended language, not the stale rendered one
-    wanted.current = (running.current ? wanted.current : lang) === "ar" ? "en" : "ar";
-    if (running.current) return;
+  const converge = async () => {
     running.current = true;
     try {
-      let done: Lang | null = null;
-      while (alive.current && wanted.current && wanted.current !== done) {
-        done = wanted.current;
-        await switchTo(done);
+      let tries = 0;
+      let last: Lang | null = null;
+      while (alive.current) {
+        const want = stored() ?? "en";
+        if (rendered() === want) return;
+        if (want !== last) {
+          last = want;
+          tries = 0;
+        }
+        if (tries >= 2) {
+          window.location.reload();
+          return;
+        }
+        tries++;
+        router.refresh();
+        await waitForLang(want, rendered, { isCancelled: () => !alive.current });
       }
     } finally {
       running.current = false;
-      wanted.current = null;
     }
+  };
+
+  const onClick = () => {
+    // the intended language is the stored one (a click during a refresh toggles it, not the stale rendered one)
+    const target: Lang = (stored() ?? lang) === "ar" ? "en" : "ar";
+    document.cookie = `lang=${target}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    if (!running.current) void converge();
   };
 
   return (
@@ -60,7 +66,7 @@ export function LangSwitch({ lang }: { lang: Lang }) {
       data-testid="lang-switch"
       className="btn-sand-ghost btn-sm"
       aria-label={next === "ar" ? "التبديل إلى العربية" : "Switch to English"}
-      onClick={() => void onClick()}
+      onClick={onClick}
     >
       <Languages className="h-4 w-4" />
       <span className={lang === "en" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>EN</span>
