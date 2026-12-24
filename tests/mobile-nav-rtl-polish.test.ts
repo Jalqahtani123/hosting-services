@@ -70,7 +70,9 @@ describe("Arabic parity", () => {
     expect(localizeRegion("en", "Doha, Qatar")).toBe("Doha, Qatar");
     expect(localizeRegion("ar", "Frankfurt, DE")).toBe("Frankfurt, DE");
     expect(translate("ar", "region.dohaQatar")).toBe("الدوحة، قطر");
-    expect(read("src/app/(store)/status/page.tsx")).toContain('<bdi dir="auto">{localizeRegion(lang, n.region)}</bdi>');
+    const status = read("src/app/(store)/status/page.tsx");
+    expect(status).toContain("localizeRegion(lang, n.region)");
+    expect(status).toContain('<bdi dir="auto">{nodeLabel}</bdi>');
     expect(read("src/components/storefront/ltr-text.tsx")).toContain("localizeRegion(lang,");
   });
   it("promo bar text and code are bidi-isolated", () => {
