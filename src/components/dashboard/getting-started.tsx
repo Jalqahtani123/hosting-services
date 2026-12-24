@@ -8,7 +8,7 @@ const KEY = "driftpvp.gettingStarted.dismissed";
 
 const STEPS = [
   { n: 1, title: "Pick a plan", body: "Press Deploy Server and choose a ready-made plan or build your own. Your server is ready in about a minute." },
-  { n: 2, title: "Press Start", body: "Open your server and press the green Start button. The Console shows what it is doing." },
+  { n: 2, title: "Press Start", body: "Open your server and press the gold Start button. The Console shows what it is doing." },
   { n: 3, title: "Share the address", body: "Copy the address from the top of the page and send it to friends. Press How to join for step-by-step help." },
   { n: 4, title: "Make it yours", body: "Add plugins or mods, set the welcome message (MOTD), or give players a resource pack." },
 ];

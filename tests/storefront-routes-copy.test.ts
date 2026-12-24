@@ -41,10 +41,13 @@ describe("home page sections", () => {
 });
 
 describe("missing-credit proofs", () => {
-  it("lists exactly five proofs and the FAQ names every payment method", () => {
+  it("lists exactly five proofs and the FAQ tells the manual top-up story", () => {
     expect(PAYMENT_PROOFS).toHaveLength(5);
-    for (const m of ["Apple Pay", "Google Pay", "NAPS", "Card"]) expect(MISSING_CREDIT_FAQ).toContain(m);
-    expect(MISSING_CREDIT_FAQ).toMatch(/Support Ticket/);
+    expect(MISSING_CREDIT_FAQ).toContain("bank transfer");
+    expect(MISSING_CREDIT_FAQ).toContain("Discord ticket");
+    expect(MISSING_CREDIT_FAQ).toContain("website ticket");
+    expect(MISSING_CREDIT_FAQ).toMatch(/open a support ticket/);
+    for (const m of ["Apple Pay", "Google Pay", "NAPS", "online and automatic"]) expect(MISSING_CREDIT_FAQ).not.toContain(m);
     expect(MISSING_CREDIT_FAQ).not.toMatch(/top-?up ticket/i);
     expect(MISSING_CREDIT_FAQ).not.toContain("—");
   });

@@ -73,7 +73,7 @@ export const SECTION_FIELDS: Record<SectionType, (keyof SectionProps)[]> = {
   DiscordCommunityCta: ["title", "subtitle", "buttonText"],
 };
 
-/** Payment answer shown in the default FAQ (top-ups are automatic; missing credit goes through a support ticket). */
+/** Payment answer shown in the default FAQ (top-ups are manual: bank transfer with a website ticket, or a Discord ticket; missing credit goes through a support ticket). */
 export const DEFAULT_PAY_ANSWER = MISSING_CREDIT_FAQ;
 
 export function defaultSectionProps(type: SectionType): SectionProps {
@@ -81,7 +81,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
     case "HeroBanner":
       return {
         title: "Lag-free Minecraft hosting, built for PvP.",
-        subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.",
+        subtitle: "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Add funds by bank transfer or Discord ticket and you are ready.",
         ctaText: "Configure Server",
         ctaHref: "/configure",
         secondaryText: "Try Live Demo",

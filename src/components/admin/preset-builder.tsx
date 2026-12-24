@@ -118,7 +118,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                           <span className="text-xl">{p.icon}</span>
                           <span className="min-w-0">
                             <span className={cn("block truncate text-sm font-semibold", p.active ? "text-text-primary" : "text-text-secondary line-through")}>{p.name}</span>
-                            <span className="text-xs text-text-secondary">{p.items.length} items · {SOFTWARE_INFO[p.software].label}</span>
+                            <span className="text-xs text-text-secondary">{p.items.length === 1 ? "1 item" : `${p.items.length} items`} · {SOFTWARE_INFO[p.software].label}</span>
                           </span>
                         </button>
                       </div>
@@ -194,7 +194,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                 </SortableContext>
                 {draft.items.length === 0 && (
                   <div className="flex h-32 flex-col items-center justify-center text-sm text-text-secondary">
-                    <Boxes className="mb-2 h-8 w-8" /> Drag plugins, mods and configs here
+                    <Boxes className="mb-2 h-8 w-8" /> <span className="font-medium text-text-primary" data-testid="preset-empty">No items in this preset yet</span><span className="mt-1">Drag plugins, mods and configs here to add them.</span>
                   </div>
                 )}
               </Droppable>

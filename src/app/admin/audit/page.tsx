@@ -5,13 +5,17 @@ import type { Prisma } from "@prisma/client";
 import { requireAdmin } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { dateTime } from "@/lib/utils";
+import { maskIp, permissionsFor } from "@/lib/rbac-types";
+import { auditDetailsPreview } from "@/lib/audit-details";
 
 export const metadata: Metadata = { title: "Audit log" };
 
 const PAGE = 50;
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ action?: string; q?: string; page?: string; actor?: string }> }) {
-  await requireAdmin();
+  const me = await requireAdmin();
+  // Full IPs are for the ADMIN only; the same helper masks them for any staff role.
+  const perms = permissionsFor(me);
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const auditDetailIds: Prisma.AuditLogWhereInput[] = [];
@@ -102,9 +106,14 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                       Deleted account <b>{String((r.details as Record<string, unknown>).email ?? "unknown")}</b>, {String((r.details as Record<string, unknown>).reason ?? "")}
                     </div>
                   )}
-                  <pre className="max-w-md overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-text-secondary">{r.details ? JSON.stringify(r.details) : ""}</pre>
+                  {r.details ? (
+                    <details className="max-w-md" data-testid="audit-details">
+                      <summary className="cursor-pointer break-all font-mono text-[11px] text-text-secondary">{auditDetailsPreview(r.details)}</summary>
+                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-text-secondary">{JSON.stringify(r.details, null, 2)}</pre>
+                    </details>
+                  ) : null}
                 </td>
-                <td className="font-mono text-xs text-text-secondary">{r.ip ?? ""}</td>
+                <td className="font-mono text-xs text-text-secondary">{maskIp(r.ip, perms) ?? ""}</td>
               </tr>
             ))}
           </tbody>

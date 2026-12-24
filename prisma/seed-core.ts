@@ -113,6 +113,7 @@ export async function seedProduction(prisma: PrismaClient, log: (m: string) => v
       brandName: process.env.BRAND_NAME ?? "DriftPVP Hosting",
       currency: "QAR",
       domainSuffix: process.env.DOMAIN_SUFFIX ?? "driftpvp.fun",
+      discordInviteUrl: "https://discord.gg/driftpvp",
       primaryColor: "#22c55e",
       accentColor: "#6366f1",
       maxSlots: 10,

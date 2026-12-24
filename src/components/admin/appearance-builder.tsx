@@ -218,13 +218,13 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                 </select>
               </Field>
               <Field label="Custom domain suffix" hint="Customers claim subdomains like myserver.<suffix>"><input className="input font-mono" value={draft.domainSuffix} onChange={(e) => set("domainSuffix", e.target.value.toLowerCase())} /></Field>
-              <Field label="Discord invite URL"><input className="input" value={draft.discordInviteUrl ?? ""} onChange={(e) => set("discordInviteUrl", e.target.value || null)} placeholder="https://discord.gg/…" /></Field>
+              <Field label="Discord invite URL"><input className="input" value={draft.discordInviteUrl ?? ""} onChange={(e) => set("discordInviteUrl", e.target.value || null)} placeholder="https://discord.gg/driftpvp" /></Field>
             </div>
           )}
           {tab === "topup" && (
             <div className="space-y-4">
               <MoneyInput label="Minimum top-up" value={draft.minTopUp} onChange={(v) => set("minTopUp", v)} currency={draft.currency} />
-              <p className="rounded-xl border border-border-subtle bg-bg-elevated p-4 text-xs text-text-secondary">Customers add funds online (Apple Pay, Google Pay, NAPS and Visa / Mastercard). The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
+              <p className="rounded-xl border border-border-subtle bg-bg-elevated p-4 text-xs text-text-secondary">Customers add funds by bank transfer (with a website ticket) or a Discord ticket, and the wallet is credited once staff confirm the payment. The minimum is {formatMoney(Math.max(draft.minTopUp, MIN_ONLINE_PAYMENT), draft.currency)}, payments under 10 QAR are never accepted. Per-top-up and wallet limits are set per customer under Users &amp; wallets, or globally under Billing rules.</p>
             </div>
           )}
         </div>
