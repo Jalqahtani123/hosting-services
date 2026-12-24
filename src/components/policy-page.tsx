@@ -16,8 +16,8 @@ export function PolicyPage({ title, children }: { title: string; children: React
       <h1 className="display text-2xl sm:text-3xl">{title}</h1>
       <p className="mt-1 text-sm text-text-secondary">Last updated {POLICY_UPDATED}</p>
       <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-text-secondary">{children}</div>
-      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 coarse:gap-y-0 border-t border-border-subtle pt-6 text-sm" aria-label="Policies">
-        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-text-secondary underline underline-offset-2 hover:text-text-primary coarse:inline-flex coarse:min-h-11 coarse:items-center">{l.label}</Link>)}
+      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-6 text-sm" aria-label="Policies">
+        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-text-secondary underline underline-offset-2 hover:text-text-primary">{l.label}</Link>)}
       </nav>
     </article>
   );

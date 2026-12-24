@@ -4,12 +4,11 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("round 2 coarse-pointer targets (classes only, desktop unchanged)", () => {
-  it("PolicyNotice links and the policy page nav get 44px coarse targets", () => {
+  it("PolicyNotice inline links stay plain text links (WCAG 2.5.8 exempts links in a sentence)", () => {
     const s = read("src/components/policy-page.tsx");
-    expect(s).toContain("coarse:gap-y-0");
-    expect(s.match(/coarse:min-h-11/g)?.length).toBe(1);
     const notice = s.slice(s.indexOf("export function PolicyNotice"));
     expect(notice).not.toContain("coarse:inline-flex");
+    expect(notice).not.toContain("coarse:min-h-11");
   });
   it("store layout footer links keep the coarse floor", () => {
     const s = read("src/app/(store)/layout.tsx");
