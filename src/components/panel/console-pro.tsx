@@ -113,7 +113,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
         <span className="font-mono text-xs font-semibold tracking-wider text-text-primary">&gt;_ LIVE CONSOLE</span>
         <span className={cn("badge border", running ? "border-status-online/30 bg-status-online/10 text-status-online" : "border-border-subtle bg-text-muted/10 text-text-secondary")}>
-          <span className={cn("h-1.5 w-1.5 rounded-full bg-current", running && "animate-pulse motion-reduce:animate-none")} /> {running ? "Live" : "Offline"}
+          <span className={"h-1.5 w-1.5 rounded-full bg-current"} /> {running ? "Live" : "Offline"}
         </span>
         <span className="badge border border-border-subtle bg-bg-elevated tabular-nums text-text-primary" title="Ticks per second, 20 is perfect, below 15 players feel lag">
           <Zap className="h-3 w-3 text-status-pending" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
@@ -145,7 +145,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
       </div>
       {diagOpen && <DiagnoseCard serverId={serverId} lines={diagLines} locks={locks} onTool={onTool} onClose={() => setDiagOpen(false)} />}
       {oomSeen && !diagOpen && (
-        <div role="status" className="border-b border-status-pending/30 bg-status-pending/10 px-4 py-2 text-xs text-status-pending">
+        <div role="status" className="banner-in border-b border-status-pending/30 bg-status-pending/10 px-4 py-2 text-xs text-status-pending">
           ⚠️ Out of memory detected. Java ran out of RAM. The watchdog restarts the server automatically; see the Lag Profiler for ways to prevent it.
         </div>
       )}

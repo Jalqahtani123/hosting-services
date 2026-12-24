@@ -194,14 +194,14 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
   if (!mounted) return null;
   return createPortal(
     <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")} data-app={appScope ? "" : undefined}>
-      <div className={cn("absolute inset-0 bg-bg-canvas/60 transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
+      <div className={cn("absolute inset-0 bg-bg-canvas/60 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside
         ref={box}
         role="dialog"
         aria-modal={open}
         aria-hidden={!open}
         className={cn(
-          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col glass-elevated rounded-none border-y-0 border-r-0 transition-[transform,visibility] duration-200 motion-reduce:transition-none",
+          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col glass-elevated lg-sheet rounded-none border-y-0 border-r-0 transition-[transform,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           open ? "visible translate-x-0" : "invisible translate-x-full",
         )}
       >

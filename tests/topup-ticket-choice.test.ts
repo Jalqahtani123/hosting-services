@@ -367,7 +367,7 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
     expect(src(users[0])).toContain("panelClassName={TOPUP_MODAL_PANEL_CLASS}");
   });
   it("globals.css: flat modal surfaces, opaque reduced-transparency fallbacks, no blur and no purple", () => {
-    const css = src("src/app/globals.css");
+    const css = src("src/app/globals.css").replace(/\/\* @lg-glass:start \*\/[\s\S]*?\/\* @lg-glass:end \*\//, ""); // blur lives only inside the lg-* glass block (see motion-polish.test.ts)
     expect(css).toMatch(/\.glass-sheet \{ animation: sheet-in/);
     expect(css).toMatch(/\.glass-elevated, \.glass-sheet, \.glass-toast \{[^}]*background: var\(--bg-elevated\)/);
     expect(css).toMatch(/\.glass-backdrop \{[^}]*background: rgba\(0, 0, 0, 0\.6\)/);

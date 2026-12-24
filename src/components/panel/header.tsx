@@ -144,11 +144,11 @@ export function PanelHeader({
   }, [menuOpen]);
   const attention = attentionChips(server, status, isStaff);
   const nodeLabel = server.nodeName ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
-  const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
+  const powerBtn = "press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
 
   return (
     <>
-      <div data-testid="panel-header" className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-none border-x-0 border-t-0 border-b border-border-subtle bg-bg-surface px-3 py-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
+      <div data-testid="panel-header" className="lg-bar sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-none border-x-0 border-t-0 border-b border-border-subtle bg-bg-surface px-3 py-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {onMenu && (
             <button type="button" className="-ms-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:hidden" onClick={onMenu} aria-label="Open server menu">

@@ -125,7 +125,7 @@ describe("sandstone contrast (>= 4.5:1 for text, >= 3:1 for focus indicators)", 
 });
 
 describe("globals.css flat Obsidian & Sandstone", () => {
-  const css = src("src/app/globals.css");
+  const css = src("src/app/globals.css").replace(/\/\* @lg-glass:start \*\/[\s\S]*?\/\* @lg-glass:end \*\//, ""); // the dedicated lg-* glass block is the one place blur is allowed (pinned in motion-polish.test.ts)
   const body = (sel: string) => css.match(new RegExp(`^${sel.replace(/[.\[\]()]/g, "\\$&")} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
   it("defines the gold accent and carbon tokens", () => {
     expect(css).toContain("--accent-primary: #d9a441;");

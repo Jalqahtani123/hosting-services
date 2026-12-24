@@ -41,7 +41,7 @@ function Gauge({ value, limitLabel, pct, testId }: { value: string; limitLabel: 
     <>
       <div className="num font-mono truncate text-sm font-semibold text-text-primary" dir="ltr" data-testid={testId}>{value}</div>
       <div className="mt-1 h-1 overflow-hidden rounded-full bg-bg-elevated" aria-hidden>
-        <div className="h-full rounded-full bg-accent-primary transition-[width] duration-500" style={{ width: `${Math.round(Math.min(1, Math.max(0, pct ?? 0)) * 100)}%` }} />
+        <div className="h-full rounded-full bg-accent-primary transition-[width] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none" style={{ width: `${Math.round(Math.min(1, Math.max(0, pct ?? 0)) * 100)}%` }} />
       </div>
       <div className="num mt-0.5 text-[10px] leading-tight text-text-secondary">{limitLabel}</div>
     </>

@@ -34,7 +34,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
   };
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-bg-canvas/80 p-4 pt-[12vh]" onMouseDown={onClose}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Search server tools" className="modal-in lg-sheet w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border-subtle px-4">
           <Search className="h-4 w-4 text-text-secondary" />
           <input
