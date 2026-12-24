@@ -605,8 +605,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   .btn:active:not(:disabled):not([aria-disabled="true"]), .btn-primary:active:not(:disabled):not([aria-disabled="true"]), .btn-accent:active:not(:disabled):not([aria-disabled="true"]),
   .btn-ghost:active:not(:disabled):not([aria-disabled="true"]), .btn-danger:active:not(:disabled):not([aria-disabled="true"]), .btn-sand:active:not(:disabled):not([aria-disabled="true"]),
   .btn-sand-ghost:active:not(:disabled):not([aria-disabled="true"]), .tab-pill:active, .press:active:not(:disabled) { transform: scale(0.97); }
-  /* money modal: press feedback by class only, no markup or logic change */
-  .topup-glass-panel button:not(:disabled):active { transform: scale(0.97); transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1); }
 
   /* skeleton: a gloss band slides across (transform only, no background repaint) */
   .skeleton:not(.absolute, .fixed, .sticky) { position: relative; overflow: hidden; animation: none; background: var(--bg-surface); }
@@ -621,7 +619,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
    #11151B, one 8-12px blur, a gold hairline highlight on the top edge and a faint gold sheen. The border itself stays whatever the element
    already has (so toast kinds keep their tint). Solid var(--bg-surface) wherever blur is unsupported or transparency is reduced. ══ */
 /* @lg-glass:start */
-.lg-surface, .lg-sheet, .lg-bar, .lg-pill { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14); }
+.lg-surface, .lg-bar, .lg-pill { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14); }
+.lg-sheet { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14), 0 8px 24px rgba(0, 0, 0, 0.4); }
 .lg-surface { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
 .lg-bar { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); }
 .lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); backdrop-filter: blur(12px) saturate(1.2); -webkit-backdrop-filter: blur(12px) saturate(1.2); }

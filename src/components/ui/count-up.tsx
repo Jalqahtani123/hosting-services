@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 
 /** Keys that already played in this browser session. Remounts (tab switches, navigation back) never replay a count-up. */
 const PLAYED = new Set<string>();
-const DURATION_MS = 420;
+const DURATION_MS = 260;
 // Layout effects warn on the server in some setups; the server render never runs effects, so fall back to useEffect there.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -30,7 +30,7 @@ export function countUpText(text: string, progress: number): string {
 }
 
 /**
- * Counts a formatted figure up once, on the first client mount only. The server (and the first client render, so hydration matches)
+ * Counts a formatted figure up once, only for components that mount after hydration (client-side navigation), never on a hard load. The server (and the first client render, so hydration matches)
  * always shows the final value; later refreshes that change `value` update it directly and never replay the animation.
  * Skipped entirely under prefers-reduced-motion.
  */
@@ -39,6 +39,11 @@ export function CountUp({ value, id }: { value: string; id: string }) {
 
   useIsoLayoutEffect(() => {
     if (PLAYED.has(id)) return;
+    if (document.readyState !== "complete") {
+      // mounting during the initial page load = hydration of server HTML that already shows the final value: never reset it to 0 (that would flicker)
+      PLAYED.add(id);
+      return;
+    }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !NUMBER.test(value)) {
       PLAYED.add(id);
       return;

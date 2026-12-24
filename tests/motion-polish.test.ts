@@ -166,7 +166,8 @@ describe("count-up", () => {
     expect(src).toContain("useState<string | null>(null)"); // first render (server and hydration) shows `value`
     expect(src).toContain("shown ?? value");
     expect(src).toMatch(/\[\]\);\s*\n\s*\n?\s*return <span/); // effect has an empty dependency list: value refreshes never replay it
-    expect(src).toMatch(/DURATION_MS = (3[5-9]\d|4\d\d|500);/);
+    expect(src).toMatch(/DURATION_MS = (1[2-9]\d|2[0-5]\d|260);/);
+    expect(src).toContain('document.readyState !== "complete"'); // hard-load hydration never resets the SSR value
     expect(src).toContain("tabular-nums");
     expect(read("src/components/admin/command-center.tsx")).toContain("<CountUp id={id} value={k.value} />");
   });
