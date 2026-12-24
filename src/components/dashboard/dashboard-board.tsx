@@ -160,15 +160,15 @@ export function DashboardBoard(props: Props) {
   function renderColumn(id: string, title: string, color: string, collapsed: boolean, group?: DashGroup, handle?: React.ReactNode) {
     const ids = cols[id] ?? [];
     return (
-      <div className={cn(group && "border-t border-white/[0.08] pt-1")}>
+      <div className={cn(group && "border-t border-border-subtle pt-1")}>
         {(group || groups.length > 0) && (
         <div className="flex items-center gap-2 py-2">
           {handle}
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-          <button onClick={() => group && toggleCollapse(group)} className="flex min-h-9 flex-1 items-center gap-2 text-left text-sm font-medium tracking-tight text-white">
+          <button onClick={() => group && toggleCollapse(group)} className="flex min-h-9 flex-1 items-center gap-2 text-left text-sm font-medium tracking-tight text-text-primary">
             {title}
-            <span className="num text-xs font-normal text-zinc-500">{ids.length}</span>
-            {group && <ChevronDown className={cn("h-4 w-4 text-zinc-500", collapsed && "-rotate-90")} />}
+            <span className="num text-xs font-normal text-text-muted">{ids.length}</span>
+            {group && <ChevronDown className={cn("h-4 w-4 text-text-muted", collapsed && "-rotate-90")} />}
           </button>
           {group && (
             <>
@@ -183,8 +183,8 @@ export function DashboardBoard(props: Props) {
                 className="h-6 w-6 cursor-pointer rounded bg-transparent"
                 title="Group color"
               />
-              <button onClick={() => rename(group)} className="rounded p-1 text-zinc-500 hover:text-white" aria-label="Rename group"><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => remove(group)} className="rounded p-1 text-zinc-500 hover:text-red-400" aria-label="Delete group"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button onClick={() => rename(group)} className="rounded p-1 text-text-muted hover:text-text-primary" aria-label="Rename group"><Pencil className="h-3.5 w-3.5" /></button>
+              <button onClick={() => remove(group)} className="rounded p-1 text-text-muted hover:text-status-offline" aria-label="Delete group"><Trash2 className="h-3.5 w-3.5" /></button>
             </>
           )}
         </div>
@@ -213,7 +213,7 @@ export function DashboardBoard(props: Props) {
                 )}
               </div>
             </SortableContext>
-            {ids.length === 0 && <p className="py-4 text-center text-xs text-zinc-500">Drop servers here</p>}
+            {ids.length === 0 && <p className="py-4 text-center text-xs text-text-muted">Drop servers here</p>}
           </Droppable>
         )}
       </div>
@@ -222,6 +222,7 @@ export function DashboardBoard(props: Props) {
 
   // Brand-new account: no resource summary / quick console noise, just the calm "deploy your first server" card + wallet & tickets.
   const noServers = props.servers.length === 0 && props.shared.length === 0;
+  const ticketsComplete = props.tickets.length < 5;
   const visibleWidgets = noServers ? widgets.filter((w) => w !== "resources" && w !== "console") : widgets;
   const emptyCard = (
     <EmptyState
@@ -238,12 +239,12 @@ export function DashboardBoard(props: Props) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="display text-2xl">Overview</h1>
-          <p className="text-sm text-zinc-400">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
+          <p className="text-sm text-text-secondary">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <div className="flex min-h-11 flex-1 items-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.10] bg-white/[0.04] ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
-            <Wallet className="h-4 w-4 shrink-0 text-zinc-500" />
-            <Link href="/dashboard/wallet" className="num coarse:inline-flex coarse:min-h-11 coarse:items-center text-sm font-medium text-white hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
+          <div className="flex min-h-11 flex-1 items-center gap-2 whitespace-nowrap rounded-lg border border-border-subtle bg-bg-inset ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
+            <Wallet className="h-4 w-4 shrink-0 text-text-muted" />
+            <Link href="/dashboard/wallet" className="num coarse:inline-flex coarse:min-h-11 coarse:items-center text-sm font-medium text-text-primary hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
             <button className="btn-ghost ms-auto min-h-11 shrink-0 whitespace-nowrap px-3 py-1 text-xs sm:min-h-9" onClick={() => setTopUp(true)} aria-label="Add funds">
               <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Add funds</span>
             </button>
@@ -253,6 +254,27 @@ export function DashboardBoard(props: Props) {
           </Link>
         </div>
       </header>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="dashboard-summary">
+        {[
+          { label: "Servers", value: String(props.servers.length), href: noServers ? null : "#your-servers" },
+          { label: "Wallet balance", value: formatMoney(props.balance, settings.currency), href: "/dashboard/wallet", money: true },
+          // Only the 5 most recent tickets are loaded: the count is exact only while that list is not full.
+          { label: ticketsComplete ? "Open tickets" : "Recent open tickets", value: String(props.tickets.filter((t) => t.status === "OPEN" || t.status === "PENDING").length), href: "/dashboard/support" },
+        ].map((m) => {
+          const tile = "coarse:min-h-11 flex min-w-0 flex-col gap-1 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3";
+          const body = (
+            <>
+              <span className="eyebrow">{m.label}</span>
+              <span className="num truncate font-mono text-xl font-semibold text-text-primary" {...(m.money ? { dir: "ltr" } : {})}>{m.value}</span>
+            </>
+          );
+          return m.href ? (
+            <Link key={m.label} href={m.href} className={cn(tile, "transition-colors hover:border-border-strong")}>{body}</Link>
+          ) : (
+            <div key={m.label} className={tile}>{body}</div>
+          );
+        })}
+      </div>
       <TopUpModal open={topUp} onClose={() => setTopUp(false)} config={settings.topUp} />
 
       <GettingStarted hasServers={!noServers} />
@@ -272,7 +294,7 @@ export function DashboardBoard(props: Props) {
         </SortableContext>
       </DndContext>
 
-      {!noServers && <section className="space-y-4">
+      {!noServers && <section id="your-servers" className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="display text-lg">Your servers</h2>
           <button className="btn-ghost btn-sm" onClick={addGroup}>
@@ -296,9 +318,9 @@ export function DashboardBoard(props: Props) {
         )}
 
         {props.shared.length > 0 && (
-          <div className="border-t border-white/[0.08] pt-3">
-            <div className="mb-3 flex items-center gap-2 font-medium tracking-tight text-white">
-              <Users className="h-4 w-4 text-zinc-500" /> Shared with me
+          <div className="border-t border-border-subtle pt-3">
+            <div className="mb-3 flex items-center gap-2 font-medium tracking-tight text-text-primary">
+              <Users className="h-4 w-4 text-text-muted" /> Shared with me
             </div>
             <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {props.shared.map((s) => (
@@ -314,11 +336,11 @@ export function DashboardBoard(props: Props) {
 
 function WidgetFrame({ title, icon, handle, action, children }: { title: string; icon: React.ReactNode; handle: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="h-full min-w-0 border-t border-white/[0.08] pt-4">
+    <div className="h-full min-w-0 border-t border-border-subtle pt-4">
       <div className="mb-3 flex items-center gap-2">
         {handle}
-        <span className="text-zinc-500">{icon}</span>
-        <h2 className="flex-1 text-sm font-medium tracking-tight text-white">{title}</h2>
+        <span className="text-text-muted">{icon}</span>
+        <h2 className="flex-1 text-sm font-medium tracking-tight text-text-primary">{title}</h2>
         {action}
       </div>
       {children}
@@ -331,15 +353,15 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
   switch (id) {
     case "wallet":
       return (
-        <WidgetFrame title="Recent transactions" icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-zinc-400 hover:text-white hover:underline">Full ledger</Link>}>
-          <ul className="divide-y divide-white/[0.06] text-sm">
+        <WidgetFrame title="Recent transactions" icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-text-secondary hover:text-text-primary hover:underline">Full ledger</Link>}>
+          <ul className="divide-y divide-border-subtle text-sm">
             {p.transactions.slice(0, 5).map((t) => (
               <li key={t.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block truncate text-zinc-200">{t.note ?? t.type}</span>
-                  <span className="num text-xs text-white/58">{dateTime(t.createdAt)}</span>
+                  <span className="block truncate text-text-primary">{t.note ?? t.type}</span>
+                  <span className="num text-xs text-text-secondary">{dateTime(t.createdAt)}</span>
                 </span>
-                <span className={cn("num shrink-0", t.amount >= 0 ? "text-zinc-100" : "text-zinc-400")}>
+                <span className={cn("num shrink-0", t.amount >= 0 ? "text-text-primary" : "text-text-secondary")}>
                   {t.amount >= 0 ? "+" : ""}
                   {formatMoney(t.amount, settings.currency)}
                 </span>
@@ -360,7 +382,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       const nextExpiry = all.filter((s) => s.expiresAt).sort((a, b) => a.expiresAt!.localeCompare(b.expiresAt!))[0];
       return (
         <WidgetFrame title="Resource summary" icon={<Gauge className="h-4 w-4" />} handle={handle}>
-          <dl className="num grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.08] text-sm sm:grid-cols-6" data-testid="resource-strip">
+          <dl className="num grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border-subtle bg-bg-elevated text-sm sm:grid-cols-6" data-testid="resource-strip">
             {[
               { label: "Servers", value: all.length },
               { label: "Running", value: `${running}/${all.length}` },
@@ -369,13 +391,13 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
               { label: "Storage", value: `${all.reduce((s, x) => s + x.storageGb, 0)} GB` },
               { label: "Shared", value: p.shared.length },
             ].map((m) => (
-              <div key={m.label} className="flex min-w-0 flex-col bg-[#0b0b0d] px-3 py-2">
-                <dd className="font-medium text-white">{m.value}</dd>
+              <div key={m.label} className="flex min-w-0 flex-col bg-bg-surface px-3 py-2">
+                <dd className="font-mono font-medium text-text-primary">{m.value}</dd>
                 <dt className="eyebrow font-sans">{m.label}</dt>
               </div>
             ))}
           </dl>
-          {nextExpiry && <p className="mt-3 text-xs text-zinc-400">Next renewal: <span className="text-zinc-200">{nextExpiry.name}</span> on <span className="num">{dateTime(nextExpiry.expiresAt)}</span></p>}
+          {nextExpiry && <p className="mt-3 text-xs text-text-secondary">Next renewal: <span className="text-text-primary">{nextExpiry.name}</span> on <span className="num">{dateTime(nextExpiry.expiresAt)}</span></p>}
         </WidgetFrame>
       );
     }
@@ -383,14 +405,14 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       return <QuickConsole handle={handle} servers={[...p.servers, ...p.shared].filter((s) => !s.isExternal && s.status !== "SUSPENDED" && s.status !== "INSTALLING")} />;
     case "tickets":
       return (
-        <WidgetFrame title="Recent tickets" icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-zinc-400 hover:text-white hover:underline">Support desk</Link>}>
-          <ul className="divide-y divide-white/[0.06] text-sm">
+        <WidgetFrame title="Recent tickets" icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-text-secondary hover:text-text-primary hover:underline">Support desk</Link>}>
+          <ul className="divide-y divide-border-subtle text-sm">
             {p.tickets.map((t) => (
               <li key={t.id}>
-                <Link href={`/dashboard/support?ticket=${t.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-white">
+                <Link href={`/dashboard/support?ticket=${t.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-text-primary">
                   <span className="min-w-0">
-                    <span className="num block truncate text-zinc-200">#{t.id} · {t.subject}</span>
-                    <span className="text-xs text-zinc-500">{t.category} · <TimeAgo date={t.updatedAt} /></span>
+                    <span className="num block truncate text-text-primary">#{t.id} · {t.subject}</span>
+                    <span className="text-xs text-text-muted">{t.category} · <TimeAgo date={t.updatedAt} /></span>
                   </span>
                   <StatusBadge status={t.status} />
                 </Link>
@@ -430,15 +452,15 @@ function QuickConsole({ servers, handle }: { servers: DashServer[]; handle: Reac
       }
     >
       {servers.length === 0 ? (
-        <p className="text-sm text-zinc-500">Deploy a server to use the console.</p>
+        <p className="text-sm text-text-muted">Deploy a server to use the console.</p>
       ) : (
         <>
-          <div className="h-40 overflow-y-auto rounded-lg border border-white/[0.08] bg-black/40 p-3 font-mono text-[11px] leading-relaxed scrollbar-thin">
+          <div className="h-40 overflow-y-auto rounded-lg border border-border-subtle bg-bg-inset p-3 font-mono text-[11px] leading-relaxed scrollbar-thin">
             {lines.slice(-40).map((l, i) => (
               <div key={`${l.ts}-${i}`} className={LEVEL_CLASS[l.level]}>{l.text}</div>
             ))}
-            {error && <div className="text-red-400">{error}</div>}
-            {!lines.length && !error && <div className="text-zinc-600">Waiting for output…</div>}
+            {error && <div className="text-status-offline">{error}</div>}
+            {!lines.length && !error && <div className="text-text-muted">Waiting for output…</div>}
           </div>
           <form
             className="mt-2 flex gap-2"

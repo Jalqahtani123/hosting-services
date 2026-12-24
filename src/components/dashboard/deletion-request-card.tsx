@@ -34,16 +34,16 @@ export function DeletionRequestCard({ request, currency }: { request: DeletionRe
   }
 
   return (
-    <section role="alert" aria-label="Account deletion request" className="mb-4 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 shadow-[inset_0_1px_0_var(--glass-highlight)]" data-testid="deletion-request-card">
+    <section role="alert" aria-label="Account deletion request" className="mb-4 rounded-2xl border border-status-offline bg-bg-inset p-4" data-testid="deletion-request-card">
       <div className="flex items-start gap-3">
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-300" />
+        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-status-offline" />
         <div className="min-w-0 flex-1 space-y-2">
-          <h2 className="font-semibold text-white">{DELETION_REQUEST_TITLE}</h2>
-          <p className="text-sm text-zinc-200">Reason: <span className="text-white" data-testid="deletion-request-reason">{request.reason}</span></p>
-          <p className="text-sm text-zinc-300">
-            Remaining wallet balance <b className="tabular-nums text-white">{formatMoney(request.walletBalance, currency)}</b> · lifetime value <b className="tabular-nums text-white">{formatMoney(request.lifetimeSpend, currency)}</b> · {request.activeServers} active server{request.activeServers === 1 ? "" : "s"}
+          <h2 className="font-semibold text-text-primary">{DELETION_REQUEST_TITLE}</h2>
+          <p className="text-sm text-text-primary">Reason: <span className="text-text-primary" data-testid="deletion-request-reason">{request.reason}</span></p>
+          <p className="text-sm text-text-secondary">
+            Remaining wallet balance <b className="tabular-nums text-text-primary">{formatMoney(request.walletBalance, currency)}</b> · lifetime value <b className="tabular-nums text-text-primary">{formatMoney(request.lifetimeSpend, currency)}</b> · {request.activeServers} active server{request.activeServers === 1 ? "" : "s"}
           </p>
-          <p className="text-xs text-zinc-400">Sent <TimeAgo date={request.createdAt} />. Nothing is deleted unless you agree.</p>
+          <p className="text-xs text-text-secondary">Sent <TimeAgo date={request.createdAt} />. Nothing is deleted unless you agree.</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <button className="btn-danger min-h-11" disabled={pending} data-testid="deletion-agree" onClick={() => void agree()}>Agree</button>
             <button className="btn-ghost min-h-11" disabled={pending} data-testid="deletion-decline" onClick={() => void decline()}>Decline</button>

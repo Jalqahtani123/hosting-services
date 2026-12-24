@@ -287,7 +287,7 @@ describe("guarded files stay untouched by this feature", () => {
     for (const f of ["src/actions/topup-requests.ts", "src/components/wallet/bank-topup-card.tsx", "next.config.ts"]) {
       expect(read(f), f).not.toMatch(/demo-files|demo-doctor|nether-converter|resolveDemoTab/);
     }
-    expect(read("src/components/wallet/bank-topup-card.tsx")).toContain("sf:border-amber-300/50 sf:bg-amber-400/[0.16] sf:text-amber-50");
+    expect(read("src/components/wallet/bank-topup-card.tsx")).toContain("border-accent-primary bg-accent-muted text-text-primary");
   });
 });
 

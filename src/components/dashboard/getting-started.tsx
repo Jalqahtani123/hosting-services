@@ -42,30 +42,30 @@ export function GettingStarted({ hasServers = false }: { hasServers?: boolean })
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
-          <Rocket className="h-4 w-4 shrink-0 text-zinc-500" />
-          <span className="min-w-0 text-sm font-semibold leading-snug text-white">New here? Four steps to your first server</span>
-          <ChevronDown className={cn("ms-auto h-4 w-4 shrink-0 text-zinc-500 transition", open && "rotate-180")} />
+          <Rocket className="h-4 w-4 shrink-0 text-text-muted" />
+          <span className="min-w-0 text-sm font-semibold leading-snug text-text-primary">New here? Four steps to your first server</span>
+          <ChevronDown className={cn("ms-auto h-4 w-4 shrink-0 text-text-muted transition", open && "rotate-180")} />
         </button>
-        <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-white/10 hover:text-white sm:h-9 sm:w-9" aria-label="Hide the getting started guide" onClick={() => { localStorage.setItem(KEY, "1"); setHidden(true); }} data-testid="getting-started-dismiss"><X className="h-4 w-4" /></button>
+        <button className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-bg-elevated hover:text-text-primary sm:h-9 sm:w-9" aria-label="Hide the getting started guide" onClick={() => { localStorage.setItem(KEY, "1"); setHidden(true); }} data-testid="getting-started-dismiss"><X className="h-4 w-4" /></button>
       </div>
       {open && (
-        <div className="space-y-4 border-t border-line p-4">
+        <div className="space-y-4 border-t border-border-subtle p-4">
           <ol className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s) => (
               <li key={s.n} className="flex gap-3">
-                <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface2 text-xs text-zinc-300">{s.n}</span>
+                <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-bg-elevated text-xs text-text-secondary">{s.n}</span>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white">{s.title}</div>
-                  <p className="text-sm text-zinc-400">{s.body}</p>
+                  <div className="text-sm font-semibold text-text-primary">{s.title}</div>
+                  <p className="text-sm text-text-secondary">{s.body}</p>
                 </div>
               </li>
             ))}
           </ol>
-          <details className="text-sm text-zinc-300">
-            <summary className="cursor-pointer font-semibold text-white">What do these words mean?</summary>
+          <details className="text-sm text-text-secondary">
+            <summary className="cursor-pointer font-semibold text-text-primary">What do these words mean?</summary>
             <dl className="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
               {WORDS.map(([w, d]) => (
-                <div key={w}><dt className="inline font-semibold text-white">{w}: </dt><dd className="inline text-zinc-400">{d}</dd></div>
+                <div key={w}><dt className="inline font-semibold text-text-primary">{w}: </dt><dd className="inline text-text-secondary">{d}</dd></div>
               ))}
             </dl>
           </details>

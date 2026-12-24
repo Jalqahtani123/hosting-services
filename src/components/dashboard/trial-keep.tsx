@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 /** Compact "Free Trial: N days left" pill. Never shows the admin label. */
 export function TrialBadge({ trialEndsAt, className }: { trialEndsAt: string | null; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-line bg-surface2 px-2 py-0.5 text-[11px] font-semibold text-zinc-200", className)} data-testid="trial-badge">
-      <Gift className="h-3 w-3 text-ember" aria-hidden /> {trialBadgeText(trialEndsAt)}
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-border-subtle bg-bg-elevated px-2 py-0.5 text-[11px] font-semibold text-text-primary", className)} data-testid="trial-badge">
+      <Gift className="h-3 w-3 text-status-pending" aria-hidden /> {trialBadgeText(trialEndsAt)}
     </span>
   );
 }

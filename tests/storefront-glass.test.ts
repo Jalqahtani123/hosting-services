@@ -222,13 +222,13 @@ describe("add funds modal", () => {
     }
   });
   it("focus is gold and important so it beats the global white outline and .input ring", () => {
-    for (const t of ["focus:border-amber-300/50!", "focus:ring-amber-400/30!", "focus-visible:outline-amber-300/60!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
+    for (const t of ["focus:border-accent-primary!", "focus:ring-accent-primary!", "focus-visible:outline-accent-primary!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
     expect(TOPUP_FOCUS_CLASS).not.toMatch(/white/);
     const c = src("src/components/wallet/bank-topup-card.tsx");
     expect(c).toContain('cn("input num", TOPUP_FOCUS_CLASS)');
     // buttons: keyboard-only focus styling, no important border colour so the selected state keeps its border
     expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:ring-2");
-    expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:outline-amber-300/60!");
+    expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:outline-accent-primary!");
     expect(TOPUP_BUTTON_FOCUS_CLASS).not.toMatch(/(^|\s)focus:/);
     expect(TOPUP_BUTTON_FOCUS_CLASS).not.toMatch(/border/);
     expect(c.match(/TOPUP_BUTTON_FOCUS_CLASS,/g)).toHaveLength(2);
@@ -238,7 +238,7 @@ describe("add funds modal", () => {
   it("panel and backdrop are flat, unblurred and not purple", () => {
     expect(TOPUP_MODAL_PANEL_CLASS).not.toContain("backdrop-blur");
     expect(TOPUP_MODAL_BACKDROP_CLASS).not.toContain("backdrop-blur");
-    expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-[#11151b]");
+    expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-bg-surface");
     expect(`${TOPUP_MODAL_PANEL_CLASS} ${TOPUP_MODAL_BACKDROP_CLASS}`).not.toMatch(PURPLE);
   });
 });
