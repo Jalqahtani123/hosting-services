@@ -54,6 +54,7 @@ function fmtUptime(s: number) {
 
 export function PanelHeader({
   server,
+  status,
   latest,
   iconUrl,
   domainSuffix,
