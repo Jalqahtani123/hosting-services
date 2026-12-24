@@ -79,7 +79,7 @@ describe("no low-contrast zinc helper text on public files", () => {
   it("brightened the storefront timestamps and kept the line-through", () => {
     expect(read("src/components/storefront/sections.tsx")).not.toMatch(/text-amber-300\/70/);
     // the disabled-plugin strike-through moved with the plugin list to the demo's Plugins tab
-    expect(read("src/components/demo/demo-plugins-tab.tsx")).toContain("line-through decoration-zinc-400/60");
+    expect(read("src/components/demo/demo-plugins-tab.tsx")).toContain("line-through decoration-text-muted/60");
   });
 });
 

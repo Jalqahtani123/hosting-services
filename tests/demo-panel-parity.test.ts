@@ -144,8 +144,8 @@ describe("round 2 regressions", () => {
       expect(read(`src/components/demo/${f}`), f).not.toMatch(/indigo|\bsf:/);
     }
   });
-  it("the disabled plugin name is readable (zinc-300 with a line-through)", () => {
-    expect(read("src/components/demo/demo-plugins-tab.tsx")).toContain('"text-zinc-300 line-through decoration-zinc-400/60"');
+  it("the disabled plugin name is readable (secondary text with a line-through)", () => {
+    expect(read("src/components/demo/demo-plugins-tab.tsx")).toContain('"text-text-secondary line-through decoration-text-muted/60"');
   });
   it("the billing and summary fixtures match the Pro starter plan", async () => {
     const { DEMO_PLANS } = await import("@/lib/demo-mode");

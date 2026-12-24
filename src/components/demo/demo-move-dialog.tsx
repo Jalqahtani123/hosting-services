@@ -33,21 +33,21 @@ export function MoveDialog({ fs, paths, reserved, onMove, onClose }: { fs: DemoF
         }}
         className="space-y-3"
       >
-        <div role="radiogroup" aria-label={tr("demo.fm.move.label")} className="max-h-72 overflow-y-auto rounded-xl border border-line bg-canvas/60 p-1" data-testid="demo-move-list">
+        <div role="radiogroup" aria-label={tr("demo.fm.move.label")} className="max-h-72 overflow-y-auto rounded-xl border border-line bg-bg-inset p-1" data-testid="demo-move-list">
           {rows.map((f) => {
             const name = f.path === "/" ? tr("demo.fm.root") : baseName(f.path);
             const Icon = f.path === "/" ? Home : Folder;
             return (
               <label
                 key={f.path}
-                className={cn("flex min-h-11 items-center gap-2 rounded-lg pe-2 text-sm lg:min-h-9", f.reason ? "cursor-not-allowed text-zinc-400" : "cursor-pointer text-zinc-100 hover:bg-white/10", dest === f.path && "bg-white/[0.12]")}
+                className={cn("flex min-h-11 items-center gap-2 rounded-lg pe-2 text-sm lg:min-h-9", f.reason ? "cursor-not-allowed text-text-secondary" : "cursor-pointer text-text-primary hover:bg-bg-elevated", dest === f.path && "bg-bg-elevated")}
                 style={{ paddingInlineStart: `${f.depth * 16 + 8}px` }}
                 data-testid={`demo-move-opt-${f.path === "/" ? "/" : f.path.slice(1)}`}
               >
                 <input type="radio" name="demo-move-dest" className="h-4 w-4 shrink-0" value={f.path} checked={dest === f.path} disabled={!!f.reason} onChange={() => setDest(f.path)} />
-                <Icon className="h-4 w-4 shrink-0 text-amber-400" aria-hidden />
+                <Icon className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden />
                 <span className="min-w-0 truncate" dir="ltr">{name}</span>
-                {f.reason && <span className="min-w-0 text-xs text-zinc-400">({tr(`demo.fm.move.reason.${f.reason}`)})</span>}
+                {f.reason && <span className="min-w-0 text-xs text-text-secondary">({tr(`demo.fm.move.reason.${f.reason}`)})</span>}
               </label>
             );
           })}
