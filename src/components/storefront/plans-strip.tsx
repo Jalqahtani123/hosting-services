@@ -51,7 +51,8 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
         </div>
         {link("/plans", "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-text-primary", <>{translate(lang, "mode.plans")} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></>)}
       </div>
-      <div className="snap-tabs -mx-4 px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+      <div className="relative">
+      <div className="snap-tabs -mx-4 ps-4 pe-4 scroll-ps-4 scroll-pe-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:overflow-visible sm:ps-0 sm:pe-0 sm:scroll-ps-0 sm:scroll-pe-0 lg:grid-cols-5">
         {items.map((it) => (
           <article key={it.key} className={cn("flex w-[16.5rem] min-w-0 flex-col rounded-xl border border-border-subtle bg-bg-surface p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
             <h3 className="font-medium tracking-tight text-text-primary"><bdi>{it.name}</bdi></h3>
@@ -87,6 +88,8 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
             {link("/configure", "btn-primary mt-6 min-h-11 w-full", tr("plans.open"))}
           </article>
         )}
+      </div>
+      <span aria-hidden data-testid="plans-scroll-fade" className="pointer-events-none absolute inset-y-0 -end-4 w-10 bg-gradient-to-l from-bg-canvas to-transparent rtl:bg-gradient-to-r sm:hidden" />
       </div>
     </section>
   );

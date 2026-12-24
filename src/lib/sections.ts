@@ -99,7 +99,7 @@ export function defaultSectionProps(type: SectionType): SectionProps {
     case "AnnouncementBar":
       return { text: "Servers are set up the moment you order. Pay from your wallet.", tone: "success", link: "" };
     case "LiveCapacityBanner":
-      return { title: "Live capacity" };
+      return { title: "Live capacity", subtitle: "Spots and memory left right now." };
     case "GamePresetsShowcase":
       return { title: "One-click presets" };
     case "FaqAccordion":

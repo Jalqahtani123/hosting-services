@@ -197,7 +197,7 @@ function LiveCapacityBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
       <div className="glass-sand card-pad grid gap-6 md:grid-cols-3 md:items-center">
         <div>
           <h3 className="text-xl font-medium tracking-tight text-text-primary"><bdi>{s.props.title}</bdi></h3>
-          <p className="mt-1 text-sm text-text-secondary"><bdi>{s.props.subtitle}</bdi></p>
+          <p className="mt-1 text-sm text-text-secondary"><bdi>{s.props.subtitle ?? tr(ctx, "cap.subtitle")}</bdi></p>
         </div>
         {[
           { label: tr(ctx, "cap.spots"), used: c.spotsUsed, max: c.spotsMax, unit: "", free: c.spotsRemaining },

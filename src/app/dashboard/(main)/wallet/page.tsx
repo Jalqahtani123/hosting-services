@@ -106,8 +106,26 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
       <ReferralCard {...referral} origin={await linkBase()} />
       <div className="overflow-hidden border-t border-border-subtle">
         <div className="py-3 text-sm font-medium tracking-tight text-text-primary">Transaction ledger</div>
+        {txs.length > 0 && (
+          <ul className="divide-y divide-border-subtle sm:hidden" data-testid="ledger-cards">
+            {txs.map((t) => (
+              <li key={t.id} className="space-y-2 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="num text-xs text-text-secondary">{dateTime(t.createdAt)}</span>
+                  <span className="badge border border-border-subtle bg-bg-inset text-text-secondary">{isAdminFreeCredit(t) ? "Admin credit (free)" : TYPE_LABEL[t.type] ?? t.type}</span>
+                </div>
+                {t.note && <p className="break-words text-sm text-text-secondary"><bdi>{t.note}</bdi></p>}
+                <div className="flex items-baseline justify-between gap-3">
+                  <bdi dir="ltr" className={cn("num font-mono text-base font-semibold tabular-nums", t.amount >= 0 ? "text-text-primary" : "text-text-secondary")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</bdi>
+                  <span className="text-xs text-text-secondary">Balance <bdi dir="ltr" className="num font-mono tabular-nums">{formatMoney(t.balanceAfter, s.currency)}</bdi></span>
+                </div>
+                <Link href={`/dashboard/receipts/${t.id}`} className="inline-flex min-h-11 items-center text-sm text-text-secondary underline-offset-2 hover:text-text-primary hover:underline">Receipt</Link>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="table-scroll">
-          <table className="data-table">
+          <table className="data-table hidden sm:table">
             <thead><tr><th>Date</th><th>Type</th><th>Note</th><th className="text-right">Amount</th><th className="text-right">Balance</th><th /></tr></thead>
             <tbody>
               {txs.map((t) => (

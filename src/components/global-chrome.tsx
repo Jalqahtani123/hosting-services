@@ -6,7 +6,8 @@ import { BookOpen, Clock, CornerDownLeft, FileText, Network, Search, Server, Tic
 import { commandSearch } from "@/actions/search";
 import { flattenGroups, groupItems, pushRecent, type PaletteItem, type PaletteKind } from "@/lib/command-search";
 import { SHORTCUT_ROWS, isTypingTarget, stepSequence, type SequenceState } from "@/lib/shortcuts";
-import { Modal } from "@/components/ui/primitives";
+import { Modal, useFocusTrap } from "@/components/ui/primitives";
+import { useRestorePaletteFocus } from "@/components/ui/restore-focus";
 import { cn } from "@/lib/utils";
 
 const KIND_ICON: Record<PaletteKind, typeof Search> = { page: FileText, server: Server, ticket: Ticket, mode: Network, user: User };
@@ -82,6 +83,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   const [i, setI] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const seqNo = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, box, onClose);
+  useRestorePaletteFocus(true);
 
   useEffect(() => {
     setRecent(loadRecent());
@@ -128,7 +132,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   let n = -1;
   return (
     <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-bg-canvas/55 p-4 pt-[10vh]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border-subtle px-4">
           <Search className="h-4 w-4 text-text-muted" />
           <input
@@ -228,7 +232,7 @@ function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: ()
 /** Small header button that opens the palette on touch devices / for mouse users. */
 export function PaletteButton() {
   return (
-    <button type="button" className="btn-ghost btn-sm max-sm:h-11 max-sm:w-11 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
+    <button type="button" data-palette-trigger className="btn-ghost btn-sm max-sm:h-11 max-sm:w-11 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
       <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">Search</span>
       <kbd className="hidden rounded border border-border-subtle px-1 text-[10px] text-text-secondary md:inline">Ctrl K</kbd>
     </button>

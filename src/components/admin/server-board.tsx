@@ -260,14 +260,16 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                       <Link href={`/dashboard/servers/${s.id}`} className="btn-primary btn-sm" data-testid={`manage-server-${s.id}`} title="Open this server's control panel"><ExternalLink className="h-3.5 w-3.5" /> Manage Server</Link>
                       {perms.power && s.provisioner !== "EXTERNAL" && s.status !== "SUSPENDED" && (
                         <>
-                          <button className="btn-ghost btn-sm" title="Start" disabled={pending} onClick={() => run(() => adminPower(s.id, "start"))}><Play className="h-3.5 w-3.5" /></button>
-                          <button className="btn-ghost btn-sm" title="Restart" disabled={pending} onClick={() => run(() => adminPower(s.id, "restart"))}><RotateCw className="h-3.5 w-3.5" /></button>
-                          <button className="btn-ghost btn-sm" title="Stop" disabled={pending} onClick={() => run(() => adminPower(s.id, "stop"))}><Square className="h-3.5 w-3.5" /></button>
+                          <button className="btn-ghost btn-sm" title="Start" aria-label={`Start ${s.name}`} disabled={pending} onClick={() => run(() => adminPower(s.id, "start"))}><Play className="h-3.5 w-3.5" /></button>
+                          <button className="btn-ghost btn-sm" title="Restart" aria-label={`Restart ${s.name}`} disabled={pending} onClick={() => run(() => adminPower(s.id, "restart"))}><RotateCw className="h-3.5 w-3.5" /></button>
+                          <button className="btn-ghost btn-sm" title="Stop" aria-label={`Stop ${s.name}`} disabled={pending} onClick={() => run(() => adminPower(s.id, "stop"))}><Square className="h-3.5 w-3.5" /></button>
                         </>
                       )}
                       {isAdmin && <button
                         className={cn("btn-ghost btn-sm", s.staffOnly && "text-text-secondary")}
                         title={s.staffOnly ? "Staff only, click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
+                        aria-pressed={s.staffOnly}
+                        aria-label={`${s.staffOnly ? "Count" : "Mark"} ${s.name} ${s.staffOnly ? "as a customer hosting spot" : "as staff only"}`}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
@@ -288,17 +290,17 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                       )}
                       {isAdmin && (
                         <>
-                          <button className="btn-ghost btn-sm" title="Edit" onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
+                          <button className="btn-ghost btn-sm" title="Edit" aria-label={`Edit ${s.name}`} onClick={() => setEdit(s)}><Pencil className="h-3.5 w-3.5" /></button>
                           {s.status === "SUSPENDED" ? (
-                            <button className="btn-ghost btn-sm text-text-primary" title="Unsuspend" onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
+                            <button className="btn-ghost btn-sm text-text-primary" title="Unsuspend" aria-label={`Unsuspend ${s.name}`} onClick={() => run(() => adminUnsuspend(s.id))}><CheckCircle className="h-3.5 w-3.5" /></button>
                           ) : (
-                            <button className="btn-ghost btn-sm text-status-pending" title="Suspend" onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
+                            <button className="btn-ghost btn-sm text-status-pending" title="Suspend" aria-label={`Suspend ${s.name}`} onClick={() => setSuspendFor({ id: s.id, name: s.name, reason: "Terms of service violation" })}><Ban className="h-3.5 w-3.5" /></button>
                           )}
-                          {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
+                          {!s.isExternal && <button className="btn-ghost btn-sm" title="Reinstall runtime" aria-label={`Reinstall ${s.name}`} onClick={async () => { if (await confirm({ title: `Reinstall ${s.name}?`, body: "Re-creates the container / panel server. Files on local nodes are kept.", confirmLabel: "Reinstall", danger: false })) void run(() => adminReinstall(s.id)); }}><Wrench className="h-3.5 w-3.5" /></button>}
                           {s.ghost && <button className="btn-ghost btn-sm text-status-offline" title="Delete record (external / unlinked server)" data-testid={`delete-record-${s.id}`} onClick={async () => { if (await confirm({ title: `Delete the record for ${s.name}?`, body: "Hard-deletes this external / unlinked server's record, its Cloudflare DNS records and its port. A linked Crafty server is deleted too (already-gone is fine). This cannot be undone.", confirmLabel: "Delete record", typed: s.name })) void run(() => adminDeleteServerRecordAction(s.id, s.name)); }}><Trash2 className="h-3.5 w-3.5" /> Delete record</button>}
                           {s.hasFolder && <a className="btn-ghost btn-sm" title="Download server ZIP" aria-label={`Download ${s.name} as ZIP`} href={`/api/admin/servers/${s.id}/download`} data-testid={`download-zip-${s.id}`}><Download className="h-3.5 w-3.5" /></a>}
-                          {!s.ghost && s.provisioner !== "CRAFTY" && <button className="btn-ghost btn-sm text-status-pending" title="Archive & delete" data-testid={`archive-${s.id}`} onClick={async () => { if (await confirm({ title: `Archive ${s.name}?`, body: "Stops and removes the container, frees its port and Cloudflare records, and moves the data folder to the archive. The name stays reserved and you can restore it later.", confirmLabel: "Archive & delete", typed: s.name })) void run(() => archiveServerAction(s.id, s.name)); }}><Archive className="h-3.5 w-3.5" /></button>}
-                          <button className="btn-ghost btn-sm text-status-offline" title="Terminate" onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                          {!s.ghost && s.provisioner !== "CRAFTY" && <button className="btn-ghost btn-sm text-status-pending" title="Archive & delete" aria-label={`Archive and delete ${s.name}`} data-testid={`archive-${s.id}`} onClick={async () => { if (await confirm({ title: `Archive ${s.name}?`, body: "Stops and removes the container, frees its port and Cloudflare records, and moves the data folder to the archive. The name stays reserved and you can restore it later.", confirmLabel: "Archive & delete", typed: s.name })) void run(() => archiveServerAction(s.id, s.name)); }}><Archive className="h-3.5 w-3.5" /></button>}
+                          <button className="btn-ghost btn-sm text-status-offline" title="Terminate" aria-label={`Terminate ${s.name}`} onClick={async () => { if (await confirm({ title: `Terminate ${s.name}?`, body: "This deletes the runtime and local files and frees its capacity. It cannot be undone.", confirmLabel: "Terminate server", typed: s.name })) void run(() => adminTerminate(s.id)); }} data-testid={`terminate-${s.id}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </>
                       )}
                     </div>
