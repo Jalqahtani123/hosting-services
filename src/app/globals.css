@@ -90,6 +90,8 @@
 }
 
 html {
+  /* anchors, focus and tab scrolling never land under the sticky h-14 app header */
+  scroll-padding-top: 4rem;
   background: var(--bg-canvas);
   font-family: var(--font-sans);
 }
@@ -236,6 +238,17 @@ code, kbd, pre, samp, .font-mono {
 }
 
 /* Admin tables: scroll vertically inside the card so the sticky header row has a scroll container to stick to. */
+/* table-scroll-cue: a soft end-edge shadow that shows while more columns are scrolled off and fades away at the end (background-attachment trick, no JS). */
+@utility table-scroll-cue {
+  background-image:
+    linear-gradient(to left, var(--bg-surface) 30%, transparent),
+    linear-gradient(to left, color-mix(in srgb, var(--bg-canvas) 70%, transparent), transparent);
+  background-position: right center, right center;
+  background-size: 2rem 100%, 0.75rem 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, scroll;
+}
+
 @utility table-scroll-sticky {
     @apply max-h-[min(70vh,48rem)] overflow-y-auto;
 }

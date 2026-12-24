@@ -57,7 +57,7 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
         ))}
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>
-        <div className="relative min-w-64 flex-1">
+        <div className="relative min-w-40 flex-1 basis-full sm:basis-auto sm:min-w-64">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-secondary" />
           <input className="input pl-9" placeholder="Search name, email or Discord…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} aria-label="Search users" />
         </div>
@@ -71,7 +71,7 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
         ))}
         <button className="btn-ghost">Search</button>
       </form>
-      <div className="card table-scroll table-scroll-sticky">
+      <div className="card table-scroll table-scroll-sticky table-scroll-cue">
         <table className="data-table min-w-[44rem]">
           <thead><tr><th className="sticky-col">User</th><th>Sign-in</th><th>Role</th><th>Servers</th><th className="text-right">Wallet</th><th>Status</th><th>Joined</th></tr></thead>
           <tbody>

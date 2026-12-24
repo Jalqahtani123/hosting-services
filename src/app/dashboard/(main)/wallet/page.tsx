@@ -117,7 +117,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
                   <td className="text-text-secondary">{t.note ?? "-"}</td>
                   <td className={cn("num text-right", t.amount >= 0 ? "text-text-primary" : "text-text-secondary")}>{t.amount >= 0 ? "+" : ""}{formatMoney(t.amount, s.currency)}</td>
                   <td className="num text-right text-text-secondary">{formatMoney(t.balanceAfter, s.currency)}</td>
-                  <td className="text-right"><Link href={`/dashboard/receipts/${t.id}`} className="text-xs text-text-secondary underline-offset-2 hover:text-text-primary hover:underline">Receipt</Link></td>
+                  <td className="text-right"><Link href={`/dashboard/receipts/${t.id}`} className="inline-flex coarse:min-h-11 items-center text-xs text-text-secondary underline-offset-2 hover:text-text-primary hover:underline">Receipt</Link></td>
                 </tr>
               ))}
             </tbody>

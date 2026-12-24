@@ -216,7 +216,7 @@ export function BankTopupCard({
         <form onSubmit={(e) => void submit(e)} className="space-y-3" data-testid="topup-form">
           <div className="inline-flex rounded-lg border border-border-subtle bg-bg-inset p-1" role="group" aria-label={tr("topup.method")}>
             {TOPUP_METHODS.map((m) => (
-              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-accent-muted text-text-primary" : "text-text-secondary hover:text-text-primary")}>
+              <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)} data-testid={`topup-method-${m}`} className={cn("min-h-10 coarse:min-h-11 rounded-md px-3 text-sm font-medium transition-colors duration-150", method === m ? "bg-accent-muted text-text-primary" : "text-text-secondary hover:text-text-primary")}>
                 {tr(`topup.method.${m}`)}
               </button>
             ))}

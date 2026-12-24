@@ -17,7 +17,7 @@ export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { chec
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={cn("glass-switch relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-accent-primary" : "bg-border-strong")}
+        className={cn("glass-switch touch-target relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-accent-primary" : "bg-border-strong")}
       >
         <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text" : "bg-text-primary/80")} />
       </button>
@@ -84,7 +84,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 const FOCUS_RETRY_MS = 500;
 
 /** Keeps Tab / Shift+Tab inside `box`, focuses the first field on open and restores focus on close. */
-function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, onClose: () => void) {
+export function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | null>, onClose: () => void) {
   // onClose is read through a ref: a new callback identity on every parent render must not re-run the effect (its cleanup would steal focus back to the opener).
   const closeRef = useRef(onClose);
   useEffect(() => {
@@ -174,7 +174,7 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="display min-w-0 text-lg">{title}</h2>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={closeLabel}>
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={closeLabel}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -207,7 +207,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
           <div className="display text-lg">{title}</div>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label="Close">
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -248,7 +248,7 @@ export function CopyButton({ value, label, ariaLabel, title, className, messages
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
-      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 rounded-lg border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-primary transition-colors duration-150 hover:bg-bg-elevated", className)}
+      className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 coarse:min-h-11 rounded-lg border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-primary transition-colors duration-150 hover:bg-bg-elevated", className)}
       title={title ?? "Copy to clipboard"}
       aria-label={ariaLabel ?? `Copy ${label ?? value}`}
     >
