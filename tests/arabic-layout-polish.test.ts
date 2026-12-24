@@ -17,6 +17,12 @@ describe("arabic storefront layout polish (source pins)", () => {
   it("hides the language-switch icon in RTL below 400px", () => {
     expect(read("src/components/storefront/lang-switch.tsx")).toContain("rtl:max-[400px]:hidden");
   });
+  it("tightens the RTL header below 380px so the wordmark never collides with the actions", () => {
+    const layout = read("src/app/(store)/layout.tsx");
+    expect(layout).toContain("max-[380px]:px-3");
+    expect(layout).toContain("max-[380px]:px-2!");
+    expect(read("src/components/storefront/lang-switch.tsx")).toContain("max-[380px]:px-2!");
+  });
   it("data tables and the sticky column use logical alignment", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain("w-full text-start text-sm");
