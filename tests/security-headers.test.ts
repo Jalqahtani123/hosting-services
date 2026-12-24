@@ -3,9 +3,13 @@ import { NextRequest } from "next/server";
 import { securityHeaders, requestIsHttps } from "@/lib/security-headers";
 
 let session: { user?: { role?: string; mfaPending?: boolean } } | null = null;
+const gateSpy = vi.fn();
 vi.mock("next-auth", () => ({
   default: () => ({
-    auth: (handler: (req: unknown) => unknown) => (req: NextRequest) => handler(Object.assign(req, { auth: session })),
+    auth: (handler: (req: unknown) => unknown) => (req: NextRequest) => {
+      gateSpy();
+      return handler(Object.assign(req, { auth: session }));
+    },
   }),
 }));
 vi.mock("@/auth.config", () => ({ default: {} }));
@@ -51,6 +55,7 @@ describe("requestIsHttps()", () => {
 describe("middleware", () => {
   beforeEach(() => {
     session = null;
+    gateSpy.mockClear();
   });
   async function run(path: string, headers: Record<string, string> = {}) {
     const { default: middleware } = await import("../src/middleware");
@@ -97,11 +102,63 @@ describe("middleware", () => {
   });
 });
 
+describe("middleware gating (authGate unchanged)", () => {
+  async function run(path: string) {
+    const { default: middleware } = await import("../src/middleware");
+    return (await middleware(new NextRequest(`http://localhost:3000${path}`, { headers: { host: "servers.driftpvp.fun" } }), {} as never)) as Response;
+  }
+  beforeEach(() => {
+    session = null;
+    gateSpy.mockClear();
+  });
+  it("public, API, webhook and demo paths skip the gate (also lookalike prefixes)", async () => {
+    for (const p of ["/", "/api/webhooks/stripe", "/api/webhooks/skipcash", "/demo", "/adminfoo", "/dashboardx"]) {
+      await run(p);
+      expect(gateSpy, p).not.toHaveBeenCalled();
+    }
+  });
+  it("gated paths run the gate, including dotted ids", async () => {
+    for (const p of ["/dashboard", "/admin/users/a.b/view", "/dashboard/receipts/x.y", "/dashboard/servers/a.b", "/login", "/verify-2fa"]) {
+      gateSpy.mockClear();
+      await run(p);
+      expect(gateSpy, p).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("anonymous /login stays put; anonymous /verify-2fa goes to /login", async () => {
+    const login = await run("/login");
+    expect(login.status).toBe(200);
+    expect(login.headers.get("location")).toBeNull();
+    const verify = await run("/verify-2fa");
+    expect(verify.status).toBe(307);
+    expect(new URL(verify.headers.get("location")!).pathname).toBe("/login");
+  });
+  it("signed-in user on /login goes to /dashboard; STAFF on /admin/topups goes to /admin", async () => {
+    session = { user: { role: "USER" } };
+    expect(new URL((await run("/login")).headers.get("location")!).pathname).toBe("/dashboard");
+    session = { user: { role: "STAFF" } };
+    const res = await run("/admin/topups");
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/admin");
+  });
+});
+
 describe("middleware matcher", () => {
-  it("covers pages and API routes, skips static assets and files", async () => {
+  it("covers pages, API routes and dotted gated paths; skips static assets and files", async () => {
     const { config } = await import("../src/middleware");
-    const re = new RegExp(`^${config.matcher[0]}$`);
-    for (const p of ["/", "/dashboard", "/api/webhooks/stripe", "/demo"]) expect(re.test(p), p).toBe(true);
-    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/sw.js", "/manifest.webmanifest", "/icons/a.png"]) expect(re.test(p), p).toBe(false);
+    // Next compiles :path* itself; emulate the two prefix entries and use the regex entry as-is.
+    const matches = (p: string) =>
+      config.matcher.some((m) => {
+        if (m.endsWith("/:path*")) return p === m.slice(0, -7) || p.startsWith(m.slice(0, -6));
+        if (m.startsWith("/(")) return new RegExp(`^${m}$`).test(p);
+        return p === m;
+      });
+    for (const p of ["/", "/dashboard", "/api/webhooks/stripe", "/demo", "/admin/users/a.b/view", "/dashboard/receipts/x.y", "/dashboard/servers/a.b"]) {
+      expect(matches(p), p).toBe(true);
+    }
+    const general = new RegExp(`^${config.matcher[config.matcher.length - 1]}$`);
+    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/sw.js", "/manifest.webmanifest", "/icons/a.png"]) {
+      expect(general.test(p), p).toBe(false);
+      expect(matches(p), p).toBe(false);
+    }
   });
 });
