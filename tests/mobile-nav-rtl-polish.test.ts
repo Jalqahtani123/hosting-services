@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useRouter: () => ({ refresh: vi.fn() }) }));
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DICT, DEFAULT_SECTION_AR, localizeRegion, localizeSections, translate } from "@/lib/i18n-dict";
 import { defaultSectionProps } from "@/lib/sections";
+import { MobileMenu } from "@/components/storefront/mobile-menu";
 import { pickRestoreTarget } from "@/components/ui/restore-focus";
 
 const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
@@ -14,7 +19,7 @@ describe("storefront mobile menu", () => {
     expect(menu).toContain("useFocusTrap(open, box, close)");
     expect(menu).toContain('role="dialog" aria-modal="true"');
     expect(menu).toContain("aria-expanded={open}");
-    expect(menu).toContain("aria-controls={panelId}");
+    expect(menu).toContain("aria-controls={open ? panelId : undefined}");
     expect(menu).toContain("h-11 w-11");
     expect(menu).toContain("lg:hidden");
     expect(menu).toContain("useEffect(() => setOpen(false), [pathname])");
@@ -31,6 +36,18 @@ describe("storefront mobile menu", () => {
       expect(DICT[k].en).toBeTruthy();
       expect(DICT[k].ar).toBeTruthy();
     }
+  });
+});
+
+describe("mobile menu SSR (closed)", () => {
+  it("renders a labelled collapsed lg:hidden button and no dialog", () => {
+    const html = renderToStaticMarkup(createElement(MobileMenu, { lang: "en", discordUrl: "https://discord.gg/x", signedIn: false }));
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-label="Open menu"');
+    expect(html).toContain("lg:hidden");
+    expect(html).not.toContain("aria-controls");
+    expect(html).not.toContain('role="dialog"');
+    expect(renderToStaticMarkup(createElement(MobileMenu, { lang: "ar", discordUrl: null, signedIn: true }))).toContain('aria-label="فتح القائمة"');
   });
 });
 
@@ -111,6 +128,8 @@ describe("admin and wallet mobile layout", () => {
     const b = read("src/components/admin/server-board.tsx");
     for (const v of ["Start", "Restart", "Stop", "Edit", "Unsuspend", "Suspend", "Reinstall", "Terminate"]) expect(b).toContain(`aria-label={\`${v} \${s.name}\`}`);
     expect(b).toContain("aria-pressed={s.staffOnly}");
+    expect(b).toContain("aria-label={`Staff only: ${s.name}`}");
+    expect(b).toContain("aria-label={`Public status page: ${s.name}`}");
   });
   it("role buttons expose pressed state and a disabled reason", () => {
     const u = read("src/components/admin/user-manager.tsx");

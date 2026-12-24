@@ -267,18 +267,18 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                       )}
                       {isAdmin && <button
                         className={cn("btn-ghost btn-sm", s.staffOnly && "text-text-secondary")}
-                        title={s.staffOnly ? "Staff only, click to count it as a customer hosting spot again" : "Mark staff only (hidden, never uses a customer spot)"}
+                        title={s.staffOnly ? `Staff only: click to count ${s.name} as a customer hosting spot again` : `Mark ${s.name} staff only (hidden, never uses a customer spot)`}
                         aria-pressed={s.staffOnly}
-                        aria-label={`${s.staffOnly ? "Count" : "Mark"} ${s.name} ${s.staffOnly ? "as a customer hosting spot" : "as staff only"}`}
+                        aria-label={`Staff only: ${s.name}`}
                         onClick={() => run(() => setStaffOnly(s.id, !s.staffOnly))}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
                       </button>}
                       {isAdmin && s.status !== "TERMINATED" && s.status !== "ARCHIVED" && <button
                         className={cn("btn-ghost btn-sm", s.showOnStatus && "text-text-primary")}
-                        title={s.showOnStatus ? "Listed on the public status page, click to hide it" : "List on the public status page (needs a subdomain)"}
+                        title={s.showOnStatus ? `Listed on the public status page: click to hide ${s.name}` : `List ${s.name} on the public status page (needs a subdomain)`}
                         aria-pressed={s.showOnStatus}
-                        aria-label={`${s.showOnStatus ? "Hide" : "Show"} ${s.name} on the public status page`}
+                        aria-label={`Public status page: ${s.name}`}
                         onClick={() => run(() => setShowOnStatus(s.id, !s.showOnStatus))}
                       >
                         <Radio className="h-3.5 w-3.5" />

@@ -31,7 +31,7 @@ export function MobileMenu({ lang, discordUrl, signedIn }: { lang: Lang; discord
         className="-ms-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary lg:hidden"
         aria-label={tr("nav.menu.open")}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >

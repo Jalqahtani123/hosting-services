@@ -153,7 +153,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               } else if (e.key === "Enter" && flat[i]) {
                 e.preventDefault();
                 go(flat[i]);
-              } else if (e.key === "Escape") onClose();
+              }
             }}
           />
           <kbd className="rounded border border-border-subtle px-1.5 text-[10px] text-text-secondary">ESC</kbd>

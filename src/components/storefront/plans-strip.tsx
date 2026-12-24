@@ -89,7 +89,7 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
           </article>
         )}
       </div>
-      <span aria-hidden data-testid="plans-scroll-fade" className="pointer-events-none absolute inset-y-0 -end-4 w-10 bg-gradient-to-l from-bg-canvas to-transparent rtl:bg-gradient-to-r sm:hidden" />
+      <span aria-hidden data-testid="plans-scroll-fade" className="pointer-events-none absolute inset-y-0 -end-4 w-4 bg-gradient-to-l from-bg-canvas to-transparent rtl:bg-gradient-to-r sm:hidden" />
       </div>
     </section>
   );
