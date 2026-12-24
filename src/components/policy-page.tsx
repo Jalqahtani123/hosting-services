@@ -16,8 +16,8 @@ export function PolicyPage({ title, children }: { title: string; children: React
       <h1 className="display text-2xl sm:text-3xl">{title}</h1>
       <p className="mt-1 text-sm text-text-secondary">Last updated {POLICY_UPDATED}</p>
       <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-text-secondary">{children}</div>
-      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-6 text-sm" aria-label="Policies">
-        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-text-secondary underline underline-offset-2 hover:text-text-primary">{l.label}</Link>)}
+      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 coarse:gap-y-0 border-t border-border-subtle pt-6 text-sm" aria-label="Policies">
+        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-text-secondary underline underline-offset-2 hover:text-text-primary coarse:inline-flex coarse:min-h-11 coarse:items-center">{l.label}</Link>)}
       </nav>
     </article>
   );
@@ -34,7 +34,7 @@ export function PolicySection({ title, children }: { title: string; children: Re
 
 /** One line under checkout buttons and top-up forms. `lang` translates the sentence and link labels (default English). */
 export function PolicyNotice({ className, lang = "en" }: { className?: string; lang?: Lang }) {
-  const link = "text-text-secondary underline underline-offset-2 hover:text-text-primary";
+  const link = "text-text-secondary underline underline-offset-2 hover:text-text-primary coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center";
   const parts: Record<string, ReactNode> = {
     terms: <Link href="/terms" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.terms")}</Link>,
     privacy: <Link href="/privacy" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.privacy")}</Link>,

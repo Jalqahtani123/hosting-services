@@ -1,6 +1,7 @@
 "use client";
 
 import { ipLabel } from "@/lib/ip-label";
+import { dateTime } from "@/lib/utils";
 import { useState } from "react";
 import { KeyRound, Laptop, Loader2, LogOut, ShieldCheck, ShieldOff, Smartphone } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
@@ -139,7 +140,7 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
                   <div className="font-medium text-text-primary">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-text-primary/[0.07] text-text-primary">This device</span>}</div>
                   <div className="text-xs text-text-muted">{ipLabel(s.ip)} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
                 </div>
-                {!s.current && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
+                {!s.current && <button className="btn-ghost btn-sm" disabled={pending} aria-label={`Sign out session: ${device(s.userAgent)}, last active ${dateTime(s.lastSeenAt)}`} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
               </li>
             ))}
           </ul>

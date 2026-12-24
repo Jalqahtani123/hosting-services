@@ -236,7 +236,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               {QUICK_COMMANDS.map((q) => (
                 <button
                   key={q.label}
-                  className="min-h-8 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-xs text-text-primary transition hover:border-border-strong hover:text-text-primary"
+                  className="min-h-8 coarse:min-h-11 coarse:min-w-11 rounded-lg border border-border-subtle bg-bg-elevated px-2.5 py-1 font-mono text-xs text-text-primary transition hover:border-border-strong hover:text-text-primary"
                   onClick={() => {
                     if (q.arg) {
                       setCmd(q.cmd);
