@@ -232,6 +232,14 @@ describe("unified browse", () => {
     expect(notes).toEqual([]);
   });
 
+  it("shows a project once when both sources list it, keeping Modrinth", async () => {
+    mockFetch(() => json({ hits: [{ slug: "worldedit", title: "WorldEdit", description: "Modrinth copy", downloads: 5000, server_side: "required", client_side: "unsupported" }] }));
+    const { projects } = await browseAddons(input);
+    const we = projects.filter((p) => p.title.toLowerCase() === "worldedit");
+    expect(we).toHaveLength(1);
+    expect(we[0].source).toBe("modrinth");
+  });
+
   it("falls back gracefully when Modrinth is down", async () => {
     mockFetch(() => new Response("nope", { status: 503 }));
     const { projects, notes } = await browseAddons(input);

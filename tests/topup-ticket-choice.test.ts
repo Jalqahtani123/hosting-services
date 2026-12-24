@@ -200,11 +200,11 @@ const card = (overrides: Record<number, unknown> = {}) => {
 const DISCORD_STRINGS = [/Discord/i, /topup-copy/, /topup-verification-note/, /topup-open-discord-ticket/, /topup-ticket-link/];
 
 describe("top-up card flow rule (rendered)", () => {
-  it("pre-submit bank transfer: header, intro and hint never mention Discord; Website Ticket wording", () => {
+  it("pre-submit bank transfer: header, intro and hint never mention Discord; Website ticket wording", () => {
     const out = card();
     expect(out).toContain("Bank transfer");
-    expect(out).toContain("open a Website Ticket with your Order Code");
-    expect(out).toContain("in your Website Ticket");
+    expect(out).toContain("open a Website ticket with your Order Code");
+    expect(out).toContain("in your Website ticket");
     // The method toggle legitimately offers the Discord choice; everything else must be Discord-free.
     expect(out.replace(/<button[^>]*topup-method-DISCORD_TICKET[^>]*>.*?<\/button>/, "")).not.toMatch(/Discord/i);
   });
@@ -217,7 +217,7 @@ describe("top-up card flow rule (rendered)", () => {
   it("after BANK_TRANSFER submit: only the website button; no Discord button, copy, link or note", () => {
     const out = card({ 3: created("BANK_TRANSFER") });
     expect(out).toContain('data-testid="topup-open-website-ticket"');
-    expect(out).toContain("Open Website Ticket");
+    expect(out).toContain("Open Website ticket");
     expect(out).toContain("DP-7K3M");
     expect(out).not.toMatch(/Discord/i);
     for (const re of DISCORD_STRINGS.slice(1)) expect(out).not.toMatch(re);
@@ -243,11 +243,11 @@ describe("top-up card flow rule (rendered)", () => {
   it("post-submit intro with an open ticket has no Order Code instruction and no Discord wording; ticket-null fallback keeps the old wording", () => {
     const open = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
     expect(open).toContain("Your request is sent and your ticket is open.");
-    expect(open).not.toContain("then open a Website Ticket with your Order Code");
+    expect(open).not.toContain("then open a Website ticket with your Order Code");
     expect(open).not.toMatch(/Discord/i);
-    expect(card({ 3: created("BANK_TRANSFER") })).toContain("open a Website Ticket with your Order Code");
+    expect(card({ 3: created("BANK_TRANSFER") })).toContain("open a Website ticket with your Order Code");
   });
-  it("fallback (ticket null) still offers the Open Website Ticket button", () => {
+  it("fallback (ticket null) still offers the Open Website ticket button", () => {
     const out = card({ 3: created("BANK_TRANSFER") });
     expect(out).toContain('data-testid="topup-open-website-ticket"');
     expect(out).not.toContain("View ticket");
@@ -270,15 +270,15 @@ describe("top-up card flow rule (rendered)", () => {
     const tag = (out: string, testid: string) => out.match(new RegExp(`<button[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
     const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
 
-    it("unselected Open Website Ticket carries the full spec class incl. disabled styling", () => {
+    it("unselected Open Website ticket carries the full spec class incl. disabled styling", () => {
       expect(cls(card({ 3: created("BANK_TRANSFER") }), "topup-open-website-ticket")).toContain(WEBSITE_UNSELECTED);
     });
-    it("selected Open Website Ticket has its own gold-selected marker (not the primary one) for the solid fallbacks", () => {
+    it("selected Open Website ticket has its own gold-selected marker (not the primary one) for the solid fallbacks", () => {
       const t = tag(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket");
       expect(t).toContain('data-glass="gold-selected"');
       expect(t).not.toContain('data-glass="gold"');
     });
-    it("selected Open Website Ticket carries the full spec class incl. disabled styling", () => {
+    it("selected Open Website ticket carries the full spec class incl. disabled styling", () => {
       expect(cls(card({ 3: created("BANK_TRANSFER"), 5: "website" }), "topup-open-website-ticket")).toContain(WEBSITE_SELECTED);
     });
     it("Open Discord Ticket (selected) and Copy message each carry their own full spec class", () => {
@@ -337,7 +337,7 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
     expect(TOPUP_MODAL_PANEL_CLASS).toContain("border-border-subtle");
     for (const c of [TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS, GOLD_GLASS_CLASS]) expect(c).not.toMatch(PURPLE);
   });
-  it("submit, View ticket and fallback Open Website Ticket carry the gold class and no btn-primary", () => {
+  it("submit, View ticket and fallback Open Website ticket carry the gold class and no btn-primary", () => {
     const form = card();
     const bank = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
     const fallback = card({ 3: created("BANK_TRANSFER") });

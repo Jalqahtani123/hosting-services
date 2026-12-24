@@ -63,7 +63,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
       <PageHeader title={<>Package &amp; Pricing Studio</>}>Choose what customers can order, manage fixed packages, and tune the RAM-slider formula. Changes apply to the storefront and checkout right after saving.</PageHeader>
 
       <div className="card card-pad space-y-3" data-testid="package-mode">
-        <h3 className="text-sm font-semibold text-text-primary">What customers can order</h3>
+        <h2 className="text-sm font-semibold text-text-primary">What customers can order</h2>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="radiogroup" aria-label="Package mode">
           {PACKAGE_MODES.map((m) => (
             <button
@@ -90,7 +90,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
       {children}
 
       <div>
-        <h3 className="text-base font-semibold text-text-primary">Custom RAM slider formula &amp; limits</h3>
+        <h2 className="text-base font-semibold text-text-primary">Custom RAM slider formula &amp; limits</h2>
         <p className="mt-1 text-sm text-text-secondary">Slider customers pick RAM only, price, vCPU, NVMe and player slots follow this formula.</p>
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">

@@ -176,7 +176,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                             <div className="flex min-w-0 items-center gap-2">
                               <DragHandle {...h} />
                               {KIND_ICON[item.kind]}
-                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">{item.name}</span>
+                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary" title={item.name}>{item.name}</span>
                               <span className="hidden max-w-[40%] truncate font-mono text-[11px] text-text-secondary sm:inline">{item.modrinth ? `modrinth:${item.modrinth}` : item.url ? "url" : item.path}</span>
                               <button className="shrink-0 rounded p-1 text-text-secondary hover:text-status-offline" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
                             </div>
@@ -255,7 +255,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                       <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-bg-canvas px-2.5 py-2 hover:border-border-strong">
                         {KIND_ICON[item.kind]}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm text-text-primary">{item.name}</span>
+                          <span className="block truncate text-sm text-text-primary" title={item.name}>{item.name}</span>
                           {item.description && <span className="block truncate text-[11px] text-text-secondary">{item.description}</span>}
                         </span>
                       </div>

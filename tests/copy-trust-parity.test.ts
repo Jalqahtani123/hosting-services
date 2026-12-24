@@ -39,7 +39,7 @@ describe("payment story: manual top-ups (bank transfer / Discord ticket), no onl
     expect(page).not.toContain("Wallet Top-Ups & Card Audit");
   });
   it("uses consistent ticket names in the modal dictionary (EN and AR)", () => {
-    expect(DICT["topup.openWebsite"].en).toBe("Open Website Ticket");
+    expect(DICT["topup.openWebsite"].en).toBe("Open Website ticket");
     expect(DICT["topup.openDiscord"].en).toBe("Open Discord Ticket");
     expect(DICT["topup.openSupport"].en).toBe("Open a support ticket");
     for (const k of ["topup.openWebsite", "topup.openDiscord", "topup.openSupport"]) expect(DICT[k].ar).toMatch(/تذكرة/);
@@ -145,6 +145,9 @@ describe("promo bar, presets, search, audit", () => {
     expect(src).not.toContain("{r.ip ?? \"\"}");
     expect(auditDetailsPreview({ a: "x".repeat(200) }).length).toBe(80);
     expect(auditDetailsPreview({ a: 1 })).toBe('{"a":1}');
+    expect(auditDetailsPreview({ name: "Lobby", slug: null, archived: false })).toBe('{"name":"Lobby","archived":false}');
+    expect(auditDetailsPreview({ slug: null })).toBe("—");
+    expect(auditDetailsPreview(null)).toBe("—");
     expect(maskIp("203.0.113.9", ALL_PERMISSIONS)).toBe("203.0.113.9");
     expect(maskIp("203.0.113.9", NO_PERMISSIONS)).toBe("***.***.***.***");
   });

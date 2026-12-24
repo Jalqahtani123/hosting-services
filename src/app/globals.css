@@ -33,6 +33,7 @@
   --color-status-info: var(--status-info);
   --color-status-pending: var(--status-pending);
   --color-status-offline: var(--status-offline);
+  --color-status-offline-strong: var(--status-offline-strong);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
@@ -55,6 +56,7 @@
   --status-info: #38bdf8;
   --status-pending: #f59e0b;
   --status-offline: #ef4444;
+  --status-offline-strong: #cc2222; /* solid danger fill: 5.0:1 under --text-primary (the plain red is 3.42:1) */
   --text-primary: #f3f4f6;
   --text-secondary: #9ca3af;
   --text-muted: #7d8696; /* >= 4.5:1 on every surface (4.66 on bg-elevated), dimmer than text-secondary #9ca3af */
@@ -213,7 +215,7 @@ code, kbd, pre, samp, .font-mono {
 }
 
 @utility btn-danger {
-    @apply btn bg-status-offline text-text-primary hover:brightness-110;
+    @apply btn bg-status-offline-strong text-text-primary hover:brightness-90;
 }
 
 @utility btn-sm {

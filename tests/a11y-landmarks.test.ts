@@ -134,4 +134,14 @@ describe("unnamed controls", () => {
     expect(b).toContain("aria-label={`Restore ${b.name}`}");
     expect(b).toContain("aria-label={`Delete ${b.name}`}");
   });
+  it("admin plans sections are h2 (no h1 -> h3 skip) and the receipt has an h1", () => {
+    const f = read("src/components/admin/plan-formula.tsx");
+    expect(f).toContain('<h2 className="text-sm font-semibold text-text-primary">What customers can order</h2>');
+    expect(f).toContain("Custom RAM slider formula &amp; limits</h2>");
+    expect(read("src/app/dashboard/receipts/[txId]/page.tsx")).toMatch(/<h1 className="text-lg font-semibold">/);
+  });
+  it("policy pages do not repeat the footer's legal links", () => {
+    expect(read("src/components/policy-page.tsx")).not.toContain("POLICY_LINKS");
+    expect(read("src/components/policy-page.tsx")).not.toContain('aria-label="Policies"');
+  });
 });

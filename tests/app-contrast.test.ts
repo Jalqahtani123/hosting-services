@@ -53,6 +53,16 @@ describe("app-shell scoped contrast lift", () => {
     expect(lum(MUTED)).toBeLessThan(lum(SECONDARY));
   });
 
+  it("btn-danger (Reset world, Wipe all files) keeps 4.5:1 under --text-primary, also on hover", () => {
+    expect(css).toContain("--status-offline-strong: #cc2222;");
+    expect(css).toMatch(/@utility btn-danger \{\s*@apply btn bg-status-offline-strong text-text-primary hover:brightness-90;/);
+    const strong = hex("#cc2222");
+    expect(ratio(hex("#f3f4f6"), strong)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(hex("#f3f4f6"), hex("#ef4444"))).toBeLessThan(4.5); // the old fill that failed at 3.42
+    const hover = strong.map((c) => Math.round(c * 0.9)) as Rgb;
+    expect(ratio(hex("#f3f4f6"), hover)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("only AppShell and ServerPanel roots carry data-app", () => {
     expect(read("src/components/app-shell.tsx")).toMatch(/<div className="flex min-h-screen" data-app="">/);
     expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-bg-canvas text-text-primary" data-app="">/);

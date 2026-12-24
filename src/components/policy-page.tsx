@@ -4,21 +4,12 @@ import { translate, type Lang } from "@/lib/i18n-dict";
 
 export const POLICY_UPDATED = "15 December 2026";
 
-export const POLICY_LINKS = [
-  { href: "/terms", label: "Terms of Service" },
-  { href: "/privacy", label: "Privacy Policy" },
-  { href: "/refunds", label: "Refund Policy" },
-] as const;
-
 export function PolicyPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6" data-testid="policy-page">
       <h1 className="display text-2xl sm:text-3xl">{title}</h1>
       <p className="mt-1 text-sm text-text-secondary">Last updated {POLICY_UPDATED}</p>
       <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-text-secondary">{children}</div>
-      <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-subtle pt-6 text-sm" aria-label="Policies">
-        {POLICY_LINKS.map((l) => <Link key={l.href} href={l.href} className="text-text-secondary underline underline-offset-2 hover:text-text-primary">{l.label}</Link>)}
-      </nav>
     </article>
   );
 }
