@@ -35,7 +35,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="display text-2xl sm:text-3xl">{t(lang, "order.deploy")}</h1>
-      <p className="mb-5 mt-1 text-sm text-zinc-400">{t(lang, "order.subPlans")}</p>
+      <p className="mb-5 mt-1 text-sm text-text-secondary">{t(lang, "order.subPlans")}</p>
       <ModeSwitch active="plans" lang={lang} showPlans={hasPlans} showCustom={sliderEnabled(data.planConfig.packageMode)} />
       {hasPlans ? (
         <OrderWizard
@@ -50,13 +50,13 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         />
       ) : (
         <div className="card card-pad text-center" data-testid="no-plans">
-          <p className="text-zinc-300">{t(lang, "order.noPlans")}</p>
+          <p className="text-text-secondary">{t(lang, "order.noPlans")}</p>
           <Link href="/configure" className="btn-primary mt-4 inline-flex min-h-11">{t(lang, "order.buildCustom")}</Link>
         </div>
       )}
       {hasPlans && (
-        <p className="mt-8 text-center text-sm text-zinc-400" data-testid="plans-custom-link">
-          {t(lang, "order.needDifferent")} <Link href="/configure" className="font-semibold text-white underline underline-offset-2 hover:text-zinc-300 coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "order.buildCustom")}</Link>
+        <p className="mt-8 text-center text-sm text-text-secondary" data-testid="plans-custom-link">
+          {t(lang, "order.needDifferent")} <Link href="/configure" className="font-semibold text-text-primary underline underline-offset-2 hover:text-accent-primary coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "order.buildCustom")}</Link>
         </p>
       )}
     </div>

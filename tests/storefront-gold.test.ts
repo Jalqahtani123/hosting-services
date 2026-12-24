@@ -118,10 +118,11 @@ describe("storefront-only files no longer use stark white or silver controls", (
     expect(read("src/components/demo/nether-converter.tsx")).toMatch(/sf:bg-amber-/);
   });
 
-  it("selected tiles are explicit gold", () => {
+  it("selected tiles use the accent tokens", () => {
     const src = read("src/components/order/order-wizard.tsx");
-    expect(src).toContain("border-amber-300/50 bg-amber-400/[0.10] ring-1 ring-amber-300/25");
-    expect(src).toContain("hover:border-amber-300/30");
+    expect(src).toContain("border-accent-primary bg-accent-muted");
+    expect(src).toContain("hover:border-border-strong");
+    expect(src).not.toMatch(/\b(text-zinc-|text-white|bg-white|amber-|backdrop-blur)/);
   });
 });
 
@@ -151,12 +152,12 @@ describe("order summary never clips on desktop", () => {
       expect(line, id).toContain("shrink-0 whitespace-nowrap");
       expect(line, id).toContain('dir="ltr"');
     }
-    expect(picker).toContain("min-w-0 text-zinc-200");
+    expect(picker).toContain("min-w-0 text-text-primary");
     expect(picker).toContain("w-20 max-w-full");
   });
-  it("shared ram-picker keeps its default look: gauge falls back to --accent", () => {
-    expect(picker).toContain('stroke="var(--sf-accent, var(--accent))"');
-    expect(picker).toContain("border-2 border-ice bg-white");
+  it("shared ram-picker uses the accent tokens for gauge and slider thumb", () => {
+    expect(picker).toContain('stroke="var(--accent-primary)"');
+    expect(picker).toContain("border-2 border-accent-primary bg-bg-canvas");
   });
 });
 

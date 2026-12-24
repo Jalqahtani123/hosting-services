@@ -85,15 +85,17 @@ describe("no low-contrast zinc helper text on public files", () => {
 
 describe("shared files pair text-zinc-500 with the storefront-scoped sf:text-zinc-400", () => {
   // The 20px/600 "GB" is NOT WCAG large text (needs 18.66px bold 700 or 24px), so it is paired too.
-  for (const f of ["src/components/order/ram-picker.tsx", "src/components/brand.tsx", "src/components/version-picker.tsx"]) {
+  for (const f of ["src/components/brand.tsx", "src/components/version-picker.tsx"]) {
     it(f, () => {
       const lines = read(f).split("\n").filter((l) => /text-zinc-500/.test(l));
       expect(lines.length).toBeGreaterThan(0);
       for (const l of lines) expect(l).toContain("sf:text-zinc-400");
     });
   }
-  it("ram-picker GB unit is paired", () => {
-    expect(read("src/components/order/ram-picker.tsx")).toMatch(/text-xl font-semibold text-zinc-500 sf:text-zinc-400/);
+  it("ram-picker is fully token based: helper text uses text-text-secondary (AA on every surface), no zinc", () => {
+    const src = read("src/components/order/ram-picker.tsx");
+    expect(src).not.toMatch(/\b(text-zinc-|text-white|sf:|text-ice|bg-white)/);
+    expect(src).toMatch(/text-xl font-semibold text-text-secondary/);
   });
 });
 

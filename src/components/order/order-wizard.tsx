@@ -44,9 +44,9 @@ export type OrderInitial = { ramGb?: number; software?: string; version?: string
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section className="card" data-testid={`order-step-${n}`}>
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-        <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-amber-300/20 bg-amber-400/10 text-xs font-semibold text-amber-100">{n}</span>
-        <h2 className="font-semibold text-white">{title}</h2>
+      <header className="flex items-center gap-3 border-b border-border-subtle px-4 py-3.5 sm:px-5">
+        <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-bg-inset text-xs font-semibold text-text-primary">{n}</span>
+        <h2 className="font-semibold text-text-primary">{title}</h2>
       </header>
       <div className="p-4 sm:p-5">{children}</div>
     </section>
@@ -56,14 +56,14 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 /** A thin labelled group inside a step: hairline above, small uppercase label, no extra box. */
 function Group({ label, children, first }: { label: string; children: ReactNode; first?: boolean }) {
   return (
-    <div className={cn(!first && "mt-5 border-t border-line pt-5")}>
+    <div className={cn(!first && "mt-5 border-t border-border-subtle pt-5")}>
       <div className="eyebrow mb-3">{label}</div>
       {children}
     </div>
   );
 }
 
-const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-start transition", on ? "border-amber-300/50 bg-amber-400/[0.10] ring-1 ring-amber-300/25" : "border-line bg-surface2/50 hover:border-amber-300/30");
+const tile = (on: boolean) => cn("min-h-12 min-w-0 rounded-xl border p-3 text-start transition", on ? "border-accent-primary bg-accent-muted" : "border-border-subtle bg-bg-elevated hover:border-border-strong");
 
 /** Keys the start-from grid uses for the single selected tile. */
 function presetKeyOf(p: StorePreset): SoftwareKey | null {
@@ -376,8 +376,8 @@ export function OrderWizard({
   const stepIdentity = showSlider ? 3 : 2;
   // the Java badge sits with the hardware step when there is one, otherwise next to the version picker
   const javaBadge = nativeBedrock ? null : (
-    <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/20 bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-100" data-testid="java-auto">
-      <Check className="h-3.5 w-3.5 text-ice" />
+    <span className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-inset px-2.5 py-1.5 text-xs text-text-secondary" data-testid="java-auto">
+      <Check className="h-3.5 w-3.5 text-text-primary" />
       {tr("cfg.javaAuto", { n: recommendedJava(version, SOFTWARE_CARDS[softwareKey].software) })}
     </span>
   );
@@ -406,23 +406,23 @@ export function OrderWizard({
                     onClick={() => setPkgId(p.id)}
                     data-testid={`package-card-${p.id}`}
                     data-soldout={soldOut}
-                    className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-amber-300/50 bg-amber-400/[0.10] ring-1 ring-amber-300/25" : "border-line bg-surface2/50 hover:border-amber-300/30", soldOut && "cursor-not-allowed opacity-50 hover:border-line")}
+                    className={cn("relative flex min-h-12 min-w-0 flex-col rounded-xl border p-4 text-start transition", selected ? "border-accent-primary bg-accent-muted" : "border-border-subtle bg-bg-elevated hover:border-border-strong", soldOut && "cursor-not-allowed opacity-50 hover:border-border-subtle")}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 break-words font-semibold text-white"><bdi>{lang === "ar" && p.nameAr ? p.nameAr : p.name}</bdi></div>
-                      {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-300 text-[#08080a]" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
+                      <div className="min-w-0 break-words font-semibold text-text-primary"><bdi>{lang === "ar" && p.nameAr ? p.nameAr : p.name}</bdi></div>
+                      {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-primary text-accent-text" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
                     </div>
-                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-zinc-400"><bdi>{p.description}</bdi></div>}
-                    <div className="num mt-3 flex items-baseline gap-1.5" dir="ltr">
-                      <span className="text-2xl font-semibold text-white">{formatMoney(p.priceMinor, currency)}</span>
-                      <span className="text-xs text-zinc-400">{tr("cfg.perMonth")}</span>
+                    {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-text-secondary"><bdi>{p.description}</bdi></div>}
+                    <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5" dir="ltr">
+                      <span className="num font-mono text-2xl font-semibold text-text-primary">{formatMoney(p.priceMinor, currency)}</span>
+                      <span className="text-xs text-text-secondary">{tr("cfg.perMonth")}</span>
                     </div>
-                    <dl className="num mt-3 grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-3 text-xs text-zinc-400" dir="ltr">
-                      <dd><span className="text-ice">{p.ramGb} GB</span> RAM</dd>
-                      <dd><span className="text-ice">{p.vcpu}</span> vCPU</dd>
-                      <dd><span className="text-ice">{p.storageGb} GB</span> NVMe</dd>
-                      <dd className="font-sans"><span className="text-ice">{tr("cfg.pkgPlayers", { n: p.maxPlayers })}</span></dd>
-                    </dl>
+                    <ul className="num mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border-subtle pt-3 text-xs text-text-secondary" dir="ltr">
+                      <li><span className="font-mono font-semibold text-text-primary">{p.ramGb} GB</span> RAM</li>
+                      <li><span className="font-mono font-semibold text-text-primary">{p.vcpu}</span> vCPU</li>
+                      <li><span className="font-mono font-semibold text-text-primary">{p.storageGb} GB</span> NVMe</li>
+                      <li className="font-sans"><span className="font-semibold text-text-primary">{tr("cfg.pkgPlayers", { n: p.maxPlayers })}</span></li>
+                    </ul>
                     {soldOut && <span className="badge mt-3 self-start bg-ember/15 text-ember">{tr("cfg.pkgSoldOut")}</span>}
                   </button>
                 );
@@ -431,12 +431,12 @@ export function OrderWizard({
           )}
           {pkg && <CapacityGuidanceLine ram={pkg.ramGb} cfg={cfg} lang={lang} className="mt-4" />}
           {showSlider && (
-            <div className={cn(showPackages && "mt-5 border-t border-line pt-5")} role="group" aria-label={tr("cfg.preset")}>
+            <div className={cn(showPackages && "mt-5 border-t border-border-subtle pt-5")} role="group" aria-label={tr("cfg.preset")}>
               {showPackages && <div className="eyebrow mb-3">{tr("cfg.customRam")}</div>}
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                 <button type="button" onClick={() => { setPresetId(null); setBlankPicked(true); }} aria-pressed={selectedStart === "blank"} data-testid="start-blank" className={tile(selectedStart === "blank")}>
-                  <div className="font-semibold text-white">{tr("cfg.presetBlank")}</div>
-                  <div className="mt-0.5 text-xs text-zinc-400">{tr("cfg.blankHint")}</div>
+                  <div className="font-semibold text-text-primary">{tr("cfg.presetBlank")}</div>
+                  <div className="mt-0.5 text-xs text-text-secondary">{tr("cfg.blankHint")}</div>
                 </button>
                 {tierCards.map((t) => (
                   <button
@@ -448,9 +448,9 @@ export function OrderWizard({
                     aria-pressed={selectedStart === `tier:${t.key}`}
                     className={tile(selectedStart === `tier:${t.key}`)}
                   >
-                    <div className="font-semibold text-white">{lang === "ar" ? t.labelAr : t.label}</div>
-                    <div className="mt-0.5 text-xs leading-snug text-zinc-400"><bdi>{lang === "ar" ? t.blurbAr : t.blurb}</bdi></div>
-                    <div className="num mt-1.5 text-xs text-ice">{tr("cfg.tierMeta", { gb: t.ramGb, n: t.players })}</div>
+                    <div className="font-semibold text-text-primary">{lang === "ar" ? t.labelAr : t.label}</div>
+                    <div className="mt-0.5 text-xs leading-snug text-text-secondary"><bdi>{lang === "ar" ? t.blurbAr : t.blurb}</bdi></div>
+                    <div className="num mt-1.5 text-xs text-text-primary">{tr("cfg.tierMeta", { gb: t.ramGb, n: t.players })}</div>
                   </button>
                 ))}
                 {sizeChips.map((c, i) => (
@@ -462,14 +462,14 @@ export function OrderWizard({
                     aria-pressed={selectedStart === `chip:${i}`}
                     className={tile(selectedStart === `chip:${i}`)}
                   >
-                    <div className="font-semibold text-white">{lang === "ar" && c.labelAr ? c.labelAr : c.label}</div>
-                    <div className="num mt-1.5 text-xs text-ice">{tr("cfg.sizeShortcut", { gb: c.ramGb })}</div>
+                    <div className="font-semibold text-text-primary">{lang === "ar" && c.labelAr ? c.labelAr : c.label}</div>
+                    <div className="num mt-1.5 text-xs text-text-primary">{tr("cfg.sizeShortcut", { gb: c.ramGb })}</div>
                   </button>
                 ))}
                 {startPresets.map((p) => (
                   <button key={p.id} type="button" onClick={() => pickPreset(p)} aria-pressed={selectedStart === `preset:${p.id}`} className={tile(selectedStart === `preset:${p.id}`)}>
-                    <div className="flex min-w-0 items-start gap-2 font-semibold text-white"><span aria-hidden>{p.icon}</span><span className="min-w-0 break-words leading-tight"><bdi>{p.name}</bdi></span></div>
-                    <div className="num mt-1.5 text-xs text-ice">{p.recommendedRamGb} GB+</div>
+                    <div className="flex min-w-0 items-start gap-2 font-semibold text-text-primary"><span aria-hidden>{p.icon}</span><span className="min-w-0 break-words leading-tight"><bdi>{p.name}</bdi></span></div>
+                    <div className="num mt-1.5 text-xs text-text-primary">{p.recommendedRamGb} GB+</div>
                   </button>
                 ))}
               </div>
@@ -484,7 +484,7 @@ export function OrderWizard({
               {!pkg && <CapacityGuidanceLine ram={ram} cfg={cfg} lang={lang} className="mt-5" />}
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {javaBadge}
-                {available < cfg.maxRamGb && <p className="text-xs text-zinc-400">{tr("cfg.poolLeft", { gb: available })}</p>}
+                {available < cfg.maxRamGb && <p className="text-xs text-text-secondary">{tr("cfg.poolLeft", { gb: available })}</p>}
               </div>
             </div>
           </Step>
@@ -496,11 +496,11 @@ export function OrderWizard({
               <span className="sr-only">{tr("cfg.name")}</span>
               <input className="input min-h-11" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("cfg.namePh")} maxLength={40} data-testid="server-name" />
               <div className="mt-1.5 min-h-5 text-xs" data-testid="server-name-status" data-state={nameStatus.state}>
-                {nameStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
-                {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
-                {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {lm(nameStatus.reason ?? "")}</span>}
+                {nameStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-text-secondary"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
+                {nameStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-text-primary"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
+                {nameStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-status-offline"><XCircle className="h-3.5 w-3.5" /> {lm(nameStatus.reason ?? "")}</span>}
               </div>
-              <p className="mt-1 text-xs text-zinc-400">{tr("cfg.namePermanent")}</p>
+              <p className="mt-1 text-xs text-text-secondary">{tr("cfg.namePermanent")}</p>
             </label>
           </Group>
 
@@ -514,7 +514,7 @@ export function OrderWizard({
               if (!keys.length) return null;
               return (
                 <div key={g.id} className="mb-3 last:mb-0" data-testid={`software-group-${g.id}`}>
-                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-400">{g.label}</div>
+                  <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-secondary">{g.label}</div>
                   <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                     {keys.map((key) => {
                       const locked = !allowed.includes(key);
@@ -530,14 +530,14 @@ export function OrderWizard({
                         className={`${tile(!locked && softwareKey === key)} ${locked ? "cursor-not-allowed opacity-60" : ""}`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-white">{tr(`sw.${key}`)}</span>
-                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 border border-amber-300/20 bg-amber-400/10 text-amber-100">{tr("cfg.recommended")}</span>}
+                          <span className="font-semibold text-text-primary">{tr(`sw.${key}`)}</span>
+                          {SOFTWARE_CARDS[key].recommended && <span className="badge shrink-0 border border-border-strong bg-bg-inset text-text-primary">{tr("cfg.recommended")}</span>}
                         </div>
-                        <div className="mt-0.5 text-xs leading-snug text-zinc-400">{tr(`sw.${key}.d`)}</div>
+                        <div className="mt-0.5 text-xs leading-snug text-text-secondary">{tr(`sw.${key}.d`)}</div>
                         {PROXY_KEYS.includes(key) && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            <span className="badge bg-amber-500/15 text-amber-200">{tr("cfg.requiresBackend")}</span>
-                            {locked && <span className="badge border border-amber-300/20 bg-amber-400/10 text-amber-100" title={tr("cfg.proxyLocked")}>{tr("cfg.proxyLocked")}</span>}
+                            <span className="badge border border-border-subtle bg-bg-inset text-text-secondary">{tr("cfg.requiresBackend")}</span>
+                            {locked && <span className="badge border border-border-strong bg-bg-inset text-text-primary" title={tr("cfg.proxyLocked")}>{tr("cfg.proxyLocked")}</span>}
                           </div>
                         )}
                       </button>
@@ -548,14 +548,14 @@ export function OrderWizard({
               );
             })}
             {proxySelected && (
-              <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100" data-testid="proxy-warning">{tr("cfg.proxyWarn")}</p>
+              <p className="mt-3 rounded-xl border border-status-pending/40 bg-status-pending/10 px-3 py-2 text-sm text-text-primary" data-testid="proxy-warning">{tr("cfg.proxyWarn")}</p>
             )}
             <div className="mt-3 flex flex-wrap items-end gap-3">
               {proxySelected && SOFTWARE_CARDS[softwareKey].software === "BUNGEECORD" ? (
-                <p className="text-sm text-zinc-400" data-testid="proxy-version-note">{tr("cfg.proxyVersion")}</p>
+                <p className="text-sm text-text-secondary" data-testid="proxy-version-note">{tr("cfg.proxyVersion")}</p>
               ) : (
                 <div className="space-y-1">
-                  {proxySelected && <p className="text-sm text-zinc-400" data-testid="proxy-version-note">{tr("cfg.proxyVelocityVersion")}</p>}
+                  {proxySelected && <p className="text-sm text-text-secondary" data-testid="proxy-version-note">{tr("cfg.proxyVelocityVersion")}</p>}
                   <VersionPicker software={SOFTWARE_CARDS[softwareKey].software} value={version} onChange={setVersion} label={tr("cfg.version")} lang={lang} />
                 </div>
               )}
@@ -566,21 +566,21 @@ export function OrderWizard({
           <Group label={tr("cfg.address")}>
             <div className="grid gap-2 md:grid-cols-2">
               <button type="button" onClick={() => setAddressMode("shared")} aria-pressed={addressMode === "shared"} className={tile(addressMode === "shared")}>
-                <div className="flex items-center gap-2 font-semibold text-white"><Hash className="h-4 w-4 text-zinc-400" /> {tr("cfg.addrShared")}</div>
-                <div className="num mt-1 break-all text-sm text-zinc-400" dir="ltr">{sharedIp}:25xxx</div>
+                <div className="flex items-center gap-2 font-semibold text-text-primary"><Hash className="h-4 w-4 text-text-secondary" /> {tr("cfg.addrShared")}</div>
+                <div className="num mt-1 break-all text-sm text-text-secondary" dir="ltr">{sharedIp}:25xxx</div>
               </button>
               <button type="button" onClick={() => setAddressMode("subdomain")} data-testid="address-subdomain" aria-pressed={addressMode === "subdomain"} className={tile(addressMode === "subdomain")}>
-                <div className="flex flex-wrap items-center gap-x-2 font-semibold text-white">
-                  <Globe className="h-4 w-4 text-zinc-400" /> {tr("cfg.addrSub")}
-                  <span className="num text-xs font-medium text-ice">{subFee > 0 ? tr("cfg.subFee", { price: formatMoney(subFee, currency) }) : tr("cfg.subFree")}</span>
+                <div className="flex flex-wrap items-center gap-x-2 font-semibold text-text-primary">
+                  <Globe className="h-4 w-4 text-text-secondary" /> {tr("cfg.addrSub")}
+                  <span className="num font-mono text-xs font-medium text-text-primary">{subFee > 0 ? tr("cfg.subFee", { price: formatMoney(subFee, currency) }) : tr("cfg.subFree")}</span>
                 </div>
-                <div className="num mt-1 break-all text-sm text-zinc-400" dir="ltr">yourname.{settings.domainSuffix}</div>
+                <div className="num mt-1 break-all text-sm text-text-secondary" dir="ltr">yourname.{settings.domainSuffix}</div>
               </button>
             </div>
-            <p className="mt-2 text-xs text-zinc-400">{tr("cfg.numericNote")}</p>
+            <p className="mt-2 text-xs text-text-secondary">{tr("cfg.numericNote")}</p>
             {addressMode === "subdomain" && (
               <div className="mt-3">
-                <div className="flex items-center overflow-hidden rounded-xl border border-line bg-[#0c0e14] focus-within:border-amber-300/60" dir="ltr">
+                <div className="flex items-center overflow-hidden rounded-xl border border-border-subtle bg-bg-inset focus-within:border-accent-primary" dir="ltr">
                   <input
                     className="num min-h-11 min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none"
                     value={subdomain}
@@ -590,17 +590,17 @@ export function OrderWizard({
                     aria-label={tr("cfg.subdomainLabel")}
                     data-testid="subdomain-input"
                   />
-                  <span className="num border-l border-line px-3 py-2 text-sm text-zinc-400">.{settings.domainSuffix}</span>
+                  <span className="num border-l border-border-subtle px-3 py-2 text-sm text-text-secondary">.{settings.domainSuffix}</span>
                 </div>
                 <div className="mt-1.5 min-h-5 text-xs" data-testid="subdomain-status" data-state={subStatus.state}>
-                  {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
-                  {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
-                  {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {subStatus.reason ? tr("cfg.takenWhy", { reason: lm(subStatus.reason) }) : tr("cfg.taken")}</span>}
+                  {subStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-text-secondary"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
+                  {subStatus.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-text-primary"><CheckCircle2 className="h-3.5 w-3.5" /> {tr("cfg.available")}</span>}
+                  {subStatus.state === "bad" && <span className="inline-flex items-center gap-1 font-semibold text-status-offline"><XCircle className="h-3.5 w-3.5" /> {subStatus.reason ? tr("cfg.takenWhy", { reason: lm(subStatus.reason) }) : tr("cfg.taken")}</span>}
                 </div>
               </div>
             )}
             <label className="mt-3 block" data-testid="port-choice">
-              <span className="label">{tr("cfg.portLabel")} <span className="font-normal normal-case text-zinc-400">{withLtr(tr("cfg.portOpt"), "hint", nativeBedrock ? "UDP 19130+" : "TCP 25600+")}</span></span>
+              <span className="label">{tr("cfg.portLabel")} <span className="font-normal normal-case text-text-secondary">{withLtr(tr("cfg.portOpt"), "hint", nativeBedrock ? "UDP 19130+" : "TCP 25600+")}</span></span>
               <input
                 className="input num min-h-11 w-full sm:w-48"
                 inputMode="numeric"
@@ -611,11 +611,11 @@ export function OrderWizard({
                 data-testid="port-input"
               />
               <div className="mt-1.5 min-h-5 text-xs" data-testid="port-status" data-state={portStatus.state} aria-live="polite">
-                {portStatus.state === "signin" && <span className="text-zinc-300">{tr("cfg.portSignIn")}</span>}
-                {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-zinc-400"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
-                {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-zinc-200"><CheckCircle2 className="h-3.5 w-3.5" /> {withLtr(tr("cfg.portAvail"), "addr", `${sharedIp}:${portInput}`)}</span>}
-                {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-red-400"><XCircle className="h-3.5 w-3.5" /> {portStatus.message ? localizePortMessage(portStatus.message, lang) : ""}</span>}
-                {portStatus.state === "idle" && <span className="text-zinc-400">{tr("cfg.portIdle")}</span>}
+                {portStatus.state === "signin" && <span className="text-text-secondary">{tr("cfg.portSignIn")}</span>}
+                {portStatus.state === "checking" && <span className="inline-flex items-center gap-1 text-text-secondary"><Loader2 className="h-3 w-3 animate-spin" /> {tr("cfg.checking")}</span>}
+                {portStatus.state === "available" && <span className="inline-flex items-center gap-1 font-semibold text-text-primary"><CheckCircle2 className="h-3.5 w-3.5" /> {withLtr(tr("cfg.portAvail"), "addr", `${sharedIp}:${portInput}`)}</span>}
+                {(portStatus.state === "in_use" || portStatus.state === "out_of_range") && <span className="inline-flex items-center gap-1 font-semibold text-status-offline"><XCircle className="h-3.5 w-3.5" /> {portStatus.message ? localizePortMessage(portStatus.message, lang) : ""}</span>}
+                {portStatus.state === "idle" && <span className="text-text-secondary">{tr("cfg.portIdle")}</span>}
               </div>
             </label>
           </Group>
@@ -623,16 +623,16 @@ export function OrderWizard({
           <Group label={tr("cfg.promo")}>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="absolute start-3 top-3.5 h-4 w-4 text-zinc-400" />
+                <Tag className="absolute start-3 top-3.5 h-4 w-4 text-text-secondary" />
                 <input className="input num min-h-11 ps-9 uppercase" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} placeholder={tr("cfg.promo")} aria-label={tr("cfg.promo")} />
               </div>
               <button className="btn-ghost min-h-11" onClick={applyPromo} type="button">{tr("cfg.apply")}</button>
             </div>
             {wallet !== null && (
               <div className="card-2 mt-3 flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm" data-testid="wallet-balance">
-                <span className="inline-flex items-center gap-2 text-zinc-400"><Wallet className="h-4 w-4" /> {tr("cfg.wallet")}</span>
+                <span className="inline-flex items-center gap-2 text-text-secondary"><Wallet className="h-4 w-4" /> {tr("cfg.wallet")}</span>
                 <span className="flex items-center gap-3">
-                  <span className={cn("num font-semibold", insufficient ? "text-red-400" : "text-white")} dir="ltr">{formatMoney(wallet, currency)}</span>
+                  <span className={cn("num font-semibold", insufficient ? "text-status-offline" : "text-text-primary")} dir="ltr">{formatMoney(wallet, currency)}</span>
                   <button type="button" className="btn-ghost btn-sm min-h-9" onClick={() => setTopUpOpen(true)}>{tr("cfg.addFundsShort")}</button>
                 </span>
               </div>
@@ -657,7 +657,7 @@ export function OrderWizard({
           override={pkg ? { vcpu: pkg.vcpu, nvmeGb: pkg.storageGb, maxPlayers: pkg.maxPlayers, monthlyMinor: pkg.priceMinor, label: lang === "ar" && pkg.nameAr ? pkg.nameAr : pkg.name } : undefined}
         >
           <span className="sr-only" data-testid="summary-spec" data-vcpu={pkg ? pkg.vcpu : vcpuFor(ram, cfg.vcpuTiers)} data-nvme={pkg ? pkg.storageGb : nvmeFor(ram, cfg)} />
-          <p className="text-xs text-zinc-400">{tr("cfg.renews", { price: formatMoney(quote.subtotal, currency) })}</p>
+          <p className="text-xs text-text-secondary">{tr("cfg.renews", { price: formatMoney(quote.subtotal, currency) })}</p>
           {wallet === null ? (
             deployAction("deploy-button", false)
           ) : (
@@ -665,22 +665,22 @@ export function OrderWizard({
               {deployAction("deploy-button", false)}
               {formError && <p className="text-center text-xs leading-snug text-ember">{formError}</p>}
               {overCap && settings.maxOrderAmount !== null && <p className="text-center text-xs text-ember">{tr("cfg.orderLimit", { max: formatMoney(settings.maxOrderAmount, currency) })}</p>}
-              <PolicyNotice className="text-center text-xs text-zinc-400" lang={lang} />
+              <PolicyNotice className="text-center text-xs text-text-secondary" lang={lang} />
             </>
           )}
-          <p className="text-center text-[11px] text-zinc-400">{tr("cfg.walletOnly")}</p>
+          <p className="text-center text-[11px] text-text-secondary">{tr("cfg.walletOnly")}</p>
         </OrderSummaryCard>
       </aside>
       {!barHidden && (
         <div
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/95 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle bg-bg-canvas px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
           data-testid="mobile-deploy-bar"
         >
           {formError && <p className="mx-auto mb-2 max-w-xl text-xs leading-snug text-ember">{formError}</p>}
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="shrink-0 leading-tight" data-testid="mobile-bar-price">
-              <div className="num whitespace-nowrap text-xl font-semibold text-white" dir="ltr">{formatMoney(quote.total, currency)}</div>
-              <div className="whitespace-nowrap text-[11px] text-zinc-400">{quote.discount > 0 ? tr("cfg.dueToday") : tr("cfg.perMonth")}</div>
+              <div className="num whitespace-nowrap text-xl font-semibold text-text-primary" dir="ltr">{formatMoney(quote.total, currency)}</div>
+              <div className="whitespace-nowrap text-[11px] text-text-secondary">{quote.discount > 0 ? tr("cfg.dueToday") : tr("cfg.perMonth")}</div>
             </div>
             {deployAction("deploy-button-mobile", true)}
           </div>
