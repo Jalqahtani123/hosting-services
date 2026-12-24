@@ -155,10 +155,14 @@ const LEGACY_HERO_TEXT: { text: string; href: string; to: string }[] = [
   { text: "Build Custom Server", href: "/configure", to: "Configure Server" },
 ];
 
+/** The previous default hero subtitle (it promised online top-ups). Replaced by the new default only while stored verbatim. */
+const LEGACY_HERO_SUBTITLE = "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.";
+
 /** Brings saved sections up to date: dead anchors become real routes and the old top-up-ticket FAQ answer is replaced. */
 function modernise(s: HomepageSection): HomepageSection {
   const props = { ...defaultSectionProps(s.type), ...(s.props ?? {}) };
   if (s.type === "HeroBanner") {
+    if (props.subtitle === LEGACY_HERO_SUBTITLE) props.subtitle = defaultSectionProps("HeroBanner").subtitle;
     for (const k of ["ctaHref", "secondaryHref"] as const) {
       const v = props[k];
       if (v && LEGACY_HREFS[v]) props[k] = v === "#network" ? "/plans" : LEGACY_HREFS[v];

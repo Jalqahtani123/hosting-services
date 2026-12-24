@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MISSING_CREDIT_FAQ, PAYMENT_PROOFS } from "@/lib/payment-proof";
-import { defaultSectionProps } from "@/lib/sections";
-import { DEFAULT_SECTION_AR, DICT, translate } from "@/lib/i18n-dict";
+import { defaultSectionProps, parseSections } from "@/lib/sections";
+import { DEFAULT_SECTION_AR, DICT, localizeSections, translate } from "@/lib/i18n-dict";
 import { DEFAULT_PLAN_CONFIG, monthlyPriceMinor, workloadFor } from "@/lib/plan-config";
 import { capacityGuidance } from "@/lib/capacity-guidance";
 import { maxPlayersForRam } from "@/lib/packages";
@@ -147,5 +147,41 @@ describe("promo bar, presets, search, audit", () => {
     expect(auditDetailsPreview({ a: 1 })).toBe('{"a":1}');
     expect(maskIp("203.0.113.9", ALL_PERMISSIONS)).toBe("203.0.113.9");
     expect(maskIp("203.0.113.9", NO_PERMISSIONS)).toBe("***.***.***.***");
+  });
+});
+
+describe("review fixes", () => {
+  const OLD = "NVMe storage, setup in seconds, one-click modpacks and a full control panel. Top up your wallet online and you are ready.";
+  const hero = (subtitle: string) => [{ id: "h", type: "HeroBanner", visible: true, props: { subtitle } }];
+  it("a stored old hero subtitle is upgraded once, idempotently, and Arabic visitors get the Arabic default", () => {
+    const fresh = defaultSectionProps("HeroBanner").subtitle as string;
+    const out = parseSections(hero(OLD));
+    expect(out.find((x) => x.type === "HeroBanner")!.props.subtitle).toBe(fresh);
+    expect(parseSections(out)).toEqual(out);
+    const ar = localizeSections(out, null, "ar").find((x) => x.type === "HeroBanner")!;
+    expect(ar.props.subtitle).toBe(DEFAULT_SECTION_AR.HeroBanner.subtitle);
+  });
+  it("admin-edited hero text is left alone", () => {
+    const custom = "My own hero text. Top up your wallet online and you are ready.";
+    expect(parseSections(hero(custom)).find((x) => x.type === "HeroBanner")!.props.subtitle).toBe(custom);
+  });
+  it("/status has a neutral zero-node state and a stable node order", () => {
+    const page = read("src/app/(store)/status/page.tsx");
+    expect(page).toContain('nodes.length === 0 ? t(lang, "status.noNodes")');
+    expect(DICT["status.noNodes"].en).toBe("No nodes are reporting yet");
+    expect(DICT["status.noNodes"].ar).toMatch(/[\u0600-\u06FF]/);
+    expect(page).toContain('orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }]');
+    expect(page).not.toMatch(/\(_, i\) => \{\s*const d/);
+  });
+  it("workloadFor agrees singular and plural for tiny slot counts", () => {
+    expect(workloadFor(1, { maxPlayersPerGb: 1 }).en).toBe("Best for up to 1 friend & Vanilla/Paper SMP");
+    expect(workloadFor(2, { maxPlayersPerGb: 1 }).en).toBe("Best for up to 2 friends & Vanilla/Paper SMP");
+    expect(workloadFor(5, { maxPlayersPerGb: 0.2 }).en).toBe("Best for up to 1 player, BoxPvP & 30+ plugins");
+  });
+  it("audit preview never splits a surrogate pair", () => {
+    const p = auditDetailsPreview({ a: "😀".repeat(100) }, 10);
+    expect(Array.from(p)).toHaveLength(10);
+    expect(p).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+    expect(p.endsWith("…")).toBe(true);
   });
 });

@@ -36,6 +36,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "promo.left": { en: "{n} left", ar: "متبقي {n}" },
   "status.allOk": { en: "All nodes operational", ar: "جميع العقد تعمل بشكل طبيعي" },
   "status.partial": { en: "Some nodes are not fully operational", ar: "بعض العقد لا تعمل بشكل كامل" },
+  "status.noNodes": { en: "No nodes are reporting yet", ar: "لا توجد عقد تُبلغ عن حالتها بعد" },
   "status.node": { en: "Node {n}", ar: "العقدة {n}" },
   "status.uptimePct": { en: "{pct}% uptime ({days} days)", ar: "{pct}% تشغيل ({days} يوماً)" },
   "status.collecting": { en: "Collecting data ({n} of {max} days)", ar: "جارٍ جمع البيانات ({n} من {max} يوماً)" },

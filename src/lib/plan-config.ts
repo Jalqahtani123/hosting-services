@@ -254,15 +254,15 @@ export function workloadFor(ramGb: number, cfg?: Pick<PlanConfig, "maxPlayersPer
   const slots = cfg ? Math.max(1, Math.round(ramGb * cfg.maxPlayersPerGb)) : Infinity;
   const range = (lo: number, hi: number) => {
     const top = Math.min(hi, slots);
-    return top > lo ? { en: `${lo}–${top}`, ar: `${lo}–${top}` } : { en: `up to ${top}`, ar: `حتى ${top}` };
+    return top > lo ? { en: `${lo}–${top}`, ar: `${lo}–${top}`, one: false } : { en: `up to ${top}`, ar: `حتى ${top}`, one: top === 1 };
   };
   if (ramGb <= 4) {
     const r = range(2, 8);
-    return { key: "small", en: `Best for ${r.en} friends & Vanilla/Paper SMP`, ar: `مناسب لـ ${r.ar} أصدقاء وسيرفر Vanilla/Paper SMP` };
+    return { key: "small", en: `Best for ${r.en} ${r.one ? "friend" : "friends"} & Vanilla/Paper SMP`, ar: `مناسب لـ ${r.ar} أصدقاء وسيرفر Vanilla/Paper SMP` };
   }
   if (ramGb <= 10) {
     const r = range(15, 35);
-    return { key: "medium", en: `Best for ${r.en} players, BoxPvP & 30+ plugins`, ar: `مناسب لـ ${r.ar} لاعباً وBoxPvP وأكثر من 30 إضافة` };
+    return { key: "medium", en: `Best for ${r.en} ${r.one ? "player" : "players"}, BoxPvP & 30+ plugins`, ar: `مناسب لـ ${r.ar} لاعباً وBoxPvP وأكثر من 30 إضافة` };
   }
   return { key: "large", en: "Best for heavy modpacks & large worlds", ar: "مناسب للمودباكات الثقيلة والعوالم الكبيرة" };
 }

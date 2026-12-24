@@ -31,7 +31,7 @@ export default async function StatusPage() {
   const today = qatarDay(new Date());
   const from = new Date(today.getTime() - 29 * DAY);
   const [nodes, days, cap, running, total, publicServers] = await Promise.all([
-    prisma.node.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.node.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }, { id: "asc" }] }),
     prisma.uptimeDay.findMany({ where: { day: { gte: from } } }),
     getCapacity(),
     prisma.server.count({ where: { status: "RUNNING", staffOnly: false } }),
@@ -46,7 +46,7 @@ export default async function StatusPage() {
       <div>
         <div className="flex items-center gap-3">
           <span className={allOk ? "dot-live" : "inline-block h-1.5 w-1.5 rounded-full bg-status-pending"} />
-          <h1 className="display text-xl sm:text-2xl">{allOk ? t(lang, "status.allOk") : t(lang, "status.partial")}</h1>
+          <h1 className="display text-xl sm:text-2xl">{nodes.length === 0 ? t(lang, "status.noNodes") : allOk ? t(lang, "status.allOk") : t(lang, "status.partial")}</h1>
         </div>
         <p className="num mt-2 text-sm text-text-secondary" data-testid="status-running">{t(lang, "status.running", { running, total })}</p>
       </div>
@@ -68,8 +68,8 @@ export default async function StatusPage() {
         {nodes.map((n, i) => {
           // Public label from safe fields only (flag + region + position): the internal node name is never rendered here.
           const nodeLabel = `${n.flag} ${n.region} · ${t(lang, "status.node", { n: i + 1 })}`;
-          const bars = Array.from({ length: 30 }, (_, i) => {
-            const d = new Date(from.getTime() + i * DAY);
+          const bars = Array.from({ length: 30 }, (_, k) => {
+            const d = new Date(from.getTime() + k * DAY);
             const row = days.find((x) => x.nodeId === n.id && x.day.getTime() === d.getTime());
             return { day: d, pct: row && row.totalMinutes ? (row.upMinutes / row.totalMinutes) * 100 : null };
           });
