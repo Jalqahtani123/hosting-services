@@ -53,7 +53,10 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
                 setI((x) => Math.max(0, x - 1));
-              } else if (e.key === "Enter" && results[i]) pick(results[i].id);
+              } else if (e.key === "Enter" && results[i]) {
+                e.preventDefault();
+                pick(results[i].id);
+              }
             }}
           />
           <kbd className="rounded border border-border-subtle px-1.5 text-[10px] text-text-secondary">ESC</kbd>

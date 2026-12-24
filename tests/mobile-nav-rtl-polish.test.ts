@@ -52,9 +52,10 @@ describe("mobile menu SSR (closed)", () => {
 });
 
 describe("language switch", () => {
-  it("writes the cookie, then refreshes inside a transition", () => {
+  it("writes the cookie, then plain router.refresh(); the button is never disabled", () => {
     const src = read("src/components/storefront/lang-switch.tsx");
-    expect(src.indexOf("document.cookie")).toBeLessThan(src.indexOf("startTransition(() => router.refresh())"));
+    expect(src.indexOf("document.cookie")).toBeLessThan(src.indexOf("router.refresh()"));
+    expect(src).not.toMatch(/useTransition|startTransition|disabled=|aria-busy/);
   });
 });
 
@@ -157,6 +158,11 @@ describe("palette focus restore", () => {
     expect(pickRestoreTarget([el({ isConnected: false }), fb])).toBe(fb);
     expect(pickRestoreTarget([null, el({ offsetParent: null }), fb])).toBe(fb);
     expect(pickRestoreTarget([el({ disabled: true })])).toBeNull();
+  });
+  it("Enter is default-prevented and the focus restore is deferred past the key event", () => {
+    expect(read("src/components/panel/command-palette.tsx")).toMatch(/e\.key === "Enter" && results\[i\]\) \{\s*e\.preventDefault\(\);\s*pick\(/);
+    expect(read("src/components/global-chrome.tsx")).toMatch(/e\.key === "Enter" && flat\[i\]\) \{\s*e\.preventDefault\(\);\s*go\(/);
+    expect(read("src/components/ui/restore-focus.ts")).toMatch(/setTimeout\(\(\) => \{[\s\S]*?\.focus\(\);\s*\}, 0\)/);
   });
   it("both palettes trap focus, are aria-modal and restore focus", () => {
     const g = read("src/components/global-chrome.tsx");

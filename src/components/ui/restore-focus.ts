@@ -25,10 +25,13 @@ export function useRestorePaletteFocus(open: boolean, fallbackSelectors: string[
     const a = document.activeElement as HTMLElement | null;
     const opener = a && a !== document.body ? a : null;
     return () => {
-      const active = document.activeElement;
-      if (active && active !== document.body && active.isConnected) return;
-      const fallbacks = key.split("|").flatMap((sel) => [...document.querySelectorAll<HTMLElement>(sel)]);
-      pickRestoreTarget<HTMLElement>([opener, ...fallbacks])?.focus();
+      // Deferred past the current key event: an Enter keydown that closes the palette must not then "click" the button focus was just moved to.
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (active && active !== document.body && active.isConnected) return;
+        const fallbacks = key.split("|").flatMap((sel) => [...document.querySelectorAll<HTMLElement>(sel)]);
+        pickRestoreTarget<HTMLElement>([opener, ...fallbacks])?.focus();
+      }, 0);
     };
   }, [open, key]);
 }
