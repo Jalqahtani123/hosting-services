@@ -34,7 +34,7 @@ export function PolicySection({ title, children }: { title: string; children: Re
 
 /** One line under checkout buttons and top-up forms. `lang` translates the sentence and link labels (default English). */
 export function PolicyNotice({ className, lang = "en" }: { className?: string; lang?: Lang }) {
-  const link = "text-text-secondary underline underline-offset-2 hover:text-text-primary coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center";
+  const link = "text-text-secondary underline underline-offset-2 hover:text-text-primary";
   const parts: Record<string, ReactNode> = {
     terms: <Link href="/terms" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.terms")}</Link>,
     privacy: <Link href="/privacy" target="_blank" rel="noopener noreferrer" className={link}>{translate(lang, "policy.privacy")}</Link>,

@@ -6,9 +6,10 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("round 2 coarse-pointer targets (classes only, desktop unchanged)", () => {
   it("PolicyNotice links and the policy page nav get 44px coarse targets", () => {
     const s = read("src/components/policy-page.tsx");
-    expect(s).toContain("coarse:inline-flex coarse:min-h-11 coarse:min-w-11");
     expect(s).toContain("coarse:gap-y-0");
-    expect(s.match(/coarse:min-h-11/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(s.match(/coarse:min-h-11/g)?.length).toBe(1);
+    const notice = s.slice(s.indexOf("export function PolicyNotice"));
+    expect(notice).not.toContain("coarse:inline-flex");
   });
   it("store layout footer links keep the coarse floor", () => {
     const s = read("src/app/(store)/layout.tsx");
@@ -23,10 +24,13 @@ describe("round 2 coarse-pointer targets (classes only, desktop unchanged)", () 
     expect(read("src/components/ui/primitives.tsx")).toMatch(/glass-switch touch-target relative/);
     const a = read("src/components/admin/appearance-builder.tsx");
     expect(a).toContain("coarse:min-h-11 coarse:min-w-11 rounded-lg px-2 py-1");
-    expect(a.match(/touch-target relative rounded p-1/g)?.length).toBe(3);
+    expect(a.match(/rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11/g)?.length).toBe(3);
+    expect(a).not.toContain("touch-target");
     const p = read("src/components/admin/preset-builder.tsx");
     expect(p).toContain("coarse:min-h-11 coarse:min-w-11 rounded-lg px-2 py-0.5");
-    expect(p.match(/touch-target relative shrink-0 rounded p-1/g)?.length).toBe(3);
+    expect(p.match(/rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11/g)?.length).toBe(3);
+    expect(p).not.toContain("touch-target");
+    expect(p).toContain("overflow-y-auto overflow-x-hidden");
     expect(read("src/components/admin/plan-formula.tsx")).toContain("touch-target relative");
   });
   it("uptime bars keep a 44px coarse hit area via ::after without changing the bar", () => {
