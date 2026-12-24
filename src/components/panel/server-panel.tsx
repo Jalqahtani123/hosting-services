@@ -124,7 +124,7 @@ function Panel(props: Props) {
 
   return (
     <AppScopeProvider>
-    <div className="min-h-screen bg-canvas text-text-primary" data-app="">
+    <div className="min-h-screen bg-bg-canvas text-text-primary" data-app="">
       <SkipLink />
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>

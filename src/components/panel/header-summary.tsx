@@ -72,7 +72,7 @@ export function ServerSummary({
   const diskMax = limits.storageGb * 1024;
   const tps = live && latest.tps != null ? latest.tps : null;
   return (
-    <div data-testid="server-summary" className={`snap-tabs scroll-px-3 border-b border-line px-3 py-2 lg:grid lg:gap-2 ${showTps ? "lg:grid-cols-6" : "lg:grid-cols-5"} lg:overflow-visible lg:px-6 lg:py-3`}>
+    <div data-testid="server-summary" className={`snap-tabs scroll-px-3 border-b border-border-subtle px-3 py-2 lg:grid lg:gap-2 ${showTps ? "lg:grid-cols-6" : "lg:grid-cols-5"} lg:overflow-visible lg:px-6 lg:py-3`}>
       <Chip label="Players" testId="header-players">
         <div className="num flex items-center gap-1.5 text-sm font-semibold tabular-nums text-text-primary">
           <Users className="h-3.5 w-3.5 text-text-secondary" /> {live ? `${latest.players}${latest.maxPlayers ? ` / ${latest.maxPlayers}` : ""}` : "-"}

@@ -40,12 +40,12 @@ export function TopupRequestsCard({ requests, currency }: { requests: PendingTop
     <section className="glass-panel card-pad mb-4 space-y-3" data-testid="topup-requests" aria-labelledby="topup-requests-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="topup-requests-title" className="flex items-center gap-2 font-semibold text-text-primary"><Landmark className="h-4 w-4 text-accent-primary" /> Pending top-up requests</h2>
-        <span className="badge border border-line bg-bg-elevated text-text-secondary" data-testid="topup-pending-count">{requests.length}</span>
+        <span className="badge border border-border-subtle bg-bg-elevated text-text-secondary" data-testid="topup-pending-count">{requests.length}</span>
       </div>
       {requests.length === 0 ? (
         <EmptyState testId="topup-empty" icon={<Landmark className="h-6 w-6" />} title="No pending top-ups">Bank-transfer and Discord-ticket requests from customers show up here for approval.</EmptyState>
       ) : (
-        <ul className="divide-y divide-line" data-testid="topup-list">
+        <ul className="divide-y divide-border-subtle" data-testid="topup-list">
           {requests.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3" data-testid="topup-row" data-code={r.code}>
               <div className="min-w-0 flex-1">

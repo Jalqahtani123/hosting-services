@@ -82,7 +82,7 @@ export function ServerAccessPicker({ value, onChange, disabled, presetLabel = "S
                           <span className="block truncate text-sm font-medium text-text-primary">{s.name}</span>
                           <span className="flex min-w-0 items-center gap-2 text-xs text-text-secondary">
                             <span className="truncate">{s.owner}</span>
-                            <span className="badge shrink-0 border border-line bg-bg-elevated text-text-secondary">{s.software}</span>
+                            <span className="badge shrink-0 border border-border-subtle bg-bg-elevated text-text-secondary">{s.software}</span>
                           </span>
                         </span>
                         <span data-testid={`server-access-pick-${s.id}`} className="shrink-0 [&>label]:min-h-11">

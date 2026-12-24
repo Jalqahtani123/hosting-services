@@ -65,7 +65,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
                 }}
                 label="Auto-renew from wallet balance"
               />
-              <div className="flex items-center justify-between rounded-xl border border-line p-3 text-sm">
+              <div className="flex items-center justify-between rounded-xl border border-border-subtle p-3 text-sm">
                 <span className="text-text-secondary">Wallet: <span className="num font-mono text-text-primary" dir="ltr">{formatMoney(walletBalance, currency)}</span></span>
                 {server.isTrial ? (
                   <span className="text-xs text-text-secondary">Free trial: use Keep Server &amp; Renew to continue.</span>
@@ -91,7 +91,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           </div>
           {switchable && (
             <form
-              className="space-y-2 rounded-xl border border-line p-3"
+              className="space-y-2 rounded-xl border border-border-subtle p-3"
               data-testid="port-switcher"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -138,7 +138,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           </div>
           {bannerCheck.url && !bannerBroken && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-line object-cover" />
+            <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-border-subtle object-cover" />
           )}
           {bannerCheck.url && bannerBroken && <p className="text-xs text-status-pending">That image could not be loaded, check the link.</p>}
           <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>Save listing</button>
@@ -148,7 +148,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
         <div className="card card-pad space-y-4 border-status-offline/30 lg:col-span-2" data-testid="danger-zone">
           <h3 className="flex items-center gap-2 text-lg font-semibold text-status-offline"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2 rounded-xl border border-line p-4">
+            <div className="space-y-2 rounded-xl border border-border-subtle p-4">
               <div className="flex items-center gap-1.5 font-semibold text-text-primary">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
               <p className="text-sm text-text-secondary">Keeps all files; re-creates the runtime. The server is stopped first.</p>
               <button

@@ -50,7 +50,7 @@ function LiveStatus({ status, players, max }: { status: string; players: number 
 
 function MiniCard({ s, domainSuffix }: { s: Row; domainSuffix: string }) {
   return (
-    <div className="rounded-xl border border-line bg-bg-surface p-3">
+    <div className="rounded-xl border border-border-subtle bg-bg-surface p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-sm font-semibold text-text-primary">{s.name}</span>
         <StatusBadge status={s.status} />
@@ -334,7 +334,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
               userCols.map((u) => {
                 const items = filtered.filter((s) => s.ownerId === u.id);
                 return (
-                  <Droppable key={u.id} id={`user:${u.id}`} className="w-72 shrink-0 rounded-2xl border border-line bg-canvas transition">
+                  <Droppable key={u.id} id={`user:${u.id}`} className="w-72 shrink-0 rounded-2xl border border-border-subtle bg-bg-canvas transition">
                     <div className="border-b border-border-subtle p-3">
                       <div className="truncate font-semibold text-text-primary">{u.name ?? u.email}</div>
                       <div className="truncate text-xs text-text-secondary">{u.email} · {items.length} server(s) · {items.reduce((a, s) => a + s.ramGb, 0)} GB</div>
@@ -353,7 +353,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                   const pool = servers.filter((s) => s.nodeId === n.id && s.countsTowardPool);
                   const ram = pool.reduce((a, s) => a + s.ramGb, 0);
                   return (
-                    <Droppable key={n.id} id={`node:${n.id}`} className="w-80 shrink-0 rounded-2xl border border-line bg-canvas transition">
+                    <Droppable key={n.id} id={`node:${n.id}`} className="w-80 shrink-0 rounded-2xl border border-border-subtle bg-bg-canvas transition">
                       <div className="space-y-2 border-b border-border-subtle p-3">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-text-primary">{n.flag} {n.name}</span>
@@ -372,7 +372,7 @@ export function ServerBoard({ archived = [], isAdmin, perms, currency, domainSuf
                     </Droppable>
                   );
                 })}
-                <div className="w-72 shrink-0 rounded-2xl border border-dashed border-line p-3">
+                <div className="w-72 shrink-0 rounded-2xl border border-dashed border-border-subtle p-3">
                   <div className="mb-2 font-semibold text-text-secondary">External / unassigned</div>
                   <div className="space-y-2">
                     {filtered.filter((s) => !s.nodeId).map((s) => (isAdmin ? <Draggable key={s.id} id={s.id}><MiniCard s={s} domainSuffix={domainSuffix} /></Draggable> : <MiniCard key={s.id} s={s} domainSuffix={domainSuffix} />))}
@@ -542,7 +542,7 @@ function ImportModal({ open, onClose, users, nodes, portPool }: { open: boolean;
           <Field label="Docker container ID" hint="Links power/console to the local Docker engine"><input className="input font-mono text-xs" value={f.containerId} onChange={(e) => set("containerId", e.target.value)} /></Field>
           <Field label="Pterodactyl server ID"><input className="input font-mono text-xs" value={f.pterodactylId} onChange={(e) => set("pterodactylId", e.target.value)} /></Field>
           <Field label="Pterodactyl identifier" hint="Short UUID used by the client API"><input className="input font-mono text-xs" value={f.pterodactylUuid} onChange={(e) => set("pterodactylUuid", e.target.value)} /></Field>
-          <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3">
+          <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle p-3">
             <Toggle checked={f.countsTowardPool} onChange={(v) => set("countsTowardPool", v)} label="Count this server against the local ZimaOS RAM / slot pool" />
             <button className="btn-primary" disabled={pending}>Import server</button>
           </div>

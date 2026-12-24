@@ -11,11 +11,11 @@ export function Breadcrumbs({ names }: { names?: Record<string, string> }) {
   const crumbs = buildCrumbs(pathname, names);
   return (
     <nav aria-label="Breadcrumb" data-testid="breadcrumbs" className="min-w-0">
-      <ol className="flex min-w-0 items-center gap-1 text-sm text-zinc-500">
+      <ol className="flex min-w-0 items-center gap-1 text-sm text-text-muted">
         {crumbs.map((c, i) => (
           <li key={i} className="flex min-w-0 items-center gap-1">
             {i > 0 && <ChevronRight className="h-3 w-3 shrink-0 rtl:rotate-180" />}
-            {c.href ? <Link href={c.href} className="truncate hover:text-zinc-300">{c.label}</Link> : <span className="truncate text-zinc-300" aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.label}</span>}
+            {c.href ? <Link href={c.href} className="truncate hover:text-text-secondary">{c.label}</Link> : <span className="truncate text-text-secondary" aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.label}</span>}
           </li>
         ))}
       </ol>

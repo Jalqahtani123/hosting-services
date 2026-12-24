@@ -152,14 +152,14 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
             <button key={c} type="button" aria-label={c} onClick={() => set("accentColor", c)} className={cn("h-7 w-7 rounded-full border-2 transition", f.accentColor.toLowerCase() === c ? "border-border-strong" : "border-transparent")} style={{ background: c }} />
           ))}
           <input className="input w-28 font-mono" value={f.accentColor} maxLength={7} onChange={(e) => set("accentColor", e.target.value)} aria-label="Accent hex" data-testid="mode-accent" />
-          <input type="color" className="h-9 w-9 cursor-pointer rounded border border-line bg-transparent" value={safeAccent(f.accentColor)} onChange={(e) => set("accentColor", e.target.value)} aria-label="Pick color" />
+          <input type="color" className="h-9 w-9 cursor-pointer rounded border border-border-subtle bg-transparent" value={safeAccent(f.accentColor)} onChange={(e) => set("accentColor", e.target.value)} aria-label="Pick color" />
         </div>
       </Field>
 
       <Field label="Icon">
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
           {NETWORK_ICON_LIST.map((n) => (
-            <button key={n} type="button" title={n} aria-label={n} aria-pressed={f.iconName === n} onClick={() => set("iconName", n)} className={cn("flex h-10 items-center justify-center rounded-lg border transition", f.iconName === n ? "border-border-strong bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:text-text-primary")}>
+            <button key={n} type="button" title={n} aria-label={n} aria-pressed={f.iconName === n} onClick={() => set("iconName", n)} className={cn("flex h-10 items-center justify-center rounded-lg border transition", f.iconName === n ? "border-border-strong bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>
               <NetworkIcon name={n} className="h-5 w-5" />
             </button>
           ))}
@@ -171,7 +171,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
         <Field label="Supported versions"><input className="input" dir="ltr" value={f.supportedVersions} maxLength={40} onChange={(e) => set("supportedVersions", e.target.value)} /></Field>
       </div>
 
-      <div className="rounded-xl border border-line p-4">
+      <div className="rounded-xl border border-border-subtle p-4">
         <span className="label">Live player count source</span>
         <Tabs
           tabs={[
@@ -217,7 +217,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
       <div>
         <div className="mb-2 flex items-center justify-between">
           <span className="label !mb-0">Live preview</span>
-          <div className="inline-flex rounded-lg border border-line p-0.5 text-xs">
+          <div className="inline-flex rounded-lg border border-border-subtle p-0.5 text-xs">
             {(["en", "ar"] as const).map((l) => (
               <button key={l} type="button" onClick={() => setPreviewLang(l)} className={cn("rounded-lg px-2.5 py-1 font-semibold", previewLang === l ? "bg-brand text-accent-text" : "text-text-secondary")}>{l === "en" ? "EN" : "عربي"}</button>
             ))}
@@ -228,7 +228,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
         </div>
       </div>
 
-      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-bg-surface px-1 py-3">
+      <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle bg-bg-surface px-1 py-3">
         {problem && <span className="me-auto text-xs text-status-pending">{problem}</span>}
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
         <button type="button" className="btn-primary" disabled={pending || !!problem} onClick={save} data-testid="mode-save">
@@ -290,7 +290,7 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
                     {(h) => (
                       <div className={cn("card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap", !m.isVisible && "opacity-60")} data-testid={`network-row-${m.slug}`}>
                         <DragHandle {...h} />
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface2 text-accent-primary"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-elevated text-accent-primary"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1 basis-40">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="truncate font-semibold text-text-primary">{m.nameEn}</span>

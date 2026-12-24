@@ -156,7 +156,7 @@ export function ResourcePackTool({ serverId, canEdit, mcVersion = "" }: { server
               <input className="input font-mono text-sm" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/my-pack.zip" disabled={!canEdit || pending} data-testid="pack-url" inputMode="url" autoComplete="off" spellCheck={false} />
               <span className="mt-1 block text-xs text-text-secondary">We check the link works and fingerprint the file for you. Dropbox, GitHub and Google Drive share links are converted automatically.</span>
             </label>
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle px-3 py-2.5">
               <span>
                 <span className="block text-sm text-text-primary">Require players to use it</span>
                 <span className="block text-xs text-text-secondary">Players who decline are removed from the server.</span>

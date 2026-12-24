@@ -22,7 +22,7 @@ export default async function RefundsPage() {
 
       <PolicySection title="Wallet top-ups">
         <p>Top-ups start at {min} and are added to your {name} wallet in {s.currency} as soon as the payment is confirmed. Your balance does not expire while your account is open, and you can use it for any new server, renewal or upgrade.</p>
-        <p><b className="text-white">Unused balance:</b> if you have not spent a top-up and ask within 7 days of paying, we refund it to the original payment method. After 7 days, or once the money has been spent, wallet balance is not refunded as cash. If we close your account without a rule being broken, we refund your remaining balance.</p>
+        <p><b className="text-text-primary">Unused balance:</b> if you have not spent a top-up and ask within 7 days of paying, we refund it to the original payment method. After 7 days, or once the money has been spent, wallet balance is not refunded as cash. If we close your account without a rule being broken, we refund your remaining balance.</p>
         <p>Refunds are sent back through the same provider you paid with. Your bank decides how long it takes to show, usually 5 to 10 working days.</p>
       </PolicySection>
 

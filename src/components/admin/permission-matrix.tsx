@@ -69,7 +69,7 @@ export function PermissionMatrix({ value, onChange, disabled, baseline, showPres
             {" "}The account role always stays STAFF.
           </p>
           {changes && (changes.on.length > 0 || changes.off.length > 0) && (
-            <div className="rounded-xl border border-line bg-bg-inset p-3 text-xs" data-testid="staff-preset-preview" aria-live="polite">
+            <div className="rounded-xl border border-border-subtle bg-bg-inset p-3 text-xs" data-testid="staff-preset-preview" aria-live="polite">
               <div className="mb-1 font-semibold text-text-secondary">Preview (not saved yet)</div>
               {changes.on.length > 0 && <p className="text-text-primary">Turns on: {changes.on.map(labelOf).join(", ")}</p>}
               {changes.off.length > 0 && <p className="text-status-offline">Turns off: {changes.off.map(labelOf).join(", ")}</p>}
@@ -77,7 +77,7 @@ export function PermissionMatrix({ value, onChange, disabled, baseline, showPres
           )}
         </div>
       )}
-      <div className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2" data-testid="ticket-toggles">
+      <div className="grid gap-2 rounded-xl border border-border-subtle p-3 sm:grid-cols-2" data-testid="ticket-toggles">
         {TICKET_TOGGLES.map((k) => (
           <div key={k} data-testid={`perm-${k}`} className="[&>label]:min-h-11">
             <Toggle checked={value[k]} disabled={disabled} onChange={(v) => onChange(togglePermission(value, k, v))} label={k === "canReplyTickets" ? "Reply to tickets" : "Create tickets"} />

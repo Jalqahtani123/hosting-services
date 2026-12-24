@@ -15,7 +15,7 @@ import { SOFTWARE_INFO } from "@/lib/minecraft";
 export const metadata: Metadata = { title: "Inspect customer panel" };
 
 function Hidden() {
-  return <span className="badge border border-line bg-bg-elevated text-text-secondary"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
+  return <span className="badge border border-border-subtle bg-bg-elevated text-text-secondary"><EyeOff className="h-3 w-3" /> Hidden by Admin</span>;
 }
 
 export default async function InspectCustomerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -78,7 +78,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
         {!walletVisible ? (
           <p className="text-sm text-text-secondary"><Hidden /> <span className="ms-2">Your Admin has not granted access to wallet details.</span></p>
         ) : (
-          <ul className="divide-y divide-line text-sm">
+          <ul className="divide-y divide-border-subtle text-sm">
             {u.walletTransactions.map((t) => (
               <li key={t.id} className="flex items-start justify-between gap-3 py-2">
                 <span className="min-w-0"><span className="block text-text-primary">{t.note ?? t.type}</span><span className="text-xs text-text-secondary">{t.type} · {dateTime(t.createdAt)}</span></span>
@@ -92,7 +92,7 @@ export default async function InspectCustomerPage({ params }: { params: Promise<
 
       <section className="card card-pad space-y-3">
         <h2 className="font-semibold text-text-primary">Open tickets ({u.tickets.length})</h2>
-        <ul className="divide-y divide-line text-sm">
+        <ul className="divide-y divide-border-subtle text-sm">
           {u.tickets.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2">
               <span className="min-w-0 truncate text-text-primary">#{t.id} {t.subject}<span className="ms-2 text-xs text-text-secondary">{t.category}</span></span>

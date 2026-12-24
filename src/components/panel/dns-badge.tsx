@@ -26,7 +26,7 @@ export function DnsBadge({ server, isStaff }: { server: CtrlServer; isStaff: boo
         ? "border-status-offline/30 bg-status-offline/10 text-status-offline"
         : m.tone === "syncing"
           ? "border-border-strong bg-bg-elevated text-text-secondary"
-          : "border-line bg-bg-elevated text-text-secondary";
+          : "border-border-subtle bg-bg-elevated text-text-secondary";
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <span className={cn("badge border whitespace-nowrap", style)} title={m.title} data-testid="dns-badge" data-tone={m.tone}>

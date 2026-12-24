@@ -109,7 +109,7 @@ export default async function MonthlyReportPage({ searchParams }: { searchParams
 
 function Stat({ label, value, testid }: { label: string; value: string; testid: string }) {
   return (
-    <div className="rounded-xl border border-line p-4 print:border-border-strong">
+    <div className="rounded-xl border border-border-subtle p-4 print:border-border-strong">
       <div className="text-xs uppercase tracking-wide text-text-secondary print:text-text-secondary">{label}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums text-text-primary print:text-text-primary" data-testid={testid}>{value}</div>
     </div>

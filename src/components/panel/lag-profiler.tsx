@@ -58,7 +58,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
           <PanelCard className="flex flex-wrap items-center gap-6" >
             <div className="relative flex h-28 w-28 items-center justify-center" data-testid="lag-score">
               <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--border-strong)" strokeWidth="3" />
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke={report.score >= 85 ? "var(--status-online)" : report.score >= 60 ? "var(--status-pending)" : "var(--status-offline)"} strokeWidth="3" strokeDasharray={`${running ? report.score : 0} 100`} strokeLinecap="round" />
               </svg>
               <span className="text-3xl font-semibold tabular-nums text-text-primary">{running ? report.score : "–"}</span>
@@ -79,7 +79,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
             {report.findings.map((f, i) => {
               const Icon = ICON[f.severity];
               return (
-                <div key={i} className={cn("flex items-start gap-3 rounded-xl border bg-surface p-4", TONE[f.severity])}>
+                <div key={i} className={cn("flex items-start gap-3 rounded-xl border bg-bg-surface p-4", TONE[f.severity])}>
                   <Icon className="mt-0.5 h-5 w-5 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-text-primary">{f.title}</div>

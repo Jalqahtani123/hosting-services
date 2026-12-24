@@ -29,7 +29,7 @@ function ListRow({ label, name, motd, src }: { label: string; name: string; motd
   return (
     <div>
       <div className="eyebrow mb-1.5">{label}</div>
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-bg-inset p-2" data-testid="icon-list-preview">
+      <div className="flex items-center gap-3 rounded-lg border border-border-subtle bg-bg-inset p-2" data-testid="icon-list-preview">
         <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-bg-elevated">
           {src ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -113,7 +113,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
         }}
       >
         <div className="flex flex-wrap items-center gap-6">
-          <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-line bg-bg-inset">
+          <div className="flex h-32 w-32 items-center justify-center rounded-2xl border border-border-subtle bg-bg-inset">
             {missing ? (
               <span className="px-2 text-center text-xs text-text-secondary">No icon yet</span>
             ) : (

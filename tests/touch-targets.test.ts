@@ -11,8 +11,8 @@ describe("touch-target mechanism in globals.css", () => {
     expect(coarse).toContain(".btn.btn-sm, .btn-sm { min-height: 2.75rem; }");
     expect(coarse).not.toContain("2.5rem");
   });
-  it("defines the coarse variant and the touch-target utility, keeping the sf variant", () => {
-    expect(css).toContain("@custom-variant sf ([data-storefront] &);");
+  it("defines the coarse variant and the touch-target utility, without the retired sf variant", () => {
+    expect(css).not.toContain("@custom-variant sf");
     expect(css).toContain("@custom-variant coarse (@media (pointer: coarse));");
     const u = css.slice(css.indexOf("@utility touch-target"));
     const util = u.slice(0, u.indexOf("\n}\n"));
@@ -29,7 +29,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
   it("storefront footer links (desktop height unchanged)", () => {
     const src = read("src/app/(store)/layout.tsx");
     const footer = src.slice(src.indexOf("<footer"));
-    const links = footer.match(/<Link [^>]*hover:text-amber-100[^>]*>/g) ?? [];
+    const links = footer.match(/<Link [^>]*hover:text-accent-hover[^>]*>/g) ?? [];
     expect(links.length).toBe(8);
     for (const l of links) expect(l).toMatch(/coarse:inline-flex coarse:min-h-11 coarse:items-center/);
   });
@@ -55,7 +55,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
   it("version picker checkbox rows", () => {
     const src = read("src/components/version-picker.tsx");
     expect(src.match(/<label className="flex items-center gap-1.5 coarse:min-h-11">/g)?.length).toBe(2);
-    expect(src).toContain("sf:");
+    expect(src).not.toContain("sf:");
   });
   it("dashboard overview links and drag handle", () => {
     const board = read("src/components/dashboard/dashboard-board.tsx");
@@ -91,7 +91,7 @@ describe("offenders carry coarse-only tap-size classes", () => {
   });
   it("no offender uses a desktop-only height fix", () => {
     for (const f of ["src/app/(store)/layout.tsx", "src/components/tickets/ticket-desk.tsx", "src/app/not-found.tsx"]) {
-      expect(read(f)).not.toMatch(/\b(?:py-3|h-11)\b[^"]*hover:text-amber-100/);
+      expect(read(f)).not.toMatch(/\b(?:py-3|h-11)\b[^"]*hover:text-accent-hover/);
     }
   });
 });

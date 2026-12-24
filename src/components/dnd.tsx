@@ -29,7 +29,7 @@ export function DragHandle({ attributes, listeners, className }: HandleProps & {
   return (
     <button
       type="button"
-      className={cn("inline-flex items-center justify-center cursor-grab coarse:min-h-11 coarse:min-w-11 touch-none rounded-md p-1 text-zinc-500 hover:bg-white/10 hover:text-zinc-200 active:cursor-grabbing", className)}
+      className={cn("inline-flex items-center justify-center cursor-grab coarse:min-h-11 coarse:min-w-11 touch-none rounded-md p-1 text-text-muted hover:bg-text-primary/10 hover:text-text-primary active:cursor-grabbing", className)}
       aria-label="Drag to reorder"
       {...attributes}
       {...listeners}
@@ -171,7 +171,7 @@ export function MoveButtons({
   const vertical = axis === "vertical";
   const Back = vertical ? ChevronUp : ChevronLeft;
   const Forward = vertical ? ChevronDown : ChevronRight;
-  const btn = "flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line text-zinc-300 hover:bg-white/10 disabled:opacity-30";
+  const btn = "flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border-subtle text-text-secondary hover:bg-text-primary/10 disabled:opacity-30";
   return (
     <span className={cn("inline-flex gap-1 sm:hidden", vertical && "flex-col", className)} data-testid="move-buttons">
       <button type="button" className={btn} disabled={!canBack} onClick={onBack} aria-label={`Move ${label} ${vertical ? "up" : "left"}`}>

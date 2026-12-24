@@ -46,7 +46,7 @@ export function AddonCard({
   }
 
   return (
-    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="addon-card" data-slug={project.slug}>
+    <article className="glass-hover flex min-w-0 flex-col gap-3 rounded-2xl border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-4" data-testid="addon-card" data-slug={project.slug}>
       <div className="flex min-w-0 items-start gap-3">
         <AddonIcon src={project.icon} kind={kind} className="h-12 w-12 rounded-xl" />
         <div className="min-w-0 flex-1">
@@ -56,9 +56,9 @@ export function AddonCard({
           {project.author && <div className="truncate text-xs text-text-secondary">by {project.author}</div>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {source && (
-              <span className="badge border border-line bg-bg-elevated text-text-primary" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
+              <span className="badge border border-border-subtle bg-bg-elevated text-text-primary" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
             )}
-            <span className="badge border border-line bg-bg-elevated text-accent-primary" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
+            <span className="badge border border-border-subtle bg-bg-elevated text-accent-primary" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
             {env && (
               <span className={`badge border ${env.tone === "server" ? "border-accent-primary/30 bg-accent-muted text-accent-primary" : "border-border-strong bg-bg-elevated text-text-secondary"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
             )}
@@ -178,9 +178,9 @@ function AddonPreview({
             <h3 className="text-lg font-semibold text-text-primary">{project.title}</h3>
             {project.author && <div className="text-sm text-text-secondary">by {project.author}</div>}
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {source && <span className="badge border border-line bg-bg-elevated text-text-primary">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>}
-              <span className="badge border border-line bg-bg-elevated text-accent-primary">{loader} · {mcVersion}</span>
-              {env && <span className="badge border border-line bg-bg-elevated text-text-primary" title={env.hint}>{env.label}</span>}
+              {source && <span className="badge border border-border-subtle bg-bg-elevated text-text-primary">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>}
+              <span className="badge border border-border-subtle bg-bg-elevated text-accent-primary">{loader} · {mcVersion}</span>
+              {env && <span className="badge border border-border-subtle bg-bg-elevated text-text-primary" title={env.hint}>{env.label}</span>}
             </div>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close preview" className="glass-press rounded-lg p-2 text-text-secondary hover:text-text-primary"><X className="h-4 w-4" /></button>

@@ -32,9 +32,9 @@ export default async function ServersDirectoryPage() {
     <>
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <h1 className="display text-2xl sm:text-3xl">{t(lang, "dir.title")}</h1>
-      <p className="mt-2 text-zinc-400">{t(lang, "dir.subtitle")}</p>
+      <p className="mt-2 text-text-secondary">{t(lang, "dir.subtitle")}</p>
       {rows.length === 0 ? (
-        <p className="mt-10 card p-8 text-center text-zinc-400" data-testid="directory-empty">{t(lang, "dir.empty")}</p>
+        <p className="mt-10 card p-8 text-center text-text-secondary" data-testid="directory-empty">{t(lang, "dir.empty")}</p>
       ) : (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="directory-list">
           {rows.map((r) => (
@@ -44,18 +44,18 @@ export default async function ServersDirectoryPage() {
                 <img src={r.banner} alt="" data-testid="directory-banner" loading="lazy" referrerPolicy="no-referrer" className="-mx-5 -mt-5 h-28 w-[calc(100%+2.5rem)] max-w-none object-cover" />
               )}
               <div className="flex items-start justify-between gap-2">
-                <h2 className="min-w-0 truncate text-lg font-semibold text-white">{r.flag} {r.name}</h2>
-                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-400/[0.08] text-zinc-300")}>
+                <h2 className="min-w-0 truncate text-lg font-semibold text-text-primary">{r.flag} {r.name}</h2>
+                <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", r.online ? "bg-status-online/10 text-status-online" : "bg-status-pending/[0.08] text-text-secondary")}>
                   <Users className="h-3.5 w-3.5" /> {r.online ? t(lang, "dir.online", { n: r.max ? `${r.players}/${r.max}` : r.players }) : t(lang, "dir.offline")}
                 </span>
               </div>
-              {r.blurb && <p className="text-sm text-zinc-300">{r.blurb}</p>}
+              {r.blurb && <p className="text-sm text-text-secondary">{r.blurb}</p>}
               <div className="mt-auto flex flex-wrap items-center gap-2 text-xs">
-                <span className="badge border border-amber-300/20 bg-amber-400/10 text-amber-100">{r.software} {r.version}</span>
+                <span className="badge border border-status-pending/20 bg-status-pending/10 text-status-pending">{r.software} {r.version}</span>
               </div>
               {r.address && (
                 <div className="flex items-center justify-between gap-2 card-2 px-3 py-2" dir="ltr">
-                  <code className="num truncate text-sm text-white">{r.address}</code>
+                  <code className="num truncate text-sm text-text-primary">{r.address}</code>
                   <CopyButton value={r.address} />
                 </div>
               )}

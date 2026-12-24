@@ -91,12 +91,12 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
         )}
       </div>
       {server.dnsAutomation === false ? (
-        <p className="rounded-xl border border-line bg-bg-elevated px-3 py-2 text-sm text-text-secondary" data-testid="domain-coming-soon">{subdomainsComingSoon(shown.numeric)}</p>
+        <p className="rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2 text-sm text-text-secondary" data-testid="domain-coming-soon">{subdomainsComingSoon(shown.numeric)}</p>
       ) : canEdit ? (
         <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (canSave) void save(); }}>
           <label className="label" htmlFor="domain-input">{current ? "Rename your domain" : "Choose a domain"}</label>
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-            <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-xl border border-line bg-canvas focus-within:border-accent-primary/60" dir="ltr">
+            <div className="flex min-w-0 flex-1 items-center overflow-hidden rounded-xl border border-border-subtle bg-bg-canvas focus-within:border-accent-primary/60" dir="ltr">
               <input
                 id="domain-input"
                 className="min-w-0 flex-1 bg-transparent px-3 py-2 font-mono text-sm outline-none"

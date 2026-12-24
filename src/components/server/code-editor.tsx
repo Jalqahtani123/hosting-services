@@ -17,7 +17,7 @@ export function CodeEditor({ value, onChange, filename, onKeyDown, className }: 
   const enabled = !!lang && value.length <= MAX_HIGHLIGHT;
   const tokens = useMemo(() => (enabled && lang ? tokenize(value, lang) : []), [enabled, lang, value]);
   return (
-    <div data-testid="code-editor" data-highlight={enabled ? lang : "off"} className={cn("relative h-[60vh] overflow-hidden rounded-xl border border-line bg-canvas", className)}>
+    <div data-testid="code-editor" data-highlight={enabled ? lang : "off"} className={cn("relative h-[60vh] overflow-hidden rounded-xl border border-border-subtle bg-bg-canvas", className)}>
       {enabled && (
         <pre ref={pre} aria-hidden className={cn(SHARED, "pointer-events-none absolute left-0 top-0 m-0 min-h-full min-w-full")}>
           {tokens.map((t, i) => (
@@ -27,7 +27,7 @@ export function CodeEditor({ value, onChange, filename, onKeyDown, className }: 
         </pre>
       )}
       <textarea
-        className={cn(SHARED, "absolute inset-0 h-full w-full resize-none overflow-auto border-0 bg-transparent outline-none selection:bg-accent-primary/30", enabled ? "text-transparent caret-white" : "text-text-primary")}
+        className={cn(SHARED, "absolute inset-0 h-full w-full resize-none overflow-auto border-0 bg-transparent outline-none selection:bg-accent-primary/30", enabled ? "text-transparent caret-text-primary" : "text-text-primary")}
         spellCheck={false}
         wrap="off"
         value={value}

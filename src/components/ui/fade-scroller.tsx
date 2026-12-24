@@ -43,8 +43,8 @@ export function FadeScroller({
       <div ref={setRef} onScroll={measure} className={className} {...rest}>
         {children}
       </div>
-      <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r from-canvas to-transparent transition-opacity rtl:bg-gradient-to-l", edge.start ? "opacity-100" : "opacity-0")} />
-      <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 end-0 w-10 bg-gradient-to-l from-canvas to-transparent transition-opacity rtl:bg-gradient-to-r", edge.end ? "opacity-100" : "opacity-0")} />
+      <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r from-bg-canvas to-transparent transition-opacity rtl:bg-gradient-to-l", edge.start ? "opacity-100" : "opacity-0")} />
+      <span aria-hidden className={cn("pointer-events-none absolute inset-y-0 end-0 w-10 bg-gradient-to-l from-bg-canvas to-transparent transition-opacity rtl:bg-gradient-to-r", edge.end ? "opacity-100" : "opacity-0")} />
     </div>
   );
 }

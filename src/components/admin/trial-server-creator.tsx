@@ -91,7 +91,7 @@ export function TrialServerCreator() {
           <div className="relative">
             <input className="input" placeholder="Search by email or username" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search user" data-testid="trial-user-search" />
             {hits.length > 0 && (
-              <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+              <ul className="mt-2 divide-y divide-border-subtle rounded-xl border border-border-subtle">
                 {hits.map((h) => (
                   <li key={h.id}>
                     <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-start text-sm hover:bg-bg-elevated" onClick={() => setOwner(h)}>

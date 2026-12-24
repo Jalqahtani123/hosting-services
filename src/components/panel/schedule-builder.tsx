@@ -147,7 +147,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-surface px-4 py-3">
         <div className="flex items-center gap-2 text-sm text-text-secondary">
           <Clock className="h-4 w-4 text-accent-primary" /> Doha time now <span className="font-mono text-base font-semibold tabular-nums text-text-primary" data-testid="qatar-clock">{qatarNow}</span>
         </div>
@@ -166,7 +166,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
             const kids = childrenOf(t.id);
             const next = t.nextRun ? new Date(t.nextRun) : null;
             return (
-              <div key={t.id} className={cn("rounded-2xl border border-line bg-surface p-4", !t.enabled && "opacity-60")}>
+              <div key={t.id} className={cn("rounded-2xl border border-border-subtle bg-bg-surface p-4", !t.enabled && "opacity-60")}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-text-primary">{t.name}</div>
@@ -226,7 +226,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               <span className="label">1 · What should happen?</span>
               <div className="grid gap-2 sm:grid-cols-3">
                 {ACTIONS.map((a) => (
-                  <button type="button" key={a.id} onClick={() => setDraft({ ...draft, action: a.id })} className={cn("rounded-xl border p-3 text-start text-sm transition", draft.action === a.id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary hover:border-border-strong")}>
+                  <button type="button" key={a.id} onClick={() => setDraft({ ...draft, action: a.id })} className={cn("rounded-xl border p-3 text-start text-sm transition", draft.action === a.id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:border-border-strong")}>
                     <div className="font-semibold">{a.label}</div>
                     <div className="text-xs text-text-secondary">{a.hint}</div>
                   </button>
@@ -241,7 +241,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               <span className="label">2 · When? (Doha / Qatar time)</span>
               <div className="mb-3 flex flex-wrap gap-1.5">
                 {([["daily", "Every day"], ["weekly", "Specific days"], ["every", "Every few hours"], ["cron", "Advanced (cron)"]] as const).map(([m, l]) => (
-                  <button type="button" key={m} onClick={() => setDraft({ ...draft, mode: m })} className={cn("rounded-full border px-3 py-1 text-sm", draft.mode === m ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")}>{l}</button>
+                  <button type="button" key={m} onClick={() => setDraft({ ...draft, mode: m })} className={cn("rounded-full border px-3 py-1 text-sm", draft.mode === m ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary")}>{l}</button>
                 ))}
               </div>
               {(draft.mode === "daily" || draft.mode === "weekly") && (
@@ -249,14 +249,14 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                   <input type="time" className="input w-36 font-mono" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Time" />
                   {draft.mode === "weekly" &&
                     DAYS.map((d, i) => (
-                      <button type="button" key={d} onClick={() => setDraft({ ...draft, days: draft.days.includes(i) ? draft.days.filter((x) => x !== i) : [...draft.days, i] })} className={cn("h-9 w-11 rounded-lg border text-sm", draft.days.includes(i) ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")}>{d}</button>
+                      <button type="button" key={d} onClick={() => setDraft({ ...draft, days: draft.days.includes(i) ? draft.days.filter((x) => x !== i) : [...draft.days, i] })} className={cn("h-9 w-11 rounded-lg border text-sm", draft.days.includes(i) ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary")}>{d}</button>
                     ))}
                 </div>
               )}
               {draft.mode === "every" && (
                 <div className="flex flex-wrap gap-1.5">
                   {[1, 2, 3, 4, 6, 8, 12].map((h) => (
-                    <button type="button" key={h} onClick={() => setDraft({ ...draft, hours: h })} className={cn("rounded-lg border px-3 py-1.5 text-sm", draft.hours === h ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-line text-text-secondary")}>{h === 1 ? "Hourly" : `${h} h`}</button>
+                    <button type="button" key={h} onClick={() => setDraft({ ...draft, hours: h })} className={cn("rounded-lg border px-3 py-1.5 text-sm", draft.hours === h ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary")}>{h === 1 ? "Hourly" : `${h} h`}</button>
                   ))}
                 </div>
               )}
@@ -268,7 +268,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                 <span className="label">3 · Warn players first</span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {WARNINGS.map((m) => (
-                    <button type="button" key={m} onClick={() => setDraft({ ...draft, warnings: draft.warnings.includes(m) ? draft.warnings.filter((x) => x !== m) : [...draft.warnings, m] })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm", draft.warnings.includes(m) ? "border-status-pending/60 bg-status-pending/10 text-status-pending" : "border-line text-text-secondary")}>
+                    <button type="button" key={m} onClick={() => setDraft({ ...draft, warnings: draft.warnings.includes(m) ? draft.warnings.filter((x) => x !== m) : [...draft.warnings, m] })} className={cn("inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm", draft.warnings.includes(m) ? "border-status-pending/60 bg-status-pending/10 text-status-pending" : "border-border-subtle text-text-secondary")}>
                       <BellRing className="h-3.5 w-3.5" /> {m} min
                     </button>
                   ))}
@@ -280,7 +280,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
               </div>
             )}
 
-            <div className="rounded-xl border border-line bg-bg-elevated p-3 text-sm" data-testid="schedule-preview">
+            <div className="rounded-xl border border-border-subtle bg-bg-elevated p-3 text-sm" data-testid="schedule-preview">
               {preview && "error" in preview ? (
                 <span className="text-status-pending">{preview.error}</span>
               ) : preview ? (

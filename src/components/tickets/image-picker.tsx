@@ -34,10 +34,10 @@ export function ImagePicker({ files, onChange, compact }: { files: File[]; onCha
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => add(e.target.files)} data-testid="image-input" />
       <div className="flex flex-wrap items-center gap-2">
         {urls.map((u, i) => (
-          <div key={u} className="relative h-14 w-14 overflow-hidden rounded-lg border border-line">
+          <div key={u} className="relative h-14 w-14 overflow-hidden rounded-lg border border-border-subtle">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={u} alt={files[i]?.name ?? "Selected image"} className="h-full w-full object-cover" />
-            <button type="button" className="absolute right-0 top-0 rounded-bl-md bg-black/70 p-0.5 text-white hover:bg-red-600" aria-label={`Remove ${files[i]?.name ?? "image"}`} onClick={() => onChange(files.filter((_, j) => j !== i))}>
+            <button type="button" className="absolute right-0 top-0 rounded-bl-md bg-bg-canvas/70 p-0.5 text-text-primary hover:bg-status-offline/90" aria-label={`Remove ${files[i]?.name ?? "image"}`} onClick={() => onChange(files.filter((_, j) => j !== i))}>
               <X className="h-3 w-3" />
             </button>
           </div>
@@ -48,8 +48,8 @@ export function ImagePicker({ files, onChange, compact }: { files: File[]; onCha
           </button>
         )}
       </div>
-      {!compact && <p className="mt-1.5 text-xs text-zinc-500">PNG, JPG or WebP, up to 5 MB each, up to {MAX_TICKET_IMAGES} images.</p>}
-      {error && <p role="alert" className="mt-1.5 text-xs text-red-400">{error}</p>}
+      {!compact && <p className="mt-1.5 text-xs text-text-muted">PNG, JPG or WebP, up to 5 MB each, up to {MAX_TICKET_IMAGES} images.</p>}
+      {error && <p role="alert" className="mt-1.5 text-xs text-status-offline">{error}</p>}
     </div>
   );
 }

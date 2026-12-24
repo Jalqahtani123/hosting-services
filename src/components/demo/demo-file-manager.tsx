@@ -350,7 +350,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-line p-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle p-3">
         <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1 text-sm" aria-label={tr("demo.fm.crumbs")} dir="ltr">
           <button type="button" onClick={() => go("/")} className={cn("flex min-h-11 items-center gap-1 rounded-lg px-2 text-text-secondary hover:bg-bg-elevated lg:min-h-9", dropAt === "/" && dropCls)} data-testid="demo-crumb-root" {...dropProps("/")}><Home className="h-4 w-4" aria-hidden /> {tr("demo.fm.root")}</button>
           {crumbs.map((c, i) => (
@@ -376,7 +376,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
         </div>
       </div>
 
-      <div className="relative border-b border-line px-3 py-2">
+      <div className="relative border-b border-border-subtle px-3 py-2">
         <Search className="pointer-events-none absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" aria-hidden />
         <input
           type="text"
@@ -406,7 +406,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
         )}
       </div>
 
-      <div className="space-y-0.5 border-b border-line px-4 py-2 text-xs text-text-secondary">
+      <div className="space-y-0.5 border-b border-border-subtle px-4 py-2 text-xs text-text-secondary">
         <p>{tr("demo.fm.drop", { max: MAX_UPLOAD_FILES, size: formatBytes(MAX_UPLOAD_BYTES) })}</p>
         <p data-testid="demo-files-privacy">{tr("demo.fm.privacy")}</p>
       </div>
@@ -552,7 +552,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
         {editor && (
           <div className="space-y-3" data-testid="demo-fm-editor">
             {editor.noPreview ? (
-              <p className="rounded-xl border border-line bg-bg-inset p-4 text-sm text-text-secondary" data-testid="demo-fm-nopreview">{tr("demo.fm.editor.noPreview")}</p>
+              <p className="rounded-xl border border-border-subtle bg-bg-inset p-4 text-sm text-text-secondary" data-testid="demo-fm-nopreview">{tr("demo.fm.editor.noPreview")}</p>
             ) : (
               <CodeEditor
                 value={editor.content}

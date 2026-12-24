@@ -23,9 +23,8 @@ const SURFACE = hex("#11151b");
 const ELEVATED = hex("#171c24");
 
 describe("storefront gold accent: scoped CSS", () => {
-  it("--color-ice is variable-driven and --sf-* gold tokens are defined only on [data-storefront]", () => {
-    expect(css).toContain("--color-ice: var(--sf-ice, #c7c9d1);");
-    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-ice: #e6b555;/);
+  it("the legacy ice and ember theme colours are gone and --sf-* gold tokens are defined only on [data-storefront]", () => {
+    expect(css).not.toMatch(/--color-(ice|ember|surface2?|canvas|line):|--sf-ice/);
     expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-accent: #d9a441;/);
     const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("html {"));
     expect(rootBlock).not.toContain("--sf-");
@@ -89,8 +88,7 @@ describe("storefront-only files no longer use stark white or silver controls", (
     "src/components/demo/demo-tabs.tsx",
     "src/components/demo/demo-doctor.tsx",
     "src/components/demo/source-badge.tsx",
-    // not listed: demo-panel.tsx (the demo wears the real panel's neutral app scope now, see app-contrast.test.ts), demo-plugins-tab.tsx (its switch keeps bg-zinc-200 with an sf: override, pinned above) and
-    // nether-converter.tsx (shared with the landing page, retint pinned above)
+    // not listed: demo-panel.tsx (the demo wears the real panel's neutral app scope now, see app-contrast.test.ts), demo-plugins-tab.tsx and nether-converter.tsx (both fully token based now, no sf: variants)
     "src/components/oauth-buttons.tsx",
   ];
   const bad = ["border-ice ", "bg-ice/[0.07]", "bg-zinc-200", "bg-brand text-[#08080a]", "bg-white text-zinc-900", "focus-visible:ring-brand", "bg-white/[0.1] text-white", "bg-white/10 text-zinc-200", "rounded-full bg-white shadow", "bg-ice text-canvas"];
@@ -99,12 +97,12 @@ describe("storefront-only files no longer use stark white or silver controls", (
     for (const t of bad) expect(src, `${f} still contains ${t}`).not.toContain(t);
   });
 
-  it("components shared with admin previews retint only through the sf: variant", () => {
-    expect(css).toContain("@custom-variant sf ([data-storefront] &);");
+  it("no component retints through the retired sf: variant", () => {
+    expect(css).not.toContain("@custom-variant sf");
     // sections.tsx still carries the home-hidden presets showcase on the sf: variant
     const sections = read("src/components/storefront/sections.tsx");
-    expect(sections).toMatch(/sf:bg-amber-/);
-    expect(sections).toMatch(/bg-white\/(10|\[0\.07\]|15)/);
+    expect(sections).not.toMatch(/sf:|amber-/);
+    expect(sections).toMatch(/bg-accent-muted/);
     // the other shared components are fully token based: no legacy white/zinc/amber utilities, no sf: overrides
     for (const f of ["src/components/storefront/platform-features.tsx", "src/components/storefront/network-showcase.tsx"]) {
       const src = read(f);
@@ -115,7 +113,7 @@ describe("storefront-only files no longer use stark white or silver controls", (
     // the plugin switches are neutral now (the demo wears the real panel's app scope): no sf: variants left in the demo files except the shared converter
     expect(read("src/components/demo/demo-plugins-tab.tsx")).not.toMatch(/sf:/);
     // the converter that stayed on the landing page retints through sf: too
-    expect(read("src/components/demo/nether-converter.tsx")).toMatch(/sf:bg-amber-/);
+    expect(read("src/components/demo/nether-converter.tsx")).not.toMatch(/sf:|amber-/);
   });
 
   it("selected tiles use the accent tokens", () => {
@@ -170,7 +168,7 @@ describe("storefront gold accent: contrast (WCAG)", () => {
         expect(ratio(GOLD_SOFT, fill)).toBeGreaterThanOrEqual(4.5);
       });
     }
-    it(`--sf-ice gold text on ${name} is >= 4.5:1`, () => {
+    it(`accent-hover gold text on ${name} is >= 4.5:1`, () => {
       expect(ratio(GOLD_HOVER, surface)).toBeGreaterThanOrEqual(4.5);
     });
     it(`focus outline and field border against ${name} are >= 3:1`, () => {

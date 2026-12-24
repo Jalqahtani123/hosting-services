@@ -45,7 +45,7 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
                 setSoftware(sw);
                 if (!versionsFor(sw).includes(version)) setVersion(versionsFor(sw)[0]);
               }}
-              className={cn("rounded-xl border p-3 text-start transition", software === sw ? "border-accent-primary/50 bg-bg-elevated" : "border-line hover:bg-bg-elevated")}
+              className={cn("rounded-xl border p-3 text-start transition", software === sw ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")}
             >
               <div className="font-semibold text-text-primary">{SOFTWARE_INFO[sw].label}</div>
               <div className="text-xs text-text-secondary">{SOFTWARE_INFO[sw].description}</div>

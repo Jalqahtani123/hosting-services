@@ -17,7 +17,8 @@ const ratio = (fg: Rgb, bg: Rgb) => {
 };
 const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
 
-const LIFT = hex("#9a9aa4");
+const MUTED = hex("#7d8696");
+const SECONDARY = hex("#9ca3af");
 const WHITE: Rgb = [255, 255, 255];
 
 function walk(dir: string): string[] {
@@ -31,33 +32,30 @@ function walk(dir: string): string[] {
 describe("app-shell scoped contrast lift", () => {
   const css = read("src/app/globals.css");
 
-  it("globals.css scopes the lift to [data-app] with the hover guard", () => {
-    expect(css).toContain('[data-app] .text-zinc-500:not(:hover):not([data-contrast="keep"])');
-    expect(css).toContain('[data-app] .text-zinc-600:not(:hover):not([data-contrast="keep"])');
-    expect(css).toContain("{ color: #9a9aa4; }");
-    expect(css).toContain("[data-app] .placeholder\\:text-zinc-500::placeholder { color: #9a9aa4; }");
+  it("globals.css no longer lifts muted text inside [data-app]: the token itself is AA", () => {
+    expect(css).not.toContain("[data-app] .text-text-muted");
+    expect(css).toContain("--text-muted: #7d8696;");
+    expect(css).toContain("--text-secondary: #9ca3af;");
   });
 
   it("ticket status badges no longer use text-white/45", () => {
     expect(read("src/components/ui/status.tsx")).not.toContain("text-white/45");
   });
 
-  it("#9a9aa4 reaches 4.5:1 on every neutral surface and stays dimmer than zinc-400", () => {
+  it("--text-muted (#7d8696) reaches 4.5:1 on every surface and stays dimmer than --text-secondary", () => {
     const surfaces: Record<string, Rgb> = {
-      body: hex("#08080a"),
-      surface: hex("#0e0e11"),
-      surface2: hex("#131316"),
-      cardOnSurface2: blend(WHITE, 0.04, hex("#131316")),
-      rowHover: hex("#1f1f23"),
-      buttonHover: blend(WHITE, 0.1, hex("#131316")),
+      canvas: hex("#090b0e"),
+      surface: hex("#11151b"),
+      elevated: hex("#171c24"),
+      inset: hex("#0d1015"),
     };
-    for (const [name, bg] of Object.entries(surfaces)) expect(ratio(LIFT, bg), name).toBeGreaterThanOrEqual(4.5);
-    expect(lum(LIFT)).toBeLessThan(lum(hex("#a1a1aa")));
+    for (const [name, bg] of Object.entries(surfaces)) expect(ratio(MUTED, bg), name).toBeGreaterThanOrEqual(4.5);
+    expect(lum(MUTED)).toBeLessThan(lum(SECONDARY));
   });
 
   it("only AppShell and ServerPanel roots carry data-app", () => {
     expect(read("src/components/app-shell.tsx")).toMatch(/<div className="flex min-h-screen" data-app="">/);
-    expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-canvas text-text-primary" data-app="">/);
+    expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-bg-canvas text-text-primary" data-app="">/);
     for (const f of ["src/app/dashboard/layout.tsx", "src/app/dashboard/receipts/[txId]/page.tsx", "src/app/layout.tsx"]) {
       expect(read(f), f).not.toContain("data-app");
     }
@@ -93,10 +91,10 @@ describe("app-shell scoped contrast lift", () => {
     expect(read("src/components/panel/header.tsx")).toContain('className="text-text-muted" data-contrast="keep" aria-hidden');
   });
 
-  it("shared pinned files keep their zinc classes (the scoped CSS lifts them)", () => {
+  it("shared pinned files keep their muted token class (the scoped CSS lifts it)", () => {
     for (const f of ["src/components/ui/primitives.tsx", "src/components/global-chrome.tsx"]) {
-      expect(read(f), f).toMatch(/text-zinc-[56]00/);
-      expect(read(f), f).not.toContain("sf:text-zinc-400");
+      expect(read(f), f).toMatch(/text-text-muted/);
+      expect(read(f), f).not.toContain("sf:");
     }
   });
 });

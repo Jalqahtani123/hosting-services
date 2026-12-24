@@ -9,7 +9,7 @@ export function PlanCard({ server, backupsUsed }: { server: PlanSummaryInput; ba
       <p className="text-sm text-text-secondary">What this server includes. Live usage is in the strip at the top of the page.</p>
       <dl className="grid gap-x-10 sm:grid-cols-2">
         {planLines(server, backupsUsed).map((l) => (
-          <div key={l.key} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line py-3" data-testid={`plan-${l.key}`}>
+          <div key={l.key} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border-subtle py-3" data-testid={`plan-${l.key}`}>
             <dt className="text-sm text-text-secondary">{l.label}</dt>
             <dd className="num text-end text-sm font-semibold text-text-primary">{l.value}</dd>
             <dd className="mt-1 basis-full text-xs leading-snug text-text-secondary">{l.hint}</dd>

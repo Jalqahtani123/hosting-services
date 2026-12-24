@@ -33,7 +33,7 @@ export function MoveDialog({ fs, paths, reserved, onMove, onClose }: { fs: DemoF
         }}
         className="space-y-3"
       >
-        <div role="radiogroup" aria-label={tr("demo.fm.move.label")} className="max-h-72 overflow-y-auto rounded-xl border border-line bg-bg-inset p-1" data-testid="demo-move-list">
+        <div role="radiogroup" aria-label={tr("demo.fm.move.label")} className="max-h-72 overflow-y-auto rounded-xl border border-border-subtle bg-bg-inset p-1" data-testid="demo-move-list">
           {rows.map((f) => {
             const name = f.path === "/" ? tr("demo.fm.root") : baseName(f.path);
             const Icon = f.path === "/" ? Home : Folder;

@@ -155,7 +155,7 @@ export function VersionPicker({
         )}
       </div>
       {(hasOlder || hasSnapshots) && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
           {hasOlder && (
             <label className="flex items-center gap-1.5 coarse:min-h-11"><input type="checkbox" checked={older} onChange={(e) => setOlder(e.target.checked)} data-testid="toggle-older" /> {tr("ver.older")}</label>
           )}
@@ -166,22 +166,22 @@ export function VersionPicker({
       )}
       <p className="text-xs" data-testid="catalog-state">
         <span
-          className={`badge border border-line ${remote?.state === "live" ? "bg-emerald-500/10 text-emerald-300" : remote?.state === "cache" ? "bg-white/[0.10] text-zinc-100 border-white/25" : "border-dashed bg-transparent text-white/58"}`}
+          className={`badge border border-border-subtle ${remote?.state === "live" ? "bg-status-online/10 text-status-online" : remote?.state === "cache" ? "bg-text-primary/[0.10] text-text-primary border-text-primary/25" : "border-dashed bg-transparent text-text-secondary"}`}
           title={remote?.state === "live" ? tr("ver.tipLive") : remote?.state === "cache" ? tr("ver.tipCache") : tr("ver.tipStatic")}
         >
           {remote?.state === "live" ? tr("ver.live") : remote?.state === "cache" ? tr("ver.cache") : tr("ver.static")}
         </span>
       </p>
       {latestStable && (
-        <p className="text-xs text-zinc-500 sf:text-zinc-400" data-testid="build-line">
+        <p className="text-xs text-text-secondary" data-testid="build-line">
           {tr("ver.build", { id: latestStable.id })}
         </p>
       )}
-      {(remote?.note || message) && <p className="text-xs text-amber-300" data-testid="catalog-note">{message ?? (remote?.note ? localizeCatalogNote(remote.note, lang) : null)}</p>}
+      {(remote?.note || message) && <p className="text-xs text-status-pending" data-testid="catalog-note">{message ?? (remote?.note ? localizeCatalogNote(remote.note, lang) : null)}</p>}
       {official && java && official > recommendedJava(value, software) && (
-        <p className="text-xs text-amber-300">{tr("ver.mojang", { n: official })}</p>
+        <p className="text-xs text-status-pending">{tr("ver.mojang", { n: official })}</p>
       )}
-      {java && java.level !== "ok" && <p className="text-xs text-amber-300">{localizeJavaMessage(java.message, lang)}</p>}
+      {java && java.level !== "ok" && <p className="text-xs text-status-pending">{localizeJavaMessage(java.message, lang)}</p>}
     </div>
   );
 }

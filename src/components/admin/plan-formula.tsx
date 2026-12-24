@@ -73,7 +73,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
               aria-checked={cfg.packageMode === m}
               data-testid={`mode-${m}`}
               onClick={() => set("packageMode", m)}
-              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-border-strong bg-bg-elevated" : "border-line hover:bg-bg-elevated"}`}
+              className={`min-w-0 rounded-xl border p-3 text-start transition ${cfg.packageMode === m ? "border-border-strong bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated"}`}
             >
               <div className="font-semibold text-text-primary">{MODE_INFO[m].title}</div>
               <div className="mt-0.5 text-xs text-text-secondary">{MODE_INFO[m].body}</div>
@@ -195,7 +195,7 @@ export function PlanFormula({ initial, currency, children }: { initial: PlanConf
         <div className="space-y-3 xl:sticky xl:top-20 xl:self-start">
           <div className="flex items-center justify-between">
             <span className="label !mb-0">Storefront preview</span>
-            <div className="inline-flex rounded-lg border border-line p-0.5 text-xs">
+            <div className="inline-flex rounded-lg border border-border-subtle p-0.5 text-xs">
               {(["en", "ar"] as const).map((l) => (
                 <button key={l} type="button" onClick={() => setLang(l)} className={`rounded-lg px-2.5 py-1 font-semibold ${lang === l ? "bg-bg-elevated text-text-primary" : "text-text-secondary"}`}>{l === "en" ? "EN" : "عربي"}</button>
               ))}

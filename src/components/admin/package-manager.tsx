@@ -33,7 +33,7 @@ const toInput = (d: Draft) => ({ name: d.name, nameAr: d.nameAr, description: d.
 
 function Spec({ icon: Icon, children, label }: { icon: typeof Cpu; children: React.ReactNode; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs text-text-secondary" title={label}>
+    <span className="inline-flex items-center gap-1 rounded-lg border border-border-subtle px-2 py-1 text-xs text-text-secondary" title={label}>
       <Icon className="h-3.5 w-3.5 text-accent-primary" aria-hidden />
       <span className="tabular-nums">{children}</span>
     </span>
@@ -132,7 +132,7 @@ export function PackageManager({ packages, currency, maxRamGb, remainingRamGb, p
       </div>
 
       {list.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-text-secondary" data-testid="package-empty">No packages yet. Create one, then switch it to Visible to sell it.</div>
+        <div className="rounded-xl border border-dashed border-border-subtle p-6 text-center text-sm text-text-secondary" data-testid="package-empty">No packages yet. Create one, then switch it to Visible to sell it.</div>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={list.map((p) => p.id)} strategy={verticalListSortingStrategy}>

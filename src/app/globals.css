@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* storefront-only variant: sf:bg-amber-400 applies only inside a [data-storefront] root, so components shared with admin previews keep their default look */
-@custom-variant sf ([data-storefront] &);
-
 /* touch-only variant: coarse:min-h-11 applies on touch screens only, so the desktop layout keeps its height */
 @custom-variant coarse (@media (pointer: coarse));
 
@@ -22,10 +19,6 @@
   --color-brand: var(--brand);
   --color-accent: var(--accent);
   /* Obsidian & Sandstone: near-black canvas, flat surfaces, hairlines, one sand-gold accent. Status colours are semantic only. */
-  --color-canvas: var(--bg-canvas);
-  --color-surface: var(--bg-surface);
-  --color-surface2: var(--bg-elevated);
-  --color-line: var(--border-subtle);
   --color-bg-canvas: var(--bg-canvas);
   --color-bg-surface: var(--bg-surface);
   --color-bg-elevated: var(--bg-elevated);
@@ -43,9 +36,6 @@
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
-  /* variable-driven so a [data-storefront] scope can retint it; everywhere else it stays this neutral */
-  --color-ice: var(--sf-ice, #c7c9d1);
-  --color-ember: var(--status-pending);
   --font-sans: var(--font-inter), var(--font-plex-arabic), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
@@ -67,7 +57,7 @@
   --status-offline: #ef4444;
   --text-primary: #f3f4f6;
   --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
+  --text-muted: #7d8696; /* >= 4.5:1 on every surface (4.66 on bg-elevated), dimmer than text-secondary #9ca3af */
 
   /* legacy names, re-pointed so the whole app recolors */
   --bg: var(--bg-canvas);
@@ -131,7 +121,7 @@ code, kbd, pre, samp, .font-mono {
 
 @utility skeleton {
     @apply rounded-lg;
-    background: linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 100%);
+    background: linear-gradient(90deg, var(--bg-surface) 0%, var(--bg-elevated) 50%, var(--bg-surface) 100%);
     background-size: 800px 100%;
     animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
@@ -158,7 +148,7 @@ code, kbd, pre, samp, .font-mono {
 
 /* small label above a value or section */
 @utility eyebrow {
-    @apply text-[11px] font-medium uppercase tracking-[0.08em] text-white/50;
+    @apply text-[11px] font-medium uppercase tracking-[0.08em] text-text-muted;
 }
 
 /* RAM, vCPU, TPS, IP:port, QAR figures, ticket ids, DP codes, timestamps: fixed-width digits */
@@ -178,7 +168,7 @@ code, kbd, pre, samp, .font-mono {
 
 /* one tab pill: quiet until active, then a gold tint */
 @utility tab-pill {
-    @apply relative inline-flex min-h-10 max-sm:min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-white/58 hover:bg-white/[0.05] hover:text-white;
+    @apply relative inline-flex min-h-10 max-sm:min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-text-secondary hover:bg-text-primary/[0.05] hover:text-text-primary;
     transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .tab-pill[aria-selected="true"], .tab-pill[aria-current="page"], .tab-pill[data-active="true"] {
@@ -217,11 +207,11 @@ code, kbd, pre, samp, .font-mono {
 
 /* secondary */
 @utility btn-ghost {
-    @apply btn border-border-strong bg-transparent text-text-primary hover:bg-white/[0.04];
+    @apply btn border-border-strong bg-transparent text-text-primary hover:bg-text-primary/[0.04];
 }
 
 @utility btn-danger {
-    @apply btn bg-status-offline text-white hover:brightness-110;
+    @apply btn bg-status-offline text-text-primary hover:brightness-110;
 }
 
 @utility btn-sm {
@@ -229,12 +219,12 @@ code, kbd, pre, samp, .font-mono {
 }
 
 @utility input {
-    @apply w-full rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-primary placeholder:text-white/50 outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40;
+    @apply w-full rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40;
     transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 @utility label {
-    @apply mb-1 block text-xs font-medium text-white/58;
+    @apply mb-1 block text-xs font-medium text-text-secondary;
 }
 
 @utility badge {
@@ -242,7 +232,7 @@ code, kbd, pre, samp, .font-mono {
 }
 
 @utility muted {
-    @apply text-white/58;
+    @apply text-text-secondary;
 }
 
 /* Admin tables: scroll vertically inside the card so the sticky header row has a scroll container to stick to. */
@@ -263,16 +253,16 @@ code, kbd, pre, samp, .font-mono {
   }
   /* first column that stays put while the table scrolls sideways; solid so rows never show through it */
   .data-table .sticky-col {
-      @apply sticky left-0 z-[1] bg-surface shadow-[1px_0_0_var(--border-subtle)];
+      @apply sticky left-0 z-[1] bg-bg-surface shadow-[1px_0_0_var(--border-subtle)];
   }
   .data-table tr:hover > .sticky-col {
-      @apply bg-surface2;
+      @apply bg-bg-elevated;
   }
   .data-table td {
-      @apply border-b border-white/[0.06] px-3 py-2.5 align-middle;
+      @apply border-b border-text-primary/[0.06] px-3 py-2.5 align-middle;
   }
   .data-table tbody tr { transition: background-color 150ms ease; }
-  .data-table tbody tr:hover { background-color: rgba(255, 255, 255, 0.02); }
+  .data-table tbody tr:hover { background-color: var(--bg-elevated); }
   /* Admin tables only: sticky header, tabular figures and a token hover, scoped so customer tables keep their look. */
   .table-scroll-sticky .data-table th {
       @apply sticky top-0 z-[2] bg-bg-surface;
@@ -296,7 +286,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
 .prose-panel p { margin: 0.4rem 0; }
-.prose-panel strong { color: #fff; }
+.prose-panel strong { color: var(--text-primary); }
 
 /* ── Motion: opacity-led, short, respecting reduced motion ── */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -422,13 +412,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 
 .glass-pill {
   border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--bg-elevated);
 }
 
 /* Subtle hover: border brightens, nothing moves */
 @media (hover: hover) and (pointer: fine) {
   .glass-hover { transition: border-color 150ms ease, background-color 150ms ease; }
-  .glass-hover:hover { border-color: var(--border-strong); background-color: rgba(255, 255, 255, 0.05); }
+  .glass-hover:hover { border-color: var(--border-strong); background-color: var(--bg-elevated); }
 }
 
 /* Staggered entrance: fade only, a few ms apart (first 8 children) */
@@ -449,9 +439,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
-/* Storefront scope: same gold system as the app; tokens kept so sf: utilities and shared scopes stay valid. */
+/* Storefront scope: same gold system as the app; tokens kept for shared scopes. */
 [data-storefront] {
-  --sf-ice: #e6b555;
   --sf-accent: #d9a441;
   --sf-accent-strong: #e6b555;
   --sf-border: rgba(217, 164, 65, 0.40);
@@ -494,13 +483,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   .topup-glass-backdrop { background: rgba(0, 0, 0, 0.8); }
 }
 
-/* helper-text contrast: storefront surfaces lift the neutral white/50 eyebrow + placeholder to white/58. Unlayered so it beats the @utility defaults; explicit !text-* overrides are important and still win. */
-[data-storefront] .eyebrow, .glass-sand .eyebrow, .glass-sand-bar .eyebrow, .pill-sand .eyebrow, .topup-glass-panel .eyebrow { color: rgb(255 255 255 / 0.58); }
-[data-storefront] .input::placeholder, .glass-sand .input::placeholder, .topup-glass-panel .input::placeholder { color: rgb(255 255 255 / 0.58); }
-
-/* app-shell helper-text contrast (/dashboard, /admin, server panel): zinc-500/600 fail AA on the dark surfaces, so lift them to #9a9aa4 (>= 4.5:1 on every surface, still dimmer than zinc-400 #a1a1aa). Scoped by [data-app] (AppShell, ServerPanel, and portaled overlays via the app-scope context) so storefront/auth/demo and the light receipt page are untouched. Unlayered, so it beats the utilities layer. :not(:hover) keeps hover:text-* working; [data-contrast="keep"] opts out disabled/decorative elements. */
-[data-app] .text-zinc-500:not(:hover):not([data-contrast="keep"]), [data-app] .text-zinc-600:not(:hover):not([data-contrast="keep"]) { color: #9a9aa4; }
-[data-app] .placeholder\:text-zinc-500::placeholder { color: #9a9aa4; }
+/* helper-text contrast: storefront surfaces lift the muted eyebrow + placeholder to text-secondary. Unlayered so it beats the @utility defaults; explicit !text-* overrides are important and still win. */
+[data-storefront] .eyebrow, .glass-sand .eyebrow, .glass-sand-bar .eyebrow, .pill-sand .eyebrow, .topup-glass-panel .eyebrow { color: var(--text-secondary); }
+[data-storefront] .input::placeholder, .glass-sand .input::placeholder, .topup-glass-panel .input::placeholder { color: var(--text-secondary); }
 
 /* Reduced motion: no entrances, staggers or countdown motion */
 @media (prefers-reduced-motion: reduce) {
@@ -518,15 +503,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   background: var(--bg-surface);
 } }
 
-/* Role pills: neutral by default; amber only for Maintenance (warning-ish), the rest are white tints */
+/* Role pills: neutral by default; amber only for Maintenance (warning-ish), the rest are neutral */
 .role-pill {
   display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 9999px; padding: 0.125rem 0.625rem;
   font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap;
-  color: var(--pill-fg, rgba(255, 255, 255, 0.72)); background: var(--pill-bg, rgba(255, 255, 255, 0.06)); border: 1px solid var(--pill-border, rgba(255, 255, 255, 0.1));
+  color: var(--pill-fg, var(--text-secondary)); background: var(--pill-bg, var(--bg-elevated)); border: 1px solid var(--pill-border, var(--border-subtle));
 }
-.role-pill[data-role="maintenance"] { --pill-bg: rgba(245, 158, 11, 0.12); --pill-border: rgba(245, 158, 11, 0.3); --pill-fg: #fcd34d; }
-.role-pill[data-role="support"] { --pill-fg: rgba(255, 255, 255, 0.78); }
-.role-pill[data-role="developer"] { --pill-fg: rgba(255, 255, 255, 0.78); }
+.role-pill[data-role="maintenance"] { --pill-bg: rgba(245, 158, 11, 0.12); --pill-border: rgba(245, 158, 11, 0.3); --pill-fg: var(--status-pending); }
+.role-pill[data-role="support"] { --pill-fg: var(--text-primary); }
+.role-pill[data-role="developer"] { --pill-fg: var(--text-primary); }
 .role-pill[data-role="admin"] { --pill-bg: var(--accent-muted); --pill-border: rgba(217, 164, 65, 0.4); --pill-fg: var(--accent-hover); }
 
 /* Live status dot: tiny solid dot. Pulse is reserved for genuinely live (online/starting) things. */

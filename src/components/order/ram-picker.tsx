@@ -320,7 +320,7 @@ function LimitsCard({ rows, cfg, currency, extras, onExtrasChange, lang = "en" }
                 <span className="min-w-0 text-text-secondary">{tr("cfg.lim.upTo", { n: r.extraMax, unit: limitUnit(lang, r.extraMax, r.unit) })}</span>
               </label>
             )}
-            {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-ember/15 px-2 py-0.5 text-xs font-semibold text-ember" data-testid={`cap-${r.id}`}>{localizeCapReason(r.capReason, lang)}</span>}
+            {r.atCap && r.capReason && <span className="mt-1 inline-block rounded-full bg-status-pending/15 px-2 py-0.5 text-xs font-semibold text-status-pending" data-testid={`cap-${r.id}`}>{localizeCapReason(r.capReason, lang)}</span>}
           </li>
           );
         })}

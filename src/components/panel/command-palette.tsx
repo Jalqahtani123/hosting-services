@@ -30,7 +30,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-bg-canvas/80 p-4 pt-[12vh]" onMouseDown={onClose}>
       <div role="dialog" aria-label="Search server tools" className="w-full max-w-lg overflow-hidden glass-elevated" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-line px-4">
+        <div className="flex items-center gap-2 border-b border-border-subtle px-4">
           <Search className="h-4 w-4 text-text-secondary" />
           <input
             ref={input}
@@ -52,7 +52,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
               else if (e.key === "Escape") onClose();
             }}
           />
-          <kbd className="rounded border border-line px-1.5 text-[10px] text-text-secondary">ESC</kbd>
+          <kbd className="rounded border border-border-subtle px-1.5 text-[10px] text-text-secondary">ESC</kbd>
         </div>
         <ul className="max-h-80 overflow-y-auto p-2 scrollbar-thin">
           {results.map((t, idx) => {

@@ -239,7 +239,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         {/* Mobile: card list */}
         <ul className="space-y-2 md:hidden" data-testid="port-cards">
           {visible.map((e) => (
-            <li key={e.key} className="rounded-xl border border-line bg-bg-inset p-3 text-sm" data-testid="port-row">
+            <li key={e.key} className="rounded-xl border border-border-subtle bg-bg-inset p-3 text-sm" data-testid="port-row">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono font-semibold tabular-nums text-text-primary">{e.port}{e.bedrockPort ? <span className="text-text-secondary"> / {e.bedrockPort}</span> : <span className="ms-1 text-xs uppercase text-text-secondary">{e.protocol}</span>}</span>
                 <StatusPill e={e} />
@@ -291,7 +291,7 @@ export function PortMap({ initial, compact = false, info = {}, isAdmin = false }
         <div data-testid="owner-ports">
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-start text-sm text-text-secondary hover:bg-bg-elevated"
+            className="flex w-full items-center justify-between gap-2 rounded-xl border border-border-subtle px-3 py-2 text-start text-sm text-text-secondary hover:bg-bg-elevated"
             aria-expanded={showOther}
             onClick={() => setShowOther((v) => !v)}
             data-testid="toggle-other-containers"

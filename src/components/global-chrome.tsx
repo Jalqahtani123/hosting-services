@@ -127,14 +127,14 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
 
   let n = -1;
   return (
-    <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-black/55 p-4 pt-[10vh] backdrop-blur-sm" onMouseDown={onClose}>
+    <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-bg-canvas/55 p-4 pt-[10vh]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Command palette" className="w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-line px-4">
-          <Search className="h-4 w-4 text-zinc-500" />
+        <div className="flex items-center gap-2 border-b border-border-subtle px-4">
+          <Search className="h-4 w-4 text-text-muted" />
           <input
             ref={input}
             data-testid="command-input"
-            className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-zinc-500"
+            className="w-full bg-transparent py-3 text-sm text-text-primary outline-none placeholder:text-text-muted"
             placeholder="Search pages, servers, tickets…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -152,12 +152,12 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               } else if (e.key === "Escape") onClose();
             }}
           />
-          <kbd className="rounded border border-line px-1.5 text-[10px] text-zinc-400">ESC</kbd>
+          <kbd className="rounded border border-border-subtle px-1.5 text-[10px] text-text-secondary">ESC</kbd>
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-2 scrollbar-thin">
           {groups.map((g) => (
             <div key={g.kind} className="mb-1">
-              <div className="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-white/58">
+              <div className="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-text-secondary">
                 {g.kind === "recent" && <Clock className="h-3 w-3" />} {g.label}
               </div>
               {g.items.map((item) => {
@@ -172,22 +172,22 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
                     aria-selected={idx === i}
                     onMouseEnter={() => setI(idx)}
                     onClick={() => go(item)}
-                    className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm", idx === i ? "bg-white/[0.09] text-white" : "text-white/70")}
+                    className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm", idx === i ? "bg-text-primary/[0.09] text-text-primary" : "text-text-secondary")}
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-white/50" />
+                    <Icon className="h-4 w-4 shrink-0 text-text-muted" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{item.label}</span>
-                      {item.sub && <span className="block truncate text-xs text-zinc-500">{item.sub}</span>}
+                      {item.sub && <span className="block truncate text-xs text-text-muted">{item.sub}</span>}
                     </span>
-                    {idx === i && <CornerDownLeft className="h-3.5 w-3.5 text-zinc-500" />}
+                    {idx === i && <CornerDownLeft className="h-3.5 w-3.5 text-text-muted" />}
                   </button>
                 );
               })}
             </div>
           ))}
-          {!flat.length && <p className="px-3 py-8 text-center text-sm text-zinc-500">{loading ? "Searching…" : q ? `Nothing matches “${q}”.` : "Start typing to search."}</p>}
+          {!flat.length && <p className="px-3 py-8 text-center text-sm text-text-muted">{loading ? "Searching…" : q ? `Nothing matches “${q}”.` : "Start typing to search."}</p>}
         </div>
-        <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-[11px] text-zinc-500">
+        <div className="flex items-center gap-3 border-t border-border-subtle px-4 py-2 text-[11px] text-text-muted">
           <span>↑↓ navigate</span>
           <span>↵ open</span>
           <span>esc close</span>
@@ -205,14 +205,14 @@ function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: ()
       <div data-testid="shortcut-sheet" className="space-y-5">
         {(["Global", "Console"] as const).map((group) => (
           <div key={group}>
-            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-white/58">{group}</div>
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-text-secondary">{group}</div>
             <ul className="space-y-1.5">
               {rows.filter((r) => r.group === group).map((r) => (
-                <li key={r.label} className="flex items-center justify-between gap-3 text-sm text-zinc-300">
+                <li key={r.label} className="flex items-center justify-between gap-3 text-sm text-text-secondary">
                   <span>{r.label}</span>
                   <span className="flex shrink-0 items-center gap-1">
                     {r.keys.map((k, idx) => (
-                      <kbd key={idx} className="rounded border border-white/15 bg-white/5 px-1.5 py-0.5 font-mono text-xs text-white">{k}</kbd>
+                      <kbd key={idx} className="rounded border border-text-primary/15 bg-text-primary/5 px-1.5 py-0.5 font-mono text-xs text-text-primary">{k}</kbd>
                     ))}
                   </span>
                 </li>
@@ -230,7 +230,7 @@ export function PaletteButton() {
   return (
     <button type="button" className="btn-ghost btn-sm max-sm:h-11 max-sm:w-11 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
       <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">Search</span>
-      <kbd className="hidden rounded border border-line px-1 text-[10px] text-zinc-400 md:inline">Ctrl K</kbd>
+      <kbd className="hidden rounded border border-border-subtle px-1 text-[10px] text-text-secondary md:inline">Ctrl K</kbd>
     </button>
   );
 }

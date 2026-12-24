@@ -33,7 +33,7 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
     return (
       <section className="card min-w-0 p-4 sm:p-5">
         {title}
-        <dl className="divide-y divide-line">
+        <dl className="divide-y divide-border-subtle">
           {s.rows.map((r) => (
             <div key={r.label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2 text-sm first:pt-0 last:pb-0">
               <dt className="text-text-secondary">{tr(r.label)}</dt>
@@ -79,7 +79,7 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
       <section className="card min-w-0 p-4 sm:p-5">
         {title}
         {s.memory && <p className="mb-2 text-xs text-text-secondary">{tr("demo.ro.memory")}</p>}
-        <div className="divide-y divide-line">
+        <div className="divide-y divide-border-subtle">
           {s.fields.map((f: FormField) => (
             <div key={f.id} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
               {f.type === "toggle" ? (
@@ -106,7 +106,7 @@ function Section({ s, values, set, tabTitle }: { s: RoSection; tabTitle: string;
     return (
       <section className="card min-w-0 p-4 sm:p-5">
         {title}
-        <pre className="num font-mono overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-line bg-bg-inset p-3 text-xs leading-relaxed text-text-secondary" dir="ltr" tabIndex={0}>{s.value}</pre>
+        <pre className="num font-mono overflow-x-auto whitespace-pre-wrap break-all rounded-lg border border-border-subtle bg-bg-inset p-3 text-xs leading-relaxed text-text-secondary" dir="ltr" tabIndex={0}>{s.value}</pre>
       </section>
     );
   }

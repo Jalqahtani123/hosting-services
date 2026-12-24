@@ -86,7 +86,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               if (v || prompt.optional) closePrompt(v);
             }}
           >
-            {prompt.body && <div className="min-w-0 space-y-2 text-sm text-zinc-300">{prompt.body}</div>}
+            {prompt.body && <div className="min-w-0 space-y-2 text-sm text-text-secondary">{prompt.body}</div>}
             <label className="block">
               {prompt.label && <span className="label">{prompt.label}</span>}
               <input
@@ -122,14 +122,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               if (ready) close(true);
             }}
           >
-            <div className="flex gap-3 text-sm text-zinc-300">
-              {danger && <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" />}
+            <div className="flex gap-3 text-sm text-text-secondary">
+              {danger && <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-status-offline" />}
               <div className="min-w-0 space-y-2">{opts.body ?? "Are you sure?"}</div>
             </div>
             {opts.typed && (
               <label className="block">
                 <span className="label">
-                  Type <span className="font-mono normal-case text-white">{opts.typed}</span> to confirm
+                  Type <span className="font-mono normal-case text-text-primary">{opts.typed}</span> to confirm
                 </span>
                 <input className="input font-mono" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" aria-label="Confirmation text" data-testid="confirm-input" />
               </label>

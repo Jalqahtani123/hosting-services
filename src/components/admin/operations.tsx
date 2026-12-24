@@ -93,7 +93,7 @@ function DnsDriftCard({ cloudflare }: { cloudflare: boolean }) {
 }
 
 const PILL_STYLE: Record<Pill["status"], string> = {
-  green: "bg-surface2 text-text-primary border border-line",
+  green: "bg-bg-elevated text-text-primary border border-border-subtle",
   amber: "bg-status-pending/15 text-status-pending",
   red: "bg-status-offline/15 text-status-offline",
 };
@@ -133,9 +133,9 @@ export function Operations({ env, nodes, webhooks, health, demo }: { env: { mode
         <div className="space-y-3">
           <HealthPills pills={health} />
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="badge border border-line bg-surface2 text-text-secondary">PROVISIONER_MODE = <span className="num">{env.mode}</span></span>
-            <span className={cn("badge border border-line", env.docker ? "bg-surface2 text-text-primary" : "text-text-secondary")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
-            <span className={cn("badge border border-line", env.pterodactyl ? "bg-surface2 text-text-primary" : "text-text-secondary")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
+            <span className="badge border border-border-subtle bg-bg-elevated text-text-secondary">PROVISIONER_MODE = <span className="num">{env.mode}</span></span>
+            <span className={cn("badge border border-border-subtle", env.docker ? "bg-bg-elevated text-text-primary" : "text-text-secondary")}>{env.docker ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Docker Engine {env.docker ? "reachable" : "not reachable"}</span>
+            <span className={cn("badge border border-border-subtle", env.pterodactyl ? "bg-bg-elevated text-text-primary" : "text-text-secondary")}>{env.pterodactyl ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />} Pterodactyl {env.pterodactyl ? "configured" : "not configured"}</span>
           </div>
         </div>
       </SectionCard>
@@ -221,7 +221,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
             <p className="text-sm text-text-secondary">Sent as <code>/say [Maintenance] …</code> to every running server on this node.</p>
             <div className="flex flex-wrap gap-1.5">
               {["Node rebooting in 5 minutes for maintenance, please find a safe spot and log off. Back shortly!", "Node rebooting in 1 minute, log off now to avoid losing progress.", "Maintenance finished, thanks for your patience!"].map((t) => (
-                <button type="button" key={t} className="rounded-full border border-line px-2 py-0.5 text-xs text-text-secondary hover:border-border-strong" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
+                <button type="button" key={t} className="rounded-full border border-border-subtle px-2 py-0.5 text-xs text-text-secondary hover:border-border-strong" onClick={() => setCast({ ...cast, text: t })}>{t.slice(0, 32)}…</button>
               ))}
             </div>
             <textarea className="input min-h-20" maxLength={200} value={cast.text} onChange={(e) => setCast({ ...cast, text: e.target.value })} aria-label="Broadcast message" />

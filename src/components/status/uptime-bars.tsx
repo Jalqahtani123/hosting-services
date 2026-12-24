@@ -15,7 +15,7 @@ export function UptimeBars({ bars, label }: { bars: UptimeBar[]; label: string }
           key={b.key}
           type="button"
           data-testid="uptime-bar"
-          className={cn("relative flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-amber-300 coarse:after:absolute coarse:after:inset-x-0 coarse:after:-inset-y-1 coarse:after:content-['']", b.color)}
+          className={cn("relative flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-primary coarse:after:absolute coarse:after:inset-x-0 coarse:after:-inset-y-1 coarse:after:content-['']", b.color)}
           aria-label={`${b.date}: ${b.pct}${b.note ? `, ${b.note}` : ""}`}
           onMouseEnter={() => setActive(i)}
           onFocus={() => setActive(i)}
@@ -26,13 +26,13 @@ export function UptimeBars({ bars, label }: { bars: UptimeBar[]; label: string }
               role="tooltip"
               data-testid="uptime-tooltip"
               className={cn(
-                "pointer-events-none absolute bottom-full z-20 mb-2 w-max max-w-[11rem] -translate-x-1/2 rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-start text-xs shadow-xl",
+                "pointer-events-none absolute bottom-full z-20 mb-2 w-max max-w-[11rem] -translate-x-1/2 rounded-lg border border-text-primary/10 bg-bg-inset px-3 py-2 text-start text-xs shadow-xl",
                 i < 3 ? "left-0 translate-x-0" : i > bars.length - 4 ? "left-full -translate-x-full" : "left-1/2",
               )}
             >
-              <span className="block font-semibold text-white">{b.date}</span>
-              <span className="block tabular-nums text-zinc-300">{b.pct}</span>
-              {b.note && <span className="mt-1 block text-amber-300">{b.note}</span>}
+              <span className="block font-semibold text-text-primary">{b.date}</span>
+              <span className="block tabular-nums text-text-secondary">{b.pct}</span>
+              {b.note && <span className="mt-1 block text-status-pending">{b.note}</span>}
             </span>
           )}
         </button>

@@ -26,7 +26,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-line bg-surface">
+      <div className="rounded-2xl border border-border-subtle bg-bg-surface">
         <button className="flex w-full items-center gap-3 p-4 text-start" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <ServerIcon className="h-5 w-5 text-accent-primary" />
           <span className="flex-1">
@@ -36,7 +36,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
           <ChevronDown className={cn("h-4 w-4 text-text-secondary transition", open && "rotate-180")} />
         </button>
         {open && (
-          <div className="space-y-2 border-t border-line p-4 text-sm" data-testid="sftp-card">
+          <div className="space-y-2 border-t border-border-subtle p-4 text-sm" data-testid="sftp-card">
             {!details ? (
               <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-6 animate-pulse motion-reduce:animate-none rounded bg-bg-elevated" />)}</div>
             ) : details.mode === "unavailable" ? (
@@ -73,7 +73,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
         )}
       </div>
       <form
-        className="space-y-2 rounded-2xl border border-line bg-surface p-4"
+        className="space-y-2 rounded-2xl border border-border-subtle bg-bg-surface p-4"
         onSubmit={async (e) => {
           e.preventDefault();
           setImporting(true);

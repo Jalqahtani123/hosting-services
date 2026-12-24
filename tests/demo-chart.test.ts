@@ -82,7 +82,7 @@ describe("demo console chart card", () => {
   it("renders in the console tab with the real card's classes, labelled values and no raw keys", () => {
     const h = html("en");
     expect(h.match(/data-testid="demo-chart"/g)).toHaveLength(1);
-    expect(h).toContain("rounded-2xl border border-line bg-bg-surface p-4");
+    expect(h).toContain("rounded-2xl border border-border-subtle bg-bg-surface p-4");
     expect(h).toMatch(/data-testid="demo-chart-cpu"[^>]*>\d+%/);
     expect(h).toMatch(/data-testid="demo-chart-net"[^>]*>[\d.]+ KB\/s/);
     expect(h).toMatch(/role="img" aria-label="CPU usage: \d+%"/);

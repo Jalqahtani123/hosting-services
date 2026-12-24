@@ -53,7 +53,7 @@ export function NetworkModeCard({ mode, lang = "en", preview }: { mode: StoreNet
           <b className="num font-semibold text-text-primary" dir="ltr">{online ? mode.onlinePlayers : 0} / {mode.maxPlayers}</b>
         </span>
         <span
-          className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-text-primary" : "text-ember")}
+          className={cn("inline-flex items-center gap-1.5 font-semibold", online ? "text-text-primary" : "text-status-pending")}
           data-status={online ? "online" : "maintenance"}
         >
           <span className={cn("h-2 w-2 rounded-full", online ? "bg-status-online" : "bg-text-muted")} />

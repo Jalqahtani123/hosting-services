@@ -41,7 +41,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
             <h1 className="display text-2xl">Support desk</h1>
             <p className="text-sm text-text-secondary">Triage board, drag tickets between columns.</p>
           </div>
-          <div className="flex rounded-lg border border-line text-sm" role="group" aria-label="View">
+          <div className="flex rounded-lg border border-border-subtle text-sm" role="group" aria-label="View">
             <Link href="/admin/tickets" className="rounded-l-lg px-3 py-1.5 text-text-secondary hover:bg-bg-elevated" data-testid="view-list">List</Link>
             <span className="rounded-r-lg bg-bg-elevated px-3 py-1.5 text-text-primary" data-testid="view-board" aria-current="true">Board</span>
           </div>

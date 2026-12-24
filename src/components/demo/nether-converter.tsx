@@ -18,7 +18,7 @@ export function NetherConverter({ lang = "en", resultTestId = "demo-nether-out" 
   const out = netherCalc(mode, x, z);
   return (
     <div className="space-y-3">
-      <div role="tablist" aria-label={tr("demo.nether.direction")} className="grid grid-cols-2 gap-1 rounded-lg border border-border-subtle bg-bg-inset p-1 text-xs font-semibold sf:border sf:border-amber-300/15 sf:bg-amber-400/[0.05]">
+      <div role="tablist" aria-label={tr("demo.nether.direction")} className="grid grid-cols-2 gap-1 rounded-lg border border-border-subtle bg-bg-inset p-1 text-xs font-semibold">
         {([["toNether", "demo.nether.toNether"], ["toOverworld", "demo.nether.toOverworld"]] as const).map(([v, key]) => (
           <button
             key={v}
@@ -28,7 +28,7 @@ export function NetherConverter({ lang = "en", resultTestId = "demo-nether-out" 
             onClick={() => setMode(v)}
             className={cn(
               "min-h-11 rounded-md px-2 transition motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary sm:min-h-10",
-              mode === v ? "bg-accent-muted text-accent-hover sf:border sf:border-amber-300/30 sf:bg-amber-400/[0.14] sf:text-amber-50" : "text-text-secondary hover:text-text-primary sf:border sf:border-transparent sf:hover:bg-amber-400/[0.08] sf:hover:text-amber-100",
+              mode === v ? "bg-accent-muted text-accent-hover" : "text-text-secondary hover:bg-accent-muted hover:text-text-primary",
             )}
           >
             {tr(key)}

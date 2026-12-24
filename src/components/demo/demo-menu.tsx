@@ -82,7 +82,7 @@ export function DemoMenu({ tab, onPick, onReset }: { tab: DemoTabId; onPick: (id
               </div>
             ))}
           </nav>
-          <div className="flex gap-2 border-t border-line pt-3 pb-[max(0rem,env(safe-area-inset-bottom))]">
+          <div className="flex gap-2 border-t border-border-subtle pt-3 pb-[max(0rem,env(safe-area-inset-bottom))]">
             <button type="button" onClick={() => { setOpen(false); onReset(); }} className="btn-ghost btn-sm min-h-11 flex-1 whitespace-nowrap" data-testid="demo-menu-reset"><RefreshCw className="h-4 w-4" aria-hidden /> {tr("demo.reset")}</button>
             <Link href="/plans" className="btn-primary btn-sm min-h-11 flex-[2] px-2 text-center leading-tight" data-testid="demo-menu-deploy">{tr("demo.deploy")}</Link>
           </div>

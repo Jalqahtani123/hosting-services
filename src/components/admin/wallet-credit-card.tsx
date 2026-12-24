@@ -53,7 +53,7 @@ export function WalletCreditCard({ currency, defaultEmail = "" }: { currency: st
           <input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="wallet-credit-amount" />
         </label>
         <div className="flex items-end">
-          <div className="inline-flex rounded-xl border border-line bg-bg-inset p-1" role="group" aria-label="Direction">
+          <div className="inline-flex rounded-xl border border-border-subtle bg-bg-inset p-1" role="group" aria-label="Direction">
             {(["credit", "debit"] as const).map((d) => (
               <button key={d} type="button" aria-pressed={direction === d} onClick={() => setDirection(d)} data-testid={`wallet-credit-${d}`} className={direction === d ? "min-h-10 rounded-lg bg-bg-elevated px-3 text-sm font-medium text-text-primary" : "min-h-10 rounded-lg px-3 text-sm text-text-secondary hover:text-text-primary"}>
                 {d === "credit" ? "Credit" : "Deduct"}
