@@ -1,13 +1,16 @@
 import NextAuth from "next-auth";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import authConfig from "./auth.config";
 import { getRequestOrigin } from "./lib/origin";
+import { applySecurityHeaders, requestIsHttps } from "./lib/security-headers";
 
 const { auth } = NextAuth(authConfig);
 
 const ADMIN_ONLY = ["/admin/appearance", "/admin/plans", "/admin/presets", "/admin/operations", "/admin/audit", "/admin/topups"];
 
-export default auth((req) => {
+type MiddlewareFn = (req: NextRequest, event: NextFetchEvent) => Promise<Response | undefined> | Response | undefined;
+
+const authGate = auth((req) => {
   const { pathname, search } = req.nextUrl;
   // Redirect on the host the browser used (tunnel domain / LAN IP:port), never Next's internal localhost:3000.
   const at = (path: string) => new URL(path, getRequestOrigin(req.headers) || req.nextUrl.origin);
@@ -45,6 +48,19 @@ export default auth((req) => {
   return NextResponse.next();
 });
 
+// Paths that need the session check; everything else only gets the security headers.
+const GATED = ["/dashboard", "/admin", "/login", "/register", "/forgot-password", "/reset-password", "/verify-2fa"];
+
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  const gated = GATED.some((p) => req.nextUrl.pathname === p || req.nextUrl.pathname.startsWith(`${p}/`));
+  const res = gated ? await (authGate as unknown as MiddlewareFn)(req, event) : NextResponse.next();
+  // One place for every return path (next, redirects) of the auth gate and of public pages/API routes.
+  return applySecurityHeaders(res ?? NextResponse.next(), requestIsHttps(req.headers, req.nextUrl));
+}
+
+// The gated prefixes (explicit entries, so dotted ids like /admin/users/a.b/view stay gated) plus every page and API
+// route for the headers. The last entry skips Next's static assets and file-extension paths (public/ files, sw.js,
+// manifest, images): those get no extra headers and no middleware cost. Gating is decided in the wrapper by prefix.
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register", "/forgot-password", "/reset-password", "/verify-2fa"],
+  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register", "/forgot-password", "/reset-password", "/verify-2fa", "/((?!_next/static|_next/image|.*\\..*).*)"],
 };
