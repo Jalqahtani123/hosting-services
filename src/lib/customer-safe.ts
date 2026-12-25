@@ -80,12 +80,17 @@ const FS_MESSAGES: Record<string, string> = {
   EMFILE: "The host is busy, please try again.",
 };
 
+const PORT_ALLOCATION_PATTERN = /has no ports inside the customer pool|No free customer ports left/;
+const NO_PORTS_MESSAGE = "No free ports are available right now, please try again later.";
+
 /**
  * One customer-safe message for anything thrown: filesystem errors become plain sentences, database/ORM errors
  * (write conflicts, constraint failures) become "try again", and every message is scrubbed of backend names and host paths.
  */
 export function customerErrorMessage(err: unknown, fallback = "Something went wrong"): string {
   if (!(err instanceof Error)) return fallback;
+  // Port-allocation failures interpolate the internal node name; customers get a neutral sentence (the full text is logged by safe()).
+  if (PORT_ALLOCATION_PATTERN.test(err.message)) return NO_PORTS_MESSAGE;
   const code = (err as { code?: unknown }).code;
   if (typeof code === "string" && FS_MESSAGES[code]) return FS_MESSAGES[code];
   if (/^PrismaClient/.test(err.name) || /^\s*Invalid \x60prisma\./.test(err.message)) {
@@ -95,4 +100,22 @@ export function customerErrorMessage(err: unknown, fallback = "Something went wr
   const fs = /\b(ENOENT|EACCES|EPERM|ENOTDIR|EISDIR|ENOSPC|EMFILE|EEXIST)\b/.exec(err.message);
   if (fs) return FS_MESSAGES[fs[1]];
   return isInternalMessage(err.message) || err.name === "CraftyError" ? scrubInternalMessage(err.message) : err.message;
+}
+
+/**
+ * Label for the node a server runs on. Staff see the real node name; customers only ever get the flag and public
+ * region (or the generic "Hosting node"), never Node.name, which is an internal inventory label.
+ */
+export function customerNodeLabel(
+  node: { flag?: string | null; region?: string | null; name?: string | null },
+  viewerIsStaff: boolean,
+): string {
+  const flag = node.flag?.trim() ?? "";
+  const join = (text: string) => (flag ? `${flag} ${text}` : text);
+  if (viewerIsStaff) {
+    const name = node.name?.trim();
+    if (name) return join(name);
+  }
+  const region = node.region?.trim();
+  return region ? join(region) : "Hosting node";
 }
