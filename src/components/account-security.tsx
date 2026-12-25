@@ -7,6 +7,7 @@ import { useAction } from "@/components/ui/use-action";
 import { CopyButton } from "@/components/ui/primitives";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { TimeAgo } from "@/components/time-ago";
+import { dateTime } from "@/lib/utils";
 import { confirmTwoFactor, disableTwoFactor, regenerateBackupCodes, revokeOtherSessions, revokeSession, startTwoFactorSetup, type TwoFactorSetup } from "@/actions/security";
 import { loginWithProvider } from "@/actions/auth";
 
@@ -29,6 +30,9 @@ function BackupCodes({ codes }: { codes: string[] }) {
   );
 }
 
+/** Sessions shown before the "Show all" disclosure (the list arrives newest first). */
+export const SESSION_PREVIEW = 5;
+
 export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: { totpEnabled: boolean; backupLeft: number; sessions: SessionRow[]; discord: { enabled: boolean; linked: boolean } }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
@@ -36,6 +40,8 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? sessions : sessions.slice(0, SESSION_PREVIEW);
 
   return (
     <div className="space-y-6">
@@ -132,17 +138,22 @@ export function AccountSecurity({ totpEnabled, backupLeft, sessions, discord }: 
         {sessions.length === 0 ? (
           <p className="text-sm text-text-secondary">No recorded sessions.</p>
         ) : (
-          <ul className="divide-y divide-border-subtle">
-            {sessions.map((s) => (
+          <ul id="sessions-list" className="divide-y divide-border-subtle">
+            {visible.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                 <div className="min-w-0">
                   <div className="font-medium text-text-primary">{device(s.userAgent)} {s.current && <span className="badge ms-1 bg-text-primary/[0.07] text-text-primary">This device</span>}</div>
                   <div className="text-xs text-text-muted">{ipLabel(s.ip)} · signed in <TimeAgo date={s.createdAt} /> · active <TimeAgo date={s.lastSeenAt} /></div>
                 </div>
-                {!s.current && <button className="btn-ghost btn-sm" disabled={pending} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
+                {!s.current && <button className="btn-ghost btn-sm" disabled={pending} aria-label={`Sign out session: ${device(s.userAgent)}, last active ${dateTime(s.lastSeenAt)}`} onClick={() => run(() => revokeSession(s.id))}>Sign out</button>}
               </li>
             ))}
           </ul>
+        )}
+        {sessions.length > SESSION_PREVIEW && (
+          <button type="button" className="btn-ghost btn-sm" aria-expanded={showAll} aria-controls="sessions-list" onClick={() => setShowAll((v) => !v)} data-testid="sessions-toggle">
+            {showAll ? "Show fewer sessions" : `Show all ${sessions.length} sessions`}
+          </button>
         )}
       </div>
     </div>

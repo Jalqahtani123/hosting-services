@@ -193,8 +193,8 @@ function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }
                 <input className="input" placeholder="Reason note (e.g. Goodwill credit for ticket #104)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Reason" />
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn-primary" disabled={pending || !amount || !note.trim()} onClick={() => adjust("credit")}><Plus className="h-4 w-4" /> Add Credit</button>
-                <button className="btn-danger" disabled={pending || !amount || !note.trim()} onClick={() => adjust("debit")}><Minus className="h-4 w-4" /> Deduct Credit</button>
+                <button className="btn-primary" disabled={pending || !amount || !note.trim()} onClick={() => adjust("credit")}><Plus className="h-4 w-4" /> Add credit</button>
+                <button className="btn-danger" disabled={pending || !amount || !note.trim()} onClick={() => adjust("debit")}><Minus className="h-4 w-4" /> Deduct credit</button>
               </div>
             </div>
           )}

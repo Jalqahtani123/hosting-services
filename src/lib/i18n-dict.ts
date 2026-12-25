@@ -380,6 +380,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "demo.ro.k.price": { en: "Price", ar: "السعر" },
   "demo.ro.k.renews": { en: "Renews on", ar: "يتجدد في" },
   "demo.ro.k.autorenew": { en: "Auto-renew", ar: "التجديد التلقائي" },
+  "demo.ro.money": { en: "{amount} QAR", ar: "{amount} ر.ق" },
   "demo.ro.k.wallet": { en: "Wallet", ar: "المحفظة" },
   "demo.ro.k.address": { en: "Address", ar: "العنوان" },
   "demo.ro.val.worldType": { en: "Default", ar: "افتراضي" },

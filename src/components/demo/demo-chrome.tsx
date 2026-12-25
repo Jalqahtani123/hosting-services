@@ -123,7 +123,7 @@ export function DemoPills({ tab, onPick }: { tab: DemoTabId; onPick: (id: DemoTa
 /** Real header classes (without the sticky offset the demo banner would fight with). The power buttons are present but permanently switched off. */
 export function DemoHeader({ state, copied, onCopy, tab, onPick, onReset, onSearch }: { state: DemoState; copied: boolean; onCopy: () => void; tab: DemoTabId; onPick: (id: DemoTabId) => void; onReset: () => void; onSearch: () => void }) {
   const { tr } = useDemo();
-  const powerBtn = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
+  const powerBtn = "inline-flex whitespace-nowrap min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
   const why = tr("demo.sandbox.power");
   return (
     <>
@@ -168,14 +168,20 @@ function Chip({ label, className, children, testId }: { label: string; className
   );
 }
 
-function Gauge({ value, limitLabel, pctValue }: { value: string; limitLabel: string; pctValue: number }) {
+/** "of {max}" with the number/unit run isolated left-to-right inside the page's own direction, so Arabic reads in order. */
+function ofLabel(tr: (key: string, vars?: Record<string, string | number>) => string, max: string) {
+  const [before = "", after = ""] = tr("demo.sum.of", { max: "\u0000" }).split("\u0000");
+  return <>{before}<bdi dir="ltr">{max}</bdi>{after}</>;
+}
+
+function Gauge({ value, limitLabel, pctValue }: { value: string; limitLabel: React.ReactNode; pctValue: number }) {
   return (
     <>
       <div className="num font-mono truncate text-sm font-semibold text-text-primary" dir="ltr">{value}</div>
       <div className="mt-1 h-1 overflow-hidden rounded-full bg-bg-elevated" aria-hidden>
         <div className="h-full rounded-full bg-accent-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pctValue}%` }} />
       </div>
-      <div className="num mt-0.5 text-[10px] leading-tight text-text-secondary" dir="ltr">{limitLabel}</div>
+      <div className="num mt-0.5 text-[10px] leading-tight text-text-secondary">{limitLabel}</div>
     </>
   );
 }
@@ -199,13 +205,13 @@ export function DemoSummary({ state, metrics }: { state: DemoState; metrics: Met
         <div className="mt-0.5 text-[10px] text-text-secondary">{tr("demo.sum.tpsHint")}</div>
       </Chip>
       <Chip label={tr("demo.meter.cpu")} testId="demo-cpu">
-        <Gauge value={live ? `${metrics.cpu}%` : dash} limitLabel={tr("demo.sum.of", { max: `${DEMO_CPU_MAX}% (2 vCPU)` })} pctValue={live ? pct(metrics.cpu, DEMO_CPU_MAX) : 0} />
+        <Gauge value={live ? `${metrics.cpu}%` : dash} limitLabel={ofLabel(tr, `${DEMO_CPU_MAX}% (2 vCPU)`)} pctValue={live ? pct(metrics.cpu, DEMO_CPU_MAX) : 0} />
       </Chip>
       <Chip label={tr("demo.meter.ram")} testId="demo-ram">
-        <Gauge value={live ? `${metrics.ramMb.toLocaleString("en-US")} MB` : dash} limitLabel={tr("demo.sum.of", { max: `${DEMO_RAM_MB.toLocaleString("en-US")} MB` })} pctValue={live ? pct(metrics.ramMb, DEMO_RAM_MB) : 0} />
+        <Gauge value={live ? `${metrics.ramMb.toLocaleString("en-US")} MB` : dash} limitLabel={ofLabel(tr, `${DEMO_RAM_MB.toLocaleString("en-US")} MB`)} pctValue={live ? pct(metrics.ramMb, DEMO_RAM_MB) : 0} />
       </Chip>
       <Chip label={tr("demo.sum.disk")} testId="demo-disk">
-        <Gauge value={`${DEMO_DISK_MB.toLocaleString("en-US")} MB`} limitLabel={tr("demo.sum.of", { max: "25 GB" })} pctValue={pct(DEMO_DISK_MB, DEMO_DISK_MAX_MB)} />
+        <Gauge value={`${DEMO_DISK_MB.toLocaleString("en-US")} MB`} limitLabel={ofLabel(tr, "25 GB")} pctValue={pct(DEMO_DISK_MB, DEMO_DISK_MAX_MB)} />
       </Chip>
       <Chip label={tr("demo.sum.uptime")} testId="demo-uptime">
         <div className="num flex items-center gap-1 text-sm font-semibold text-text-primary"><Clock className="h-3.5 w-3.5 text-text-secondary" aria-hidden /> {live ? tr("demo.sum.uptimeVal", { h: 3, m: 12 }) : dash}</div>
