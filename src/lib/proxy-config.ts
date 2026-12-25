@@ -150,7 +150,7 @@ export const PROXY_BACKEND_WARNING =
 
 /** Shown with every backend: how the proxy reaches it, and what to do when that fails. */
 export const PROXY_NETWORK_NOTE =
-  "The proxy reaches a backend through the same address:port players use (its own port from its Connect panel, 25600-25699, never 25565). This depends on the host's Docker networking: if players cannot join through the proxy, ask staff/support.";
+  "The proxy reaches a backend through the same address:port players use (its own port from its Connect panel, 25600-25699, never 25565). This depends on the host's network setup: if players cannot join through the proxy, ask staff/support.";
 
 export const PROXY_SECRET_NOTE = "Do not delete forwarding.secret: a new one is generated and your backends will stop accepting the proxy.";
 

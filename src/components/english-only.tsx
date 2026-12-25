@@ -24,12 +24,8 @@ export function EnglishOnly({ children, className }: { children: ReactNode; clas
   );
 }
 
-/** Server-panel tools that still render in English only. Keep in step with <EnglishOnly> in server-panel.tsx (a test checks both ways). */
-export const ENGLISH_ONLY_PANEL_TOOLS = ["versions", "proxy", "world", "motd", "players", "icon", "resourcepack", "bedrock", "mctools", "java", "schedules", "profiler", "activity", "users"] as const;
+/** Server-panel tools that still render in English only. Keep in step with <EnglishOnly> in server-panel.tsx (a test checks both ways). Every tool is translated now. */
+export const ENGLISH_ONLY_PANEL_TOOLS: readonly string[] = [];
 
-/** Customer components inside translated screens that are wrapped in <EnglishOnly> at their call site. */
-export const ENGLISH_ONLY_SECTIONS = [
-  { file: "src/components/panel/server-panel.tsx", what: "the tool bodies listed in ENGLISH_ONLY_PANEL_TOOLS, plus the Files upload extras" },
-  { file: "src/components/server/billing-panel.tsx", what: "Domain card, upgrade wizard, public listing, danger zone and staff clone card" },
-  { file: "src/components/server/properties-editor.tsx", what: "Raw file tab" },
-] as const;
+/** Customer components inside translated screens that are wrapped in <EnglishOnly> at their call site (none right now). */
+export const ENGLISH_ONLY_SECTIONS: readonly { file: string; what: string }[] = [];

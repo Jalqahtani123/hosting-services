@@ -1,3 +1,6 @@
+import { translate, type Lang } from "./i18n-dict";
+import { pluralKey } from "./plural";
+
 /** No-code schedule builder → cron (evaluated in Asia/Qatar by the scheduler). Pure & unit-tested. */
 
 export type ScheduleSpec =
@@ -49,20 +52,19 @@ export function shiftCronEarlier(spec: ScheduleSpec, minutes: number): string {
   return `${nm} ${nh} * * ${days.join(",")}`;
 }
 
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Plain-English description of the crons this builder makes (falls back to the raw cron). */
-export function describeCron(cron: string): string {
+/** Plain description of the crons this builder makes, in English or Arabic (falls back to the raw cron). */
+export function describeCron(cron: string, lang: Lang = "en"): string {
   const p = cron.trim().split(/\s+/);
   if (p.length !== 5) return cron;
   const [m, h, dom, mon, dow] = p;
   if (dom !== "*" || mon !== "*") return cron;
   const time = /^\d+$/.test(m) && /^\d+$/.test(h) ? `${h.padStart(2, "0")}:${m.padStart(2, "0")}` : null;
-  if (h === "*" && /^\d+$/.test(m) && dow === "*") return m === "0" ? "Every hour, on the hour" : `Every hour at :${m.padStart(2, "0")}`;
+  if (h === "*" && /^\d+$/.test(m) && dow === "*") return m === "0" ? translate(lang, "panel.tools.cron.hourly") : translate(lang, "panel.tools.cron.hourlyAt", { m: m.padStart(2, "0") });
   const every = h.match(/^\*\/(\d+)$/);
-  if (every && /^\d+$/.test(m) && dow === "*") return `Every ${every[1]} hours`;
-  if (time && dow === "*") return `Every day at ${time} (Qatar)`;
-  if (time && /^[\d,]+$/.test(dow)) return `${dow.split(",").map((d) => DAY_NAMES[Number(d) % 7]).join(", ")} at ${time} (Qatar)`;
+  if (every && /^\d+$/.test(m) && dow === "*") return translate(lang, pluralKey(lang, "panel.tools.cron.everyN", Number(every[1])), { n: every[1] });
+  if (time && dow === "*") return translate(lang, "panel.tools.cron.daily", { time });
+  if (time && /^[\d,]+$/.test(dow)) return translate(lang, "panel.tools.cron.weekly", { days: dow.split(",").map((d) => translate(lang, `panel.tools.day.${Number(d) % 7}`)).join(lang === "ar" ? "، " : ", "), time });
   return cron;
 }
 

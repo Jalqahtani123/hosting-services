@@ -294,7 +294,8 @@ export async function resolveCached<T>(opts: {
 
 /* ───────────── version switching ───────────── */
 
-export type VersionChange = { kind: "same" | "upgrade" | "downgrade"; major: boolean; message: string | null };
+/** `code` + `vars` (only when there is a message) let the panel show the same warning in another language (keys panel.tools.ver.change.<code>). */
+export type VersionChange = { kind: "same" | "upgrade" | "downgrade"; major: boolean; message: string | null; code?: "proxy" | "down" | "major"; vars?: Record<string, string | number> };
 
 function majorKey(id: string): string | null {
   const n = numericParts(id);
@@ -315,8 +316,10 @@ export function describeVersionChange(from: string, to: string, software?: strin
       kind: older ? "downgrade" : "upgrade",
       major,
       message: `The proxy starts ${name} ${to} the next time it starts or restarts, on Java ${java} or newer (the Java is raised automatically when the version needs it). Your config files are kept and your backend servers are not affected.`,
+      code: "proxy",
+      vars: { name, to, java },
     };
   }
-  if (older) return { kind: "downgrade", major, message: `Going back from ${from} to ${to} can corrupt worlds that were already saved by a newer version. Take a backup first. Your worlds and files are not deleted.` };
-  return { kind: "upgrade", major, message: major ? `${from} to ${to} is a major version change. Worlds are upgraded in place and cannot go back to the older version. Plugins and mods may need updating. Take a backup first. Your worlds and files are not deleted.` : null };
+  if (older) return { kind: "downgrade", major, message: `Going back from ${from} to ${to} can corrupt worlds that were already saved by a newer version. Take a backup first. Your worlds and files are not deleted.`, code: "down", vars: { from, to } };
+  return { kind: "upgrade", major, ...(major ? { code: "major" as const, vars: { from, to } } : {}), message: major ? `${from} to ${to} is a major version change. Worlds are upgraded in place and cannot go back to the older version. Plugins and mods may need updating. Take a backup first. Your worlds and files are not deleted.` : null };
 }

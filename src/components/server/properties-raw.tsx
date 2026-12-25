@@ -4,11 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2, Lock, Save } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { readFile, writeFile } from "@/actions/server";
+import { useT } from "@/components/i18n-provider";
+import { localizeMessage } from "@/lib/error-i18n";
 
 const FILE = "/server.properties";
 
 /** The whole server.properties as text. Saving goes through the file action, which puts the locked port and the plan's player cap back. */
 export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDirtyChange }: { serverId: string; blocked: boolean; refreshKey: number; onSaved: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+  const { t, lang, rich } = useT();
   const { run, pending } = useAction();
   const [text, setText] = useState<string | null>(null);
   const [original, setOriginal] = useState("");
@@ -45,15 +48,15 @@ export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDir
     <div className="space-y-3" data-testid="properties-raw">
       <p className="flex items-start gap-2 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-secondary">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-secondary" />
-        <span><b className="text-text-secondary">server-port</b> and <b className="text-text-secondary">max-players</b> are locked: if you change them here they are put back to your assigned port and your plan&apos;s player limit when you save.</span>
+        <span>{rich("panel.tools.raw.locked")}</span>
       </p>
-      {blocked && <p className="rounded-xl bg-status-pending/10 px-3 py-2 text-xs text-status-pending">You have unsaved changes on the Settings tab. Save or discard them first, then edit the raw file.</p>}
-      {error && <p className="text-sm text-status-offline">{error}</p>}
+      {blocked && <p className="rounded-xl bg-status-pending/10 px-3 py-2 text-xs text-status-pending">{t("panel.tools.raw.blocked")}</p>}
+      {error && <p className="text-sm text-status-offline">{localizeMessage(lang, error)}</p>}
       {text === null && !error && <Loader2 className="h-5 w-5 animate-spin text-text-secondary" />}
       {text !== null && (
         <>
           <textarea
-            className="input min-h-[22rem] resize-y whitespace-pre font-mono text-xs leading-relaxed"
+            dir="ltr" className="input min-h-[22rem] resize-y whitespace-pre text-start font-mono text-xs leading-relaxed"
             value={text}
             onChange={(e) => setText(e.target.value)}
             readOnly={blocked}
@@ -65,8 +68,8 @@ export function RawPropertiesTab({ serverId, blocked, refreshKey, onSaved, onDir
             data-testid="properties-raw-text"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-text-secondary">{dirty ? "Unsaved changes" : "Saved"} · takes effect after a restart</span>
-            <button className="btn-primary" disabled={!dirty || pending || blocked} onClick={() => void save()}><Save className="h-4 w-4" /> Save file</button>
+            <span className="text-xs text-text-secondary">{dirty ? t("panel.tools.raw.unsaved") : t("panel.tools.raw.saved")} · {t("panel.tools.raw.afterRestart")}</span>
+            <button className="btn-primary" disabled={!dirty || pending || blocked} onClick={() => void save()}><Save className="h-4 w-4" /> {t("panel.tools.raw.save")}</button>
           </div>
         </>
       )}

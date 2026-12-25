@@ -5,7 +5,7 @@ import { COLOR_CODES, insertCode } from "@/lib/motd";
 import { isRconNoise, isSystemNoise } from "@/lib/console-filter";
 import { MIN_SELLABLE_SLOTS, computeCapacity, computeSpots, effectiveCapacity, pickNode, sellableLimit, type NodeCapacity } from "@/lib/capacity-math";
 import { analyzeLag, type LagInput } from "@/lib/lag";
-import { subdomainsComingSoon } from "@/lib/connect-address";
+import { DICT, translate } from "@/lib/i18n-dict";
 
 const GB = 1024 * 1024 * 1024;
 const MB = 1024 * 1024;
@@ -205,10 +205,10 @@ describe("panel layout structure", () => {
 
 describe("connect address: subdomains coming soon", () => {
   it("includes the numeric address when given", () => {
-    expect(subdomainsComingSoon("203.0.113.5:25565")).toContain("203.0.113.5:25565");
+    expect(translate("en", "panel.tools.dom.soon", { via: "203.0.113.5:25565" })).toContain("203.0.113.5:25565");
   });
   it("falls back to a sensible sentence when the numeric address is null", () => {
-    const s = subdomainsComingSoon(null);
+    const s = translate("en", "panel.tools.dom.soon", { via: DICT["panel.tools.dom.soonFallback"].en });
     expect(s).toContain("Custom subdomains coming soon");
     expect(s).toContain("your IP and port");
     expect(s).not.toContain("null");

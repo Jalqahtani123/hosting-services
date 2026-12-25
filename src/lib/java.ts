@@ -79,27 +79,29 @@ export function autoJavaVersion(mcVersion: string, software?: string): JavaVersi
   return j === 21 && software !== "VELOCITY" && software !== "BUNGEECORD" ? null : j;
 }
 
-export type JavaCheck = { level: "ok" | "warn" | "block"; message: string };
+/** `code` + `vars` let the panel show the same verdict in another language (keys panel.tools.java.chk.<code>). */
+export type JavaCheck = { level: "ok" | "warn" | "block"; message: string; code: "proxyBlock" | "proxyOk" | "match" | "block" | "old" | "newer"; vars: Record<string, string | number> };
 
 /** Three-level check used before creation (block = will not start) and under the Java selector (warn = risky). */
 export function checkJava(java: number, mcVersion: string, software?: string): JavaCheck {
   const proxyMin = software ? proxyMinJava(software, mcVersion) : null;
   if (proxyMin !== null) {
     const label = software === "VELOCITY" ? (/^[4-9]\./.test(mcVersion.trim()) ? "Velocity 4.x" : "Velocity") : "BungeeCord";
-    if (java < proxyMin) return { level: "block", message: `${label} needs at least Java ${proxyMin}. Java ${java} will not start this proxy.` };
-    return { level: "ok", message: `Java ${java} works for this proxy (Java ${recommendedJava(mcVersion, software)} is recommended).` };
+    if (java < proxyMin) return { level: "block", message: `${label} needs at least Java ${proxyMin}. Java ${java} will not start this proxy.`, code: "proxyBlock", vars: { label, min: proxyMin, java } };
+    const rec = recommendedJava(mcVersion, software);
+    return { level: "ok", message: `Java ${java} works for this proxy (Java ${rec} is recommended).`, code: "proxyOk", vars: { java, rec } };
   }
   const need = minecraftJava(mcVersion);
-  if (java === need) return { level: "ok", message: `Perfect match. Minecraft ${mcVersion} is built for Java ${need}.` };
-  if (java < need) return { level: "block", message: `Minecraft ${mcVersion} needs at least Java ${need}. Java ${java} will not start this server.` };
-  if (need === 8) return { level: "warn", message: `Minecraft ${mcVersion} is old and usually only starts on Java 8. Newer Java may crash on startup.` };
-  return { level: "ok", message: `Java ${java} is newer than needed (Java ${need}), usually fine, and sometimes faster.` };
+  if (java === need) return { level: "ok", message: `Perfect match. Minecraft ${mcVersion} is built for Java ${need}.`, code: "match", vars: { mc: mcVersion, need } };
+  if (java < need) return { level: "block", message: `Minecraft ${mcVersion} needs at least Java ${need}. Java ${java} will not start this server.`, code: "block", vars: { mc: mcVersion, need, java } };
+  if (need === 8) return { level: "warn", message: `Minecraft ${mcVersion} is old and usually only starts on Java 8. Newer Java may crash on startup.`, code: "old", vars: { mc: mcVersion } };
+  return { level: "ok", message: `Java ${java} is newer than needed (Java ${need}), usually fine, and sometimes faster.`, code: "newer", vars: { java, need } };
 }
 
 /** Plain-English compatibility check shown under the Java Runtime selector. */
-export function javaCompatibility(java: number, mcVersion: string, software?: string): { ok: boolean; message: string } {
+export function javaCompatibility(java: number, mcVersion: string, software?: string): { ok: boolean; message: string; code: JavaCheck["code"]; vars: JavaCheck["vars"] } {
   const c = checkJava(java, mcVersion, software);
-  return { ok: c.level === "ok", message: c.message };
+  return { ok: c.level === "ok", message: c.message, code: c.code, vars: c.vars };
 }
 
 export const JAVA_INFO: Record<JavaVersion, string> = {

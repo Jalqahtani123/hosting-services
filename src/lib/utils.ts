@@ -41,7 +41,7 @@ export function timeAgo(date: Date | string, lang: "en" | "ar" = "en"): string {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+export const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 /** Qatar is UTC+3 all year (no DST), so dates can be formatted deterministically on server and client. */
 const APP_OFFSET_MS = 3 * 60 * 60 * 1000;
 

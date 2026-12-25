@@ -10,6 +10,7 @@ import { DICT, translate } from "@/lib/i18n-dict";
 import { APP_SHELL_DICT } from "@/lib/i18n-app-shell";
 import { APP_DASH_DICT } from "@/lib/i18n-app-dash";
 import { APP_PANEL_DICT } from "@/lib/i18n-app-panel";
+import { APP_PANEL_TOOLS_DICT } from "@/lib/i18n-app-panel-tools";
 import { APP_LEGAL_DICT } from "@/lib/i18n-app-legal";
 import { LEGAL_PAGES, LEGAL_PROOF_KEYS } from "@/lib/legal-structure";
 import { pageLang, resolveUiLang } from "@/lib/page-lang";
@@ -24,7 +25,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { LegalBody } from "@/components/legal-body";
 import { EnglishOnly } from "@/components/english-only";
 import { TOOL_IDS } from "@/components/panel/tools";
-import { ENGLISH_ONLY_PANEL_TOOLS } from "@/components/english-only";
+import { ENGLISH_ONLY_PANEL_TOOLS, ENGLISH_ONLY_SECTIONS } from "@/components/english-only";
 import { pluralCategory, pluralKey } from "@/lib/plural";
 import { DELETION_REQUEST_TITLE } from "@/lib/deletion-request";
 import { POLICY_UPDATED } from "@/components/policy-page";
@@ -33,7 +34,7 @@ import { planLines } from "@/lib/plan-summary";
 
 const read = (f: string) => readFileSync(join(process.cwd(), f), "utf8");
 const ARABIC = /[\u0600-\u06FF]/;
-const NEW = { ...APP_SHELL_DICT, ...APP_DASH_DICT, ...APP_PANEL_DICT, ...APP_LEGAL_DICT };
+const NEW = { ...APP_SHELL_DICT, ...APP_DASH_DICT, ...APP_PANEL_DICT, ...APP_PANEL_TOOLS_DICT, ...APP_LEGAL_DICT };
 /** Keys whose Arabic is deliberately a brand, a code or a number-only string. */
 const SAME_ALLOWED = new Set(["crumb.crafty", "crumb.tool.bedrock", "crumb.tool.java", "dash.gs.w.motd.t", "dash.gs.w.tps.t", "dash.gs.w.vcpu.t"]);
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -57,7 +58,7 @@ describe("Arabic dashboard: dictionary completeness", () => {
   });
   it("no new key collides with an older key (the spread order must not hide a string)", () => {
     const seen = new Map<string, number>();
-    for (const d of [APP_SHELL_DICT, APP_DASH_DICT, APP_PANEL_DICT, APP_LEGAL_DICT]) for (const k of Object.keys(d)) seen.set(k, (seen.get(k) ?? 0) + 1);
+    for (const d of [APP_SHELL_DICT, APP_DASH_DICT, APP_PANEL_DICT, APP_PANEL_TOOLS_DICT, APP_LEGAL_DICT]) for (const k of Object.keys(d)) seen.set(k, (seen.get(k) ?? 0) + 1);
     expect([...seen].filter(([, n]) => n > 1)).toEqual([]);
   });
   it("every key the converted files ask for exists (static t('..') calls and the templated families)", () => {
@@ -341,11 +342,23 @@ describe("Arabic dashboard: dialogs keep the language of the page they open over
 });
 
 describe("Arabic dashboard: untranslated areas are explicit and read as English", () => {
-  it("every English-only panel tool is wrapped in <EnglishOnly> and no other tool is", () => {
+  it("every English-only panel tool is wrapped in <EnglishOnly> and every wrapped tool is in the list", () => {
     const src = read("src/components/panel/server-panel.tsx");
-    for (const id of ENGLISH_ONLY_PANEL_TOOLS) expect(src, id).toMatch(new RegExp(`tool === "${id}"[\\s\\S]{0,260}?<EnglishOnly>`));
-    for (const id of ["console", "files", "properties", "backups", "billing"]) expect(ENGLISH_ONLY_PANEL_TOOLS as readonly string[], id).not.toContain(id);
+    for (const id of ENGLISH_ONLY_PANEL_TOOLS) expect(src, id).toMatch(new RegExp(`tool === "${id}"[\\s\\S]{0,260}?<EnglishOnly`));
+    // reverse: a wrapper without a list entry (the wrapper sits within 260 characters after its `tool === "id"` check)
+    const wrapped = [...src.matchAll(/tool === "(\w+)"[\s\S]{0,260}?<EnglishOnly/g)].map((m) => m[1]);
+    expect(wrapped.filter((id) => !ENGLISH_ONLY_PANEL_TOOLS.includes(id))).toEqual([]);
     expect(new Set(ENGLISH_ONLY_PANEL_TOOLS).size).toBe(ENGLISH_ONLY_PANEL_TOOLS.length);
+    for (const id of ENGLISH_ONLY_PANEL_TOOLS) expect(TOOL_IDS as readonly string[], id).toContain(id);
+  });
+  it("<EnglishOnly> is used only in the files listed in ENGLISH_ONLY_SECTIONS", () => {
+    const walk = (d: string): string[] => readdirSync(join(process.cwd(), d)).flatMap((n) => { const p = `${d}/${n}`; return statSync(join(process.cwd(), p)).isDirectory() ? walk(p) : /\.tsx$/.test(n) ? [p] : []; });
+    const users = walk("src").filter((f) => f !== "src/components/english-only.tsx" && /<EnglishOnly[\s>]/.test(read(f)));
+    expect(users.sort()).toEqual(ENGLISH_ONLY_SECTIONS.map((s) => s.file).sort());
+  });
+  it("every server-panel tool is translated: the panel tools have no leftover English-only gate", () => {
+    expect(ENGLISH_ONLY_PANEL_TOOLS).toEqual([]);
+    for (const f of ["src/components/panel/server-panel.tsx", "src/components/server/billing-panel.tsx", "src/components/server/properties-editor.tsx"]) expect(read(f), f).not.toContain("<EnglishOnly");
   });
   it("EnglishOnly renders ltr / en with an English provider inside an Arabic one", () => {
     const Probe = () => createElement("span", null, useT().t("nav.wallet"));
@@ -353,9 +366,6 @@ describe("Arabic dashboard: untranslated areas are explicit and read as English"
     const out = renderToStaticMarkup(el);
     expect(out).toContain('dir="ltr" lang="en" data-lang="en"');
     expect(out).toContain(">Wallet<");
-  });
-  it("the billing panel wraps its untranslated cards", () => {
-    expect(read("src/components/server/billing-panel.tsx").match(/<EnglishOnly className="contents">/g)?.length).toBe(5);
   });
 });
 

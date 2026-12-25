@@ -7,8 +7,3 @@ export function connectAddresses(server: { subdomain: string | null; numericIp: 
   const numeric = server.numericIp && server.port ? `${server.numericIp}:${server.port}` : null;
   return { domain, numeric, masked };
 }
-
-/** Read-only notice shown instead of the subdomain form while Cloudflare DNS automation isn't configured (pure, unit-tested). */
-export function subdomainsComingSoon(numeric: string | null): string {
-  return `Custom subdomains coming soon, connect via ${numeric ?? "your IP and port (shown once the server is installed)"}`;
-}

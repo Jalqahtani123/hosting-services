@@ -127,9 +127,9 @@ describe("unnamed controls", () => {
     expect(bad).toEqual([]);
   });
   it("icon-only buttons have an aria-label", () => {
-    expect(read("src/components/panel/schedule-builder.tsx")).toContain("aria-label={`Delete schedule ${t.name}`}");
+    expect(read("src/components/panel/schedule-builder.tsx")).toContain('aria-label={tr("panel.tools.sched.delAria", { name: t.name })}');
     expect(read("src/components/admin/preset-builder.tsx")).toContain('aria-label="Add property"');
-    expect(read("src/components/server/subusers-panel.tsx")).toContain("aria-label={`Remove ${u.email}`}");
+    expect(read("src/components/server/subusers-panel.tsx")).toContain('aria-label={t("panel.tools.sub.removeAria", { email: u.email })}');
     const b = read("src/components/server/backups-panel.tsx");
     expect(b).toContain('aria-label={`${t("panel.backups.restore")} ${b.name}`}');
     expect(b).toContain('aria-label={`${t("panel.fm.delete")} ${b.name}`}');

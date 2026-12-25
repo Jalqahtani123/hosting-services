@@ -8,13 +8,12 @@ import { useToast } from "@/components/ui/toast";
 import { HelpTip } from "@/components/ui/help-tip";
 import { StickySaveBar } from "@/components/ui/sticky-save-bar";
 import { readServerProperties, saveServerProperties } from "@/actions/server";
-import { EDITABLE_PROPERTIES, PROPERTY_HELP } from "@/lib/properties";
+import { EDITABLE_PROPERTIES } from "@/lib/properties";
 import { groupProperties, type PropertyCategory } from "@/lib/property-categories";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "./types";
 import { RawPropertiesTab } from "./properties-raw";
 import { useT } from "@/components/i18n-provider";
-import { EnglishOnly } from "@/components/english-only";
 
 /** A card with one real control: the ON/OFF switch. A click anywhere else on the card forwards to it, and the help tip stays a separate sibling button (no nested interactive elements). */
 function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: { id: string; icon: React.ReactNode; title: string; text: string; on: boolean; warnWhenOff?: boolean; onChange: (v: boolean) => void; tip?: React.ReactNode }) {
@@ -32,15 +31,16 @@ function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: {
 }
 
 function ChoiceCard({ id, icon, title, options, value, onChange }: { id: string; icon: React.ReactNode; title: string; options: readonly string[]; value: string; onChange: (v: string) => void }) {
+  const { t } = useT();
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-elevated p-4">
       <div className="mb-3 flex items-center gap-2 font-semibold text-text-primary"><span className="rounded-xl bg-bg-elevated p-2 text-text-secondary">{icon}</span>{title}</div>
       <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={title}>
         {options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={value === o} data-testid={`prop-choice-${id}-${o}`} onClick={() => onChange(o)} className={cn("rounded-lg border px-2 py-1.5 text-xs capitalize transition", value === o ? "border-accent-primary/50 bg-bg-elevated font-semibold text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>{o}</button>
+          <button key={o} type="button" role="radio" aria-checked={value === o} data-testid={`prop-choice-${id}-${o}`} onClick={() => onChange(o)} className={cn("rounded-lg border px-2 py-1.5 text-xs capitalize transition", value === o ? "border-accent-primary/50 bg-bg-elevated font-semibold text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>{t(`panel.tools.prop.opt.${o}`)}</button>
         ))}
       </div>
-      <p dir="ltr" lang="en" className="mt-2 text-xs text-text-secondary">{PROPERTY_HELP[id]}</p>
+      <p className="mt-2 text-xs text-text-secondary">{t(`panel.tools.prop.${id}.h`)}</p>
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
           <HelpTip label={t("panel.props.viewQ")}>{t("panel.props.viewHelp")}</HelpTip>
         </div>
         <Slider label={t("panel.props.chunks")} min={2} max={32} value={viewDistance} onChange={(n) => set("view-distance", String(n))} />
-        <p dir="ltr" lang="en" className="mt-1 text-xs text-text-secondary">{PROPERTY_HELP["view-distance"]}</p>
+        <p className="mt-1 text-xs text-text-secondary">{t("panel.tools.prop.view-distance.h")}</p>
       </div>
     ),
   };
@@ -148,50 +148,50 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
       return (
         <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle px-3 py-2.5">
           <span>
-            <span className="block text-sm text-text-primary">{f.label}</span>
-            <span className="block text-xs text-text-secondary">{PROPERTY_HELP[f.key]}</span>
+            <span className="block text-sm text-text-primary">{t(`panel.tools.prop.${f.key}.l`)}</span>
+            <span className="block text-xs text-text-secondary">{t(`panel.tools.prop.${f.key}.h`)}</span>
           </span>
-          <Toggle checked={v === "true"} ariaLabel={f.label} onChange={(b) => set(f.key, String(b))} />
+          <Toggle checked={v === "true"} ariaLabel={t(`panel.tools.prop.${f.key}.l`)} onChange={(b) => set(f.key, String(b))} />
         </div>
       );
     if (f.type === "select")
       return (
         <label key={f.key} className="block">
-          <span className="label">{f.label}</span>
+          <span className="label">{t(`panel.tools.prop.${f.key}.l`)}</span>
           <select className="input" value={v} onChange={(e) => set(f.key, e.target.value)}>
-            {f.options.map((o) => <option key={o}>{o}</option>)}
+            {f.options.map((o) => <option key={o} value={o}>{t(`panel.tools.prop.opt.${o}`)}</option>)}
           </select>
-          <span className="mt-1 block text-xs text-text-secondary">{PROPERTY_HELP[f.key]}</span>
+          <span className="mt-1 block text-xs text-text-secondary">{t(`panel.tools.prop.${f.key}.h`)}</span>
         </label>
       );
     if (f.type === "range")
       return (
         <div key={f.key}>
-          <Slider label={f.label} min={f.min} max={f.key === "max-players" && server.maxPlayers ? Math.min(f.max, server.maxPlayers) : f.max} value={Math.min(Number(v) || f.min, f.key === "max-players" && server.maxPlayers ? server.maxPlayers : Infinity)} onChange={(n) => set(f.key, String(n))} />
+          <Slider label={t(`panel.tools.prop.${f.key}.l`)} min={f.min} max={f.key === "max-players" && server.maxPlayers ? Math.min(f.max, server.maxPlayers) : f.max} value={Math.min(Number(v) || f.min, f.key === "max-players" && server.maxPlayers ? server.maxPlayers : Infinity)} onChange={(n) => set(f.key, String(n))} />
           {f.key === "max-players" && (
             <span className="mt-1 flex items-center gap-1 text-xs text-text-secondary" data-testid="max-players-cap">
               <Lock className="h-3 w-3 shrink-0" />
-              {server.maxPlayers ? `Locked to your plan: it allows up to ${server.maxPlayers} players.` : "Locked to your plan's player limit."}
+              {server.maxPlayers ? t("panel.tools.prop.lockedCap", { n: server.maxPlayers }) : t("panel.tools.prop.lockedPlan")}
             </span>
           )}
-          <span className="block text-xs text-text-secondary">{PROPERTY_HELP[f.key]}</span>
+          <span className="block text-xs text-text-secondary">{t(`panel.tools.prop.${f.key}.h`)}</span>
         </div>
       );
     if (f.key === "motd")
       return (
         <div key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle px-3 py-2.5 md:col-span-2" data-testid="motd-link">
           <span>
-            <span className="block text-sm text-text-primary">{f.label}</span>
-            <span className="block text-xs text-text-secondary">{PROPERTY_HELP[f.key]}</span>
+            <span className="block text-sm text-text-primary">{t(`panel.tools.prop.${f.key}.l`)}</span>
+            <span className="block text-xs text-text-secondary">{t(`panel.tools.prop.${f.key}.h`)}</span>
           </span>
           <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onOpenMotd}><Palette className="h-3.5 w-3.5" /> {t("panel.props.openMotd")}</button>
         </div>
       );
     return (
       <label key={f.key} className="block">
-        <span className="label">{f.label}</span>
-        <input className="input font-mono" value={v} onChange={(e) => set(f.key, e.target.value)} />
-        <span className="mt-1 block text-xs text-text-secondary">{PROPERTY_HELP[f.key]}</span>
+        <span className="label">{t(`panel.tools.prop.${f.key}.l`)}</span>
+        <input dir="ltr" className="input text-start font-mono" value={v} onChange={(e) => set(f.key, e.target.value)} />
+        <span className="mt-1 block text-xs text-text-secondary">{t(`panel.tools.prop.${f.key}.h`)}</span>
       </label>
     );
   };
@@ -248,7 +248,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
                       {cardKeys.length > 0 && <div data-testid={`property-cards-${g.id}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{cardKeys.map((k) => cards[k]())}</div>}
                       {(fieldKeys.length > 0 || g.id === "network") && (
                         <div className="grid gap-5 md:grid-cols-2">
-                          <EnglishOnly className="contents">{fieldKeys.map(field)}</EnglishOnly>
+                          {fieldKeys.map(field)}
                           {g.id === "network" && (
                             <div className="flex items-start gap-3 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2.5" data-testid="prop-locked-server-port">
                               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-text-secondary" />
@@ -273,7 +273,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
         )}
         {canRaw && rawOpened && (
           <div hidden={view !== "raw"}>
-            <EnglishOnly><RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} onDirtyChange={setRawDirty} /></EnglishOnly>
+            <RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} onDirtyChange={setRawDirty} />
           </div>
         )}
       </div>

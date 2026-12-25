@@ -43,7 +43,6 @@ import { GlobalChrome } from "../global-chrome";
 import { useFocusTrap } from "../ui/primitives";
 import { AppScopeProvider } from "../ui/app-scope";
 import { SkipLink } from "../skip-link";
-import { EnglishOnly } from "../english-only";
 import { useT } from "@/components/i18n-provider";
 
 type Props = CtrlProps & { backHref: string; backLabel: string };
@@ -201,45 +200,45 @@ function Panel(props: Props) {
                 {tool === "files" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.files")}>{t("panel.files.sub")}</ToolHeader>
-                    <EnglishOnly><FilesExtras serverId={server.id} onImported={() => setFilesKey((k) => k + 1)} /></EnglishOnly>
+                    <FilesExtras serverId={server.id} onImported={() => setFilesKey((k) => k + 1)} />
                     <FileManager key={filesKey} serverId={server.id} snapshotBlocked={!perms.backups ? t("panel.files.noPerm") : server.backupSlots < 1 ? t("panel.files.noSlots") : null} backupsFull={server.backupSlots > 0 && props.backups.length >= server.backupSlots} />
                   </>
                 )}
-                {tool === "versions" && <EnglishOnly><VersionsTool server={server} /></EnglishOnly>}
-                {tool === "proxy" && <EnglishOnly><ProxySetupTool server={server} isOwner={perms.owner} /></EnglishOnly>}
-                {tool === "world" && <EnglishOnly><WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} /></EnglishOnly>}
+                {tool === "versions" && <VersionsTool server={server} />}
+                {tool === "proxy" && <ProxySetupTool server={server} isOwner={perms.owner} />}
+                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} />}
                 {tool === "properties" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.properties")}>{t("panel.props.sub")}</ToolHeader>
                     <PropertiesEditor server={server} onOpenMotd={() => pick("motd")} canRaw={perms.files} />
                   </>
                 )}
-                {tool === "motd" && <EnglishOnly><MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} /></EnglishOnly>}
-                {tool === "players" && <EnglishOnly><PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} /></EnglishOnly>}
-                {tool === "icon" && <EnglishOnly><ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} /></EnglishOnly>}
-                {tool === "resourcepack" && <EnglishOnly><ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} /></EnglishOnly>}
+                {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
+                {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
+                {tool === "icon" && <ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
+                {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} />}
                 {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} version={server.version} />}
-                {tool === "bedrock" && <EnglishOnly><BedrockTool server={server} canEdit={perms.properties} /></EnglishOnly>}
+                {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
                 {tool === "backups" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.backups")}>{t("panel.backups.sub")}</ToolHeader>
                     <BackupsPanel server={server} backups={props.backups} canBackups={perms.backups} />
                   </>
                 )}
-                {tool === "mctools" && <EnglishOnly><MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} /></EnglishOnly>}
-                {tool === "java" && <EnglishOnly><JavaRuntimeTool server={server} canEdit={perms.properties} /></EnglishOnly>}
+                {tool === "mctools" && <MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} />}
+                {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.properties} />}
                 {tool === "schedules" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.schedules")}>{t("panel.schedules.sub")}</ToolHeader>
-                    <EnglishOnly><ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} /></EnglishOnly>
+                    <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} />
                   </>
                 )}
-                {tool === "profiler" && <EnglishOnly><LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} /></EnglishOnly>}
-                {tool === "activity" && <EnglishOnly><ActivityFeedTool serverId={server.id} /></EnglishOnly>}
+                {tool === "profiler" && <LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} />}
+                {tool === "activity" && <ActivityFeedTool serverId={server.id} />}
                 {tool === "users" && (
                   <>
                     <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.users")}>{t("panel.users.sub")}</ToolHeader>
-                    <EnglishOnly><SubUsersPanel serverId={server.id} subUsers={props.subUsers} /></EnglishOnly>
+                    <SubUsersPanel serverId={server.id} subUsers={props.subUsers} />
                   </>
                 )}
                 {tool === "billing" && (

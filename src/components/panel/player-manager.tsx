@@ -9,6 +9,7 @@ import { getPlayers, playerAction, type PlayerAction } from "@/actions/tools";
 import { listInventoryPlayersAction } from "@/actions/inventory";
 import type { PlayerLists } from "@/lib/players";
 import type { InvPlayer } from "@/lib/player-inventory";
+import { useT } from "@/components/i18n-provider";
 import { InventoryEditor, type EditorPlayer } from "./inventory-editor";
 import { PanelCard, ToolHeader } from "./tool-header";
 
@@ -20,6 +21,7 @@ function Avatar({ name }: { name: string }) {
 }
 
 export function PlayerManagerTool({ serverId, online, running, canManage = true, canOp = true }: { serverId: string; online: string[]; running: boolean; canManage?: boolean; canOp?: boolean }) {
+  const { t, rich } = useT();
   const { run, pending } = useAction();
   const prompt = usePrompt();
   const [tab, setTab] = useState<Tab>("online");
@@ -50,7 +52,7 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
   async function act(action: PlayerAction, player: string) {
     let reason: string | undefined;
     if (action === "ban" || action === "kick") {
-      const r = await prompt({ title: `${action === "ban" ? "Ban" : "Kick"} ${player}`, label: "Reason (optional)", confirmLabel: action === "ban" ? "Ban player" : "Kick player", optional: true, maxLength: 200 });
+      const r = await prompt({ title: t(action === "ban" ? "panel.tools.pl.promptBan" : "panel.tools.pl.promptKick", { name: player }), label: t("panel.tools.pl.reason"), confirmLabel: action === "ban" ? t("panel.tools.pl.banPlayer") : t("panel.tools.pl.kickBtn"), optional: true, maxLength: 200 });
       if (r === null) return;
       reason = r || undefined;
     }
@@ -68,17 +70,16 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
 
   return (
     <div className="space-y-5">
-      <ToolHeader icon={<Users className="h-5 w-5" />} title="Player Manager">
-        See who&apos;s online and manage who can join. <b>Whitelist</b> = only listed players may join (turn it on in Properties). <b>OPs</b> = admins who can use
-        every command. Works even while the server is offline.
+      <ToolHeader icon={<Users className="h-5 w-5" />} title={t("panel.tool.players")}>
+        {rich("panel.tools.pl.sub")}
       </ToolHeader>
       <Tabs
         tabs={[
-          { id: "online", label: `Online (${online.length})` },
-          { id: "whitelist", label: `Whitelist (${lists.whitelist.length})` },
-          { id: "ops", label: `OPs (${lists.ops.length})` },
-          { id: "banned", label: `Banned (${lists.banned.length})` },
-          ...(canInspect ? [{ id: "saved" as const, label: `Saved data (${saved.length})` }] : []),
+          { id: "online", label: t("panel.tools.pl.tabOnline", { n: online.length }) },
+          { id: "whitelist", label: t("panel.tools.pl.tabWhitelist", { n: lists.whitelist.length }) },
+          { id: "ops", label: t("panel.tools.pl.tabOps", { n: lists.ops.length }) },
+          { id: "banned", label: t("panel.tools.pl.tabBanned", { n: lists.banned.length }) },
+          ...(canInspect ? [{ id: "saved" as const, label: t("panel.tools.pl.tabSaved", { n: saved.length }) }] : []),
         ]}
         value={tab}
         onChange={setTab}
@@ -94,20 +95,20 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
               setName("");
             }}
           >
-            <input className="input max-w-xs" value={name} onChange={(e) => setName(e.target.value)} placeholder="Minecraft username" aria-label="Player name" />
+            <input dir="ltr" className="input max-w-xs text-start" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("panel.tools.pl.username")} aria-label={t("panel.tools.pl.nameAria")} />
             <button className="btn-primary" disabled={pending}>
-              <Plus className="h-4 w-4" /> {tab === "whitelist" ? "Add to whitelist" : tab === "ops" ? "Make operator" : "Ban player"}
+              <Plus className="h-4 w-4" /> {tab === "whitelist" ? t("panel.tools.pl.addWhitelist") : tab === "ops" ? t("panel.tools.pl.makeOp") : t("panel.tools.pl.banPlayer")}
             </button>
           </form>
         )}
         {entries.length === 0 ? (
-          <EmptyState icon={<ListChecks className="h-8 w-8" />} title={tab === "online" ? (running ? "Nobody is online right now" : "The server is offline") : tab === "saved" ? "No player has saved data in this world yet" : "This list is empty"} />
+          <EmptyState icon={<ListChecks className="h-8 w-8" />} title={tab === "online" ? (running ? t("panel.tools.pl.emptyOnline") : t("panel.tools.pl.emptyOffline")) : tab === "saved" ? t("panel.tools.pl.emptySaved") : t("panel.tools.pl.emptyList")} />
         ) : (
           <ul className="divide-y divide-border-subtle">
             {entries.map((p) => (
               <li key={p.name} className="flex flex-wrap items-center gap-3 py-2">
                 <Avatar name={p.name} />
-                <span className="flex-1 font-medium text-text-primary">{p.name}</span>
+                <span dir="ltr" className="flex-1 text-start font-medium text-text-primary">{p.name}</span>
                 {p.reason && <span className="text-xs text-text-secondary">{p.reason}</span>}
                 {canInspect && (
                   <button
@@ -115,20 +116,20 @@ export function PlayerManagerTool({ serverId, online, running, canManage = true,
                     data-testid={`inspect-inventory-${p.name}`}
                     onClick={() => inspect(p)}
                     disabled={!p.uuid && !invPlayers?.some((i) => i.name.toLowerCase() === p.name.toLowerCase())}
-                    title="View and edit this player's inventory and ender chest"
+                    title={t("panel.tools.pl.inspectTitle")}
                   >
-                    <Backpack className="h-3.5 w-3.5" /> Inspect inventory
+                    <Backpack className="h-3.5 w-3.5" /> {t("panel.tools.pl.inspect")}
                   </button>
                 )}
                 {tab === "saved" ? null : tab === "online" ? (
                   <div className="flex gap-1">
-                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title="Kick, removes them, they can rejoin"><DoorOpen className="h-3.5 w-3.5" /> Kick</button>}
-                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title="Ban, blocks them from joining"><Ban className="h-3.5 w-3.5" /> Ban</button>}
-                    {canOp && <button className="btn-ghost btn-sm" onClick={() => act("op", p.name)} title="Make operator (admin)"><Crown className="h-3.5 w-3.5" /> OP</button>}
+                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("kick", p.name)} title={t("panel.tools.pl.kickTitle")}><DoorOpen className="h-3.5 w-3.5" /> {t("panel.tools.pl.kick")}</button>}
+                    {canManage && <button className="btn-ghost btn-sm" onClick={() => act("ban", p.name)} title={t("panel.tools.pl.banTitle")}><Ban className="h-3.5 w-3.5" /> {t("panel.tools.pl.ban")}</button>}
+                    {canOp && <button className="btn-ghost btn-sm" onClick={() => act("op", p.name)} title={t("panel.tools.pl.opTitle")}><Crown className="h-3.5 w-3.5" /> {t("panel.tools.pl.op")}</button>}
                   </div>
                 ) : (tab === "ops" ? canOp : canManage) && (
                   <button className="btn-ghost btn-sm" onClick={() => act(removeAction[tab]!, p.name)}>
-                    {tab === "banned" ? <><ShieldOff className="h-3.5 w-3.5" /> Unban</> : <><UserMinus className="h-3.5 w-3.5" /> Remove</>}
+                    {tab === "banned" ? <><ShieldOff className="h-3.5 w-3.5" /> {t("panel.tools.pl.unban")}</> : <><UserMinus className="h-3.5 w-3.5" /> {t("panel.tools.pl.remove")}</>}
                   </button>
                 )}
               </li>

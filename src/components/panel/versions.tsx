@@ -9,11 +9,13 @@ import { BEDROCK_SOFTWARE, JAVA_SOFTWARE, SOFTWARE_INFO, isProxy, versionsFor } 
 import { describeVersionChange } from "@/lib/version-catalog-core";
 import { VersionPicker } from "@/components/version-picker";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
 import type { Software } from "@prisma/client";
 import type { CtrlServer } from "../server/types";
 import { PanelCard, ToolHeader } from "./tool-header";
 
 export function VersionsTool({ server }: { server: CtrlServer }) {
+  const { t, lang } = useT();
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const [software, setSoftware] = useState(server.software as Software);
@@ -26,15 +28,8 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
   const changed = software !== server.software || version !== server.version;
   return (
     <div>
-      <ToolHeader icon={<Layers className="h-5 w-5" />} title="Versions">
-        {proxy ? (
-          <>Switching the proxy version restarts it with the matching Java; your config files are kept. Downgrading is safe for the proxy itself, but check your plugins.</>
-        ) : (
-          <>
-            Pick the server software and Minecraft version. Paper is the best choice for most servers; Fabric/Forge are for mods. Your files are kept, but take a
-            backup first, because worlds can&apos;t be moved back to an older version.
-          </>
-        )}
+      <ToolHeader icon={<Layers className="h-5 w-5" />} title={t("panel.tool.versions")}>
+        {proxy ? t("panel.tools.ver.subProxy") : t("panel.tools.ver.sub")}
       </ToolHeader>
       <PanelCard className="space-y-5">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -48,45 +43,45 @@ export function VersionsTool({ server }: { server: CtrlServer }) {
               className={cn("rounded-xl border p-3 text-start transition", software === sw ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")}
             >
               <div className="font-semibold text-text-primary">{SOFTWARE_INFO[sw].label}</div>
-              <div className="text-xs text-text-secondary">{SOFTWARE_INFO[sw].description}</div>
+              <div className="text-xs text-text-secondary">{t(`panel.tools.ver.sw.${sw}.d`)}</div>
             </button>
           ))}
         </div>
         {proxy && software === "BUNGEECORD" ? (
-          <p className="text-sm text-text-secondary">BungeeCord always runs the newest build, so there is no version to pick.</p>
+          <p className="text-sm text-text-secondary">{t("panel.tools.ver.bungeeNote")}</p>
         ) : proxy ? (
           <div className="space-y-2">
-            <p className="text-sm text-text-secondary">Velocity runs exactly the version you choose. Newer lines need a newer Java; the Java runtime is raised automatically when required.</p>
-            <VersionPicker software={software} value={version} onChange={setVersion} label="Velocity version" currentVersion={software === server.software ? server.version : undefined} />
+            <p className="text-sm text-text-secondary">{t("panel.tools.ver.velocityNote")}</p>
+            <VersionPicker software={software} value={version} onChange={setVersion} label={t("panel.tools.ver.velocityLabel")} lang={lang} currentVersion={software === server.software ? server.version : undefined} />
           </div>
         ) : bedrock ? (
           <label className="block max-w-xs">
-            <span className="label">Minecraft version</span>
-            <select className="input" value={version} onChange={(e) => setVersion(e.target.value)}>
+            <span className="label">{t("panel.tools.ver.mcLabel")}</span>
+            <select dir="ltr" className="input" value={version} onChange={(e) => setVersion(e.target.value)}>
               {versionsFor(software).map((v) => (
                 <option key={v}>{v}</option>
               ))}
             </select>
           </label>
         ) : (
-          <VersionPicker software={software} value={version} onChange={setVersion} label="Minecraft version" currentVersion={software === server.software ? server.version : undefined} />
+          <VersionPicker software={software} value={version} onChange={setVersion} label={t("panel.tools.ver.mcLabel")} lang={lang} currentVersion={software === server.software ? server.version : undefined} />
         )}
         {change.message && (
-          <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-3 py-2 text-sm text-status-pending" data-testid="version-change-warning">{change.message}</p>
+          <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-3 py-2 text-sm text-status-pending" data-testid="version-change-warning">{change.code ? t(`panel.tools.ver.change.${change.code}`, change.vars) : change.message}</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <button
             className="btn-primary"
             disabled={!changed || pending}
             onClick={async () =>
-              (await confirm({ title: `Switch to ${SOFTWARE_INFO[software].label} ${version}?`, body: change.message ? `${change.message} The change is applied the next time the server starts.` : "The change is applied the next time the server starts. Your worlds and files are kept.", confirmLabel: "Apply version", danger: false })) &&
+              (await confirm({ title: t("panel.tools.ver.switchTitle", { name: SOFTWARE_INFO[software].label, version }), body: change.message ? `${change.code ? t(`panel.tools.ver.change.${change.code}`, change.vars) : change.message} ${t("panel.tools.ver.appliedNext")}` : t("panel.tools.ver.appliedKept"), confirmLabel: t("panel.tools.ver.apply"), danger: false })) &&
               run(() => saveStartup(server.id, { jvmPreset: server.jvmPreset, customJvmArgs: server.customJvmArgs ?? "", software, version }))
             }
           >
-            <Save className="h-4 w-4" /> Apply version
+            <Save className="h-4 w-4" /> {t("panel.tools.ver.apply")}
           </button>
           <span className="text-sm text-text-secondary">
-            Current: <span className="text-text-primary">{SOFTWARE_INFO[server.software as Software]?.label} {server.version}</span>
+            {t("panel.tools.ver.current")} <span dir="ltr" className="text-text-primary">{SOFTWARE_INFO[server.software as Software]?.label} {server.version}</span>
           </span>
         </div>
       </PanelCard>
