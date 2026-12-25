@@ -1,16 +1,19 @@
+import { translate, type Lang } from "./i18n-dict";
+import { pluralKey } from "./plural";
+
 /** What a customer's plan includes, in plain words (pure, unit-tested). */
 export type PlanSummaryInput = { ramGb: number; cpuCores: number; storageGb: number; maxPlayers: number | null; backupSlots: number; databases: number };
 
 export type PlanLine = { key: "ram" | "cpu" | "disk" | "players" | "backups" | "databases"; label: string; value: string; hint: string };
 
-export function planLines(s: PlanSummaryInput, backupsUsed: number): PlanLine[] {
-  const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
+export function planLines(s: PlanSummaryInput, backupsUsed: number, lang: Lang = "en"): PlanLine[] {
+  const t = (key: string, vars?: Record<string, string | number>) => translate(lang, key, vars);
   return [
-    { key: "ram", label: "Memory (RAM)", value: `${s.ramGb} GB`, hint: "How much the game can use at once. More RAM means more players and plugins." },
-    { key: "cpu", label: "Processor", value: n(s.cpuCores, "vCPU", "vCPU"), hint: `A vCPU is one slice of the processor. You can use up to ${s.cpuCores * 100}% in total.` },
-    { key: "disk", label: "Storage", value: `${s.storageGb} GB`, hint: "Room for your world, plugins and backups' working files." },
-    { key: "players", label: "Player slots", value: s.maxPlayers ? String(s.maxPlayers) : "Not limited", hint: "The most players that can be online together." },
-    { key: "backups", label: "Backups", value: `${backupsUsed} of ${s.backupSlots} used`, hint: "A backup is a saved copy you can restore." },
-    { key: "databases", label: "Databases", value: s.databases ? n(s.databases, "database", "databases") : "None", hint: "Used by some plugins to store data." },
+    { key: "ram", label: t("plan.ram.l"), value: `${s.ramGb} GB`, hint: t("plan.ram.h") },
+    { key: "cpu", label: t("plan.cpu.l"), value: `${s.cpuCores} vCPU`, hint: t("plan.cpu.h", { pct: s.cpuCores * 100 }) },
+    { key: "disk", label: t("plan.disk.l"), value: `${s.storageGb} GB`, hint: t("plan.disk.h") },
+    { key: "players", label: t("plan.players.l"), value: s.maxPlayers ? String(s.maxPlayers) : t("plan.players.none"), hint: t("plan.players.h") },
+    { key: "backups", label: t("plan.backups.l"), value: t("plan.backups.v", { used: backupsUsed, slots: s.backupSlots }), hint: t("plan.backups.h") },
+    { key: "databases", label: t("plan.db.l"), value: s.databases ? t(pluralKey(lang, "plan.db.n", s.databases), { n: s.databases }) : t("plan.db.none"), hint: t("plan.db.h") },
   ];
 }

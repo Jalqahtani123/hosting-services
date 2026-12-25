@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { AlertTriangle } from "lucide-react";
 import { Modal } from "./primitives";
 import { cn } from "@/lib/utils";
+import { translate, type Lang } from "@/lib/i18n-dict";
+import { resolveUiLang } from "@/lib/page-lang";
 
 export type ConfirmOptions = {
   title: string;
@@ -36,18 +38,23 @@ const PromptCtx = createContext<AskText>(async () => null);
  * Safe destructive-action confirmation. `const confirm = useConfirm(); if (await confirm({...})) …`
  * Replaces window.confirm(): keyboard accessible, Escape cancels, optional typed confirmation.
  */
-export function ConfirmProvider({ children }: { children: ReactNode }) {
+/** `lang` pins the dialog language (English-only islands); without it the language follows the page the dialog opens over. */
+export function ConfirmProvider({ children, lang: forced }: { children: ReactNode; lang?: Lang }) {
+  const [uiLang, setUiLang] = useState<Lang>("en");
+  const t = (key: string) => translate(uiLang, key);
+  const dlg = { dir: uiLang === "ar" ? ("rtl" as const) : ("ltr" as const), lang: uiLang, closeLabel: t("ui.close") };
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const [text, setText] = useState("");
   const resolver = useRef<((v: boolean) => void) | null>(null);
   const ask = useCallback<Ask>((o) => {
     resolver.current?.(false);
     setText("");
+    setUiLang(resolveUiLang(forced));
     setOpts(o);
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;
     });
-  }, []);
+  }, [forced]);
   const close = useCallback((v: boolean) => {
     resolver.current?.(v);
     resolver.current = null;
@@ -59,11 +66,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const askText = useCallback<AskText>((o) => {
     promptResolver.current?.(null);
     setValue(o.defaultValue ?? "");
+    setUiLang(resolveUiLang(forced));
     setPrompt(o);
     return new Promise<string | null>((resolve) => {
       promptResolver.current = resolve;
     });
-  }, []);
+  }, [forced]);
   const closePrompt = useCallback((v: string | null) => {
     promptResolver.current?.(v);
     promptResolver.current = null;
@@ -75,7 +83,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <ConfirmCtx.Provider value={ask}>
       <PromptCtx.Provider value={askText}>
       {children}
-      <Modal open={!!prompt} onClose={() => closePrompt(null)} title={prompt?.title ?? ""}>
+      <Modal open={!!prompt} onClose={() => closePrompt(null)} title={prompt?.title ?? ""} {...dlg}>
         {prompt && (
           <form
             className="space-y-4"
@@ -103,16 +111,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             </label>
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn-ghost" onClick={() => closePrompt(null)}>
-                Cancel
+                {t("ui.cancel")}
               </button>
               <button type="submit" className="btn-primary" disabled={!prompt.optional && !value.trim()} data-testid="prompt-ok">
-                {prompt.confirmLabel ?? "Save"}
+                {prompt.confirmLabel ?? t("ui.save")}
               </button>
             </div>
           </form>
         )}
       </Modal>
-      <Modal open={!!opts} onClose={() => close(false)} title={opts?.title ?? ""}>
+      <Modal open={!!opts} onClose={() => close(false)} title={opts?.title ?? ""} {...dlg}>
         {opts && (
           <form
             className="space-y-4"
@@ -124,22 +132,22 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           >
             <div className="flex gap-3 text-sm text-text-secondary">
               {danger && <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-status-offline" />}
-              <div className="min-w-0 space-y-2">{opts.body ?? "Are you sure?"}</div>
+              <div className="min-w-0 space-y-2">{opts.body ?? t("ui.areYouSure")}</div>
             </div>
             {opts.typed && (
               <label className="block">
                 <span className="label">
-                  Type <span className="font-mono normal-case text-text-primary">{opts.typed}</span> to confirm
+                  {t("ui.typePre")} <bdi dir="ltr" className="font-mono normal-case text-text-primary">{opts.typed}</bdi> {t("ui.typePost")}
                 </span>
-                <input className="input font-mono" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" aria-label="Confirmation text" data-testid="confirm-input" />
+                <input className="input font-mono" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" aria-label={t("ui.confirmText")} data-testid="confirm-input" />
               </label>
             )}
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn-ghost" onClick={() => close(false)}>
-                Cancel
+                {t("ui.cancel")}
               </button>
               <button type="submit" className={cn(danger ? "btn-danger" : "btn-primary")} disabled={!ready} data-testid="confirm-ok">
-                {opts.confirmLabel ?? "Confirm"}
+                {opts.confirmLabel ?? t("ui.confirm")}
               </button>
             </div>
           </form>

@@ -4,12 +4,13 @@ import { translate, type Lang } from "@/lib/i18n-dict";
 
 export const POLICY_UPDATED = "15 December 2026";
 
-export function PolicyPage({ title, children }: { title: string; children: ReactNode }) {
+export function PolicyPage({ title, children, lang = "en" }: { title: string; children: ReactNode; lang?: Lang }) {
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6" data-testid="policy-page">
       <h1 className="display text-2xl sm:text-3xl">{title}</h1>
-      <p className="mt-1 text-sm text-text-secondary">Last updated {POLICY_UPDATED}</p>
+      <p className="mt-1 text-sm text-text-secondary">{translate(lang, "legal.updated", { date: translate(lang, "legal.date") })}</p>
       <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-text-secondary">{children}</div>
+      {lang === "ar" && <p className="mt-10 border-t border-border-subtle pt-4 text-xs text-text-muted" data-testid="legal-ar-note">{translate(lang, "legal.disclaimer")}</p>}
     </article>
   );
 }

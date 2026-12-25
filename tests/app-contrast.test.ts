@@ -64,8 +64,8 @@ describe("app-shell scoped contrast lift", () => {
   });
 
   it("only AppShell and ServerPanel roots carry data-app", () => {
-    expect(read("src/components/app-shell.tsx")).toMatch(/<div className="flex min-h-screen" data-app="">/);
-    expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-bg-canvas text-text-primary" data-app="">/);
+    expect(read("src/components/app-shell.tsx")).toMatch(/<div className="flex min-h-screen" data-app="" dir=\{lang === "ar" \? "rtl" : "ltr"\} lang=\{lang\} data-lang=\{lang\}>/);
+    expect(read("src/components/panel/server-panel.tsx")).toMatch(/<div className="min-h-screen bg-bg-canvas text-text-primary" data-app="" dir=\{dir\} lang=\{lang\} data-lang=\{lang\}>/);
     for (const f of ["src/app/dashboard/layout.tsx", "src/app/dashboard/receipts/[txId]/page.tsx", "src/app/layout.tsx"]) {
       expect(read(f), f).not.toContain("data-app");
     }

@@ -9,6 +9,8 @@ import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { ClientBoot } from "@/components/pwa";
 import { configuredOrigin } from "@/lib/origin";
 import { siteDescription } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n";
+import { I18nProvider } from "@/components/i18n-provider";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-plex-arabic", display: "swap" });
@@ -52,13 +54,15 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const s = await getSettings();
+  const [s, lang] = await Promise.all([getSettings(), getLocale()]);
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${plexArabic.variable} ${jetbrainsMono.variable}`}>
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`${inter.variable} ${plexArabic.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen font-sans antialiased" style={themeVars(s.primaryColor, s.accentColor) as CSSProperties}>
-        <ToastProvider>
-          <ConfirmProvider>{children}</ConfirmProvider>
-        </ToastProvider>
+        <I18nProvider lang={lang}>
+          <ToastProvider>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </ToastProvider>
+        </I18nProvider>
         <ClientBoot />
       </body>
     </html>

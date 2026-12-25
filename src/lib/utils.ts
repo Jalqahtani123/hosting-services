@@ -25,9 +25,15 @@ export function formatBytes(bytes: number): string {
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
-export function timeAgo(date: Date | string): string {
+export function timeAgo(date: Date | string, lang: "en" | "ar" = "en"): string {
   const d = typeof date === "string" ? new Date(date) : date;
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (lang === "ar") {
+    if (s < 60) return `منذ ${s} ث`;
+    if (s < 3600) return `منذ ${Math.floor(s / 60)} د`;
+    if (s < 86400) return `منذ ${Math.floor(s / 3600)} س`;
+    return `منذ ${Math.floor(s / 86400)} ي`;
+  }
   if (s < 60) return `${s}s ago`;
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
@@ -35,6 +41,7 @@ export function timeAgo(date: Date | string): string {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 /** Qatar is UTC+3 all year (no DST), so dates can be formatted deterministically on server and client. */
 const APP_OFFSET_MS = 3 * 60 * 60 * 1000;
 
@@ -44,16 +51,16 @@ function toAppTime(date: Date | string): Date {
 }
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function shortDate(date: Date | string | null | undefined): string {
+export function shortDate(date: Date | string | null | undefined, lang: "en" | "ar" = "en"): string {
   if (!date) return "-";
   const d = toAppTime(date);
-  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return `${pad(d.getUTCDate())} ${(lang === "ar" ? MONTHS_AR : MONTHS)[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
-export function dateTime(date: Date | string | null | undefined): string {
+export function dateTime(date: Date | string | null | undefined, lang: "en" | "ar" = "en"): string {
   if (!date) return "-";
   const d = toAppTime(date);
-  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return `${pad(d.getUTCDate())} ${(lang === "ar" ? MONTHS_AR : MONTHS)[d.getUTCMonth()]}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
 
 /** "4d 18h", "3h 12m", "45m 10s" — used for grace-period deletion countdowns. */
@@ -81,8 +88,8 @@ export function uid(prefix = "id"): string {
 }
 
 /** "15 Dec 2026, 14:05" in Qatar time (UTC+3, deterministic on server and client). */
-export function fullDateTime(date: Date | string | null | undefined): string {
+export function fullDateTime(date: Date | string | null | undefined, lang: "en" | "ar" = "en"): string {
   if (!date) return "-";
   const d = toAppTime(date);
-  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  return `${pad(d.getUTCDate())} ${(lang === "ar" ? MONTHS_AR : MONTHS)[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }

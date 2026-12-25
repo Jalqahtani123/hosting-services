@@ -12,12 +12,16 @@ import { openHoldTicket } from "@/lib/lifecycle";
 import { customerNodeLabel, viewerProvisioner } from "@/lib/customer-safe";
 import { cloudflareConfigured } from "@/lib/dns";
 import { ServerPanel } from "@/components/panel/server-panel";
+import { getLocale, t } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Server control" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: t(await getLocale(), "panel.control") };
+}
 
 export default async function ServerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await requireUser();
+  const lang = await getLocale();
   const access = await getServerAccess(id, user);
   if (!access) notFound();
   const [server, settings, backups, tasks, subUsers, mine, hold, crash] =await Promise.all([
@@ -45,7 +49,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
   return (
     <ServerPanel
       backHref={staffView ? "/admin/servers" : "/dashboard"}
-      backLabel={staffView ? "Back to Admin servers" : "Back to My Services"}
+      backLabel={staffView ? t(lang, "panel.backAdmin") : t(lang, "panel.backServices")}
       server={{
         id: server.id,
         name: server.name,

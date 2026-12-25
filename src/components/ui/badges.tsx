@@ -1,4 +1,8 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
+import { DICT } from "@/lib/i18n-dict";
 
 /** Semantic badge set — one consistent colour per meaning across cards, headers and admin tables. */
 export type SemanticBadgeKind = "OWNER" | "STAFF" | "ACTIVE" | "GRACE" | "SUSPENDED" | "DNS_LIVE" | "POOL" | "CRAFTY";
@@ -15,10 +19,13 @@ const BADGES: Record<SemanticBadgeKind, { label: string; cls: string; title: str
 };
 
 export function SemanticBadge({ kind, className }: { kind: SemanticBadgeKind; className?: string }) {
+  const { t } = useT();
   const b = BADGES[kind];
+  const label = DICT[`badge.${kind}.label`] ? t(`badge.${kind}.label`) : b.label;
+  const title = DICT[`badge.${kind}.title`] ? t(`badge.${kind}.title`) : b.title;
   return (
-    <span data-testid={`badge-${kind.toLowerCase().replace("_", "-")}`} title={b.title} className={cn("badge whitespace-nowrap border text-[10px] font-semibold tracking-wide", b.cls, className)}>
-      {b.label}
+    <span data-testid={`badge-${kind.toLowerCase().replace("_", "-")}`} title={title} className={cn("badge whitespace-nowrap border text-[10px] font-semibold tracking-wide", b.cls, className)}>
+      {label}
     </span>
   );
 }

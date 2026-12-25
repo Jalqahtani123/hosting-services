@@ -77,7 +77,7 @@ export function MotdStudioTool({ serverId, serverName, iconUrl, players, maxPlay
                 <span className="truncate">{serverName}</span>
                 <span className="text-[#AAAAAA]">
                   {players}<span className="text-[#555]">/</span>{maxPlayers || 20}
-                  <span className="ml-2 inline-flex items-end gap-[2px] align-middle">
+                  <span className="ms-2 inline-flex items-end gap-[2px] align-middle">
                     {[3, 5, 7, 9, 11].map((h) => <span key={h} className="w-[3px] bg-[#55FF55]" style={{ height: h }} />)}
                   </span>
                 </span>

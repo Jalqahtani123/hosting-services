@@ -6,6 +6,7 @@ import { browseAddonsAction } from "@/actions/tools";
 import { CATEGORIES, looksLikeLink, type AddonCategory, type ProjectType, type SourceFilter, type SourceProject } from "@/lib/addon-sources";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/primitives";
+import { useT } from "@/components/i18n-provider";
 
 const SOURCES: { id: SourceFilter; label: string }[] = [
   { id: "all", label: "All Sources" },
@@ -24,6 +25,7 @@ export function AddonGrid({
   placeholder: string;
   renderCard: (p: SourceProject) => ReactNode;
 }) {
+  const { t: tr } = useT();
   const [source, setSource] = useState<SourceFilter>("all");
   const [category, setCategory] = useState<AddonCategory>("popular");
   const [query, setQuery] = useState("");
@@ -66,20 +68,20 @@ export function AddonGrid({
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative min-w-0 flex-1">
           {looksLikeLink(query) ? <Link2 className="absolute start-3 top-2.5 h-4 w-4 text-accent-fg" /> : <Search className="absolute start-3 top-2.5 h-4 w-4 text-text-secondary" />}
-          <input className="input ps-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label="Search or paste a Modrinth or CurseForge link" data-testid="addon-search" autoComplete="off" spellCheck={false} />
+          <input className="input ps-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label={tr("panel.addons.searchAria")} data-testid="addon-search" autoComplete="off" spellCheck={false} />
         </div>
-        <div className="inline-flex shrink-0 self-start rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs" role="tablist" aria-label="Source">
+        <div className="inline-flex shrink-0 self-start rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs" role="tablist" aria-label={tr("panel.addons.source")}>
           {SOURCES.map((s) => (
             <button key={s.id} role="tab" aria-selected={source === s.id} data-testid={`addon-source-${s.id}`} onClick={() => setSource(s.id)} className={cn("min-h-8 whitespace-nowrap rounded-md px-3 py-1 font-medium transition", source === s.id ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:text-text-primary")}>
-              {s.label}
+              {s.id === "all" ? tr("panel.addons.allSources") : s.label}
             </button>
           ))}
         </div>
       </div>
       {cats.length > 0 && (
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-thin" role="tablist" aria-label="Category">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-thin" role="tablist" aria-label={tr("panel.addons.category")}>
           {cats.map((c) => (
-            <button key={c.id} role="tab" aria-selected={category === c.id} data-testid={`addon-cat-${c.id}`} onClick={() => setCategory(c.id)} className={pill(category === c.id)}>{c.label}</button>
+            <button key={c.id} role="tab" aria-selected={category === c.id} data-testid={`addon-cat-${c.id}`} onClick={() => setCategory(c.id)} className={pill(category === c.id)}>{tr(`panel.addons.cat.${c.id}`)}</button>
           ))}
         </div>
       )}
@@ -90,8 +92,8 @@ export function AddonGrid({
         {projects?.map((p) => renderCard(p))}
       </div>
       {projects?.length === 0 && !error && (
-        <EmptyState icon={<Search className="h-6 w-6" />} title="Nothing found" testId="addon-empty">
-          Nothing matches this server version. Try another category or source, or paste a project link.
+        <EmptyState icon={<Search className="h-6 w-6" />} title={tr("panel.addons.nothing")} testId="addon-empty">
+          {tr("panel.addons.nothingBody")}
         </EmptyState>
       )}
     </div>

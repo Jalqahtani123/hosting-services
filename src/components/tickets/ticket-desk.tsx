@@ -16,6 +16,7 @@ import { cn, dateTime } from "@/lib/utils";
 import { PAYMENT_PROOFS } from "@/lib/payment-proof";
 import { ImagePicker, uploadTicketImages } from "./image-picker";
 import { useToast } from "@/components/ui/toast";
+import { useT } from "@/components/i18n-provider";
 import { latestCreatedAt, mergeMessages, nextPollDelay, type PendingReply, type ThreadMessage } from "@/lib/ticket-thread";
 
 export type DeskTicket = {
@@ -65,6 +66,7 @@ export function TicketDesk({
   showClosed?: boolean;
 }) {
   const router = useRouter();
+  const { t, lang } = useT();
   const { run, pending } = useAction();
   const [reply, setReply] = useState("");
   const [replyFiles, setReplyFiles] = useState<File[]>([]);
@@ -190,15 +192,15 @@ export function TicketDesk({
     <div className="grid h-[calc(100vh-10rem)] min-h-[32rem] gap-4 lg:grid-cols-[340px_1fr]">
       <div className="card flex min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-border-subtle p-3">
-          <h2 className="text-sm font-medium tracking-tight text-text-primary">{mode === "staff" ? "All tickets" : "My tickets"}</h2>
+          <h2 className="text-sm font-medium tracking-tight text-text-primary">{mode === "staff" ? t("dash.tk.all") : t("dash.tk.mine")}</h2>
           {mode === "staff" && (
-            <div className="flex rounded-lg border border-border-subtle text-xs" role="group" aria-label="View">
-              <span className="rounded-l-lg bg-text-primary/[0.07] px-2 py-1 text-text-primary coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-list" aria-current="true">List</span>
-              <Link href={`${basePath}?view=board`} className="rounded-r-lg px-2 py-1 text-text-secondary hover:bg-text-primary/10 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-board">Board</Link>
+            <div className="flex rounded-lg border border-border-subtle text-xs" role="group" aria-label={t("dash.tk.view")}>
+              <span className="rounded-s-lg bg-text-primary/[0.07] px-2 py-1 text-text-primary coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-list" aria-current="true">{t("dash.tk.list")}</span>
+              <Link href={`${basePath}?view=board`} className="rounded-e-lg px-2 py-1 text-text-secondary hover:bg-text-primary/10 coarse:inline-flex coarse:min-h-11 coarse:items-center" data-testid="view-board">{t("dash.tk.board")}</Link>
             </div>
           )}
           {mode === "user" && (
-            <button className="btn-primary btn-sm min-h-10" onClick={() => setNewOpen(true)} aria-label="New support ticket"><MessageSquarePlus className="h-3.5 w-3.5" /> New</button>
+            <button className="btn-primary btn-sm min-h-10" onClick={() => setNewOpen(true)} aria-label={t("dash.tk.newAria")}><MessageSquarePlus className="h-3.5 w-3.5" /> {t("dash.tk.new")}</button>
           )}
         </div>
         {mode === "staff" && (
@@ -216,26 +218,26 @@ export function TicketDesk({
           </div>
         )}
         <ul className="min-h-0 flex-1 divide-y divide-text-primary/[0.06] overflow-y-auto scrollbar-thin">
-          {tickets.map((t) => (
-            <li key={t.id}>
-              <Link href={`${basePath}?ticket=${t.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-text-primary/5", selected?.id === t.id && "bg-text-primary/[0.07]")}>
+          {tickets.map((tk) => (
+            <li key={tk.id}>
+              <Link href={`${basePath}?ticket=${tk.id}${filter ? `&filter=${filter}` : ""}${archivedQs}`} className={cn("block px-3 py-3 hover:bg-text-primary/5", selected?.id === tk.id && "bg-text-primary/[0.07]")}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-medium text-text-primary">
-                    {t.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-status-offline" aria-label="Urgent" />}
-                    {t.priority === "HIGH" && <Flame className="h-3.5 w-3.5 shrink-0 text-status-pending" aria-label="High priority" />}
-                    <span className="truncate"><span className="num">#{t.id}</span> {t.subject}</span>
+                    {tk.priority === "URGENT" && <Flame className="h-3.5 w-3.5 shrink-0 text-status-offline" aria-label={t("dash.tk.urgent")} />}
+                    {tk.priority === "HIGH" && <Flame className="h-3.5 w-3.5 shrink-0 text-status-pending" aria-label={t("dash.tk.high")} />}
+                    <span className="truncate"><span className="num">#{tk.id}</span> {tk.subject}</span>
                   </span>
-                  <StatusBadge status={t.status} />
+                  <StatusBadge status={tk.status} />
                 </div>
                 <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-text-secondary">
-                  {t.category === "WORLD_BACKUP" && <span className="badge bg-status-offline/15 text-status-offline"><Archive className="h-3 w-3" />World hold</span>}
-                  {mode === "staff" && <span className="truncate">{t.user.name ?? t.user.email}</span>}
-                  <span className="ml-auto shrink-0"><TimeAgo date={t.updatedAt} /></span>
+                  {tk.category === "WORLD_BACKUP" && <span className="badge bg-status-offline/15 text-status-offline"><Archive className="h-3 w-3" />{t("dash.tk.worldHold")}</span>}
+                  {mode === "staff" && <span className="truncate">{tk.user.name ?? tk.user.email}</span>}
+                  <span className="ms-auto shrink-0"><TimeAgo date={tk.updatedAt} /></span>
                 </div>
               </Link>
             </li>
           ))}
-          {tickets.length === 0 && mode === "staff" && <li className="p-6 text-center text-sm text-text-muted">No tickets here.</li>}
+          {tickets.length === 0 && mode === "staff" && <li className="p-6 text-center text-sm text-text-muted">{t("dash.tk.none")}</li>}
         </ul>
       </div>
 
@@ -243,11 +245,11 @@ export function TicketDesk({
         {!selected ? (
           <div className="flex flex-1 items-center justify-center p-6">
             {mode === "user" && tickets.length === 0 ? (
-              <EmptyState testId="empty-support" title="No tickets yet" action={<button className="btn-primary min-h-11" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-4 w-4" /> Open a ticket</button>}>
-                Got a billing problem or a server issue? Open a ticket and we will reply here.
+              <EmptyState testId="empty-support" title={t("dash.board.noTickets")} action={<button className="btn-primary min-h-11" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-4 w-4" /> {t("dash.tk.openOne")}</button>}>
+                {t("dash.tk.emptyBody")}
               </EmptyState>
             ) : (
-              <EmptyState title="Select a ticket">{mode === "user" ? "Or open a new one." : "Pick a ticket from the list to reply."}</EmptyState>
+              <EmptyState title={t("dash.tk.select")}>{mode === "user" ? t("dash.tk.orNew") : t("dash.tk.pick")}</EmptyState>
             )}
           </div>
         ) : (
@@ -264,15 +266,15 @@ export function TicketDesk({
                 <StatusBadge status={liveStatus ?? selected.status} />
                 {mode === "staff" ? (
                   canReply && <>
-                    <select className="input !w-auto !py-1 text-xs" value={selected.priority} onChange={(e) => run(() => setTicketPriority(selected.id, e.target.value as "NORMAL"))} aria-label="Priority">
+                    <select className="input !w-auto !py-1 text-xs" value={selected.priority} onChange={(e) => run(() => setTicketPriority(selected.id, e.target.value as "NORMAL"))} aria-label={t("dash.tk.priority")}>
                       {["NORMAL", "HIGH", "URGENT"].map((s) => <option key={s}>{s}</option>)}
                     </select>
-                    <select className="input !w-auto !py-1 text-xs" value={selected.status} onChange={(e) => run(() => setTicketStatus(selected.id, e.target.value as "OPEN"))} aria-label="Status">
+                    <select className="input !w-auto !py-1 text-xs" value={selected.status} onChange={(e) => run(() => setTicketStatus(selected.id, e.target.value as "OPEN"))} aria-label={t("dash.tk.status")}>
                       {["OPEN", "PENDING", "RESOLVED", "CLOSED"].map((s) => <option key={s}>{s}</option>)}
                     </select>
                   </>
                 ) : (
-                  selected.status !== "CLOSED" && <button className="btn-ghost btn-sm" onClick={() => run(() => closeOwnTicket(selected.id))}>Close ticket</button>
+                  selected.status !== "CLOSED" && <button className="btn-ghost btn-sm" onClick={() => run(() => closeOwnTicket(selected.id))}>{t("dash.tk.close")}</button>
                 )}
               </div>
             </div>
@@ -359,13 +361,13 @@ export function TicketDesk({
                     rows={2}
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
-                    placeholder="Write a reply…"
-                    aria-label="Reply message"
+                    placeholder={t("dash.tk.replyPh")}
+                    aria-label={t("dash.tk.replyAria")}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
                     }}
                   />
-                  <button className="btn-primary" disabled={!reply.trim() && replyFiles.length === 0} aria-label="Send reply"><Send className="h-4 w-4" /></button>
+                  <button className="btn-primary" disabled={!reply.trim() && replyFiles.length === 0} aria-label={t("dash.tk.send")}><Send className="h-4 w-4 rtl:-scale-x-100" /></button>
                 </div>
                 <ImagePicker files={replyFiles} onChange={setReplyFiles} compact />
               </form>
@@ -374,7 +376,7 @@ export function TicketDesk({
         )}
       </div>
 
-      <Modal open={newOpen} onClose={() => setNewOpen(false)} title="Open a support ticket">
+      <Modal open={newOpen} onClose={() => setNewOpen(false)} title={t("dash.tk.modal")}>
         <form
           className="space-y-4"
           onSubmit={async (e) => {
@@ -383,7 +385,7 @@ export function TicketDesk({
             const r = await run(() => createTicket({ subject: draft.subject, category: draft.category as "SUPPORT", body: draft.body, serverId: draft.serverId || null }));
             if (r.ok && r.data) {
               const err = await uploadTicketImages(r.data.id, newFiles);
-              if (err) toast("error", `Ticket opened, but the images were not saved: ${err}. Add them in a reply.`);
+              if (err) toast("error", t("dash.tk.imgFail", { err }));
               setNewOpen(false);
               setDraft({ subject: "", category: "SUPPORT", body: "", serverId: "" });
               setNewFiles([]);
@@ -392,41 +394,41 @@ export function TicketDesk({
             setUploading(false);
           }}
         >
-          <label className="block"><span className="label">Subject</span><input className="input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} required minLength={3} /></label>
+          <label className="block"><span className="label">{t("dash.tk.subject")}</span><input className="input" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} required minLength={3} /></label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="label">Category</span>
+              <span className="label">{t("dash.tk.category")}</span>
               <select className="input" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
-                <option value="SUPPORT">General support</option>
-                <option value="TECHNICAL">Technical issue</option>
-                <option value="BILLING">Billing</option>
+                <option value="SUPPORT">{t("dash.tk.cat.SUPPORT")}</option>
+                <option value="TECHNICAL">{t("dash.tk.cat.TECHNICAL")}</option>
+                <option value="BILLING">{t("dash.tk.cat.BILLING")}</option>
               </select>
             </label>
             <label className="block">
-              <span className="label">Server</span>
+              <span className="label">{t("dash.board.server")}</span>
               <select className="input" value={draft.serverId} onChange={(e) => setDraft({ ...draft, serverId: e.target.value })}>
-                <option value="">None</option>
+                <option value="">{t("dash.tk.noServer")}</option>
                 {servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
           </div>
-          <label className="block"><span className="label">Message</span><textarea className="input min-h-32" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} required minLength={3} /></label>
+          <label className="block"><span className="label">{t("dash.tk.message")}</span><textarea className="input min-h-32" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} required minLength={3} /></label>
           {draft.category === "BILLING" ? (
             <div className="rounded-xl border border-status-pending/30 bg-status-pending/10 p-3 text-sm text-status-pending" data-testid="payment-proof-checklist">
-              <p className="font-semibold">Money taken but no wallet credit? Send all 5 of these:</p>
+              <p className="font-semibold">{t("dash.tk.proofTitle")}</p>
               <ol className="mt-2 list-decimal space-y-1 ps-5 text-status-pending/90">
-                {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}
+                {PAYMENT_PROOFS.map((p, i) => <li key={p}>{lang === "ar" ? t(`legal.proof${i + 1}`) : p}</li>)}
               </ol>
-              <p className="mt-2 text-xs text-status-pending/70">Attach the screenshot below, or paste a link to it in your message. We can&apos;t credit you without all five.</p>
+              <p className="mt-2 text-xs text-status-pending/70">{t("dash.tk.proofNote")}</p>
             </div>
           ) : (
-            <p className="text-xs text-text-muted">Need to add funds? Use Add funds on the Wallet page. Your wallet updates by itself after you pay.</p>
+            <p className="text-xs text-text-muted">{t("dash.tk.addFundsHint")}</p>
           )}
           <div>
-            <span className="label">Screenshots</span>
+            <span className="label">{t("dash.tk.screens")}</span>
             <ImagePicker files={newFiles} onChange={setNewFiles} />
           </div>
-          <button className="btn-primary w-full" disabled={pending || uploading}>{uploading ? "Opening..." : "Open ticket"}</button>
+          <button className="btn-primary w-full" disabled={pending || uploading}>{uploading ? t("dash.tk.opening") : t("dash.tk.openBtn")}</button>
         </form>
       </Modal>
     </div>

@@ -134,7 +134,16 @@ export const TOOL_CRUMB: Record<string, string> = {
   console: "Console", files: "Files", versions: "Versions", world: "World", properties: "Properties", motd: "MOTD", players: "Players",
   icon: "Icon", plugins: "Plugins", bedrock: "Bedrock", backups: "Backups", java: "Java", schedules: "Schedules", profiler: "Profiler", activity: "Activity", users: "Sub-users", billing: "Billing",
 };
-export type Crumb = { label: string; href?: string };
+/** Keys of the built-in crumb labels (each has a `crumb.*` dictionary entry). */
+export const SEGMENT_LABEL_KEYS = Object.keys(SEGMENT_LABEL);
+export const TOOL_CRUMB_KEYS = Object.keys(TOOL_CRUMB);
+/** `labelKey` is set only for built-in labels (path segments and tool names), never for names a customer chose. */
+export type Crumb = { label: string; href?: string; labelKey?: string };
+
+/** Translates a built-in crumb label (path segment or tool name); names of servers, tickets and other ids pass through untouched. */
+export function localizeCrumbLabel(crumb: Crumb, t: (key: string) => string): string {
+  return crumb.labelKey ? t(crumb.labelKey) : crumb.label;
+}
 
 /** Breadcrumbs from the path; an opaque id segment is replaced by `names[id]` (or truncated) when known. */
 export function buildCrumbs(pathname: string, names: Record<string, string> = {}, tool?: string | null): Crumb[] {
@@ -150,8 +159,8 @@ export function buildCrumbs(pathname: string, names: Record<string, string> = {}
     const href = seg === "servers" && segs[0] === "dashboard" ? "/dashboard" : acc;
     // Segments without a page of their own (/admin/users/<id>, /admin/reports) are plain text: linking them 404s on prefetch.
     const noIndex = segs[0] === "admin" && ((segs[1] === "users" && i === 2) || (segs[1] === "reports" && i === 1));
-    crumbs.push({ label, href: (last && !tool) || noIndex ? undefined : href });
+    crumbs.push({ label, href: (last && !tool) || noIndex ? undefined : href, ...(known ? { labelKey: `crumb.${seg}` } : {}) });
   });
-  if (tool && TOOL_CRUMB[tool]) crumbs.push({ label: TOOL_CRUMB[tool] });
+  if (tool && TOOL_CRUMB[tool]) crumbs.push({ label: TOOL_CRUMB[tool], labelKey: `crumb.tool.${tool}` });
   return crumbs;
 }

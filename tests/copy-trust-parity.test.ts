@@ -92,7 +92,8 @@ describe("demo and onboarding", () => {
     expect(read("src/components/demo/demo-chrome.tsx")).toContain("title={why}");
   });
   it("getting-started names the real Start button", () => {
-    expect(read("src/components/dashboard/getting-started.tsx")).toContain("Start button");
+    expect(read("src/components/dashboard/getting-started.tsx")).toContain("dash.gs.step${n}.b");
+    expect(read("src/lib/i18n-app-dash.ts")).toContain("press the Start button");
     expect(read("src/components/panel/header.tsx")).toContain("bg-accent-primary text-accent-text");
   });
   it("a recommended player range never exceeds the plan's slots", () => {

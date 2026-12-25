@@ -43,11 +43,14 @@ import { GlobalChrome } from "../global-chrome";
 import { useFocusTrap } from "../ui/primitives";
 import { AppScopeProvider } from "../ui/app-scope";
 import { SkipLink } from "../skip-link";
+import { EnglishOnly } from "../english-only";
+import { useT } from "@/components/i18n-provider";
 
 type Props = CtrlProps & { backHref: string; backLabel: string };
 
 function Panel(props: Props) {
   const { server, perms } = props;
+  const { t, lang, dir } = useT();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -132,18 +135,18 @@ function Panel(props: Props) {
 
   return (
     <AppScopeProvider>
-    <div className="min-h-screen bg-bg-canvas text-text-primary" data-app="">
-      <SkipLink />
+    <div className="min-h-screen bg-bg-canvas text-text-primary" data-app="" dir={dir} lang={lang} data-lang={lang}>
+      <SkipLink label={t("nav.skip")} />
       <div className="flex">
         <div className="sticky top-0 hidden h-screen shrink-0 lg:block">{rail()}</div>
         {railOpen && (
-          <div ref={railBox} role="dialog" aria-modal="true" aria-label="Server menu" className="fixed inset-0 z-50 flex lg:hidden">
+          <div ref={railBox} role="dialog" aria-modal="true" aria-label={t("panel.menu")} className="fixed inset-0 z-50 flex lg:hidden">
             <div className="rail-in h-full">{rail(() => setRailOpen(false))}</div>
             <div className="fade-in flex-1 bg-bg-canvas/80" onClick={() => setRailOpen(false)} />
           </div>
         )}
         <div className="relative min-w-0 flex-1">
-          <div className="route-bar fixed inset-x-0 top-0 z-40 h-0.5 lg:absolute lg:z-40 overflow-hidden" data-active={navPending} data-testid="route-bar" role="progressbar" aria-hidden={!navPending} aria-label="Loading"><i /></div>
+          <div className="route-bar fixed inset-x-0 top-0 z-40 h-0.5 lg:absolute lg:z-40 overflow-hidden" data-active={navPending} data-testid="route-bar" role="progressbar" aria-hidden={!navPending} aria-label={t("panel.loading")}><i /></div>
           <ServerCrumbs serverId={server.id} serverName={server.name} tool={tool} servers={props.servers} backHref={props.backHref} />
           <PanelHeader
             server={server}
@@ -178,11 +181,11 @@ function Panel(props: Props) {
             )}
             {server.status === "SUSPENDED" && server.billingState !== "GRACE_PERIOD" && (
               <p className="flex items-center gap-2 rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-3 text-sm text-status-pending">
-                <AlertTriangle className="h-4 w-4" /> This server is suspended{server.suspendedReason ? `: ${server.suspendedReason}` : ""}. Contact support for help.
+                <AlertTriangle className="h-4 w-4" /> {t("panel.suspended")}{server.suspendedReason ? <>: <bdi>{server.suspendedReason}</bdi></> : ""}. {t("panel.contactSupport")}
               </p>
             )}
             {server.startupDirty && status !== "SUSPENDED" && status !== "STOPPED" && (
-              <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-2 text-sm text-status-pending">Settings changed, press <b>Restart</b> (or Start) to apply them.</p>
+              <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-2 text-sm text-status-pending">{t("panel.dirty")}</p>
             )}
             {error && tool === "console" && <p className="rounded-xl bg-status-pending/10 px-4 py-2 text-sm text-status-pending">{error}</p>}
             <div className="min-w-0">
@@ -197,51 +200,51 @@ function Panel(props: Props) {
                 )}
                 {tool === "files" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Files">Browse and edit everything on your server. Drag files from your computer to upload; drag files onto folders to move them.</ToolHeader>
-                    <FilesExtras serverId={server.id} onImported={() => setFilesKey((k) => k + 1)} />
-                    <FileManager key={filesKey} serverId={server.id} snapshotBlocked={!perms.backups ? "You need the backups permission to take a snapshot" : server.backupSlots < 1 ? "Your plan has no backup slots, upgrade to enable snapshots" : null} backupsFull={server.backupSlots > 0 && props.backups.length >= server.backupSlots} />
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.files")}>{t("panel.files.sub")}</ToolHeader>
+                    <EnglishOnly><FilesExtras serverId={server.id} onImported={() => setFilesKey((k) => k + 1)} /></EnglishOnly>
+                    <FileManager key={filesKey} serverId={server.id} snapshotBlocked={!perms.backups ? t("panel.files.noPerm") : server.backupSlots < 1 ? t("panel.files.noSlots") : null} backupsFull={server.backupSlots > 0 && props.backups.length >= server.backupSlots} />
                   </>
                 )}
-                {tool === "versions" && <VersionsTool server={server} />}
-                {tool === "proxy" && <ProxySetupTool server={server} isOwner={perms.owner} />}
-                {tool === "world" && <WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} />}
+                {tool === "versions" && <EnglishOnly><VersionsTool server={server} /></EnglishOnly>}
+                {tool === "proxy" && <EnglishOnly><ProxySetupTool server={server} isOwner={perms.owner} /></EnglishOnly>}
+                {tool === "world" && <EnglishOnly><WorldManagerTool serverId={server.id} serverName={server.name} canEdit={perms.properties && perms.destructive && status !== "SUSPENDED"} /></EnglishOnly>}
                 {tool === "properties" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Properties">The main game settings (server.properties). Every option has a short explanation, save, then restart to apply.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.properties")}>{t("panel.props.sub")}</ToolHeader>
                     <PropertiesEditor server={server} onOpenMotd={() => pick("motd")} canRaw={perms.files} />
                   </>
                 )}
-                {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
-                {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
-                {tool === "icon" && <ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
-                {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} />}
+                {tool === "motd" && <EnglishOnly><MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} /></EnglishOnly>}
+                {tool === "players" && <EnglishOnly><PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} /></EnglishOnly>}
+                {tool === "icon" && <EnglishOnly><ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} /></EnglishOnly>}
+                {tool === "resourcepack" && <EnglishOnly><ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} /></EnglishOnly>}
                 {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} version={server.version} />}
-                {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
+                {tool === "bedrock" && <EnglishOnly><BedrockTool server={server} canEdit={perms.properties} /></EnglishOnly>}
                 {tool === "backups" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Backups">A backup is a full copy of your server you can go back to. Create one before big changes; drag a backup onto “Restore Server” to roll back.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.backups")}>{t("panel.backups.sub")}</ToolHeader>
                     <BackupsPanel server={server} backups={props.backups} canBackups={perms.backups} />
                   </>
                 )}
-                {tool === "mctools" && <MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} />}
-                {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.properties} />}
+                {tool === "mctools" && <EnglishOnly><MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} /></EnglishOnly>}
+                {tool === "java" && <EnglishOnly><JavaRuntimeTool server={server} canEdit={perms.properties} /></EnglishOnly>}
                 {tool === "schedules" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Schedules">Automatic jobs, nightly restarts keep servers fast, scheduled backups keep worlds safe, and timed messages remind players.</ToolHeader>
-                    <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} />
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.schedules")}>{t("panel.schedules.sub")}</ToolHeader>
+                    <EnglishOnly><ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} /></EnglishOnly>
                   </>
                 )}
-                {tool === "profiler" && <LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} />}
-                {tool === "activity" && <ActivityFeedTool serverId={server.id} />}
+                {tool === "profiler" && <EnglishOnly><LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} /></EnglishOnly>}
+                {tool === "activity" && <EnglishOnly><ActivityFeedTool serverId={server.id} /></EnglishOnly>}
                 {tool === "users" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Sub-users">Give friends or staff access to this panel with only the permissions they need.</ToolHeader>
-                    <SubUsersPanel serverId={server.id} subUsers={props.subUsers} />
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.users")}>{t("panel.users.sub")}</ToolHeader>
+                    <EnglishOnly><SubUsersPanel serverId={server.id} subUsers={props.subUsers} /></EnglishOnly>
                   </>
                 )}
                 {tool === "billing" && (
                   <>
-                    <ToolHeader icon={<Icon className="h-5 w-5" />} title="Billing & Domain">When your server renews, the auto-renew setting, your wallet, and your server&apos;s name and custom domain.</ToolHeader>
+                    <ToolHeader icon={<Icon className="h-5 w-5" />} title={t("panel.tool.billing")}>{t("panel.billing.sub")}</ToolHeader>
                     <PlanCard server={server} backupsUsed={props.backups.length} />
                     <BillingPanel server={server} currency={props.currency} walletBalance={props.walletBalance} domainSuffix={props.domainSuffix} canSettings={perms.settings} canBilling={perms.billing} isStaff={perms.staff} canFiles={perms.files && perms.destructive} />
                   </>

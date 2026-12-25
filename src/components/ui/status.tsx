@@ -1,4 +1,8 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
+import { DICT } from "@/lib/i18n-dict";
 
 const COLORS: Record<string, string> = {
   RUNNING: "bg-status-online/10 text-status-online border-status-online/25",
@@ -23,11 +27,12 @@ const COLORS: Record<string, string> = {
 };
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
+  const { t } = useT();
   const pulse = status === "STARTING" || status === "INSTALLING" || status === "PENDING";
   return (
     <span className={cn("badge border", COLORS[status] ?? COLORS.STOPPED, className)}>
       <span className={cn("h-1.5 w-1.5 rounded-full bg-current", pulse && "status-dot-pulse")} />
-      {status.charAt(0) + status.slice(1).toLowerCase()}
+      {DICT[`status.${status}`] ? t(`status.${status}`) : status.charAt(0) + status.slice(1).toLowerCase()}
     </span>
   );
 }

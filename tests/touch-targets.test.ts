@@ -60,8 +60,8 @@ describe("offenders carry coarse-only tap-size classes", () => {
   it("dashboard overview links and drag handle", () => {
     const board = read("src/components/dashboard/dashboard-board.tsx");
     expect(board).not.toContain("touch-target");
-    expect(board).toMatch(/coarse:min-h-11[^>]*>Full ledger/);
-    expect(board).toMatch(/coarse:min-h-11[^>]*>Support desk/);
+    expect(board).toMatch(/coarse:min-h-11[^>]*>\{t\("dash.board.fullLedger"\)\}/);
+    expect(board).toMatch(/coarse:min-h-11[^>]*>\{t\("dash.board.supportDesk"\)\}/);
     expect(board).toMatch(/num coarse:inline-flex coarse:min-h-11/);
     const dnd = read("src/components/dnd.tsx");
     expect(dnd).toContain("coarse:min-h-11 coarse:min-w-11");

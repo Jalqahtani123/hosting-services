@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DICT } from "@/lib/i18n-dict";
+import { DICT, translate } from "@/lib/i18n-dict";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const en = Object.entries(DICT).map(([k, v]) => [k, (v as { en: string }).en] as const);
@@ -19,8 +19,10 @@ describe("wording consistency (EN)", () => {
     expect(DICT["topup.intro.bank"].en).toContain("open a website ticket with your Order Code");
   });
   it("customer-facing components use the standard casing", () => {
-    expect(read("src/components/wallet/topup-button.tsx")).toContain("Add funds / Top up");
-    expect(read("src/components/tickets/ticket-desk.tsx")).toContain("Use Add funds on the Wallet page");
+    expect(read("src/components/wallet/topup-button.tsx")).toContain('t("wallet.addFunds")');
+    expect(translate("en", "wallet.addFunds")).toBe("Add funds / Top up");
+    expect(read("src/components/tickets/ticket-desk.tsx")).toContain('t("dash.tk.addFundsHint")');
+    expect(translate("en", "dash.tk.addFundsHint")).toContain("Use Add funds on the Wallet page");
     for (const f of ["src/components/tickets/ticket-desk.tsx", "src/components/wallet/topup-button.tsx", "src/components/panel/grace-banner.tsx"]) {
       expect(read(f), f).not.toMatch(/Add Funds|Top-Up|Top Up/);
     }

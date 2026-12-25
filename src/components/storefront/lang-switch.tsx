@@ -6,7 +6,7 @@ import { Languages } from "lucide-react";
 import { waitForLang } from "@/lib/wait-for-lang";
 import type { Lang } from "@/lib/i18n-dict";
 
-const rendered = () => document.querySelector("[data-storefront]")?.getAttribute("data-lang");
+const rendered = () => document.querySelector("[data-storefront], [data-lang]")?.getAttribute("data-lang");
 const stored = (): Lang | null => (/(?:^|; )lang=(ar|en)(?:;|$)/.exec(document.cookie)?.[1] as Lang | undefined) ?? null;
 
 /**
@@ -16,7 +16,7 @@ const stored = (): Lang | null => (/(?:^|; )lang=(ar|en)(?:;|$)/.exec(document.c
  * re-rendered with router.refresh(); if the wrapper still shows another language it retries once, and reloads as a last
  * resort. A click during a refresh only changes the cookie; the running loop converges on the newest value.
  */
-export function LangSwitch({ lang }: { lang: Lang }) {
+export function LangSwitch({ lang, variant = "storefront" }: { lang: Lang; variant?: "storefront" | "app" }) {
   const router = useRouter();
   const running = useRef(false);
   const alive = useRef(true);
@@ -64,11 +64,11 @@ export function LangSwitch({ lang }: { lang: Lang }) {
     <button
       type="button"
       data-testid="lang-switch"
-      className="btn-sand-ghost btn-sm max-[380px]:px-2!"
+      className={variant === "app" ? "btn-ghost btn-sm max-sm:h-11 max-sm:px-2!" : "btn-sand-ghost btn-sm max-[380px]:px-2!"}
       aria-label={next === "ar" ? "التبديل إلى العربية" : "Switch to English"}
       onClick={onClick}
     >
-      <Languages className="h-4 w-4 rtl:max-[400px]:hidden" />
+      <Languages className={variant === "app" ? "h-4 w-4 max-sm:hidden" : "h-4 w-4 rtl:max-[400px]:hidden"} />
       <span className={lang === "en" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>EN</span>
       <span className="text-border-strong" aria-hidden>|</span>
       <span className={lang === "ar" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>عربي</span>

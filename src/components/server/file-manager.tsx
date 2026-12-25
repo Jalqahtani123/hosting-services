@@ -18,6 +18,7 @@ import { BATCH_MAX_BYTES, CHUNK_THRESHOLD_BYTES } from "@/lib/upload-rules";
 import { uploadChunked, uploadWithProgress } from "@/lib/upload-client";
 import type { FileEntry } from "@/lib/files";
 import { cn, dateTime, formatBytes } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
 
 const EDITABLE = /\.(ya?ml|json|properties|txt|toml|cfg|conf|log|sk|ini|mcmeta|md)$/i;
 
@@ -30,6 +31,7 @@ function parent(p: string) {
 }
 
 export function FileManager({ serverId, snapshotBlocked = null, backupsFull = false }: { serverId: string; /** why Snapshot is unavailable (no permission, no backup slots), or null */ snapshotBlocked?: string | null; backupsFull?: boolean }) {
+  const { t, lang } = useT();
   const toast = useToast();
   const confirm = useConfirm();
   const prompt = usePrompt();
@@ -95,19 +97,19 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
 
   function togglePinHere() {
     const r = togglePin(pins, dir);
-    if (r.reason === "invalid") return toast("error", "Open a folder first, the top level can't be pinned");
-    if (r.reason === "full") return toast("error", `You can pin up to ${MAX_PINS} folders, unpin one first`);
+    if (r.reason === "invalid") return toast("error", t("panel.fm.pinTop"));
+    if (r.reason === "full") return toast("error", t("panel.fm.pinMax", { n: MAX_PINS }));
     savePins(r.pins);
   }
 
   async function snapshot() {
     // With every slot used, a new backup replaces the oldest unlocked one: say so before doing it.
-    if (backupsFull && !(await confirm({ title: "Replace your oldest backup?", body: "All your backup slots are in use. Taking this snapshot deletes the oldest backup that is not locked. Lock the ones you want to keep in Backups.", confirmLabel: "Take snapshot" }))) return;
+    if (backupsFull && !(await confirm({ title: t("panel.fm.replaceTitle"), body: t("panel.fm.replaceBody"), confirmLabel: t("panel.fm.takeSnapshot") }))) return;
     setSnapshotting(true);
     const name = snapshotName();
     const res = await backupCreate(serverId, name);
     setSnapshotting(false);
-    if (res.ok) toast("success", `Snapshot saved as “${name}”`);
+    if (res.ok) toast("success", t("panel.fm.snapshotSaved", { name }));
     else toast("error", res.error);
   }
 
@@ -175,7 +177,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
 
   async function dropped(dt: DataTransfer) {
     const { files, truncated } = await collectDroppedFiles(dt);
-    if (truncated) toast("error", "That is a lot of files, only the first 5000 were uploaded");
+    if (truncated) toast("error", t("panel.fm.tooMany"));
     void uploadFiles(files);
   }
 
@@ -185,10 +187,10 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
     setExtracting(null);
     const body = res ? ((await res.json().catch(() => ({}))) as { error?: string; count?: number }) : {};
     if (res?.ok) {
-      toast("success", `Extracted ${body.count ?? 0} files from ${file.slice(file.lastIndexOf("/") + 1)}`);
+      toast("success", t("panel.fm.extracted", { n: body.count ?? 0, name: file.slice(file.lastIndexOf("/") + 1) }));
       setExtractable((z) => z.filter((x) => x !== file));
       void load();
-    } else toast("error", body.error ?? "Could not extract that .zip");
+    } else toast("error", body.error ?? t("panel.fm.extractFail"));
   }
 
   async function open(entry: FileEntry) {
@@ -205,7 +207,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
     const res = await writeFile(serverId, editor.path, editor.content);
     setSaving(false);
     if (res.ok) {
-      toast("success", "Saved");
+      toast("success", t("panel.fm.saved"));
       setEditor({ ...editor, original: editor.content });
     } else toast("error", res.error);
   }
@@ -215,7 +217,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
     if (r.ok) {
       if (r.message) toast("success", r.message);
       void load();
-    } else toast("error", r.error ?? "Failed");
+    } else toast("error", r.error ?? t("err.failed"));
   }
 
   function onDragStart(e: DragStartEvent) {
@@ -265,15 +267,15 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
           <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-bg-canvas/95 text-text-primary" role="status" data-testid="file-drop-overlay">
             <div className="m-3 flex h-[calc(100%-1.5rem)] w-[calc(100%-1.5rem)] flex-col items-center justify-center rounded-xl border-2 border-dashed border-border-strong bg-bg-elevated">
               <UploadCloud className="h-12 w-12" />
-              <div className="mt-2 px-3 text-center font-semibold">Drop files or whole folders into {dir}</div>
-              <div className="mt-1 px-3 text-center text-xs text-text-primary">.jar plugins and mods, .zip worlds, folders keep their structure</div>
+              <div className="mt-2 px-3 text-center font-semibold">{t("panel.fm.drop")} <bdi dir="ltr">{dir}</bdi></div>
+              <div className="mt-1 px-3 text-center text-xs text-text-primary">{t("panel.fm.dropSub")}</div>
             </div>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle p-3">
-          <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm" aria-label="Breadcrumb">
+          <nav className="flex flex-1 flex-wrap items-center gap-1 text-sm" aria-label={t("shell.breadcrumb")} dir="ltr">
             <Droppable id="dir:/" className="rounded-lg">
-              <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-text-secondary hover:bg-bg-elevated"><Home className="h-4 w-4" /> root</button>
+              <button onClick={() => setDir("/")} className="flex items-center gap-1 rounded-lg px-2 py-1 text-text-secondary hover:bg-bg-elevated"><Home className="h-4 w-4" /> {t("panel.fm.root")}</button>
             </Droppable>
             {crumbs.map((c, i) => {
               const p = "/" + crumbs.slice(0, i + 1).join("/");
@@ -288,14 +290,14 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             })}
           </nav>
           <div className="flex flex-wrap gap-1.5">
-            <button className="btn-ghost btn-sm" onClick={() => load()} title="Refresh"><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /></button>
-            <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New folder", label: "Folder name", confirmLabel: "Create folder" }); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> Folder</button>
-            <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: "New file", label: "File name", placeholder: "config.yml", confirmLabel: "Create file" }); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> File</button>
-            <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> Upload</button>
+            <button className="btn-ghost btn-sm" onClick={() => load()} title={t("panel.fm.refresh")} aria-label={t("panel.fm.refresh")}><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /></button>
+            <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: t("panel.fm.newFolder"), label: t("panel.fm.folderName"), confirmLabel: t("panel.fm.createFolder") }); if (n) await act(() => createFolder(serverId, dir, n)); }}><FolderPlus className="h-3.5 w-3.5" /> {t("panel.fm.folder")}</button>
+            <button className="btn-ghost btn-sm" onClick={async () => { const n = await prompt({ title: t("panel.fm.newFile"), label: t("panel.fm.fileName"), placeholder: "config.yml", confirmLabel: t("panel.fm.createFile") }); if (n) { await act(() => writeFile(serverId, join(dir, n), "")); setEditor({ path: join(dir, n), content: "", original: "" }); } }}><FilePlus className="h-3.5 w-3.5" /> {t("panel.fm.file")}</button>
+            <button className="btn-primary btn-sm" onClick={() => fileInput.current?.click()}><Upload className="h-3.5 w-3.5" /> {t("panel.fm.upload")}</button>
             <input ref={fileInput} type="file" multiple hidden onChange={(e) => { void uploadFiles(Array.from(e.target.files ?? []).map((file) => ({ file, path: null }))); e.target.value = ""; }} />
             {selected.size > 0 && (
-              <button className="btn-danger btn-sm" onClick={async () => (await confirm({ title: `Delete ${selected.size} item(s)?`, body: "Deleted files cannot be recovered unless you have a backup.", confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [...selected]))}>
-                <Trash2 className="h-3.5 w-3.5" /> Delete ({selected.size})
+              <button className="btn-danger btn-sm" onClick={async () => (await confirm({ title: t("panel.fm.deleteN", { n: selected.size }), body: t("panel.fm.deleteBody"), confirmLabel: t("panel.fm.delete") })) && act(() => deleteFiles(serverId, [...selected]))}>
+                <Trash2 className="h-3.5 w-3.5" /> {t("panel.fm.delete")} ({selected.size})
               </button>
             )}
           </div>
@@ -305,12 +307,12 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             onClick={togglePinHere}
             disabled={dir === "/"}
             aria-pressed={isPinned(pins, dir)}
-            title={dir === "/" ? "Open a folder to pin it" : isPinned(pins, dir) ? "Unpin this folder" : "Pin this folder"}
+            title={dir === "/" ? t("panel.fm.pinOpen") : isPinned(pins, dir) ? t("panel.fm.unpinThis") : t("panel.fm.pinThis")}
             className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border px-2.5 sm:min-h-8 disabled:opacity-40", isPinned(pins, dir) ? "border-status-pending/40 bg-status-pending/10 text-status-pending" : "border-border-subtle text-text-secondary hover:bg-bg-elevated")}
           >
-            <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? "Pinned" : "Pin folder"}
+            <Star className={cn("h-3.5 w-3.5", isPinned(pins, dir) && "fill-current")} /> {isPinned(pins, dir) ? t("panel.fm.pinned") : t("panel.fm.pin")}
           </button>
-          {pins.length === 0 && <span className="text-text-secondary">Pinned folders show up here</span>}
+          {pins.length === 0 && <span className="text-text-secondary">{t("panel.fm.pinnedHere")}</span>}
           <SortableContext items={pins.map((p) => `pin:${p}`)} strategy={horizontalListSortingStrategy}>
             {pins.map((p) => (
               <SortableItem key={p} id={`pin:${p}`} className="inline-flex">
@@ -318,23 +320,23 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                   <span className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-bg-elevated text-accent-fg" : "bg-bg-elevated text-text-secondary")}>
                     <DragHandle {...h} className="max-sm:hidden" />
                     <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-s-md px-2.5 py-1 font-mono hover:bg-bg-elevated" title={p}>{p}</button>
-                    <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-e-md px-2 py-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>
+                    <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-e-md px-2 py-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" aria-label={t("panel.fm.unpinP", { p })} title={t("panel.fm.unpin")}><X className="h-3 w-3" /></button>
                     <MoveButtons axis="horizontal" label={p} canBack={pins.indexOf(p) > 0} canForward={pins.indexOf(p) < pins.length - 1} onBack={() => savePins(moveByOffset(pins, p, -1))} onForward={() => savePins(moveByOffset(pins, p, 1))} className="ms-1" />
                   </span>
                 )}
               </SortableItem>
             ))}
           </SortableContext>
-          <span className="ms-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Auto-extract .zip uploads</span>} /></span>
+          <span className="ms-auto"><Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">{t("panel.fm.autoExtract")}</span>} /></span>
         </div>
         {uploads.map((u) => (
-          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-4 py-2 text-xs", u.error && "bg-status-offline/5")} role="progressbar" aria-label={`${u.error ? "Failed" : "Uploading"} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
+          <div key={u.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle px-4 py-2 text-xs", u.error && "bg-status-offline/5")} role="progressbar" aria-label={`${u.error ? t("panel.fm.failed") : t("panel.fm.uploading")} ${u.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(u.progress * 100)} data-testid="upload-row" data-state={u.error ? "error" : "uploading"}>
             {u.error ? <X className="h-3.5 w-3.5 text-status-offline" /> : <Loader2 className="h-3.5 w-3.5 animate-spin text-text-primary motion-reduce:animate-none" />}
-            <span className="min-w-0 flex-1 truncate sm:flex-none sm:max-w-[40%]">{u.error ? "Failed" : "Uploading"} {u.name}</span>
+            <span className="min-w-0 flex-1 truncate sm:flex-none sm:max-w-[40%]">{u.error ? t("panel.fm.failed") : t("panel.fm.uploading")} <bdi dir="ltr">{u.name}</bdi></span>
             {u.error ? (
               <>
                 <span className="min-w-0 flex-1 text-status-offline">{u.error}</span>
-                <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setUploads((x) => x.filter((y) => y.id !== u.id))} aria-label={`Dismiss ${u.name}`}>Dismiss</button>
+                <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setUploads((x) => x.filter((y) => y.id !== u.id))} aria-label={`${t("panel.fm.dismiss")} ${u.name}`}>{t("panel.fm.dismiss")}</button>
               </>
             ) : (
               <>
@@ -347,22 +349,22 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
         {extractable.map((z) => (
           <div key={z} className="flex flex-wrap items-center gap-3 border-b border-border-subtle bg-bg-elevated px-4 py-2 text-xs" data-testid="extract-offer">
             <FolderOpen className="h-3.5 w-3.5 text-text-primary" />
-            <span className="min-w-0 flex-1 truncate">Uploaded <span className="font-mono">{z}</span>, unpack it here?</span>
+            <span className="min-w-0 flex-1 truncate">{t("panel.fm.uploadedZip")} <bdi dir="ltr" className="font-mono">{z}</bdi>{t("panel.fm.unpackHere")}</span>
             <button className="btn-primary btn-sm min-h-11 sm:min-h-0" disabled={extracting === z} onClick={() => void extractZip(z)}>
-              {extracting === z ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Extract .zip
+              {extracting === z ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} {t("panel.fm.extract")}
             </button>
-            <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setExtractable((x) => x.filter((y) => y !== z))} aria-label={`Dismiss ${z}`}>Dismiss</button>
+            <button className="btn-ghost btn-sm min-h-11 sm:min-h-0" onClick={() => setExtractable((x) => x.filter((y) => y !== z))} aria-label={`${t("panel.fm.dismiss")} ${z}`}>{t("panel.fm.dismiss")}</button>
           </div>
         ))}
         <div className="table-scroll">
           <table className="data-table">
             <thead>
               <tr>
-                <th className="w-8"><input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? new Set() : new Set(entries.map((e) => e.path)))} aria-label="Select all" /></th>
-                <th>Name</th>
-                <th className="w-28">Size</th>
-                <th className="hidden w-40 sm:table-cell">Modified</th>
-                <th className="w-32 text-end">Actions</th>
+                <th className="w-8"><input type="checkbox" checked={allChecked} onChange={() => setSelected(allChecked ? new Set() : new Set(entries.map((e) => e.path)))} aria-label={t("panel.fm.selectAll")} /></th>
+                <th>{t("panel.fm.name")}</th>
+                <th className="w-28">{t("panel.fm.size")}</th>
+                <th className="hidden w-40 sm:table-cell">{t("panel.fm.modified")}</th>
+                <th className="w-32 text-end">{t("panel.fm.actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -380,12 +382,12 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                 const row = (
                   <div className="flex items-center gap-2">
                     {e.isDir ? <Folder className="h-4 w-4 shrink-0 text-status-pending" /> : <File className="h-4 w-4 shrink-0 text-text-secondary" />}
-                    <button onClick={() => open(e)} className={cn("truncate text-start", e.isDir || EDITABLE.test(e.name) ? "text-text-primary hover:text-text-primary" : "text-text-secondary")}>{e.name}</button>
+                    <button onClick={() => open(e)} className={cn("truncate text-start", e.isDir || EDITABLE.test(e.name) ? "text-text-primary hover:text-text-primary" : "text-text-secondary")}><bdi>{e.name}</bdi></button>
                   </div>
                 );
                 return (
                   <tr key={e.path} className={cn(selected.has(e.path) && "bg-bg-elevated")}>
-                    <td><input type="checkbox" checked={selected.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={`Select ${e.name}`} /></td>
+                    <td><input type="checkbox" checked={selected.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={t("panel.fm.select", { name: e.name })} /></td>
                     <td>
                       {e.isDir ? (
                         <Droppable id={`dir:${e.path}`} className="rounded-lg">
@@ -396,29 +398,29 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
                       )}
                     </td>
                     <td className="font-mono text-xs text-text-secondary">{e.isDir ? "-" : formatBytes(e.size)}</td>
-                    <td className="hidden text-xs text-text-secondary sm:table-cell">{dateTime(e.modifiedAt)}</td>
+                    <td className="hidden text-xs text-text-secondary sm:table-cell">{dateTime(e.modifiedAt, lang)}</td>
                     <td className="text-end">
                       <div className="inline-flex gap-1">
-                        {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" onClick={() => open(e)} title="Edit"><Pencil className="h-3.5 w-3.5" /></button>}
-                        {!e.isDir && <a className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title="Download"><Download className="h-3.5 w-3.5" /></a>}
-                        <button className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" title="Rename" onClick={async () => { const n = await prompt({ title: "Rename", label: "New name", defaultValue: e.name, confirmLabel: "Rename" }); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
-                        <button className="rounded p-1.5 text-text-secondary hover:bg-status-offline/20 hover:text-status-offline" title="Delete" onClick={async () => (await confirm({ title: `Delete ${e.name}?`, body: e.isDir ? "The folder and everything inside it is removed." : undefined, confirmLabel: "Delete" })) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
+                        {!e.isDir && EDITABLE.test(e.name) && <button className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" onClick={() => open(e)} title={t("panel.fm.edit")} aria-label={t("panel.fm.edit")}><Pencil className="h-3.5 w-3.5" /></button>}
+                        {!e.isDir && <a className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" href={`/api/servers/${serverId}/files/download?path=${encodeURIComponent(e.path)}`} title={t("panel.fm.download")} aria-label={t("panel.fm.download")}><Download className="h-3.5 w-3.5" /></a>}
+                        <button className="rounded p-1.5 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" title={t("panel.fm.rename")} aria-label={t("panel.fm.rename")} onClick={async () => { const n = await prompt({ title: t("panel.fm.rename"), label: t("panel.fm.newName"), defaultValue: e.name, confirmLabel: t("panel.fm.rename") }); if (n && n !== e.name) await act(() => renameFile(serverId, e.path, join(dir, n))); }}><span className="text-xs">Aa</span></button>
+                        <button className="rounded p-1.5 text-text-secondary hover:bg-status-offline/20 hover:text-status-offline" title={t("panel.fm.delete")} aria-label={t("panel.fm.delete")} onClick={async () => (await confirm({ title: t("panel.fm.deleteName", { name: e.name }), body: e.isDir ? t("panel.fm.deleteFolderBody") : undefined, confirmLabel: t("panel.fm.delete") })) && act(() => deleteFiles(serverId, [e.path]))}><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                     </td>
                   </tr>
                 );
               })}
               {!loading && entries.length === 0 && (
-                <tr><td colSpan={5} className="py-10 text-center text-text-secondary">This folder is empty, drag files here to upload.</td></tr>
+                <tr><td colSpan={5} className="py-10 text-center text-text-secondary">{t("panel.fm.empty")}</td></tr>
               )}
             </tbody>
           </table>
         </div>
-        <p className="border-t border-border-subtle px-4 py-2 text-xs text-text-secondary">Tip: drag a file or folder onto another folder (or a breadcrumb) to move it.</p>
+        <p className="border-t border-border-subtle px-4 py-2 text-xs text-text-secondary">{t("panel.fm.tip")}</p>
       </div>
       <DragOverlay>{dragging && <div className="card flex items-center gap-2 px-3 py-2 text-sm">{dragging.isDir ? <Folder className="h-4 w-4 text-status-pending" /> : <File className="h-4 w-4" />}{dragging.name}</div>}</DragOverlay>
       <Modal open={!!editor} onClose={async () => {
-        if (editor && editor.content !== editor.original && !(await confirm({ title: "Discard unsaved changes?", confirmLabel: "Discard" }))) return;
+        if (editor && editor.content !== editor.original && !(await confirm({ title: t("panel.fm.discardTitle"), confirmLabel: t("panel.fm.discard") }))) return;
         setEditor(null);
       }} title={editor?.path ?? ""} wide>
         {editor && (
@@ -443,12 +445,12 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
               }}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-text-secondary">{editor.content !== editor.original ? "Unsaved changes · Ctrl+S to save" : "Saved"}</span>
+              <span className="text-xs text-text-secondary">{editor.content !== editor.original ? t("panel.fm.unsaved") : t("panel.fm.saved")}</span>
               <div className="flex gap-2">
-                <button className="btn-ghost" disabled={snapshotting || !!snapshotBlocked} onClick={() => void snapshot()} title={snapshotBlocked ?? "Back up the whole server first, so you can undo this edit"} data-testid="editor-snapshot">
-                  {snapshotting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} Snapshot
+                <button className="btn-ghost" disabled={snapshotting || !!snapshotBlocked} onClick={() => void snapshot()} title={snapshotBlocked ?? t("panel.fm.snapshotHint")} data-testid="editor-snapshot">
+                  {snapshotting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} {t("panel.fm.snapshot")}
                 </button>
-                <button className="btn-primary" disabled={saving} onClick={save}><Save className="h-4 w-4" /> Save</button>
+                <button className="btn-primary" disabled={saving} onClick={save}><Save className="h-4 w-4" /> {t("ui.save")}</button>
               </div>
             </div>
           </div>
