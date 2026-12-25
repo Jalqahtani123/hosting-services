@@ -33,12 +33,12 @@ export function DiagnosisSteps({ d, lang = "en" }: { d: Diagnosis; lang?: Lang }
         <p id={headId} className="text-xs font-semibold text-text-primary">{dxUi(lang, "steps")}</p>
         <span className="text-xs text-text-secondary" role="status">{dxUi(lang, "progress", { done: ticked.length, total: steps.length })}</span>
       </div>
-      <ol className="mt-1 list-decimal space-y-0.5 ps-5 marker:text-text-secondary" aria-labelledby={headId}>
+      <ol role="list" className="mt-1 list-none space-y-0.5 [counter-reset:step]" aria-labelledby={headId}>
         {steps.map((s) => {
           const text = dxStep(lang, d, s);
           const on = ticked.includes(s.id);
           return (
-            <li key={s.id} className="text-xs text-text-secondary">
+            <li key={s.id} className="relative ps-6 text-xs text-text-secondary [counter-increment:step] before:absolute before:left-0 rtl:before:left-auto rtl:before:right-0 before:top-1 coarse:before:top-3.5 before:text-text-secondary before:content-[counter(step)'.'] before:[direction:ltr] before:[unicode-bidi:isolate]">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-1 coarse:min-h-11">
                   <input type="checkbox" className="h-4 w-4 shrink-0 accent-accent-primary" checked={on} onChange={() => toggle(s.id)} data-testid={`diagnosis-step-${d.id}-${s.id}`} />

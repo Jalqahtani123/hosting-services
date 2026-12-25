@@ -186,10 +186,10 @@ export const READONLY_TABS: Partial<Record<DemoTabId, RoTab>> = {
         title: r("sec.billing"),
         rows: [
           { label: r("k.plan"), value: BILLING_PLAN.label },
-          { label: r("k.price"), value: BILLING_PLAN.price },
+          { label: r("k.price"), value: k(r("money"), { amount: BILLING_PLAN.price.replace(" QAR", "") }) },
           { label: r("k.renews"), value: "2025-02-14" },
           { label: r("k.autorenew"), value: k(r("on")) },
-          { label: r("k.wallet"), value: "125.00 QAR" },
+          { label: r("k.wallet"), value: k(r("money"), { amount: "125.00" }) },
           { label: r("k.address"), value: "demo-smp.driftpvp.fun" },
         ],
       },

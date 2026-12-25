@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppScope } from "./app-scope";
+import { FadeScroller } from "./fade-scroller";
 
 /** A switch always needs an accessible name: pass a visible `label` (wired via aria-labelledby) and/or an `ariaLabel`. */
 export type ToggleName = { label: ReactNode; ariaLabel?: string } | { label?: ReactNode; ariaLabel: string };
@@ -227,13 +228,17 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div role="tablist" className="snap-tabs max-w-full min-w-0 rounded-xl border border-border-subtle bg-bg-surface p-1">
+    <FadeScroller
+      role="tablist"
+      wrapperClassName="max-w-full min-w-0 overflow-hidden rounded-xl border border-border-subtle bg-bg-surface [&>span]:from-bg-surface"
+      className="snap-tabs p-1"
+    >
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className="tab-pill">
           {t.label}
         </button>
       ))}
-    </div>
+    </FadeScroller>
   );
 }
 

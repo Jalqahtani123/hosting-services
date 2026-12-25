@@ -156,7 +156,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             <input className="input !py-1.5 ps-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
           </div>
           {CONSOLE_FILTERS.map(({ id, label }) => (
-            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-11 sm:min-h-8 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>
+            <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-8 coarse:min-h-11 coarse:min-w-11 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>
               {label}{" "}
               {id !== "all" && counts[id] > 0 && (
                 <span className={cn("ms-1 rounded px-1 tabular-nums", id === "errors" ? "bg-status-offline/20 text-status-offline" : id === "warnings" ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{counts[id]}</span>
