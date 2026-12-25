@@ -66,3 +66,24 @@ describe("account sessions list", async () => {
     expect(h).toContain("Sign out session: Chrome on Windows, last active");
   });
 });
+
+describe("render semantics", async () => {
+  const { Tabs } = await vi.importActual<typeof import("@/components/ui/primitives")>("@/components/ui/primitives");
+  const { DiagnosisSteps } = await import("@/components/panel/diagnosis-view");
+  it("Tabs keeps tablist/tab roles and an inert aria-hidden fade", () => {
+    const h = renderToStaticMarkup(createElement(Tabs, { tabs: [{ id: "a", label: "A" }, { id: "b", label: "B" }], value: "a", onChange: () => {} }));
+    expect(h).toContain('role="tablist"');
+    expect((h.match(/role="tab"/g) ?? []).length).toBe(2);
+    expect(h).toContain('aria-selected="true"');
+    expect(h).toContain('aria-selected="false"');
+    const fades = h.match(/<span aria-hidden[^>]*>/g) ?? [];
+    expect(fades.length).toBe(2);
+    for (const f of fades) expect(f).toContain("pointer-events-none");
+  });
+  it("DiagnosisSteps renders a list with explicit list semantics", () => {
+    const d = { id: "oom", steps: [{ id: "s1" }, { id: "s2" }] } as never;
+    const h = renderToStaticMarkup(createElement(DiagnosisSteps, { d }));
+    expect(h).toContain('<ol role="list"');
+    expect((h.match(/<li /g) ?? []).length).toBeGreaterThanOrEqual(1);
+  });
+});
