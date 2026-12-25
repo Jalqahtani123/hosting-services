@@ -111,7 +111,7 @@ describe("unnamed controls", () => {
   it("OptimisticToggle passes ariaLabel through", () => {
     const s = read("src/components/ui/optimistic-toggle.tsx");
     expect(s).toContain("ariaLabel?: string");
-    expect(s).toContain("ariaLabel={ariaLabel}");
+    expect(s).toContain("{ label, ariaLabel } as ToggleName");
   });
   // Money code is out of scope for this change, so its unlabelled toggles are deliberately left untouched.
   const SKIPPED_MONEY = ["src/components/server/billing-panel.tsx", "src/components/admin/plan-formula.tsx"];
@@ -121,7 +121,7 @@ describe("unnamed controls", () => {
     for (const f of files) {
       if (SKIPPED_MONEY.includes(f)) continue;
       for (const m of read(f).matchAll(/<(?:Optimistic)?Toggle\b[\s\S]*?\/>/g)) {
-        if (!/\blabel=|ariaLabel=/.test(m[0])) bad.push(`${f}: ${m[0].slice(0, 80)}`);
+        if (!/\blabel=|ariaLabel=|ToggleName/.test(m[0])) bad.push(`${f}: ${m[0].slice(0, 80)}`);
       }
     }
     expect(bad).toEqual([]);

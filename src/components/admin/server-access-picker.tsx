@@ -86,7 +86,7 @@ export function ServerAccessPicker({ value, onChange, disabled, presetLabel = "S
                           </span>
                         </span>
                         <span data-testid={`server-access-pick-${s.id}`} className="shrink-0 [&>label]:min-h-11">
-                          <Toggle checked={on} disabled={disabled} onChange={(v) => onChange(toggleServerCard(value, allIds, s.id, v))} label={on ? "Allow" : "Deny"} />
+                          <Toggle checked={on} disabled={disabled} onChange={(v) => onChange(toggleServerCard(value, allIds, s.id, v))} label={on ? "Allow" : "Deny"} ariaLabel={`${on ? "Allow" : "Deny"} ${s.name}`} />
                         </span>
                       </li>
                     );

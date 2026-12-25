@@ -199,7 +199,7 @@ export function TicketDesk({
             </div>
           )}
           {mode === "user" && (
-            <button className="btn-primary btn-sm min-h-10" onClick={() => setNewOpen(true)}><MessageSquarePlus className="h-3.5 w-3.5" /> New</button>
+            <button className="btn-primary btn-sm min-h-10" onClick={() => setNewOpen(true)} aria-label="New support ticket"><MessageSquarePlus className="h-3.5 w-3.5" /> New</button>
           )}
         </div>
         {mode === "staff" && (

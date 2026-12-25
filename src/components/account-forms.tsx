@@ -26,9 +26,9 @@ export function AccountForms({ user, providers }: { user: { name: string; email:
       <form onSubmit={keep(profileAction)} className="card card-pad space-y-4">
         <h2 className="font-semibold text-text-primary">Profile</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block"><span className="label">Name</span><input className="input" name="name" defaultValue={user.name} required /></label>
+          <label className="block"><span className="label">Name</span><input className="input" name="name" autoComplete="name" defaultValue={user.name} required /></label>
           <label className="block"><span className="label">Email</span><input className="input opacity-60" value={user.email} disabled /></label>
-          <label className="block"><span className="label">Discord username</span><input className="input" name="discord" defaultValue={user.discord} /></label>
+          <label className="block"><span className="label">Discord username</span><input className="input" name="discord" autoComplete="off" defaultValue={user.discord} /></label>
           <label className="block"><span className="label">Avatar URL</span><input className="input" name="image" defaultValue={user.image} placeholder="https://…" /></label>
         </div>
         <div className="flex items-center gap-3"><button className="btn-primary" disabled={p1}>Save profile</button><Msg s={p} /></div>

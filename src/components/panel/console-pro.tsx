@@ -135,12 +135,12 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               </button>
             ))}
           </div>
-          <button className={cn(iconBtn, showFilters && "text-accent-primary")} onClick={() => setShowFilters((v) => !v)} title="Search & filters"><Filter className="h-4 w-4" /></button>
-          <button className={cn(iconBtn, paused && "text-status-pending")} onClick={togglePause} aria-pressed={paused} data-testid="console-pause" title={paused ? "Resume auto-scroll" : "Pause auto-scroll, new lines keep arriving"}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
-          <button className={cn(iconBtn, rawSystem && "text-accent-primary")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
-          <button className={iconBtn} onClick={download} title="Download visible log"><Download className="h-4 w-4" /></button>
-          <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)"><Trash2 className="h-4 w-4" /></button>
-          <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+          <button className={cn(iconBtn, showFilters && "text-accent-primary")} onClick={() => setShowFilters((v) => !v)} title="Search & filters" aria-label="Search & filters"><Filter className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, paused && "text-status-pending")} onClick={togglePause} aria-pressed={paused} aria-label="Pause auto-scroll" data-testid="console-pause" title={paused ? "Resume auto-scroll" : "Pause auto-scroll, new lines keep arriving"}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
+          <button className={cn(iconBtn, rawSystem && "text-accent-primary")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} aria-label="Raw system logs" data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={download} title="Download visible log" aria-label="Download visible log"><Download className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)" aria-label="Clear the view"><Trash2 className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
         </div>
       </div>
       {diagOpen && <DiagnoseCard serverId={serverId} lines={diagLines} locks={locks} onTool={onTool} onClose={() => setDiagOpen(false)} />}

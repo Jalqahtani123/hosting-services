@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useToast } from "./toast";
 import { createPortal } from "react-dom";
 import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppScope } from "./app-scope";
 
-export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode; disabled?: boolean; ariaLabel?: string }) {
+/** A switch always needs an accessible name: pass a visible `label` (wired via aria-labelledby) and/or an `ariaLabel`. */
+export type ToggleName = { label: ReactNode; ariaLabel?: string } | { label?: ReactNode; ariaLabel: string };
+
+export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean } & ToggleName) {
+  const labelId = useId();
   return (
     <label className={cn("inline-flex cursor-pointer items-center gap-3 select-none", disabled && "opacity-50")}>
       <button
@@ -15,13 +19,14 @@ export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { chec
         role="switch"
         aria-checked={checked}
         aria-label={ariaLabel}
+        aria-labelledby={!ariaLabel && label ? labelId : undefined}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cn("glass-switch touch-target relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-accent-primary" : "bg-border-strong")}
       >
         <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text" : "bg-text-primary/80")} />
       </button>
-      {label && <span className="text-sm text-text-primary">{label}</span>}
+      {label && <span id={labelId} className="text-sm text-text-primary">{label}</span>}
     </label>
   );
 }
@@ -189,6 +194,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
   const [mounted, setMounted] = useState(false);
   const appScope = useAppScope();
   const box = useRef<HTMLElement>(null);
+  const titleId = useId();
   useEffect(() => setMounted(true), []);
   useFocusTrap(open, box, onClose);
   if (!mounted) return null;
@@ -199,6 +205,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
         ref={box}
         role="dialog"
         aria-modal={open}
+        aria-labelledby={titleId}
         aria-hidden={!open}
         className={cn(
           "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col glass-elevated lg-sheet rounded-none border-y-0 border-r-0 transition-[transform,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
@@ -206,7 +213,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
         )}
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
-          <div className="display text-lg">{title}</div>
+          <div id={titleId} className="display text-lg">{title}</div>
           <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
