@@ -50,7 +50,7 @@ export function ServerCard({ server, domainSuffix, handle, quick = true }: { ser
   ];
 
   return (
-    <div className="card lift group p-4 border-border-strong" data-testid="server-card">
+    <div className="card lift group min-w-0 p-4 border-border-strong" data-testid="server-card">
       <div className="flex items-start gap-2">
         {handle}
         <div className="min-w-0 flex-1">
