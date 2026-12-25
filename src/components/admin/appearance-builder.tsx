@@ -138,7 +138,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                 <p className="text-xs text-text-secondary">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
                 <div className="flex shrink-0 rounded-lg border border-border-subtle p-0.5 text-xs" role="group" aria-label="Content language">
                   {(["en", "ar"] as const).map((l) => (
-                    <button key={l} className={cn("rounded-lg px-2 py-1", editLang === l ? "bg-brand text-accent-text" : "text-text-secondary")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
+                    <button key={l} className={cn("coarse:min-h-11 coarse:min-w-11 rounded-lg px-2 py-1", editLang === l ? "bg-brand text-accent-text" : "text-text-secondary")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
                   ))}
                 </div>
               </div>
@@ -154,9 +154,9 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                               {SECTION_LABELS[s.type]}
                               <ChevronDown className={cn("h-4 w-4 text-text-secondary transition", open === s.id && "rotate-180")} />
                             </button>
-                            <button className="rounded p-1 text-text-secondary hover:text-text-primary" onClick={() => setSections(sections.map((x) => (x.id === s.id ? { ...x, visible: !x.visible } : x)))} title={s.visible ? "Hide" : "Show"}>{s.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>
-                            <button className="rounded p-1 text-text-secondary hover:text-text-primary" onClick={() => { const i = sections.findIndex((x) => x.id === s.id); const copy = { ...s, id: uid("sec"), props: structuredClone(s.props) }; setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]); }} title="Duplicate"><Copy className="h-4 w-4" /></button>
-                            <button className="rounded p-1 text-text-secondary hover:text-status-offline" onClick={async () => { if (await confirm({ title: `Remove ${SECTION_LABELS[s.type]}?`, body: "The section disappears from the storefront once you publish.", confirmLabel: "Remove section" })) setSections(sections.filter((x) => x.id !== s.id)); }} title="Remove"><Trash2 className="h-4 w-4" /></button>
+                            <button className="rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center text-text-secondary hover:text-text-primary" onClick={() => setSections(sections.map((x) => (x.id === s.id ? { ...x, visible: !x.visible } : x)))} title={s.visible ? "Hide" : "Show"}>{s.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>
+                            <button className="rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center text-text-secondary hover:text-text-primary" onClick={() => { const i = sections.findIndex((x) => x.id === s.id); const copy = { ...s, id: uid("sec"), props: structuredClone(s.props) }; setSections([...sections.slice(0, i + 1), copy, ...sections.slice(i + 1)]); }} title="Duplicate"><Copy className="h-4 w-4" /></button>
+                            <button className="rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center text-text-secondary hover:text-status-offline" onClick={async () => { if (await confirm({ title: `Remove ${SECTION_LABELS[s.type]}?`, body: "The section disappears from the storefront once you publish.", confirmLabel: "Remove section" })) setSections(sections.filter((x) => x.id !== s.id)); }} title="Remove"><Trash2 className="h-4 w-4" /></button>
                           </div>
                           {open === s.id &&
                             (editLang === "ar" ? (

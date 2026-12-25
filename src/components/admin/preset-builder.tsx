@@ -178,7 +178,7 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                               {KIND_ICON[item.kind]}
                               <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary" title={item.name}>{item.name}</span>
                               <span className="hidden max-w-[40%] truncate font-mono text-[11px] text-text-secondary sm:inline">{item.modrinth ? `modrinth:${item.modrinth}` : item.url ? "url" : item.path}</span>
-                              <button className="shrink-0 rounded p-1 text-text-secondary hover:text-status-offline" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
+                              <button className="shrink-0 rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center text-text-secondary hover:text-status-offline" onClick={() => setDraft({ ...draft, items: draft.items.filter((x) => x.id !== item.id) })} aria-label="Remove"><X className="h-4 w-4" /></button>
                             </div>
                             {item.kind === "CONFIG" && (
                               <div className="mt-2 space-y-1 pl-8">
@@ -243,10 +243,10 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
             </div>
             <div className="mb-2 flex gap-1">
               {(["ALL", "PLUGIN", "MOD", "CONFIG"] as const).map((k) => (
-                <button key={k} onClick={() => setFilter(k)} className={cn("rounded-lg px-2 py-0.5 text-xs", filter === k ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated")}>{k}</button>
+                <button key={k} onClick={() => setFilter(k)} className={cn("coarse:min-h-11 coarse:min-w-11 rounded-lg px-2 py-0.5 text-xs", filter === k ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated")}>{k}</button>
               ))}
             </div>
-            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto scrollbar-thin">
+            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden scrollbar-thin">
               {palette.map((item) => {
                 const custom = library.some((l) => l.id === item.id);
                 return (
@@ -260,10 +260,10 @@ export function PresetBuilder({ presets: initial, library: initialLibrary }: { p
                         </span>
                       </div>
                     </Draggable>
-                    <button className="shrink-0 rounded p-1 text-text-secondary hover:text-text-primary" onClick={() => addItem(item)} aria-label={`Add ${item.name}`}><Plus className="h-4 w-4" /></button>
+                    <button className="shrink-0 rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center text-text-secondary hover:text-text-primary" onClick={() => addItem(item)} aria-label={`Add ${item.name}`}><Plus className="h-4 w-4" /></button>
                     {custom && (
                       <button
-                        className="shrink-0 rounded p-1 text-text-secondary hover:text-status-offline"
+                        className="shrink-0 rounded p-1 coarse:inline-flex coarse:min-h-11 coarse:min-w-11 coarse:items-center coarse:justify-center text-text-secondary hover:text-status-offline"
                         onClick={async () => {
                           const next = library.filter((l) => l.id !== item.id);
                           const r = await run(() => saveLibrary(next), { refresh: false });
