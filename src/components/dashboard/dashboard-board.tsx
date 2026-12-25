@@ -195,7 +195,7 @@ export function DashboardBoard(props: Props) {
               <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                 {ids.map((sid) =>
                   byId[sid] ? (
-                    <SortableItem key={sid} id={`srv:${sid}`}>
+                    <SortableItem key={sid} id={`srv:${sid}`} className="min-w-0">
                       {(h) => (
                         <ServerCard
                           server={byId[sid]}
@@ -443,7 +443,7 @@ function QuickConsole({ servers, handle }: { servers: DashServer[]; handle: Reac
       handle={handle}
       action={
         servers.length > 0 && (
-          <select className="input !w-auto !py-1 text-xs" value={serverId ?? ""} onChange={(e) => setServerId(e.target.value)} aria-label="Server">
+          <select className="input !w-auto min-w-0 max-w-[45%] !py-1 text-xs" value={serverId ?? ""} onChange={(e) => setServerId(e.target.value)} aria-label="Server">
             {servers.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
