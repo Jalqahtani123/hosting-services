@@ -10,7 +10,6 @@ const lin = (c: number) => {
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 };
 const lum = ([r, g, b]: Rgb) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-const blend = (fg: Rgb, a: number, bg: Rgb): Rgb => [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a)) as Rgb;
 const ratio = (fg: Rgb, bg: Rgb) => {
   const [a, b] = [lum(fg), lum(bg)];
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
@@ -19,7 +18,6 @@ const hex = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2),
 
 const MUTED = hex("#7d8696");
 const SECONDARY = hex("#9ca3af");
-const WHITE: Rgb = [255, 255, 255];
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];

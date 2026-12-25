@@ -4,7 +4,6 @@
  * (`Count` byte + `Damage` + `tag`). Edits preserve every unknown field of the file and of untouched items.
  */
 import {
-  SLOT_OFFHAND,
   isValidSlot,
   isValidItemId,
   itemDisplayName,

@@ -41,7 +41,6 @@ export function TicketDesk({
   selected,
   messages,
   currency,
-  isAdmin,
   canReply = true,
   canArchive = true,
   basePath,

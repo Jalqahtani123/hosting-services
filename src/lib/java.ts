@@ -3,19 +3,6 @@
 export const JAVA_VERSIONS = [25, 21, 17, 8] as const;
 export type JavaVersion = (typeof JAVA_VERSIONS)[number];
 
-function parse(v: string): number[] {
-  return v.split(".").map((n) => Number(n) || 0);
-}
-
-function atLeast(v: string, min: string): boolean {
-  const a = parse(v);
-  const b = parse(min);
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
-  }
-  return true;
-}
-
 /**
  * Minimum Java per Minecraft line, matching Mojang's own `javaVersion.majorVersion` in each version's package JSON
  * (verified live: 1.12.2 / 1.16.5 -> 8, 1.17.1 -> 16, 1.20.4 -> 17, 1.21.11 -> 21, 26.4.1 -> 25).
