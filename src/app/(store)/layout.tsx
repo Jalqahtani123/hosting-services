@@ -39,7 +39,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
                 {session.user.role !== "USER" && (
                   <Link href="/admin" className="btn-sand-ghost btn-sm hidden sm:inline-flex">{t(lang, "nav.admin")}</Link>
                 )}
-                <Link href="/dashboard" className="btn-sand btn-sm whitespace-nowrap">{t(lang, "nav.dashboard")}</Link>
+                <Link href="/dashboard" className="btn-sand btn-sm whitespace-nowrap max-[400px]:px-2!">{t(lang, "nav.dashboard")}</Link>
               </>
             ) : (
               <>

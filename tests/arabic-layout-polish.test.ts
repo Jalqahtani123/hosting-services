@@ -20,6 +20,7 @@ describe("arabic storefront layout polish (source pins)", () => {
   it("tightens the RTL header below 380px so the wordmark never collides with the actions", () => {
     const layout = read("src/app/(store)/layout.tsx");
     expect(layout).toContain("max-[380px]:px-3");
+    expect(layout).toContain("btn-sand btn-sm whitespace-nowrap max-[400px]:px-2!");
     expect(layout).toContain("max-[380px]:px-2!");
     expect(read("src/components/storefront/lang-switch.tsx")).toContain("max-[380px]:px-2!");
   });
