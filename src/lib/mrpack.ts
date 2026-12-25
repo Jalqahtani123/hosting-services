@@ -2,6 +2,7 @@ import zlib from "node:zlib";
 import path from "node:path";
 import { ZIP_MAX_ENTRIES, ZIP_MAX_ENTRY_BYTES, ZIP_MAX_TOTAL_BYTES } from "./dnd-helpers";
 import { MRPACK_FILE_HOSTS, checkDownloadUrl } from "./addon-sources";
+import { isClientOnlyPath, loaderFromCurseManifest, loaderFromDependencies, type PackInfo, type PackLoader } from "./modpack-compat";
 
 /** Minimal in-memory ZIP reader and Modrinth modpack (.mrpack) index parser (pure, unit-tested). */
 
@@ -78,7 +79,7 @@ function parseZip(buf: Buffer): ZipEntry[] {
 }
 
 export type MrpackFile = { path: string; url: string; size: number; sha1: string | null };
-export type MrpackPlan = { name: string; mcVersion: string | null; files: MrpackFile[]; overrides: { path: string; entry: ZipEntry }[] };
+export type MrpackPlan = { name: string; mcVersion: string | null; loader: PackLoader | null; loaderVersion: string | null; files: MrpackFile[]; skipped: number; overrides: { path: string; entry: ZipEntry }[] };
 
 /** A relative path that stays inside the server folder, or null. */
 export function safeRelPath(p: string): string | null {
@@ -98,10 +99,14 @@ export function planMrpack(buf: Buffer): MrpackPlan {
     files?: { path: string; hashes?: { sha1?: string }; downloads?: string[]; fileSize?: number; env?: { server?: string } }[];
   };
   const files: MrpackFile[] = [];
+  let skipped = 0;
   for (const f of j.files ?? []) {
     const rel = safeRelPath(f.path ?? "");
     if (!rel) throw new Error("The modpack contains an unsafe file path");
-    if (f.env?.server === "unsupported") continue;
+    if (f.env?.server === "unsupported") {
+      skipped++;
+      continue;
+    }
     const url = (f.downloads ?? []).find((d) => checkDownloadUrl(d, [""], MRPACK_FILE_HOSTS).ok);
     if (!url) throw new Error(`${rel} has no download from an allowed host`);
     files.push({ path: rel, url, size: Number(f.fileSize) || 0, sha1: f.hashes?.sha1 ?? null });
@@ -112,7 +117,22 @@ export function planMrpack(buf: Buffer): MrpackPlan {
     if (!m) continue;
     const rel = safeRelPath(m[1]);
     if (!rel) throw new Error("The modpack contains an unsafe file path");
+    if (isClientOnlyPath(rel)) {
+      skipped++;
+      continue;
+    }
     overrides.push({ path: rel, entry: e });
   }
-  return { name: j.name ?? "modpack", mcVersion: j.dependencies?.minecraft ?? null, files, overrides };
+  return { name: j.name ?? "modpack", mcVersion: j.dependencies?.minecraft ?? null, ...loaderFromDependencies(j.dependencies), files, skipped, overrides };
+}
+
+/** The loader and Minecraft version of a CurseForge pack zip from its manifest.json; empty when it has none or it is unreadable. */
+export function curseZipInfo(buf: Buffer): PackInfo {
+  try {
+    const m = readZip(buf).find((e) => e.name === "manifest.json");
+    if (m) return loaderFromCurseManifest(JSON.parse(m.data().toString("utf8")));
+  } catch {
+    /* extraction reports a broken zip with a clearer message */
+  }
+  return { loader: null, loaderVersion: null, mcVersion: null };
 }

@@ -21,6 +21,8 @@ import { logActivity } from "@/lib/activity";
 import { JAVA_VERSIONS, checkJava } from "@/lib/java";
 import { isProxy } from "@/lib/minecraft";
 import { audit } from "@/lib/audit";
+import { getLocale, t } from "@/lib/i18n";
+import { InstallError, installMessage } from "@/lib/modpack-compat";
 import { offlineUuid } from "@/lib/uuid";
 import { formatUuid, isValidMcName } from "@/lib/player-lookup";
 import { SAVE_SETTLE_MS, clampWarning, restartSteps, type RestartStep } from "@/lib/restart-plan";
@@ -205,13 +207,21 @@ export async function installAddon(serverId: string, slug: string, versionId?: s
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "files");
     if (!SLUG_RE.test(slug)) return fail("Invalid project");
+    if (server.software === "VANILLA") return fail(t(await getLocale(), "addon.err.vanilla"));
     if (versionId !== undefined && !/^[A-Za-z0-9]{6,16}$/.test(versionId)) return fail("Invalid version");
     if ((source !== undefined && !["modrinth", "curseforge"].includes(source)) || (projectType !== undefined && !TYPES.includes(projectType))) return fail("Invalid project");
     if (source === "curseforge" || projectType === "modpack") {
-      const done = await installProject(server, { source: source ?? "modrinth", projectType: projectType ?? "mod", ref: slug, versionId });
-      await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file: done.file, source, projectType });
+      const lang = await getLocale();
+      let done;
+      try {
+        done = await installProject(server, { source: source ?? "modrinth", projectType: projectType ?? "mod", ref: slug, versionId });
+      } catch (err) {
+        if (err instanceof InstallError) return fail(t(lang, err.key, err.vars));
+        throw err;
+      }
+      await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file: done.file, source, projectType, installed: done.installed, skipped: done.skipped });
       revalidatePath(page(serverId));
-      return ok(undefined, `Installed ${done.file}${done.exact ? "" : " (no build for this exact Minecraft version, the closest one was used)"}, restart the server to load it`);
+      return ok(undefined, installMessage(lang, done));
     }
     const file = await installModrinth(server, slug, versionId);
     await audit(user.id, "server.tool", { type: "server", id: serverId }, { tool: "addon.install", slug, file, versionId });

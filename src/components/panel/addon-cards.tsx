@@ -100,11 +100,12 @@ export function AddonCard({
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} {t("panel.addons.uninstall")}
           </button>
         ) : (
-          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}
+          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" && !busy ? t("modpack.tip") : undefined}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {busy && projectType === "modpack" ? t("modpack.installing") + "…" : installLabel}
           </button>
         )}
       </div>
+      {busy && projectType === "modpack" && <p className="text-xs text-accent-fg" role="status" data-testid="modpack-busy">{t("modpack.busy")}</p>}
       {preview && (
         <AddonPreview
           project={project}
