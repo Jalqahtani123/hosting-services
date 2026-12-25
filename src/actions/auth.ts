@@ -6,7 +6,10 @@ import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
 import { z } from "zod";
 import { auth, signIn, signOut } from "@/auth";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { clientIp } from "@/lib/client-ip";
+import { getLocale } from "@/lib/i18n";
+import { checkAuthThrottle, reserveAuthAttempt, throttleMessage, type AuthReservation, type AuthScope } from "@/lib/auth-throttle";
 import { sessionCookieClears } from "@/lib/session-cookies";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
@@ -18,6 +21,23 @@ import { fail, ok, safe, type ActionResult } from "@/lib/action";
 import { isReservedAccountEmail } from "@/lib/account-deletion";
 
 const passwordSchema = z.string().min(8, "Password must be at least 8 characters").max(128);
+
+/** Throttle identity for this request: the (spoofable) client IP plus the normalised email, so rotating headers can't dodge the email limit. */
+async function throttleIds(email?: string): Promise<{ ip: string; email: string }> {
+  let ip: string | null = null;
+  try {
+    ip = clientIp(await headers());
+  } catch {
+    ip = null;
+  }
+  return { ip: ip ?? "unknown", email: (email ?? "").trim().toLowerCase() };
+}
+
+/** Books one attempt up front. A blocked key returns the localized "too many attempts" failure; otherwise the reservation to release on success. */
+async function reserve(scope: AuthScope, ids: { ip: string; email: string }): Promise<{ blocked: ActionResult; attempt?: undefined } | { blocked?: undefined; attempt: AuthReservation }> {
+  const attempt = reserveAuthAttempt(scope, ids);
+  return attempt.blocked ? { blocked: fail(throttleMessage(await getLocale(), attempt.retryAfterSec)) } : { attempt };
+}
 
 function safeCallback(url: unknown): string {
   const s = typeof url === "string" ? url : "";
@@ -32,6 +52,10 @@ export async function loginWithCredentials(_: ActionResult | null, form: FormDat
   } catch (err) {
     if (err instanceof AuthError) {
       if ((err as AuthError & { code?: string }).code === "suspended") return fail("Your account has been suspended. Contact support.");
+      if ((err as AuthError & { code?: string }).code === "rate_limited") {
+        const { retryAfterSec } = checkAuthThrottle("login", await throttleIds(email));
+        return fail(throttleMessage(await getLocale(), retryAfterSec || 900));
+      }
       return fail("Invalid email or password.");
     }
     throw err;
@@ -70,6 +94,9 @@ const registerSchema = z.object({
 });
 
 export async function register(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const ids = await throttleIds(String(form.get("email") ?? ""));
+  const reserved = await reserve("register", ids);
+  if (reserved.blocked) return reserved.blocked;
   const parsed = registerSchema.safeParse({
     name: form.get("name"),
     email: form.get("email"),
@@ -82,6 +109,7 @@ export async function register(_: ActionResult | null, form: FormData): Promise<
   if (isReservedAccountEmail(email)) return fail("Enter a valid email");
   const exists = await prisma.user.findUnique({ where: { email } });
   if (exists) return fail("An account with this email already exists. Try signing in instead.");
+  reserved.attempt.release(); // valid, unused email: not a failed attempt
   const user = await prisma.user.create({
     data: { name, email, discordUsername: discord, passwordHash: await bcrypt.hash(password, 12) },
   });
@@ -104,6 +132,9 @@ const MAIL_RETRY = "We couldn't send the email right now. Please try again in a 
 
 export async function requestPasswordReset(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const ids = await throttleIds(email);
+  const reserved = await reserve("reset-request", ids);
+  if (reserved.blocked) return reserved.blocked; // every request stays counted, so the form can't be used to flood an inbox
   if (!z.string().email().safeParse(email).success) return fail("Enter a valid email address.");
   try {
     const user = await prisma.user.findUnique({ where: { email } });
@@ -123,6 +154,9 @@ export async function requestPasswordReset(_: ActionResult | null, form: FormDat
 }
 
 export async function resetPassword(_: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const ids = await throttleIds();
+  const reserved = await reserve("reset-submit", ids);
+  if (reserved.blocked) return reserved.blocked;
   const token = String(form.get("token") ?? "");
   const parsed = passwordSchema.safeParse(form.get("password"));
   if (!parsed.success) return fail(parsed.error.issues[0].message);
@@ -144,6 +178,7 @@ export async function resetPassword(_: ActionResult | null, form: FormData): Pro
     console.error("[auth] password reset failed", err);
     return fail("We couldn't reset your password right now. Please try again in a few minutes.");
   }
+  reserved.attempt.release();
   return ok(undefined, "Password updated, you can now sign in.");
 }
 

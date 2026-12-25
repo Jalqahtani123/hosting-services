@@ -870,6 +870,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "nav.menu.close": { en: "Close menu", ar: "إغلاق القائمة" },
   "nav.menu.title": { en: "Site menu", ar: "قائمة الموقع" },
   "region.dohaQatar": { en: "Doha, Qatar", ar: "الدوحة، قطر" },
+  "auth.tooManyAttempts": { en: "Too many attempts. Please wait {minutes} minutes and try again.", ar: "محاولات كثيرة جداً. يرجى الانتظار {minutes} دقيقة ثم المحاولة مرة أخرى." },
   "cap.subtitle": { en: "Spots and memory left right now.", ar: "المواقع والذاكرة المتاحة الآن." },
 };
 

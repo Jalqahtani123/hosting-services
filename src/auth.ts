@@ -9,11 +9,18 @@ import { notifyDiscord } from "./lib/discord";
 import { attachReferral } from "./lib/referrals";
 import { syncDiscordRole } from "./lib/discord-roles";
 import { shouldBlockOAuthLink } from "./lib/oauth-link-policy";
+import { clientIp } from "./lib/client-ip";
+import { clearAuthFailures, reserveAuthAttempt } from "./lib/auth-throttle";
 import { checkSecondFactor } from "./lib/totp";
 import { createUserSession, secondFactorAllowed, secondFactorFailed, secondFactorReset, touchUserSession } from "./lib/user-sessions";
 
 class SuspendedError extends CredentialsSignin {
   code = "suspended";
+}
+
+/** Thrown instead of checking credentials once the IP or email has used up its 5 tries in 15 minutes. */
+class RateLimitedError extends CredentialsSignin {
+  code = "rate_limited";
 }
 
 const credentialsSchema = z.object({
@@ -29,14 +36,20 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     Credentials({
       name: "Email",
       credentials: { email: { label: "Email" }, password: { label: "Password", type: "password" } },
-      async authorize(raw) {
+      async authorize(raw, request) {
+        // Every credential check (server action and /api/auth/callback/credentials alike) passes through this throttle.
+        const email = String(raw?.email ?? "").trim().toLowerCase();
+        const attempt = reserveAuthAttempt("login", { ip: clientIp(request?.headers) ?? "unknown", email });
+        if (attempt.blocked) throw new RateLimitedError();
         const parsed = credentialsSchema.safeParse(raw);
         if (!parsed.success) return null;
         const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
         if (!user?.passwordHash) return null;
         const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
         if (!valid) return null;
+        attempt.release(); // right password: the booked failure is given back (suspended accounts are not failed logins)
         if (user.status === "SUSPENDED" || !user.isActive) throw new SuspendedError();
+        clearAuthFailures("login", { email });
         return { id: user.id, email: user.email, name: user.name, image: user.image, role: user.role };
       },
     }),
