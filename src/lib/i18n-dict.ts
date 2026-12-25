@@ -6,6 +6,7 @@ import { APP_SHELL_DICT } from "./i18n-app-shell";
 import { APP_DASH_DICT } from "./i18n-app-dash";
 import { APP_LEGAL_DICT } from "./i18n-app-legal";
 import { APP_PANEL_DICT } from "./i18n-app-panel";
+import { APP_PANEL_TOOLS_DICT } from "./i18n-app-panel-tools";
 
 export type Lang = "en" | "ar";
 
@@ -15,6 +16,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   ...APP_DASH_DICT,
   ...APP_LEGAL_DICT,
   ...APP_PANEL_DICT,
+  ...APP_PANEL_TOOLS_DICT,
   "nav.home": { en: "Home", ar: "الرئيسية" },
   "nav.plansBuilder": { en: "Plans & Builder", ar: "الباقات والمنشئ" },
   "nav.network": { en: "Network", ar: "الشبكة" },

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
+import { DICT } from "@/lib/i18n-dict";
 
 const h = vi.hoisted(() => ({
   server: { id: "s1", software: "VELOCITY", version: "3.4.0" } as { id: string; software: string; version: string },
@@ -86,7 +87,8 @@ describe("Java 25 support", () => {
   it("the Java tool tells a proxy owner when the stored Java is raised, and highlights Automatic when equal to the auto value", () => {
     const src = read("src/components/panel/java-runtime.tsx");
     expect(src).toContain("proxy-java-raised");
-    expect(src).toContain("it is raised automatically");
+    expect(src).toContain("panel.tools.java.raised");
+    expect(DICT["panel.tools.java.raised"].en).toContain("it is raised automatically");
     expect(src).toMatch(/isAuto = server\.javaVersion === null \|\| \(proxy && server\.javaVersion === auto\)/);
   });
 });
@@ -120,9 +122,9 @@ describe("version switcher", () => {
 
   it("proxy servers get a proxy intro, game servers keep the world wording", () => {
     const panel = read("src/components/panel/versions.tsx");
-    expect(panel).toContain("Switching the proxy version restarts it with the matching Java");
-    expect(panel).toContain("because worlds can&apos;t be moved back to an older version.");
-    expect(panel).toMatch(/\{proxy \? \(\s*<>Switching the proxy/);
+    expect(DICT["panel.tools.ver.subProxy"].en).toContain("Switching the proxy version restarts it with the matching Java");
+    expect(DICT["panel.tools.ver.sub"].en).toContain("because worlds can't be moved back to an older version.");
+    expect(panel).toMatch(/\{proxy \? t\("panel\.tools\.ver\.subProxy"\) : t\("panel\.tools\.ver\.sub"\)\}/);
   });
 
   it("the panel passes the stored version to the picker", () => {

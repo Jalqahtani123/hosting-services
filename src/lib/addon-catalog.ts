@@ -1,3 +1,4 @@
+import { MONTHS_AR } from "./utils";
 /**
  * Plugin / mod catalog rules (pure, client-safe): what counts as server-compatible, how search hits are cleaned and
  * de-duplicated, and the curated Essentials list.
@@ -142,10 +143,11 @@ export function formatDownloads(n: number): string {
 }
 
 /** ISO date → "Mar 25, 2026" (UTC, so server and browser agree). Unparseable input → "". */
-export function formatUpdated(iso: string | null | undefined): string {
+export function formatUpdated(iso: string | null | undefined, lang: "en" | "ar" = "en"): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
+  if (lang === "ar") return `${d.getUTCDate()} ${MONTHS_AR[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 

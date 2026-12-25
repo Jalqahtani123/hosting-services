@@ -7,9 +7,12 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { CopyButton, Toggle } from "@/components/ui/primitives";
 import { getSftpDetails, importFromUrl, resetSftpPassword, type SftpDetails } from "@/actions/files-extra";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
+import { localizeMessage } from "@/lib/error-i18n";
 
 /** SFTP connection card + "Import from direct URL", shown above the file manager. */
 export function FilesExtras({ serverId, onImported }: { serverId: string; onImported: () => void }) {
+  const { t, lang } = useT();
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
@@ -30,8 +33,8 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
         <button className="flex w-full items-center gap-3 p-4 text-start" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <ServerIcon className="h-5 w-5 text-accent-fg" />
           <span className="flex-1">
-            <span className="block font-semibold text-text-primary">SFTP connection details</span>
-            <span className="text-xs text-text-secondary">Use FileZilla or WinSCP for big uploads and bulk edits.</span>
+            <span className="block font-semibold text-text-primary">{t("panel.tools.fx.sftpTitle")}</span>
+            <span className="text-xs text-text-secondary">{t("panel.tools.fx.sftpSub")}</span>
           </span>
           <ChevronDown className={cn("h-4 w-4 text-text-secondary transition", open && "rotate-180")} />
         </button>
@@ -40,22 +43,22 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
             {!details ? (
               <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="h-6 animate-pulse motion-reduce:animate-none rounded bg-bg-elevated" />)}</div>
             ) : details.mode === "unavailable" ? (
-              <p className="text-text-secondary">{details.reason}</p>
+              <p className="text-text-secondary">{details.reason ? localizeMessage(lang, details.reason) : null}</p>
             ) : (
               <>
                 <dl className="grid grid-cols-[90px_1fr] items-center gap-y-2">
-                  <dt className="text-text-secondary">Host</dt><dd><CopyButton className="font-mono" value={details.host} /></dd>
-                  <dt className="text-text-secondary">Port</dt><dd><CopyButton className="font-mono" value={String(details.port)} /></dd>
-                  <dt className="text-text-secondary">Username</dt><dd><CopyButton className="font-mono" value={details.username} /></dd>
-                  <dt className="text-text-secondary">Password</dt>
-                  <dd>{password ? <CopyButton className="font-mono" value={password} /> : <span className="text-text-secondary">{details.mode === "pterodactyl" ? details.reason : details.hasPassword ? "•••••••• (hidden)" : "not set yet"}</span>}</dd>
+                  <dt className="text-text-secondary">{t("panel.tools.fx.host")}</dt><dd><CopyButton className="font-mono" value={details.host} /></dd>
+                  <dt className="text-text-secondary">{t("panel.tools.fx.port")}</dt><dd><CopyButton className="font-mono" value={String(details.port)} /></dd>
+                  <dt className="text-text-secondary">{t("panel.tools.fx.username")}</dt><dd><CopyButton className="font-mono" value={details.username} /></dd>
+                  <dt className="text-text-secondary">{t("panel.tools.fx.password")}</dt>
+                  <dd>{password ? <CopyButton className="font-mono" value={password} /> : <span className="text-text-secondary">{details.mode === "pterodactyl" ? (details.reason ? localizeMessage(lang, details.reason) : null) : details.hasPassword ? t("panel.tools.fx.hidden") : t("panel.tools.fx.notSet")}</span>}</dd>
                 </dl>
                 {details.mode === "builtin" && (
                   <button
                     className="btn-ghost btn-sm"
                     disabled={pending}
                     onClick={async () => {
-                      if (details.hasPassword && !(await confirm({ title: "Create a new SFTP password?", body: "The old one stops working immediately.", confirmLabel: "Create new password" }))) return;
+                      if (details.hasPassword && !(await confirm({ title: t("panel.tools.fx.newPwTitle"), body: t("panel.tools.fx.newPwBody"), confirmLabel: t("panel.tools.fx.newPwBtn") }))) return;
                       const r = await run(() => resetSftpPassword(serverId), { refresh: false });
                       if (r.ok && r.data) {
                         setPassword(r.data.password);
@@ -63,10 +66,10 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
                       }
                     }}
                   >
-                    <KeyRound className="h-3.5 w-3.5" /> {details.hasPassword ? "Reset password" : "Create password"}
+                    <KeyRound className="h-3.5 w-3.5" /> {details.hasPassword ? t("panel.tools.fx.reset") : t("panel.tools.fx.create")}
                   </button>
                 )}
-                {password && <p className="text-xs text-status-pending">Copy this password now, for security it won&apos;t be shown again.</p>}
+                {password && <p className="text-xs text-status-pending">{t("panel.tools.fx.copyNow")}</p>}
               </>
             )}
           </div>
@@ -85,15 +88,15 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
           }
         }}
       >
-        <div className="flex items-center gap-2 font-semibold text-text-primary"><Link2 className="h-4 w-4 text-accent-fg" /> Import from direct URL</div>
-        <p className="text-xs text-text-secondary">Paste a public https:// link to a .jar (plugin / mod) or .zip (world / modpack) and we&apos;ll download it straight to your server.</p>
-        <input className="input font-mono text-xs" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://cdn.modrinth.com/…/plugin.jar" aria-label="Download URL" required />
+        <div className="flex items-center gap-2 font-semibold text-text-primary"><Link2 className="h-4 w-4 text-accent-fg" /> {t("panel.tools.fx.importTitle")}</div>
+        <p className="text-xs text-text-secondary">{t("panel.tools.fx.importBody")}</p>
+        <input dir="ltr" className="input font-mono text-xs" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://cdn.modrinth.com/…/plugin.jar" aria-label={t("panel.tools.fx.urlAria")} required />
         <div className="flex flex-wrap items-center gap-3">
-          <select className="input !w-auto !py-1.5 text-sm" value={dir} onChange={(e) => setDir(e.target.value)} aria-label="Save into folder">
-            {["/plugins", "/mods", "/", "/config"].map((d) => <option key={d} value={d}>{d === "/" ? "server root" : d}</option>)}
+          <select className="input !w-auto !py-1.5 text-sm" value={dir} onChange={(e) => setDir(e.target.value)} aria-label={t("panel.tools.fx.folderAria")}>
+            {["/plugins", "/mods", "/", "/config"].map((d) => <option key={d} value={d}>{d === "/" ? t("panel.tools.fx.root") : d}</option>)}
           </select>
-          <Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">Extract .zip</span>} />
-          <button className="btn-primary btn-sm ms-auto" disabled={importing}>{importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} Import</button>
+          <Toggle checked={extract} onChange={setExtract} label={<span className="text-xs">{t("panel.tools.fx.extract")}</span>} />
+          <button className="btn-primary btn-sm ms-auto" disabled={importing}>{importing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null} {t("panel.tools.fx.import")}</button>
         </div>
       </form>
     </div>

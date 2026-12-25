@@ -28,7 +28,7 @@ export function AddonCard({
   onToggled?: () => void;
   installLabel?: string;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const source = "source" in project ? project.source : null;
   const projectType = "projectType" in project ? project.projectType : null;
   const versionsOk = source !== "curseforge" && projectType !== "modpack" && projectType !== "resourcepack";
@@ -36,7 +36,7 @@ export function AddonCard({
   const [loading, setLoading] = useState(false);
   const [versionId, setVersionId] = useState("");
   const [preview, setPreview] = useState(false);
-  const updated = formatUpdated(project.updated);
+  const updated = formatUpdated(project.updated, lang);
   const env = envBadge(project.clientSide, project.serverSide);
 
   async function loadVersions() {
@@ -156,7 +156,7 @@ function AddonPreview({
   const closeRef = useRef<HTMLButtonElement>(null);
   const source = "source" in project ? project.source : null;
   const env = envBadge(project.clientSide, project.serverSide);
-  const updated = formatUpdated(project.updated);
+  const updated = formatUpdated(project.updated, lang);
   const closeFn = useRef(onClose);
   closeFn.current = onClose;
   useEffect(() => {

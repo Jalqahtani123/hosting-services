@@ -17,7 +17,7 @@ import { formatMoney } from "@/lib/money";
 import { dateTime } from "@/lib/utils";
 import type { CtrlServer } from "./types";
 import { useT } from "@/components/i18n-provider";
-import { EnglishOnly } from "@/components/english-only";
+import { localizeMessage } from "@/lib/error-i18n";
 import { pluralKey } from "@/lib/plural";
 
 export function BillingPanel({ server, currency, walletBalance, domainSuffix, canSettings, canBilling, isStaff = false, canFiles = false }: { server: CtrlServer; currency: string; walletBalance: number; domainSuffix: string; canSettings: boolean; canBilling: boolean; isStaff?: boolean; canFiles?: boolean }) {
@@ -84,7 +84,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
           )}
         </div>
       )}
-      <EnglishOnly className="contents"><DomainCard server={server} domainSuffix={domainSuffix} canEdit={canSettings} isStaff={isStaff} /></EnglishOnly>
+      <DomainCard server={server} domainSuffix={domainSuffix} canEdit={canSettings} isStaff={isStaff} />
       {canSettings && (
         <div className="card card-pad space-y-4">
           <h3 className="text-lg font-semibold text-text-primary">{t("panel.bill.general")}</h3>
@@ -126,89 +126,81 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
         </div>
       )}
       {canBilling && !server.isExternal && server.monthlyPrice > 0 && server.billingState === "ACTIVE" && (
-        <EnglishOnly className="contents">
         <div className="lg:col-span-2">
           <UpgradeWizard serverId={server.id} ramGb={server.ramGb} cpuCores={server.cpuCores} currency={currency} />
         </div>
-        </EnglishOnly>
       )}
       {canSettings && (
-        <EnglishOnly className="contents">
         <div className="card card-pad space-y-3" data-testid="directory-optin">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Globe2 className="h-5 w-5 text-accent-fg" /> Public server directory</h3>
-          <p className="text-sm text-text-secondary">Show this server on our public <a href="/servers" className="text-accent-fg hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
-          <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
-          <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description, e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Globe2 className="h-5 w-5 text-accent-fg" /> {t("panel.tools.dir.title")}</h3>
+          <p className="text-sm text-text-secondary">{t("panel.tools.dir.body").split("**/servers**").flatMap((part, i) => (i === 0 ? [part] : [<a key="l" href="/servers" className="text-accent-fg hover:underline" dir="ltr">/servers</a>, part]))}</p>
+          <Toggle checked={listed} onChange={setListed} label={t("panel.tools.dir.toggle")} />
+          <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder={t("panel.tools.dir.blurb")} aria-label={t("panel.tools.dir.blurbAria")} />
           <div>
-            <input className="input" value={banner} onChange={(e) => { setBanner(e.target.value); setBannerBroken(false); }} placeholder="Optional banner image, https://… (wide image, e.g. 800×200)" aria-label="Directory banner image URL" data-testid="listing-banner-input" />
-            {bannerCheck.error && <p className="mt-1 text-xs text-status-pending">{bannerCheck.error}</p>}
+            <input className="input" value={banner} onChange={(e) => { setBanner(e.target.value); setBannerBroken(false); }} placeholder={t("panel.tools.dir.banner")} aria-label={t("panel.tools.dir.bannerAria")} data-testid="listing-banner-input" />
+            {bannerCheck.error && <p className="mt-1 text-xs text-status-pending">{localizeMessage(lang, bannerCheck.error)}</p>}
           </div>
           {bannerCheck.url && !bannerBroken && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={bannerCheck.url} alt="Banner preview" data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-border-subtle object-cover" />
+            <img src={bannerCheck.url} alt={t("panel.tools.dir.bannerAlt")} data-testid="listing-banner-preview" referrerPolicy="no-referrer" onError={() => setBannerBroken(true)} className="h-28 w-full rounded-xl border border-border-subtle object-cover" />
           )}
-          {bannerCheck.url && bannerBroken && <p className="text-xs text-status-pending">That image could not be loaded, check the link.</p>}
-          <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>Save listing</button>
+          {bannerCheck.url && bannerBroken && <p className="text-xs text-status-pending">{t("panel.tools.dir.bannerBroken")}</p>}
+          <button className="btn-ghost btn-sm" disabled={pending || !!bannerCheck.error} onClick={() => run(() => setListing(server.id, listed, blurb, banner))}>{t("panel.tools.dir.save")}</button>
         </div>
-        </EnglishOnly>
       )}
       {canFiles && !server.isExternal && server.provisioner !== "EXTERNAL" && (
-        <EnglishOnly className="contents">
         <div className="card card-pad space-y-4 border-status-offline/30 lg:col-span-2" data-testid="danger-zone">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-status-offline"><TriangleAlert className="h-5 w-5" /> Danger zone</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-status-offline"><TriangleAlert className="h-5 w-5" /> {t("panel.tools.dz.title")}</h3>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 rounded-xl border border-border-subtle p-4">
-              <div className="flex items-center gap-1.5 font-semibold text-text-primary">Reinstall server software <HelpTip label="What does reinstall do?">Re-creates the engine that runs your server from scratch. All your files, worlds and plugins are kept. Use it when the server will not start and a restart does not help.</HelpTip></div>
-              <p className="text-sm text-text-secondary">Keeps all files; re-creates the runtime. The server is stopped first.</p>
+              <div className="flex items-center gap-1.5 font-semibold text-text-primary">{t("panel.tools.dz.reinstall")} <HelpTip label={t("panel.tools.dz.reinstallHelpLabel")}>{t("panel.tools.dz.reinstallHelp")}</HelpTip></div>
+              <p className="text-sm text-text-secondary">{t("panel.tools.dz.reinstallBody")}</p>
               <button
                 className="btn-ghost btn-sm"
                 data-testid="reinstall-server"
                 disabled={pending || server.status === "INSTALLING" || server.status === "SUSPENDED"}
                 onClick={async () => {
-                  const yes = await confirm({ title: "Reinstall server software?", body: "Your files are kept. The server is stopped and its runtime re-created. Type the server name to confirm.", confirmLabel: "Reinstall", typed: server.name });
+                  const yes = await confirm({ title: t("panel.tools.dz.reinstallTitle"), body: t("panel.tools.dz.reinstallConfirm"), confirmLabel: t("panel.tools.dz.reinstallBtn"), typed: server.name });
                   if (yes) await run(() => reinstallServerSoftware(server.id, server.name));
                 }}
               >
-                <Wrench className="h-3.5 w-3.5" /> Reinstall software
+                <Wrench className="h-3.5 w-3.5" /> {t("panel.tools.dz.reinstallAction")}
               </button>
             </div>
             <div className="space-y-2 rounded-xl border border-status-offline/30 p-4">
-              <div className="flex items-center gap-1.5 font-semibold text-text-primary">Wipe all files <HelpTip label="What does wipe do?">Deletes EVERYTHING in the server folder: worlds, plugins, configs. We take an automatic backup first, so you can restore it from the Backups tool. If no backup slot is available the wipe is refused.</HelpTip></div>
-              <p className="text-sm text-text-secondary">Deletes everything in the server folder after an automatic backup.</p>
+              <div className="flex items-center gap-1.5 font-semibold text-text-primary">{t("panel.tools.dz.wipe")} <HelpTip label={t("panel.tools.dz.wipeHelpLabel")}>{t("panel.tools.dz.wipeHelp")}</HelpTip></div>
+              <p className="text-sm text-text-secondary">{t("panel.tools.dz.wipeBody")}</p>
               <button
                 className="btn-danger btn-sm"
                 data-testid="wipe-server"
                 disabled={pending || server.status === "INSTALLING" || server.status === "SUSPENDED"}
                 onClick={async () => {
-                  const yes = await confirm({ title: "Wipe all files?", body: "Everything in the server folder is deleted (a backup is taken first). Type the server name to confirm.", confirmLabel: "Wipe everything", typed: server.name });
+                  const yes = await confirm({ title: t("panel.tools.dz.wipeTitle"), body: t("panel.tools.dz.wipeConfirm"), confirmLabel: t("panel.tools.dz.wipeBtn"), typed: server.name });
                   if (yes) await run(() => wipeServerFiles(server.id, server.name));
                 }}
               >
-                <Eraser className="h-3.5 w-3.5" /> Wipe all files
+                <Eraser className="h-3.5 w-3.5" /> {t("panel.tools.dz.wipe")}
               </button>
             </div>
           </div>
         </div>
-        </EnglishOnly>
       )}
       {isStaff && (
-        <EnglishOnly className="contents">
         <div className="card card-pad space-y-3">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Copy className="h-5 w-5 text-accent-fg" /> Staff: clone as template</h3>
-          <p className="text-sm text-text-secondary">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Copy className="h-5 w-5 text-accent-fg" /> {t("panel.tools.tpl.title")}</h3>
+          <p className="text-sm text-text-secondary">{t("panel.tools.tpl.body")}</p>
           <button
             className="btn-ghost btn-sm"
             data-testid="save-template"
             disabled={pending}
             onClick={async () => {
-              const n = await prompt({ title: "Save as template", label: "Template name", defaultValue: `${server.name} template`, confirmLabel: "Save template" });
+              const n = await prompt({ title: t("panel.tools.tpl.promptTitle"), label: t("panel.tools.tpl.label"), defaultValue: t("panel.tools.tpl.default", { name: server.name }), confirmLabel: t("panel.tools.tpl.btn") });
               if (n) void run(() => saveServerAsTemplate(server.id, n), { refresh: false });
             }}
           >
-            Save as template
+            {t("panel.tools.tpl.btnShort")}
           </button>
         </div>
-        </EnglishOnly>
       )}
     </div>
   );
