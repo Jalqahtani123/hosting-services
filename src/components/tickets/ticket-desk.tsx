@@ -360,6 +360,7 @@ export function TicketDesk({
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
                     placeholder="Write a reply…"
+                    aria-label="Reply message"
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
                     }}

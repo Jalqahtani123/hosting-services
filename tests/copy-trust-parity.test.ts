@@ -145,6 +145,9 @@ describe("promo bar, presets, search, audit", () => {
     expect(src).not.toContain("{r.ip ?? \"\"}");
     expect(auditDetailsPreview({ a: "x".repeat(200) }).length).toBe(80);
     expect(auditDetailsPreview({ a: 1 })).toBe('{"a":1}');
+    expect(auditDetailsPreview({ name: "Lobby", slug: null, archived: false })).toBe('{"name":"Lobby","archived":false}');
+    expect(auditDetailsPreview({ slug: null })).toBe("—");
+    expect(auditDetailsPreview(null)).toBe("—");
     expect(maskIp("203.0.113.9", ALL_PERMISSIONS)).toBe("203.0.113.9");
     expect(maskIp("203.0.113.9", NO_PERMISSIONS)).toBe("***.***.***.***");
   });

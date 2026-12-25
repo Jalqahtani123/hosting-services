@@ -14,16 +14,16 @@ import { cn } from "@/lib/utils";
 import type { CtrlServer } from "./types";
 import { RawPropertiesTab } from "./properties-raw";
 
+/** A card with one real control: the ON/OFF switch. A click anywhere else on the card forwards to it, and the help tip stays a separate sibling button (no nested interactive elements). */
 function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: { id: string; icon: React.ReactNode; title: string; text: string; on: boolean; warnWhenOff?: boolean; onChange: (v: boolean) => void; tip?: React.ReactNode }) {
   return (
-    <div className={cn("relative rounded-2xl border p-4 transition", on ? "border-accent-primary/50 bg-bg-elevated" : warnWhenOff ? "border-status-pending/50 bg-status-pending/10" : "border-border-subtle bg-bg-elevated hover:border-border-strong")}>
-      <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} onClick={() => onChange(!on)} className="absolute inset-0 rounded-2xl" />
-      <div className="pointer-events-none flex items-start justify-between gap-2">
+    <div onClick={() => onChange(!on)} className={cn("cursor-pointer rounded-2xl border p-4 transition", on ? "border-accent-primary/50 bg-bg-elevated" : warnWhenOff ? "border-status-pending/50 bg-status-pending/10" : "border-border-subtle bg-bg-elevated hover:border-border-strong")}>
+      <div className="flex items-start justify-between gap-2">
         <span className={cn("rounded-xl p-2", on ? "bg-bg-elevated text-accent-primary" : warnWhenOff ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{icon}</span>
-        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide", on ? "bg-bg-elevated text-text-primary" : "bg-bg-elevated text-text-secondary")}>{on ? "ON" : "OFF"}</span>
+        <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide", on ? "bg-bg-elevated text-text-primary" : "bg-bg-elevated text-text-secondary")}>{on ? "ON" : "OFF"}</button>
       </div>
-      <div className="pointer-events-none mt-3 flex items-center gap-1 font-semibold text-text-primary">{title}{tip && <span className="pointer-events-auto relative z-10">{tip}</span>}</div>
-      <p className="pointer-events-none mt-0.5 text-xs text-text-secondary">{text}</p>
+      <div className="mt-3 flex items-center gap-1 font-semibold text-text-primary">{title}{tip && <span className="relative" onClick={(e) => e.stopPropagation()}>{tip}</span>}</div>
+      <p className="mt-0.5 text-xs text-text-secondary">{text}</p>
     </div>
   );
 }

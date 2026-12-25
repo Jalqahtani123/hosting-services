@@ -61,7 +61,14 @@ export async function browseAddons(input: BrowseInput): Promise<BrowseResult> {
   const projects = list
     // Modrinth first (live icons and full metadata), then CurseForge; most-downloaded first inside each source.
     .sort((a, b) => Number(b.source === "modrinth") - Number(a.source === "modrinth") || b.downloads - a.downloads)
-    .filter((p) => (seen.has(norm(p.title) + p.source) ? false : (seen.add(norm(p.title) + p.source), true)));
+    // One card per project: the same title on both sources keeps the Modrinth entry.
+    // Titles with no ASCII letters or digits (Arabic, CJK, emoji) normalise to "": key those by source and ref so they never hide each other.
+    .filter((p) => {
+      const key = norm(p.title) || `${p.source}:${p.ref}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   return { projects, notes, curseforgeLive: hasCurseForgeKey() };
 }
 

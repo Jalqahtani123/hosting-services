@@ -578,6 +578,11 @@ describe("panel wiring", () => {
     expect(ed).toContain("groupProperties");
     expect(ed).toContain("prop-locked-server-port");
     expect(ed).toContain("max-players-cap");
+    // the toggle card is a div: the ON/OFF switch is its only control, and the help tip is a sibling, not nested inside a button
+    const card = ed.slice(ed.indexOf("function ToggleCard"), ed.indexOf("function ChoiceCard"));
+    expect(card).not.toContain("absolute inset-0");
+    expect(card).toMatch(/<div onClick=\{\(\) => onChange\(!on\)\}/);
+    expect(card).toContain("data-testid={`prop-card-${id}`} role=\"switch\"");
     const raw = read("src/components/server/properties-raw.tsx");
     expect(raw).toContain("writeFile(serverId, FILE, text)");
     expect(raw).toContain('"/server.properties"');

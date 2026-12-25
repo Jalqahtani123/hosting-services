@@ -50,7 +50,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ txId: 
               <div className="text-sm text-zinc-500">Minecraft server hosting · Doha, Qatar</div>
             </div>
             <div className="text-right text-sm">
-              <div className="text-lg font-semibold">{credit ? "RECEIPT" : "INVOICE / RECEIPT"}</div>
+              <h1 className="text-lg font-semibold">{credit ? "RECEIPT" : "INVOICE / RECEIPT"}</h1>
               <div className="font-mono text-zinc-500">#{tx.id.slice(-10).toUpperCase()}</div>
               <div className="text-zinc-500">{fullDateTime(tx.createdAt)} (Asia/Qatar, UTC+3)</div>
             </div>
