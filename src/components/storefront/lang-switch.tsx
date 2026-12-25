@@ -64,11 +64,11 @@ export function LangSwitch({ lang }: { lang: Lang }) {
     <button
       type="button"
       data-testid="lang-switch"
-      className="btn-sand-ghost btn-sm"
+      className="btn-sand-ghost btn-sm max-[380px]:px-2!"
       aria-label={next === "ar" ? "التبديل إلى العربية" : "Switch to English"}
       onClick={onClick}
     >
-      <Languages className="h-4 w-4" />
+      <Languages className="h-4 w-4 rtl:max-[400px]:hidden" />
       <span className={lang === "en" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>EN</span>
       <span className="text-border-strong" aria-hidden>|</span>
       <span className={lang === "ar" ? "font-semibold text-accent-hover" : "text-text-secondary hover:text-text-primary"}>عربي</span>

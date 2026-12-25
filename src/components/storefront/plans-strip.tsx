@@ -57,11 +57,11 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
           <article key={it.key} className={cn("flex w-[16.5rem] min-w-0 flex-col rounded-xl border border-border-subtle bg-bg-surface p-5 sm:w-auto", it.soldOut && "opacity-60")} data-testid={`strip-plan-${it.key}`} data-soldout={it.soldOut ? "true" : undefined}>
             <h3 className="font-medium tracking-tight text-text-primary"><bdi>{it.name}</bdi></h3>
             <p className="mt-0.5 min-h-8 line-clamp-2 text-xs leading-snug text-text-secondary"><bdi>{it.blurb}</bdi></p>
-            <div className="mt-4 flex items-baseline gap-1.5" dir="ltr">
-              <span className="num text-3xl font-semibold text-text-primary">{formatMoney(it.priceMinor, settings.currency)}</span>
+            <div className="mt-4 flex items-baseline gap-1.5">
+              <bdi dir="ltr" className="num text-3xl font-semibold text-text-primary">{formatMoney(it.priceMinor, settings.currency)}</bdi>
               <span className="text-xs text-text-secondary">{tr("cfg.perMonth")}</span>
             </div>
-            <dl className="num mt-4 divide-y divide-border-subtle border-t border-border-subtle text-sm" dir="ltr">
+            <dl className="num mt-4 divide-y divide-border-subtle border-t border-border-subtle text-sm">
               {[
                 [tr("plans.ram"), `${it.ramGb} GB`],
                 ["vCPU", String(it.vcpu)],
@@ -70,7 +70,7 @@ export function PlansStrip({ data, title, subtitle, preview }: { data: StoreData
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between py-1.5">
                   <dt className="text-text-secondary">{k}</dt>
-                  <dd className="text-text-primary">{v}</dd>
+                  <dd className="text-text-primary"><bdi dir="ltr">{v}</bdi></dd>
                 </div>
               ))}
             </dl>

@@ -413,15 +413,15 @@ export function OrderWizard({
                       {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-primary text-accent-text" aria-label={tr("cfg.pkgSelected")}><Check className="h-3 w-3" /></span>}
                     </div>
                     {p.description && <div className="mt-0.5 line-clamp-2 text-xs text-text-secondary"><bdi>{p.description}</bdi></div>}
-                    <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5" dir="ltr">
-                      <span className="num font-mono text-2xl font-semibold text-text-primary">{formatMoney(p.priceMinor, currency)}</span>
+                    <div className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
+                      <bdi dir="ltr" className="num font-mono text-2xl font-semibold text-text-primary">{formatMoney(p.priceMinor, currency)}</bdi>
                       <span className="text-xs text-text-secondary">{tr("cfg.perMonth")}</span>
                     </div>
-                    <ul className="num mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border-subtle pt-3 text-xs text-text-secondary" dir="ltr">
-                      <li><span className="font-mono font-semibold text-text-primary">{p.ramGb} GB</span> RAM</li>
-                      <li><span className="font-mono font-semibold text-text-primary">{p.vcpu}</span> vCPU</li>
-                      <li><span className="font-mono font-semibold text-text-primary">{p.storageGb} GB</span> NVMe</li>
-                      <li className="font-sans"><span className="font-semibold text-text-primary">{tr("cfg.pkgPlayers", { n: p.maxPlayers })}</span></li>
+                    <ul className="num mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-border-subtle pt-3 text-xs text-text-secondary">
+                      <li><bdi dir="ltr" className="font-mono font-semibold text-text-primary">{p.ramGb} GB</bdi> RAM</li>
+                      <li><bdi dir="ltr" className="font-mono font-semibold text-text-primary">{p.vcpu}</bdi> vCPU</li>
+                      <li><bdi dir="ltr" className="font-mono font-semibold text-text-primary">{p.storageGb} GB</bdi> NVMe</li>
+                      <li className="font-sans"><span className="font-semibold text-text-primary">{withLtr(tr("cfg.pkgPlayers", { n: "{n}" }), "n", String(p.maxPlayers))}</span></li>
                     </ul>
                     {soldOut && <span className="badge mt-3 self-start bg-status-pending/15 text-status-pending">{tr("cfg.pkgSoldOut")}</span>}
                   </button>

@@ -20,7 +20,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       <SkipLink label={t(lang, "nav.skip")} />
       {promo && <PromoBar {...promo} lang={lang} />}
       <header className="glass-sand-bar lg-bar lg-bar--canvas sticky top-0 z-40">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 max-[380px]:gap-2 max-[380px]:px-3 sm:px-6 sm:py-3">
           <div className="flex min-w-0 items-center gap-1">
             <MobileMenu lang={lang} discordUrl={s.discordInviteUrl || null} signedIn={!!session?.user} />
             <Brand name={s.brandName} logoUrl={s.logoUrl} />
@@ -32,18 +32,18 @@ export default async function StoreLayout({ children }: { children: ReactNode })
               <a href={s.discordInviteUrl} target="_blank" rel="noreferrer" className="tab-pill">{t(lang, "nav.discord")}</a>
             )}
           </nav>
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 max-[380px]:gap-1">
             <LangSwitch lang={lang} />
             {session?.user ? (
               <>
                 {session.user.role !== "USER" && (
                   <Link href="/admin" className="btn-sand-ghost btn-sm hidden sm:inline-flex">{t(lang, "nav.admin")}</Link>
                 )}
-                <Link href="/dashboard" className="btn-sand btn-sm whitespace-nowrap">{t(lang, "nav.dashboard")}</Link>
+                <Link href="/dashboard" className="btn-sand btn-sm whitespace-nowrap max-[400px]:px-2!">{t(lang, "nav.dashboard")}</Link>
               </>
             ) : (
               <>
-                <Link href="/login" className="btn-sand-ghost btn-sm whitespace-nowrap">{t(lang, "nav.signin")}</Link>
+                <Link href="/login" className="btn-sand-ghost btn-sm whitespace-nowrap max-[380px]:px-2!">{t(lang, "nav.signin")}</Link>
                 <Link href="/register" className="btn-sand btn-sm hidden sm:inline-flex">{t(lang, "nav.start")}</Link>
               </>
             )}
