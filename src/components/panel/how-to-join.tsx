@@ -21,7 +21,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix, onTool }: { ope
         </section>
         {server.edition === "JAVA" && (
           <section className="card-2 p-4">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold text-text-primary"><Monitor className="h-4 w-4 text-accent-primary" /> Minecraft Java Edition (PC / Mac)</h3>
+            <h3 className="mb-2 flex items-center gap-2 font-semibold text-text-primary"><Monitor className="h-4 w-4 text-accent-fg" /> Minecraft Java Edition (PC / Mac)</h3>
             <ol className="list-decimal space-y-1.5 ps-5">
               <li>Open Minecraft <b>{server.version}</b> and click <b>Multiplayer</b>.</li>
               <li>Click <b>Add Server</b> and paste this into <b>Server Address</b>:{" "}{javaAddress ? <CopyButton className="font-mono" value={javaAddress} /> : <span className="text-status-pending">address appears once the server is installed</span>}</li>
@@ -33,7 +33,7 @@ export function HowToJoin({ open, onClose, server, domainSuffix, onTool }: { ope
         )}
         {bedrockPort && server.numericIp ? (
           <section className="card-2 p-4">
-            <h3 className="mb-2 flex items-center gap-2 font-semibold text-text-primary"><Smartphone className="h-4 w-4 text-accent-primary" /> Bedrock (phones, tablets, Xbox, PlayStation, Switch, Windows)</h3>
+            <h3 className="mb-2 flex items-center gap-2 font-semibold text-text-primary"><Smartphone className="h-4 w-4 text-accent-fg" /> Bedrock (phones, tablets, Xbox, PlayStation, Switch, Windows)</h3>
             <ol className="list-decimal space-y-1.5 ps-5">
               <li>Open Minecraft and tap <b>Play</b> → <b>Servers</b> → <b>Add Server</b>.</li>
               <li>Server address: <CopyButton className="font-mono" value={server.numericIp} /></li>

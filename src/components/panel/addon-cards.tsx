@@ -58,11 +58,11 @@ export function AddonCard({
             {source && (
               <span className="badge border border-border-subtle bg-bg-elevated text-text-primary" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
             )}
-            <span className="badge border border-border-subtle bg-bg-elevated text-accent-primary" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
+            <span className="badge border border-border-subtle bg-bg-elevated text-accent-fg" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
             {env && (
-              <span className={`badge border ${env.tone === "server" ? "border-accent-primary/30 bg-accent-muted text-accent-primary" : "border-border-strong bg-bg-elevated text-text-secondary"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
+              <span className={`badge border ${env.tone === "server" ? "border-accent-primary/30 bg-accent-muted text-accent-fg" : "border-border-strong bg-bg-elevated text-text-secondary"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
             )}
-            {installed && <span className="badge bg-accent-muted text-accent-primary" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
+            {installed && <span className="badge bg-accent-muted text-accent-fg" data-testid="addon-installed"><Check className="h-3 w-3" /> Installed</span>}
           </div>
         </div>
       </div>
@@ -98,7 +98,7 @@ export function AddonCard({
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall
           </button>
         ) : (
-          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
+          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}
           </button>
         )}
@@ -179,7 +179,7 @@ function AddonPreview({
             {project.author && <div className="text-sm text-text-secondary">by {project.author}</div>}
             <div className="mt-2 flex flex-wrap gap-1.5">
               {source && <span className="badge border border-border-subtle bg-bg-elevated text-text-primary">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>}
-              <span className="badge border border-border-subtle bg-bg-elevated text-accent-primary">{loader} · {mcVersion}</span>
+              <span className="badge border border-border-subtle bg-bg-elevated text-accent-fg">{loader} · {mcVersion}</span>
               {env && <span className="badge border border-border-subtle bg-bg-elevated text-text-primary" title={env.hint}>{env.label}</span>}
             </div>
           </div>

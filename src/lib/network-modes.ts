@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const NETWORK_ICON_LIST = ["Network", "Castle", "Swords", "Box", "Heart", "Sword", "Shield", "Crown", "Trophy", "Flame", "Gem", "Mountain", "Pickaxe", "Skull", "Sparkles", "Target", "Zap", "Globe", "Bed", "Users"] as const;
 
-export const ACCENT_SWATCHES = ["#10b981", "#22d3ee", "#3b82f6", "#d9a441", "#ec4899", "#ef4444", "#f97316", "#eab308", "#84cc16", "#a1a1aa"];
+export const ACCENT_SWATCHES = ["#10b981", "#22d3ee", "#3b82f6", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#eab308", "#84cc16", "#a1a1aa"];
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const slugProblem = (slug: string): string | null =>

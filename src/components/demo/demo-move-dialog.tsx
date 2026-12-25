@@ -45,7 +45,7 @@ export function MoveDialog({ fs, paths, reserved, onMove, onClose }: { fs: DemoF
                 data-testid={`demo-move-opt-${f.path === "/" ? "/" : f.path.slice(1)}`}
               >
                 <input type="radio" name="demo-move-dest" className="h-4 w-4 shrink-0" value={f.path} checked={dest === f.path} disabled={!!f.reason} onChange={() => setDest(f.path)} />
-                <Icon className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden />
+                <Icon className="h-4 w-4 shrink-0 text-accent-fg" aria-hidden />
                 <span className="min-w-0 truncate" dir="ltr">{name}</span>
                 {f.reason && <span className="min-w-0 text-xs text-text-secondary">({tr(`demo.fm.move.reason.${f.reason}`)})</span>}
               </label>

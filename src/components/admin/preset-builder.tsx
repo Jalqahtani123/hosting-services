@@ -22,7 +22,7 @@ type Preset = {
 
 const KIND_ICON: Record<PresetItemKind, React.ReactNode> = {
   PLUGIN: <Puzzle className="h-4 w-4 text-text-primary" />,
-  MOD: <Package className="h-4 w-4 text-accent-primary" />,
+  MOD: <Package className="h-4 w-4 text-accent-fg" />,
   CONFIG: <FileCode2 className="h-4 w-4 text-status-pending" />,
 };
 

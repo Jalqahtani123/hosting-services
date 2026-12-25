@@ -15,7 +15,7 @@ export function UptimeBars({ bars, label }: { bars: UptimeBar[]; label: string }
           key={b.key}
           type="button"
           data-testid="uptime-bar"
-          className={cn("relative flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-primary coarse:after:absolute coarse:after:inset-x-0 coarse:after:-inset-y-1 coarse:after:content-['']", b.color)}
+          className={cn("relative flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent-fg coarse:after:absolute coarse:after:inset-x-0 coarse:after:-inset-y-1 coarse:after:content-['']", b.color)}
           aria-label={`${b.date}: ${b.pct}${b.note ? `, ${b.note}` : ""}`}
           onMouseEnter={() => setActive(i)}
           onFocus={() => setActive(i)}

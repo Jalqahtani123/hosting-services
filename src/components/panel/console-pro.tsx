@@ -107,7 +107,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
     URL.revokeObjectURL(url);
   }
 
-  const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary sm:h-8 sm:w-8";
+  const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg sm:h-8 sm:w-8";
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-inset", full && "fixed inset-3 z-50 shadow-2xl")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
@@ -120,7 +120,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         </span>
         <div className="flex w-full flex-wrap items-center justify-between gap-1 sm:ms-auto sm:w-auto sm:justify-end">
           <button
-            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary sm:min-h-8", diagOpen ? "bg-bg-elevated text-accent-primary" : "text-text-secondary")}
+            className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg sm:min-h-8", diagOpen ? "bg-bg-elevated text-accent-fg" : "text-text-secondary")}
             onClick={() => setDiagOpen((v) => !v)}
             aria-pressed={diagOpen}
             data-testid="console-diagnose"
@@ -135,9 +135,9 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               </button>
             ))}
           </div>
-          <button className={cn(iconBtn, showFilters && "text-accent-primary")} onClick={() => setShowFilters((v) => !v)} title="Search & filters" aria-label="Search & filters"><Filter className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, showFilters && "text-accent-fg")} onClick={() => setShowFilters((v) => !v)} title="Search & filters" aria-label="Search & filters"><Filter className="h-4 w-4" /></button>
           <button className={cn(iconBtn, paused && "text-status-pending")} onClick={togglePause} aria-pressed={paused} aria-label="Pause auto-scroll" data-testid="console-pause" title={paused ? "Resume auto-scroll" : "Pause auto-scroll, new lines keep arriving"}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
-          <button className={cn(iconBtn, rawSystem && "text-accent-primary")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} aria-label="Raw system logs" data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, rawSystem && "text-accent-fg")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} aria-label="Raw system logs" data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={download} title="Download visible log" aria-label="Download visible log"><Download className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)" aria-label="Clear the view"><Trash2 className="h-4 w-4" /></button>
           <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
@@ -256,7 +256,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               void submit(cmd);
             }}
           >
-            <span className="flex items-center font-mono text-accent-primary">&gt;</span>
+            <span className="flex items-center font-mono text-accent-fg">&gt;</span>
             <input
               ref={input}
               disabled={isProxy}

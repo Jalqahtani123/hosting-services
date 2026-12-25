@@ -302,30 +302,30 @@ const contrast = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe("gold button contrast", () => {
+describe("accent button contrast", () => {
   const card0 = rgb("#11151b");
   const canvas = rgb("#090b0e");
   const surfaces = { card: card0, canvas, elevated: rgb("#171c24") };
-  const DARK = rgb("#090b0e");
-  it("class is the flat gold fill with dark text and no blur", () => {
+  const WHITE = rgb("#ffffff");
+  it("class is the solid accent fill with white text and no blur", () => {
     expect(GOLD_GLASS_CLASS).toContain("bg-accent-primary");
-    expect(GOLD_GLASS_CLASS).toContain("hover:bg-accent-hover");
+    expect(GOLD_GLASS_CLASS).toContain("hover:bg-accent-strong");
     expect(GOLD_GLASS_CLASS).toContain("text-accent-text");
     expect(GOLD_GLASS_CLASS).not.toContain("backdrop-blur");
   });
-  it("dark text on the gold fill (rest and hover) is >= 4.5:1", () => {
-    expect(contrast(DARK, rgb("#d9a441"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(DARK, rgb("#e6b555"))).toBeGreaterThanOrEqual(4.5);
+  it("white text on the violet fill (rest and hover) is >= 4.5:1", () => {
+    expect(contrast(WHITE, rgb("#7c3aed"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(WHITE, rgb("#6d28d9"))).toBeGreaterThanOrEqual(4.5);
   });
   for (const [name, surface] of Object.entries(surfaces)) {
-    it(`primary text on the selected 15% gold fill over ${name} is >= 4.5:1`, () => {
-      expect(contrast(rgb("#f3f4f6"), over(rgb("#d9a441"), 0.15, surface))).toBeGreaterThanOrEqual(4.5);
+    it(`primary text on the selected 16% violet fill over ${name} is >= 4.5:1`, () => {
+      expect(contrast(rgb("#f3f4f6"), over(rgb("#8b5cf6"), 0.16, surface))).toBeGreaterThanOrEqual(4.5);
     });
   }
 });
 
-describe("flat Obsidian & Sandstone top-up modal", () => {
-  const PURPLE = new RegExp(["vio" + "let", "pur" + "ple", "ind" + "igo", "lav" + "ender", "backdrop-" + "blur"].join("|"), "i");
+describe("Obsidian & Violet top-up modal", () => {
+  const NO_BLUR_OR_GOLD = new RegExp(["#d9a441", "#e6b555", "backdrop-" + "blur"].join("|"), "i");
   const tag = (out: string, testid: string) => out.match(new RegExp(`<(?:button|a)[^>]*data-testid="${testid}"[^>]*>`))?.[0] ?? "";
   const cls = (out: string, testid: string) => tag(out, testid).match(/class="([^"]*)"/)?.[1] ?? "";
   it("modal constants are flat surfaces with a hairline, no blur and no purple", () => {
@@ -334,7 +334,7 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
     expect(TOPUP_MODAL_PANEL_CLASS).toContain("topup-glass-panel");
     expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-bg-surface");
     expect(TOPUP_MODAL_PANEL_CLASS).toContain("border-border-subtle");
-    for (const c of [TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS, GOLD_GLASS_CLASS]) expect(c).not.toMatch(PURPLE);
+    for (const c of [TOPUP_MODAL_BACKDROP_CLASS, TOPUP_MODAL_PANEL_CLASS, GOLD_GLASS_CLASS]) expect(c).not.toMatch(NO_BLUR_OR_GOLD);
   });
   it("submit, View ticket and fallback Open Website Ticket carry the gold class and no btn-primary", () => {
     const form = card();
@@ -344,7 +344,7 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
       const c = cls(out, id);
       expect(c).toContain(GOLD_GLASS_CLASS);
       expect(c).not.toMatch(/\bbtn-primary\b/);
-      expect(c).not.toMatch(PURPLE);
+      expect(c).not.toMatch(NO_BLUR_OR_GOLD);
       expect(tag(out, id)).toContain('data-glass="gold"');
     }
   });
@@ -352,7 +352,7 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
     const d = card({ 3: created("DISCORD_TICKET"), 5: "discord" });
     expect(cls(d, "topup-copy")).not.toContain("backdrop-blur");
     expect(tag(d, "topup-open-discord-ticket")).not.toContain("data-glass");
-    expect(cls(d, "topup-open-discord-ticket")).not.toMatch(PURPLE);
+    expect(cls(d, "topup-open-discord-ticket")).not.toMatch(NO_BLUR_OR_GOLD);
   });
   const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
   it("Modal merges override classes after the defaults and only the top-up modal passes them", () => {
@@ -365,14 +365,14 @@ describe("flat Obsidian & Sandstone top-up modal", () => {
     expect(src(users[0])).toContain("backdropClassName={TOPUP_MODAL_BACKDROP_CLASS}");
     expect(src(users[0])).toContain("panelClassName={TOPUP_MODAL_PANEL_CLASS}");
   });
-  it("globals.css: flat modal surfaces, opaque reduced-transparency fallbacks, no blur and no purple", () => {
+  it("globals.css: glass modal surfaces, opaque reduced-transparency fallbacks, no blur", () => {
     const css = src("src/app/globals.css").replace(/\/\* @lg-glass:start \*\/[\s\S]*?\/\* @lg-glass:end \*\//, ""); // blur lives only inside the lg-* glass block (see motion-polish.test.ts)
     expect(css).toMatch(/\.glass-sheet \{ animation: sheet-in/);
-    expect(css).toMatch(/\.glass-elevated, \.glass-sheet, \.glass-toast \{[^}]*background: var\(--bg-elevated\)/);
+    expect(css).toMatch(/\.glass-elevated, \.glass-sheet, \.glass-toast \{[^}]*background: var\(--glass-fill-elev\)/);
     expect(css).toMatch(/\.glass-backdrop \{[^}]*background: rgba\(0, 0, 0, 0\.6\)/);
     expect(css).toMatch(/prefers-reduced-transparency: reduce\) \{[\s\S]*?\.topup-glass-panel \{ background: var\(--bg-surface\)/);
     expect(css).not.toMatch(/backdrop-filter/);
-    expect(css).not.toMatch(PURPLE);
+    expect(css).not.toMatch(NO_BLUR_OR_GOLD);
   });
 });
 

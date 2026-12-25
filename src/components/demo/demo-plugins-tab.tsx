@@ -36,7 +36,7 @@ export function Switch({ on, label, onToggle, testId, locked = false }: { on: bo
       aria-disabled={locked || undefined}
       onClick={onToggle}
       data-testid={testId}
-      className={cn("-me-1 flex h-11 w-12 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary", locked && "cursor-not-allowed opacity-60")}
+      className={cn("-me-1 flex h-11 w-12 shrink-0 items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg", locked && "cursor-not-allowed opacity-60")}
     >
       <span className={cn("relative h-6 w-11 rounded-full transition motion-reduce:transition-none", on ? "bg-accent-primary" : "bg-bg-elevated border border-border-strong")}>
         <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-text-primary transition-all motion-reduce:transition-none", on ? "start-[22px]" : "start-0.5")} />
@@ -106,7 +106,7 @@ export function PluginsTab({ lang, files, setFiles, fsTaken }: { lang: Lang; fil
                       }}
                       aria-label={tr("demo.files.remove", { name: f.name })}
                       data-testid={`demo-file-remove-${f.id}`}
-                      className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
+                      className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>

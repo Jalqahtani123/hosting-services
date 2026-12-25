@@ -219,7 +219,7 @@ function ModeForm({ initial, editing, crafty, onSaved, onCancel }: { initial: Ad
           <span className="label !mb-0">Live preview</span>
           <div className="inline-flex rounded-lg border border-border-subtle p-0.5 text-xs">
             {(["en", "ar"] as const).map((l) => (
-              <button key={l} type="button" onClick={() => setPreviewLang(l)} className={cn("rounded-lg px-2.5 py-1 font-semibold", previewLang === l ? "bg-brand text-accent-text" : "text-text-secondary")}>{l === "en" ? "EN" : "عربي"}</button>
+              <button key={l} type="button" onClick={() => setPreviewLang(l)} className={cn("rounded-lg px-2.5 py-1 font-semibold", previewLang === l ? "bg-accent-primary text-accent-text" : "text-text-secondary")}>{l === "en" ? "EN" : "عربي"}</button>
             ))}
           </div>
         </div>
@@ -290,7 +290,7 @@ export function NetworkManager({ initial, crafty }: { initial: AdminNetworkMode[
                     {(h) => (
                       <div className={cn("card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap", !m.isVisible && "opacity-60")} data-testid={`network-row-${m.slug}`}>
                         <DragHandle {...h} />
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-elevated text-accent-primary"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-bg-elevated text-accent-fg"><NetworkIcon name={m.iconName} className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1 basis-40">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="truncate font-semibold text-text-primary">{m.nameEn}</span>

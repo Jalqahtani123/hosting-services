@@ -71,7 +71,7 @@ export function GraceBanner({
             <button className="btn-ghost btn-sm" onClick={onOpenBackups}><Archive className="h-3.5 w-3.5" /> Backups</button>
             {isOwner &&
               (ticket ? (
-                <Link href={`/dashboard/support?ticket=${ticket}`} className="btn-ghost btn-sm text-accent-primary"><LifeBuoy className="h-3.5 w-3.5" /> World hold requested · ticket #{ticket}</Link>
+                <Link href={`/dashboard/support?ticket=${ticket}`} className="btn-ghost btn-sm text-accent-fg"><LifeBuoy className="h-3.5 w-3.5" /> World hold requested · ticket #{ticket}</Link>
               ) : (
                 <button
                   className="btn btn-sm border border-status-pending/40 bg-status-pending/15 text-status-pending hover:bg-status-pending/25"

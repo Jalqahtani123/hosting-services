@@ -138,7 +138,7 @@ export function ResourcePackTool({ serverId, canEdit, mcVersion = "" }: { server
           {current && (
             <PanelCard className="flex flex-wrap items-start justify-between gap-3" >
               <div className="min-w-0 space-y-1" data-testid="pack-current">
-                <div className="flex items-center gap-2 font-semibold text-text-primary"><CheckCircle2 className="h-4 w-4 text-accent-primary" /> Resource pack is set</div>
+                <div className="flex items-center gap-2 font-semibold text-text-primary"><CheckCircle2 className="h-4 w-4 text-accent-fg" /> Resource pack is set</div>
                 <div className="truncate font-mono text-xs text-text-secondary" title={current.url}>{current.url}</div>
                 <div className="text-xs text-text-secondary">
                   {current.required ? "Players must accept it to join" : "Players can choose to skip it"} · fingerprint {current.sha1.slice(0, 10)}…

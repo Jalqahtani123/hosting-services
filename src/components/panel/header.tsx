@@ -217,7 +217,7 @@ export function PanelHeader({
         </div>
         <AddressPill address={conn} className="col-span-2 lg:col-span-1" />
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
-          <button className={cn(powerBtn, "bg-accent-primary text-accent-text hover:bg-accent-hover")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
+          <button className={cn(powerBtn, "bg-accent-primary text-accent-text hover:bg-accent-strong")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
             <Play className="h-4 w-4" /> Start
           </button>
           <button className={cn(powerBtn, "border border-border-strong bg-bg-elevated text-text-primary hover:border-accent-primary/60")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">

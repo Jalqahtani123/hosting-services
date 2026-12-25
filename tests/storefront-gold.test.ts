@@ -13,11 +13,13 @@ const lum = (c: RGB) => {
 };
 const ratio = (a: RGB, b: RGB) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
-const PURPLE = new RegExp(["vio" + "let", "pur" + "ple", "ind" + "igo", "lav" + "ender"].join("|"), "i");
-const GOLD: RGB = [217, 164, 65];
-const GOLD_HOVER = hex("#e6b555");
-const GOLD_PALE = hex("#fef3c7"); // amber-100
-const GOLD_SOFT = hex("#fde68a"); // amber-200
+const RETIRED_GOLD = /#d9a441|#e6b555|rgba?\((?:217, ?164, ?65|230, ?181, ?85)/i;
+const GOLD: RGB = hex("#7c3aed"); // --accent-primary (fill)
+const TINT: RGB = [139, 92, 246]; // the tint the --accent-muted / --sf-fill layers are made of
+const GOLD_HOVER = hex("#c4b5fd"); // --accent-hover (text)
+const GOLD_PALE = hex("#a78bfa"); // --accent-fg (text)
+const GOLD_SOFT = hex("#c4b5fd");
+const WHITE = hex("#ffffff");
 const CANVAS = hex("#090b0e");
 const SURFACE = hex("#11151b");
 const ELEVATED = hex("#171c24");
@@ -25,11 +27,11 @@ const ELEVATED = hex("#171c24");
 describe("storefront gold accent: scoped CSS", () => {
   it("the legacy ice and ember theme colours are gone and --sf-* gold tokens are defined only on [data-storefront]", () => {
     expect(css).not.toMatch(/--color-(ice|ember|surface2?|canvas|line):|--sf-ice/);
-    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-accent: #d9a441;/);
+    expect(css).toMatch(/\[data-storefront\] \{[^}]*--sf-accent: #8b5cf6;/);
     const rootBlock = css.slice(css.indexOf(":root {"), css.indexOf("html {"));
     expect(rootBlock).not.toContain("--sf-");
-    expect(rootBlock).toContain("--accent-primary: #d9a441;");
-    expect(rootBlock).toContain("--accent-text: #090b0e;");
+    expect(rootBlock).toContain("--accent-primary: #7c3aed;");
+    expect(rootBlock).toContain("--accent-text: #ffffff;");
   });
 
   it("scopes ghost button, tab pill, input focus, focus outline, accent-color and slider thumb", () => {
@@ -45,16 +47,15 @@ describe("storefront gold accent: scoped CSS", () => {
     expect(css).toContain("[data-storefront] [data-slider-thumb]");
   });
 
-  it("btn-primary is gold with dark text globally; there is no storefront-only primary override", () => {
-    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-accent-primary text-accent-text hover:bg-accent-hover/);
+  it("btn-primary is violet with white text globally; there is no storefront-only primary override", () => {
+    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-accent-primary text-accent-text hover:bg-accent-strong/);
     expect(css).not.toMatch(/\[data-storefront\] \.btn-primary/);
-    expect(css).toContain("focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40");
+    expect(css).toContain("focus:border-accent-primary focus:ring-1 focus:ring-accent-fg/40");
   });
 
-  it("surfaces are flat: no blur anywhere and no purple colours", () => {
+  it("no blur outside the lg-* glass block and no retired gold", () => {
     expect(css).not.toMatch(/backdrop-filter/);
-    expect(css).not.toMatch(PURPLE);
-    expect(css).not.toMatch(/#(6d28d9|7c3aed|8b5cf6|a78bfa|818cf8|a5b4fc|c4b5fd|ede9fe)/i);
+    expect(css).not.toMatch(RETIRED_GOLD);
   });
 
   it("respects reduced motion for entrances, staggers and live pulses", () => {
@@ -162,7 +163,7 @@ describe("storefront gold accent: contrast (WCAG)", () => {
   const surfaces: [string, RGB][] = [["canvas", CANVAS], ["surface", SURFACE], ["elevated", ELEVATED]];
   for (const [name, surface] of surfaces) {
     for (const alpha of [0.10, 0.16]) {
-      const fill = over(GOLD, alpha, surface);
+      const fill = over(TINT, alpha, surface);
       it(`pale and soft gold text on ${alpha} gold fill over ${name} is >= 4.5:1`, () => {
         expect(ratio(GOLD_PALE, fill)).toBeGreaterThanOrEqual(4.5);
         expect(ratio(GOLD_SOFT, fill)).toBeGreaterThanOrEqual(4.5);
@@ -172,13 +173,13 @@ describe("storefront gold accent: contrast (WCAG)", () => {
       expect(ratio(GOLD_HOVER, surface)).toBeGreaterThanOrEqual(4.5);
     });
     it(`focus outline and field border against ${name} are >= 3:1`, () => {
-      expect(ratio(over(GOLD_HOVER, 0.85, surface), surface)).toBeGreaterThanOrEqual(3);
-      expect(ratio(over(GOLD, 0.55, surface), surface)).toBeGreaterThanOrEqual(3);
+      expect(ratio(over(GOLD_PALE, 0.85, surface), surface)).toBeGreaterThanOrEqual(3);
+      expect(ratio(over(GOLD_PALE, 0.75, surface), surface)).toBeGreaterThanOrEqual(3);
     });
   }
-  it("btn-primary: dark text on gold rest and hover is >= 4.5:1", () => {
-    expect(ratio(CANVAS, GOLD)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(CANVAS, GOLD_HOVER)).toBeGreaterThanOrEqual(4.5);
+  it("btn-primary: white text on violet rest and hover (--accent-strong) is >= 4.5:1", () => {
+    expect(ratio(WHITE, GOLD)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(WHITE, hex("#6d28d9"))).toBeGreaterThanOrEqual(4.5);
   });
   it("toggle track gold against the canvas is >= 3:1", () => {
     expect(ratio(GOLD, CANVAS)).toBeGreaterThanOrEqual(3);

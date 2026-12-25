@@ -28,7 +28,7 @@ export function DoctorSection({ lang, live }: { lang: Lang; live: LiveCrash }) {
   return (
     <section className="card min-w-0 space-y-3 p-4" aria-labelledby="demo-doctor-title" data-testid="demo-doctor">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="demo-doctor-title" className="flex items-center gap-2 font-semibold text-text-primary"><Stethoscope className="h-4 w-4 text-accent-primary" aria-hidden /> {tr("demo.doc.title")}</h2>
+        <h2 id="demo-doctor-title" className="flex items-center gap-2 font-semibold text-text-primary"><Stethoscope className="h-4 w-4 text-accent-fg" aria-hidden /> {tr("demo.doc.title")}</h2>
         <button type="button" className="btn-ghost btn-sm min-h-11 lg:min-h-9" disabled={live.state !== "ONLINE"} onClick={live.onSimulate} data-testid="demo-simulate-crash"><Bug className="h-4 w-4" aria-hidden /> {tr("demo.doc.simulate")}</button>
       </div>
       {liveFinding ? (

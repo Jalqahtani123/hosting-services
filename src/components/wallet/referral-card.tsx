@@ -25,11 +25,11 @@ export function ReferralCard({ code, invited, rewarded, earned, reward, friendBo
           If <b className="num text-text-primary">{friends}</b> {friends === 1 ? "friend orders" : "friends order"}: you earn <b className="num text-text-primary" data-testid="referral-calc-total">{formatMoney(referralEarnings(friends, reward), currency)}</b>
         </p>
       </div>
-      <div className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div className="card-2 p-2"><div className="num text-lg font-semibold text-text-primary">{invited}</div><div className="text-xs text-text-secondary">Signed up</div></div>
-        <div className="card-2 p-2"><div className="num text-lg font-semibold text-text-primary">{rewarded}</div><div className="text-xs text-text-secondary">Ordered</div></div>
-        <div className="card-2 p-2"><div className="num text-lg font-semibold text-text-primary">{formatMoney(earned, currency)}</div><div className="text-xs text-text-secondary">Earned</div></div>
-      </div>
+      <dl className="grid grid-cols-3 divide-x divide-border-subtle rtl:divide-x-reverse border-t border-border-subtle pt-3 text-center text-sm" data-testid="referral-stats">
+        <div className="flex flex-col-reverse px-1"><dt className="text-xs text-text-secondary">Signed up</dt><dd className="num text-lg font-semibold text-text-primary">{invited}</dd></div>
+        <div className="flex flex-col-reverse px-1"><dt className="text-xs text-text-secondary">Ordered</dt><dd className="num text-lg font-semibold text-text-primary">{rewarded}</dd></div>
+        <div className="flex flex-col-reverse px-1"><dt className="text-xs text-text-secondary">Earned</dt><dd className="num truncate text-lg font-semibold text-text-primary">{formatMoney(earned, currency)}</dd></div>
+      </dl>
     </div>
   );
 }

@@ -5,7 +5,7 @@ export function ToolHeader({ icon, title, children, actions }: { icon: ReactNode
   return (
     <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-accent-primary sm:h-10 sm:w-10 sm:rounded-xl">{icon}</span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-accent-fg sm:h-10 sm:w-10 sm:rounded-xl">{icon}</span>
         <div className="min-w-0">
           <h2 className="display text-lg">{title}</h2>
           <p className="mt-0.5 max-w-2xl text-sm leading-snug text-text-secondary">{children}</p>

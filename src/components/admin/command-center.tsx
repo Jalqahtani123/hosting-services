@@ -46,9 +46,9 @@ function HostGaugesCard({ host }: { host: { ram: Gauge; cpu: Gauge; disk: Gauge 
     <section className="card card-pad" data-testid="host-gauges">
       <h2 className="mb-4 text-sm font-semibold text-text-primary">ZimaOS host <span className="text-xs font-normal text-text-secondary">· physical hardware, not the sellable pool</span></h2>
       <div className="grid gap-5 md:grid-cols-3">
-        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-accent-primary" />} title="Host memory (ZimaOS)" g={host.ram} />
-        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-accent-primary" />} title="CPU load" g={host.cpu} />
-        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-accent-primary" />} title="Disk" g={host.disk} />
+        <GaugeRow id="ram" icon={<MemoryStick className="h-3.5 w-3.5 text-accent-fg" />} title="Host memory (ZimaOS)" g={host.ram} />
+        <GaugeRow id="cpu" icon={<Cpu className="h-3.5 w-3.5 text-accent-fg" />} title="CPU load" g={host.cpu} />
+        <GaugeRow id="disk" icon={<HardDrive className="h-3.5 w-3.5 text-accent-fg" />} title="Disk" g={host.disk} />
       </div>
     </section>
   );
@@ -116,7 +116,7 @@ export function CommandCenter({
                         <span data-testid="kpi-label" className="eyebrow min-w-0 leading-tight">{k.label}</span>
                         <DragHandle {...h} />
                       </div>
-                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-primary" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-border-subtle bg-bg-elevated text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : <CountUp id={id} value={k.value} />}</div>
+                      <div className={cn("num mt-2 break-words text-xl font-semibold sm:text-2xl", k.tone === "accent" ? "text-accent-fg" : k.tone === "alert" ? "text-status-offline" : k.tone === "warn" ? "text-status-pending" : "text-text-primary")}>{k.hidden ? <span className="badge border border-border-subtle bg-bg-elevated text-sm font-medium text-text-secondary" data-testid="kpi-hidden">Hidden by Admin</span> : <CountUp id={id} value={k.value} />}</div>
                       <div className="mt-1 text-xs text-text-secondary">{k.sub}</div>
                       {k.href && <Link href={k.href} className="mt-2 inline-flex min-h-8 items-center text-xs text-text-secondary hover:text-text-primary">Open →</Link>}
                     </div>

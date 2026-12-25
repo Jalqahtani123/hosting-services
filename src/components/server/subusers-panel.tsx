@@ -33,7 +33,7 @@ export function SubUsersPanel({ serverId, subUsers }: { serverId: string; subUse
           if (r.ok) setEmail("");
         }}
       >
-        <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><UserPlus className="h-5 w-5 text-accent-primary" /> Invite co-owner / staff</h3>
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><UserPlus className="h-5 w-5 text-accent-fg" /> Invite co-owner / staff</h3>
         <label className="block"><span className="label">Email</span><input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="friend@example.com" /></label>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PERMS.map((p) => (

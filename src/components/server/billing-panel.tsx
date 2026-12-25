@@ -47,7 +47,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {canBilling && (
         <div className="card card-pad space-y-4">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><CalendarCheck className="h-5 w-5 text-accent-primary" /> Billing</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><CalendarCheck className="h-5 w-5 text-accent-fg" /> Billing</h3>
           {server.isExternal || server.monthlyPrice === 0 ? (
             <p className="text-sm text-text-secondary">This server is not billed through the wallet.</p>
           ) : (
@@ -128,8 +128,8 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {canSettings && (
         <div className="card card-pad space-y-3" data-testid="directory-optin">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Globe2 className="h-5 w-5 text-accent-primary" /> Public server directory</h3>
-          <p className="text-sm text-text-secondary">Show this server on our public <a href="/servers" className="text-accent-primary hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Globe2 className="h-5 w-5 text-accent-fg" /> Public server directory</h3>
+          <p className="text-sm text-text-secondary">Show this server on our public <a href="/servers" className="text-accent-fg hover:underline">/servers</a> list so new players can find it. Only the name, address, player count and your blurb are shown.</p>
           <Toggle checked={listed} onChange={setListed} label="List my server publicly" />
           <input className="input" value={blurb} maxLength={140} onChange={(e) => setBlurb(e.target.value)} placeholder="Short description, e.g. Friendly Lifesteal SMP, Arabic & English" aria-label="Directory description" />
           <div>
@@ -183,7 +183,7 @@ export function BillingPanel({ server, currency, walletBalance, domainSuffix, ca
       )}
       {isStaff && (
         <div className="card card-pad space-y-3">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Copy className="h-5 w-5 text-accent-primary" /> Staff: clone as template</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><Copy className="h-5 w-5 text-accent-fg" /> Staff: clone as template</h3>
           <p className="text-sm text-text-secondary">Turn this server&apos;s software, version, Java, plugins list and key settings into a store preset (saved hidden, activate it in the Preset builder).</p>
           <button
             className="btn-ghost btn-sm"

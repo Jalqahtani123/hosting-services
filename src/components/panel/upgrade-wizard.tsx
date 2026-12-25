@@ -32,7 +32,7 @@ export function UpgradeWizard({ serverId, ramGb, cpuCores, currency }: { serverI
   const changed = ram !== ramGb;
   return (
     <div className="card card-pad space-y-4" data-testid="upgrade-wizard">
-      <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><ArrowUpCircle className="h-5 w-5 text-accent-primary" /> Upgrade or downgrade <HelpTip label="What are prorated upgrades?">Prorated means you only pay for what you use. If you upgrade halfway through the month you pay half of the price difference; if you downgrade you get half of it back as wallet credit. Your renewal date does not change.</HelpTip></h3>
+      <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary"><ArrowUpCircle className="h-5 w-5 text-accent-fg" /> Upgrade or downgrade <HelpTip label="What are prorated upgrades?">Prorated means you only pay for what you use. If you upgrade halfway through the month you pay half of the price difference; if you downgrade you get half of it back as wallet credit. Your renewal date does not change.</HelpTip></h3>
       <p className="text-sm text-text-secondary">Change resources any time. You only pay (or get back) the difference for the days left in this billing month.</p>
       <div className="space-y-2">
         <Slider label="RAM" suffix=" GB" min={Math.min(ramGb, p?.minRam ?? 1)} max={Math.max(ramGb, p?.maxRam ?? ramGb)} value={ram} onChange={setRam} />
@@ -68,7 +68,7 @@ function Breakdown({ p, currency }: { p: Preview; currency: string }) {
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-bg-elevated p-2"><div className="text-[11px] text-text-secondary">Old daily rate</div><div className="font-semibold tabular-nums text-text-primary">{formatMoney(b.oldDaily, currency)}</div></div>
         <div className="rounded-lg bg-bg-elevated p-2"><div className="text-[11px] text-text-secondary">New daily rate</div><div className="font-semibold tabular-nums text-text-primary">{formatMoney(b.newDaily, currency)}</div></div>
-        <div className="rounded-lg bg-bg-elevated p-2"><div className="text-[11px] text-text-secondary">Per day</div><div className={`font-semibold tabular-nums ${b.dailyDelta > 0 ? "text-status-pending" : "text-accent-primary"}`}>{b.dailyDelta > 0 ? "+" : ""}{formatMoney(b.dailyDelta, currency)}</div></div>
+        <div className="rounded-lg bg-bg-elevated p-2"><div className="text-[11px] text-text-secondary">Per day</div><div className={`font-semibold tabular-nums ${b.dailyDelta > 0 ? "text-status-pending" : "text-accent-fg"}`}>{b.dailyDelta > 0 ? "+" : ""}{formatMoney(b.dailyDelta, currency)}</div></div>
       </div>
       <ul className="divide-y divide-border-subtle">
         {b.lines.map((l, i) => (

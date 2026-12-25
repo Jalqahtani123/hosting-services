@@ -96,63 +96,67 @@ const ratio = (a: Rgba, b: Rgba) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const PURPLE = new RegExp(["vio" + "let", "pur" + "ple", "ind" + "igo", "lav" + "ender"].join("|"), "i");
+const RETIRED_GOLD = /#d9a441|#e6b555|rgba?\((?:217, ?164, ?65|230, ?181, ?85)/i;
 const CANVAS = hex("#090b0e");
 const SURFACE = hex("#11151b");
 const TEXT = hex("#f3f4f6");
-const GOLD = hex("#d9a441");
+const VIOLET = hex("#7c3aed");
+const VIOLET_HOVER = hex("#6d28d9");
+const WHITE = hex("#ffffff");
 
-describe("sandstone contrast (>= 4.5:1 for text, >= 3:1 for focus indicators)", () => {
+describe("violet contrast (>= 4.5:1 for text, >= 3:1 for focus indicators)", () => {
   for (const [name, back] of [["canvas", CANVAS], ["surface", SURFACE]] as const) {
-    it(`btn-sand: dark text on gold rest and hover over ${name}`, () => {
-      expect(ratio(hex("#090b0e"), GOLD)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(hex("#090b0e"), hex("#e6b555"))).toBeGreaterThanOrEqual(4.5);
+    it(`btn-sand: white text on violet rest and hover over ${name}`, () => {
+      expect(ratio(WHITE, VIOLET)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(WHITE, VIOLET_HOVER)).toBeGreaterThanOrEqual(4.5);
     });
     it(`ghost button, pill and language switch text over ${name}`, () => {
-      const ghost = comp([217, 164, 65, 0.2], back); // hover state of btn-sand-ghost
+      const ghost = comp([139, 92, 246, 0.2], back); // hover state of btn-sand-ghost
       expect(ratio(TEXT, ghost)).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(hex("#fef3c7"), ghost)).toBeGreaterThanOrEqual(4.5); // active language (amber-100)
-      expect(ratio(comp([252, 211, 77, 0.85], back), back)).toBeGreaterThanOrEqual(4.5); // inactive language
-      const pill = comp([217, 164, 65, 0.12], back);
+      expect(ratio(hex("#c4b5fd"), ghost)).toBeGreaterThanOrEqual(4.5); // active language (accent-hover)
+      expect(ratio(hex("#9ca3af"), ghost)).toBeGreaterThanOrEqual(4.5); // inactive language (text-secondary)
+      const pill = comp([139, 92, 246, 0.16], back);
       expect(ratio(hex("#f4f4f5"), pill)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(hex("#fecaca"), comp([239, 68, 68, 0.12], back))).toBeGreaterThanOrEqual(4.5); // danger pill
     });
     it(`focus ring and field border over ${name} are >= 3:1`, () => {
-      expect(ratio(comp([230, 181, 85, 0.85], back), back)).toBeGreaterThanOrEqual(3);
-      expect(ratio(comp([217, 164, 65, 0.55], back), back)).toBeGreaterThanOrEqual(3);
+      expect(ratio(comp([167, 139, 250, 0.85], back), back)).toBeGreaterThanOrEqual(3);
+      expect(ratio(comp([167, 139, 250, 0.75], back), back)).toBeGreaterThanOrEqual(3); // --sf-border-strong
     });
   }
 });
 
-describe("globals.css flat Obsidian & Sandstone", () => {
+describe("globals.css Obsidian & Violet liquid glass", () => {
   const css = src("src/app/globals.css").replace(/\/\* @lg-glass:start \*\/[\s\S]*?\/\* @lg-glass:end \*\//, ""); // the dedicated lg-* glass block is the one place blur is allowed (pinned in motion-polish.test.ts)
   const body = (sel: string) => css.match(new RegExp(`^${sel.replace(/[.\[\]()]/g, "\\$&")} \\{([^}]*)\\}`, "m"))?.[1] ?? "";
-  it("defines the gold accent and carbon tokens", () => {
-    expect(css).toContain("--accent-primary: #d9a441;");
-    expect(css).toContain("--accent-hover: #e6b555;");
-    expect(css).toContain("--accent-text: #090b0e;");
+  it("defines the violet accent and carbon tokens", () => {
+    expect(css).toContain("--accent-primary: #7c3aed;");
+    expect(css).toContain("--accent-strong: #6d28d9;");
+    expect(css).toContain("--accent-fg: #a78bfa;");
+    expect(css).toContain("--accent-hover: #c4b5fd;");
+    expect(css).toContain("--accent-text: #ffffff;");
     expect(css).toContain("--bg-canvas: #090b0e;");
     expect(css).toContain("--bg-surface: #11151b;");
     expect(css).toContain("--border-subtle: #232a35;");
   });
-  it("has no purple/indigo colours and no blur or glass effects anywhere", () => {
-    expect(css).not.toMatch(PURPLE);
+  it("has no retired gold and no blur outside the lg-* glass block", () => {
+    expect(css).not.toMatch(RETIRED_GOLD);
     expect(css).not.toMatch(/backdrop-filter/);
     expect(css).not.toMatch(/(^|[^-])blur\(/);
-    expect(css).not.toMatch(/#(6d28d9|7c3aed|8b5cf6|a78bfa|818cf8|a5b4fc|c4b5fd|ede9fe)/i);
   });
-  it("flat sand surfaces are hairline-bordered with solid fills", () => {
+  it("sand surfaces are hairline-bordered translucent glass layers (fill from tokens, no filters)", () => {
     for (const c of [".glass-sand", ".pill-sand", ".glass-sand-bar"]) {
       const b = body(c);
       expect(b, c).toMatch(/border(-bottom)?: 1px solid/);
       expect(b, c).toMatch(/background: (var\(--[a-z-]+\)|rgba)/);
-      expect(b, c).not.toMatch(/gradient|box-shadow|filter/);
+      expect(b, c).not.toMatch(/filter/);
     }
+    expect(body(".glass-sand")).toContain("background: var(--glass-fill)");
   });
-  it("btn-sand and the global btn-primary are gold with dark text", () => {
+  it("btn-sand and the global btn-primary are violet with white text", () => {
     expect(body(".btn-sand")).toContain("background: var(--accent-primary)");
     expect(body(".btn-sand")).toContain("color: var(--accent-text)");
-    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-accent-primary text-accent-text hover:bg-accent-hover/);
+    expect(css).toMatch(/@utility btn-primary \{\s*@apply btn bg-accent-primary text-accent-text hover:bg-accent-strong/);
     expect(css).not.toMatch(/\[data-storefront\] \.btn-primary \{/); // no storefront-only override any more
   });
   it("hover brightening is guarded against disabled buttons", () => {
@@ -163,9 +167,10 @@ describe("globals.css flat Obsidian & Sandstone", () => {
   it("respects reduced motion and reduced transparency", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.glass-backdrop, \.glass-sheet[^}]*animation: none !important/);
     expect(css).toMatch(/@media \(prefers-reduced-transparency: reduce\) \{[^}]*\.glass-backdrop \{ background: rgba\(0, 0, 0, 0\.8\)/);
+    expect(css).toMatch(/:root \{ --glass-fill: var\(--bg-surface\); --glass-fill-elev: var\(--bg-elevated\); --inset-fill: var\(--bg-inset\); \}/); // cards go solid via tokens, so utility bg-* still wins
   });
-  it("keeps the dashboard/admin primitives on flat hairline cards", () => {
-    expect(css).toMatch(/\.glass-panel \{[^}]*border: 1px solid var\(--border-subtle\);[^}]*background: var\(--bg-surface\)/);
+  it("keeps the dashboard/admin primitives on hairline glass cards", () => {
+    expect(css).toMatch(/\.glass-panel \{[^}]*border: 1px solid var\(--border-subtle\);[^}]*background: var\(--glass-fill\)/);
   });
 });
 
@@ -190,20 +195,20 @@ describe("landing wiring", () => {
     expect(html.match(/\bbtn-sand\b(?!-)/g)).toHaveLength(1);
     expect(html.match(/<a[^>]*href="\/demo"[^>]*class="[^"]*\bbtn-sand-ghost\b|<a[^>]*class="[^"]*\bbtn-sand-ghost\b[^"]*"[^>]*href="\/demo"/g)).toHaveLength(1);
     expect(html).not.toMatch(/\bbtn-primary\b/);
-    expect(html).not.toMatch(PURPLE);
+    expect(html).not.toMatch(RETIRED_GOLD);
   });
   it("header uses the flat sand bar, btn-sand and a gold language switch; data-storefront scopes the layout root", () => {
     const l = src("src/app/(store)/layout.tsx");
     expect(l).toMatch(/\bglass-sand-bar\b/);
     expect(l).toMatch(/\bbtn-sand\b/);
     expect(l).toMatch(/data-storefront\b/);
-    expect(l).not.toMatch(PURPLE);
+    expect(l).not.toMatch(RETIRED_GOLD);
     const sw = renderToStaticMarkup(createElement(LangSwitch, { lang: "en" }));
     expect(sw).toContain('data-testid="lang-switch"');
     expect(sw).toMatch(/class="[^"]*\bbtn-sand-ghost\b/);
     expect(sw).toMatch(/font-semibold text-accent-hover[^>]*>EN</);
     expect(sw).toContain("عربي");
-    expect(sw).not.toMatch(PURPLE);
+    expect(sw).not.toMatch(RETIRED_GOLD);
   });
   it("showcase rows and plans strip custom card are covered (no opaque fills, btn-primary is gold)", () => {
     expect(src("src/components/storefront/network-showcase.tsx")).not.toMatch(/bg-\[#0a0a0c\]/);
@@ -222,24 +227,24 @@ describe("add funds modal", () => {
     }
   });
   it("focus is gold and important so it beats the global white outline and .input ring", () => {
-    for (const t of ["focus:border-accent-primary!", "focus:ring-accent-primary!", "focus-visible:outline-accent-primary!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
+    for (const t of ["focus:border-accent-primary!", "focus:ring-accent-fg!", "focus-visible:outline-accent-fg!"]) expect(TOPUP_FOCUS_CLASS).toContain(t);
     expect(TOPUP_FOCUS_CLASS).not.toMatch(/white/);
     const c = src("src/components/wallet/bank-topup-card.tsx");
     expect(c).toContain('cn("input num", TOPUP_FOCUS_CLASS)');
     // buttons: keyboard-only focus styling, no important border colour so the selected state keeps its border
     expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:ring-2");
-    expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:outline-accent-primary!");
+    expect(TOPUP_BUTTON_FOCUS_CLASS).toContain("focus-visible:outline-accent-fg!");
     expect(TOPUP_BUTTON_FOCUS_CLASS).not.toMatch(/(^|\s)focus:/);
     expect(TOPUP_BUTTON_FOCUS_CLASS).not.toMatch(/border/);
     expect(c.match(/TOPUP_BUTTON_FOCUS_CLASS,/g)).toHaveLength(2);
-    expect(src("src/app/globals.css")).toContain("focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40"); // global .input focus is gold
-    expect(`${TOPUP_FOCUS_CLASS} ${TOPUP_BUTTON_FOCUS_CLASS}`).not.toMatch(PURPLE);
+    expect(src("src/app/globals.css")).toContain("focus:border-accent-primary focus:ring-1 focus:ring-accent-fg/40"); // global .input focus is gold
+    expect(`${TOPUP_FOCUS_CLASS} ${TOPUP_BUTTON_FOCUS_CLASS}`).not.toMatch(RETIRED_GOLD);
   });
   it("panel and backdrop are flat, unblurred and not purple", () => {
     expect(TOPUP_MODAL_PANEL_CLASS).not.toContain("backdrop-blur");
     expect(TOPUP_MODAL_BACKDROP_CLASS).not.toContain("backdrop-blur");
     expect(TOPUP_MODAL_PANEL_CLASS).toContain("bg-bg-surface");
-    expect(`${TOPUP_MODAL_PANEL_CLASS} ${TOPUP_MODAL_BACKDROP_CLASS}`).not.toMatch(PURPLE);
+    expect(`${TOPUP_MODAL_PANEL_CLASS} ${TOPUP_MODAL_BACKDROP_CLASS}`).not.toMatch(RETIRED_GOLD);
   });
 });
 

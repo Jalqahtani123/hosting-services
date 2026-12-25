@@ -65,19 +65,25 @@ describe("motion layer", () => {
     for (const m of rules) expect(m[2], m[1]).not.toMatch(LAYOUT_PROPS);
   });
 
-  it("uses the shared easing curve and durations within 120-260ms (infinite loops excepted)", () => {
+  it("uses the shared easing curve; overshoot exists only inside the --spring token; durations stay within 90-260ms, 460ms only on var(--spring) rules (infinite loops excepted)", () => {
     const inside = noPreferenceBody();
     expect(inside).toContain(EASE);
-    expect(inside).not.toMatch(/cubic-bezier\([^)]*,\s*(?:1\.\d*[1-9]|[2-9])/); // no overshooting (springy) curves
-    for (const m of inside.matchAll(/(?:animation|transition)(?:-duration)?\s*:\s*([^;]+);/g)) {
-      if (/infinite/.test(m[1])) continue;
-      for (const d of m[1].matchAll(/(?<![\w.-])(\d+)ms/g)) {
-        const ms = Number(d[1]);
-        // animation delays do not exist in this block; every ms value is a duration
-        expect(ms, m[0]).toBeGreaterThanOrEqual(120);
-        expect(ms, m[0]).toBeLessThanOrEqual(260);
+    const withoutSpringToken = inside.replace(/--spring:[^;]*;/g, "");
+    expect(withoutSpringToken).not.toMatch(/cubic-bezier\([^)]*,\s*(?:1\.\d*[1-9]|[2-9])/);
+    expect(inside).toMatch(/--spring: cubic-bezier\(0\.34, 1\.56, 0\.64, 1\)/);
+    expect(inside).toMatch(/@supports \(transition-timing-function: linear\(0, 1\)\)[\s\S]*--spring: linear\(/);
+    // entrances and feedback stay within 90-260ms; only a rule that uses var(--spring) may run up to 460ms
+    for (const rule of inside.matchAll(/([^{}@]+)\{([^{}]*)\}/g)) {
+      const max = rule[2].includes("var(--spring)") ? 460 : 260;
+      for (const m of rule[2].matchAll(/(?:animation|transition)(?:-duration)?\s*:\s*([^;]+);/g)) {
+        if (/infinite/.test(m[1])) continue;
+        for (const d of m[1].matchAll(/(?<![\w.-])(\d+)ms/g)) {
+          const ms = Number(d[1]);
+          expect(ms, m[0]).toBeGreaterThanOrEqual(90);
+          expect(ms, `${rule[1].trim()} ${m[0]}`).toBeLessThanOrEqual(max);
+        }
+        expect(m[0]).not.toMatch(/\bbounce\b/);
       }
-      expect(m[0]).not.toMatch(/\bspring\b|\bbounce\b/);
     }
   });
 
@@ -88,9 +94,11 @@ describe("motion layer", () => {
     expect(inside).toMatch(/@keyframes mo-shimmer \{[^}]*transform: translateX/);
   });
 
-  it("press and hover feedback: translateY(-1px) lift, scale(0.97) press, guarded against disabled", () => {
+  it("press and hover feedback: translateY(-1px) lift, squash press then spring release, guarded against disabled", () => {
     expect(motion).toContain("translateY(-1px)");
-    expect(motion).toContain("scale(0.97)");
+    expect(motion).toContain("scale(0.95, 0.93)");
+    expect(motion).toMatch(/\.glass-switch-thumb \{ transition: transform 420ms var\(--spring\)/);
+    expect(motion).toMatch(/\[data-slider-thumb\] \{ transition: transform 420ms var\(--spring\)/);
     expect(motion).toMatch(/@media \(hover: hover\) and \(pointer: fine\)/);
     expect(motion).toMatch(/\.btn:active:not\(:disabled\)/);
   });
@@ -108,15 +116,15 @@ describe("motion layer", () => {
 
 describe("liquid glass", () => {
   const classes = ["lg-surface", "lg-sheet", "lg-bar", "lg-pill"];
-  it("defines the four utilities with blur 8-12px, saturate and a gold top-edge hairline", () => {
+  it("defines the four utilities with a deep 16-28px blur, saturate and a violet top-edge hairline", () => {
     for (const c of classes) expect(glass).toMatch(new RegExp(`\\.${c}\\b`));
-    const blurs = [...glass.matchAll(/(?<!-webkit-)backdrop-filter:\s*blur\((\d+)px\) saturate\(1\.2\)/g)].map((m) => Number(m[1]));
+    const blurs = [...glass.matchAll(/(?<!-webkit-)backdrop-filter:\s*blur\((\d+)px\) saturate\(1\.[678]\)/g)].map((m) => Number(m[1]));
     expect(blurs.length).toBe(4);
     for (const b of blurs) {
-      expect(b).toBeGreaterThanOrEqual(8);
-      expect(b).toBeLessThanOrEqual(12);
+      expect(b).toBeGreaterThanOrEqual(16);
+      expect(b).toBeLessThanOrEqual(28);
     }
-    expect(glass).toContain("inset 0 1px 0 rgba(217, 164, 65, 0.14)");
+    expect(glass).toContain("inset 0 0 0 1px rgba(167, 139, 250, 0.07)");
     // lightningcss emits only the -webkit- form when the unprefixed line comes first, so the prefixed line must come FIRST in every blur rule
     for (const m of glass.matchAll(/(?<!-webkit-)backdrop-filter:\s*blur\(\d+px\) saturate/g)) expect(glass.slice(0, m.index).trimEnd().split(";").at(-2)!, "prefixed line first").toMatch(/^\s*-webkit-backdrop-filter: blur/);
     expect((glass.match(/-webkit-backdrop-filter/g) ?? []).length).toBeGreaterThanOrEqual(5); // pair for every rule + reduced-transparency none

@@ -79,7 +79,7 @@ export function ActivityFeedTool({ serverId }: { serverId: string }) {
               <li key={r.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2.5 text-sm">
                 <span className="w-40 shrink-0 text-xs text-text-secondary tabular-nums">{dateTime(r.createdAt)}</span>
                 <span className="font-medium text-text-primary">{r.who ?? "System"}</span>
-                {r.staff && <span className="inline-flex items-center gap-1 rounded-full bg-bg-elevated px-2 text-[11px] text-accent-primary"><ShieldCheck className="h-3 w-3" /> staff</span>}
+                {r.staff && <span className="inline-flex items-center gap-1 rounded-full bg-bg-elevated px-2 text-[11px] text-accent-fg"><ShieldCheck className="h-3 w-3" /> staff</span>}
                 <span className="text-text-secondary">{LABELS[r.action] ?? r.action}</span>
                 {r.detail && <span className="min-w-0 truncate font-mono text-xs text-text-secondary" title={r.detail}>{r.detail}</span>}
               </li>

@@ -171,7 +171,7 @@ export function CraftyMonitor({ viewerId, users, defaultIp, craftyUrl }: { viewe
         ))}
         <div className="card p-4">
           <div className="text-xs uppercase tracking-wide text-text-secondary">Players online</div>
-          <div className="text-3xl font-semibold tabular-nums text-accent-primary">{feed ? players : "-"}</div>
+          <div className="text-3xl font-semibold tabular-nums text-accent-fg">{feed ? players : "-"}</div>
         </div>
       </div>
 

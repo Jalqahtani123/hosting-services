@@ -43,7 +43,7 @@ export function CoordsCard() {
       </div>
       {bad && <p className="text-xs text-status-pending">Enter plain numbers inside the world border, for example -120 or 64.</p>}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] px-3 py-3" aria-live="polite">
-        <ArrowRightLeft className="h-4 w-4 shrink-0 text-accent-primary" />
+        <ArrowRightLeft className="h-4 w-4 shrink-0 text-accent-fg" />
         {result ? (
           <>
             <span className="text-xs uppercase tracking-wide text-text-secondary">{mode === "toNether" ? "Nether" : "Overworld"}</span>

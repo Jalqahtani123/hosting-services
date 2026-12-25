@@ -33,7 +33,7 @@ export function DemoMenu({ tab, onPick, onReset }: { tab: DemoTabId; onPick: (id
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-inset text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:hidden"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-bg-inset text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg lg:hidden"
         aria-label={tr("demo.menu.open")}
         aria-haspopup="dialog"
         aria-expanded={open}

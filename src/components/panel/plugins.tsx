@@ -139,7 +139,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         <ul className="divide-y divide-border-subtle">
           {data?.files.map((f) => (
             <li key={f.path} className="flex items-center gap-3 py-2">
-              <Puzzle data-contrast={f.enabled ? undefined : "keep"} className={`h-4 w-4 ${f.enabled ? "text-accent-primary" : "text-text-muted"}`} />
+              <Puzzle data-contrast={f.enabled ? undefined : "keep"} className={`h-4 w-4 ${f.enabled ? "text-accent-fg" : "text-text-muted"}`} />
               <span className={`flex-1 font-mono text-sm ${f.enabled ? "text-text-primary" : "text-text-secondary line-through"}`}>{f.name}</span>
               <span className="text-xs text-text-secondary">{formatBytes(f.size)}</span>
               <OptimisticToggle checked={f.enabled} ariaLabel={f.name} refresh={false} action={(v) => toggleAddon(serverId, f.path, v)} onDone={() => void load()} />
@@ -178,7 +178,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                 {updates.paper.latest > updates.paper.current ? (
                   <span className="badge bg-status-pending/10 text-status-pending">Update available: build #{updates.paper.latest}, restart installs it</span>
                 ) : (
-                  <span className="badge bg-accent-muted text-accent-primary">Up to date</span>
+                  <span className="badge bg-accent-muted text-accent-fg">Up to date</span>
                 )}
               </li>
             )}
@@ -191,7 +191,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
                     <button className="btn-primary btn-sm" disabled={pending} onClick={async () => { const r = await run(() => updateAddon(serverId, a.file), { refresh: false }); if (r.ok) { void load(); setUpdates(null); } }}>Update</button>
                   </>
                 ) : a.current ? (
-                  <span className="badge bg-accent-muted text-accent-primary">Up to date ({a.current})</span>
+                  <span className="badge bg-accent-muted text-accent-fg">Up to date ({a.current})</span>
                 ) : (
                   <span className="badge bg-bg-elevated text-text-secondary">Not from Modrinth, check manually</span>
                 )}

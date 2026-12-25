@@ -18,7 +18,7 @@
 @theme inline {
   --color-brand: var(--brand);
   --color-accent: var(--accent);
-  /* Obsidian & Sandstone: near-black canvas, flat surfaces, hairlines, one sand-gold accent. Status colours are semantic only. */
+  /* Obsidian & Violet: near-black canvas, liquid-glass surfaces, hairlines, one violet accent. Status colours are semantic only. */
   --color-bg-canvas: var(--bg-canvas);
   --color-bg-surface: var(--bg-surface);
   --color-bg-elevated: var(--bg-elevated);
@@ -27,6 +27,8 @@
   --color-border-strong: var(--border-strong);
   --color-accent-primary: var(--accent-primary);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-fg: var(--accent-fg);
   --color-accent-muted: var(--accent-muted);
   --color-accent-text: var(--accent-text);
   --color-status-online: var(--status-online);
@@ -48,10 +50,12 @@
   --bg-inset: #0d1015;
   --border-subtle: #232a35;
   --border-strong: #323c4c;
-  --accent-primary: #d9a441;
-  --accent-hover: #e6b555;
-  --accent-muted: rgba(217, 164, 65, 0.12);
-  --accent-text: #090b0e;
+  --accent-primary: #7c3aed; /* solid fill: white text 5.70:1, 3.21:1 vs surface for borders and toggle tracks */
+  --accent-strong: #6d28d9; /* pressed / hover fill: white text 7.10:1 */
+  --accent-fg: #a78bfa; /* violet used as text and focus rings on dark surfaces: 6.73:1 on surface, 5.76:1 on its own tint */
+  --accent-hover: #c4b5fd; /* hover text: 9.92:1 on surface */
+  --accent-muted: rgba(139, 92, 246, 0.16);
+  --accent-text: #ffffff; /* text on --accent-primary / --accent-strong fills */
   --status-online: #10b981;
   --status-info: #38bdf8;
   --status-pending: #f59e0b;
@@ -77,20 +81,31 @@
   --danger: var(--status-offline);
   color-scheme: dark;
 
-  /* ── Gold tokens (storefront landing, header and top-up modal) ── */
-  --gold-glow: rgba(217, 164, 65, 0.10);
+  /* ── Accent glass tokens (storefront landing, header and top-up modal); the --gold-* names are kept for existing call sites ── */
+  --gold-glow: rgba(139, 92, 246, 0.10);
   --gold-glass: var(--accent-muted);
-  --gold-edge: rgba(217, 164, 65, 0.30);
-  --gold-edge-bright: rgba(230, 181, 85, 0.50);
-  --gold-sheen: rgba(230, 181, 85, 0.12);
+  --gold-edge: rgba(139, 92, 246, 0.30);
+  --gold-edge-bright: rgba(167, 139, 250, 0.50);
+  --gold-sheen: rgba(167, 139, 250, 0.12);
+  /* liquid glass: translucent layered fill, soft inner top highlight, faint violet sheen */
+  --glass-fill: linear-gradient(180deg, rgba(167, 139, 250, 0.09), rgba(167, 139, 250, 0) 60%), rgba(17, 21, 27, 0.82);
+  --inset-fill: rgba(13, 16, 21, 0.55);
+  --glass-fill-elev: linear-gradient(180deg, rgba(167, 139, 250, 0.12), rgba(167, 139, 250, 0) 60%), rgba(23, 28, 36, 0.95);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(167, 139, 250, 0.06);
+  --glass-drop: 0 10px 30px -14px rgba(0, 0, 0, 0.6);
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
   --radius-modal: 1rem;
-  --spring: ease;
+  --spring: ease; /* upgraded to a springy curve inside prefers-reduced-motion: no-preference */
   --ease-out: ease;
   interpolate-size: allow-keywords;
 }
 
+/* ambient violet light behind the glass (fixed, paint-only, no layout) */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60rem 36rem at 12% -8%, rgba(139, 92, 246, 0.16), transparent 70%), radial-gradient(48rem 30rem at 100% 8%, rgba(167, 139, 250, 0.09), transparent 70%);
+}
 html {
   /* anchors, focus and tab scrolling never land under the sticky h-14 app header */
   scroll-padding-top: 4rem;
@@ -115,7 +130,7 @@ code, kbd, pre, samp, .font-mono {
   font-variant-numeric: tabular-nums;
 }
 
-::selection { background: rgba(217, 164, 65, 0.30); color: var(--text-primary); }
+::selection { background: rgba(139, 92, 246, 0.30); color: var(--text-primary); }
 
 
 @keyframes skeleton-shimmer {
@@ -136,12 +151,16 @@ code, kbd, pre, samp, .font-mono {
 
 /* open surface: a faint tint and a hairline, no shadow. Used sparingly; prefer rows and hairlines on the open canvas. */
 @utility card {
-    @apply rounded-xl border border-border-subtle bg-bg-surface;
+    @apply rounded-xl border border-border-subtle;
+    background: var(--glass-fill);
+    box-shadow: var(--glass-edge), var(--glass-drop);
 }
 
 /* quiet inset block inside a card: hairline only, never another filled card */
 @utility card-2 {
-    @apply rounded-lg border border-border-subtle bg-bg-inset;
+    @apply rounded-lg border border-border-subtle;
+    background: var(--inset-fill);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 /* display headings: tight tracking, high contrast */
@@ -170,13 +189,13 @@ code, kbd, pre, samp, .font-mono {
 .snap-tabs::-webkit-scrollbar { display: none; }
 .snap-tabs > * { @apply snap-start shrink-0; }
 
-/* one tab pill: quiet until active, then a gold tint */
+/* one tab pill: quiet until active, then a violet tint */
 @utility tab-pill {
     @apply relative inline-flex min-h-10 max-sm:min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-text-secondary hover:bg-text-primary/[0.05] hover:text-text-primary;
     transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 .tab-pill[aria-selected="true"], .tab-pill[aria-current="page"], .tab-pill[data-active="true"] {
-    @apply bg-accent-muted text-accent-hover;
+    @apply bg-accent-muted text-accent-fg;
 }
 
 /* live status dot: green only because the thing is really online; tiny, no halo */
@@ -200,13 +219,13 @@ code, kbd, pre, samp, .font-mono {
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 
-/* primary: solid sand-gold, dark text */
+/* primary: solid violet, white text */
 @utility btn-primary {
-    @apply btn bg-accent-primary text-accent-text hover:bg-accent-hover active:brightness-95;
+    @apply btn bg-accent-primary text-accent-text hover:bg-accent-strong;
 }
 
 @utility btn-accent {
-    @apply btn bg-accent-muted text-accent-hover hover:bg-accent-primary/20;
+    @apply btn bg-accent-muted text-accent-fg hover:bg-accent-primary/25;
 }
 
 /* secondary */
@@ -223,7 +242,7 @@ code, kbd, pre, samp, .font-mono {
 }
 
 @utility input {
-    @apply w-full rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-primary/40;
+    @apply w-full rounded-lg border border-border-subtle bg-bg-inset px-3 py-2 text-sm text-text-primary placeholder:text-text-muted outline-none focus:border-accent-primary focus:ring-1 focus:ring-accent-fg/40;
     transition: border-color 150ms ease, background-color 150ms ease;
 }
 
@@ -319,9 +338,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .route-bar > i { display: block; height: 100%; width: 40%; border-radius: 9999px; background: var(--accent-primary); }
 .route-bar[data-active="true"] > i { animation: route-bar 1100ms ease-in-out infinite; }
 
-/* ── Gold focus ring everywhere ── */
+/* ── Violet focus ring everywhere ── */
 :where(a, button, input, select, textarea, summary, [role="slider"], [role="switch"], [role="tab"], [tabindex]):focus-visible {
-  outline: 2px solid var(--accent-primary);
+  outline: 2px solid var(--accent-fg);
   outline-offset: 2px;
   border-radius: 0.5rem;
 }
@@ -345,17 +364,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 
 @layer components {
 .glass-surface, .glass {
-  background: var(--bg-surface);
+  background: var(--glass-fill);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
+  box-shadow: var(--glass-edge), var(--glass-drop);
 }
 
 /* modals, dropdowns, floating headers, toasts */
 .glass-elevated, .glass-sheet, .glass-toast {
-  background: var(--bg-elevated);
+  background: var(--glass-fill-elev);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-modal);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--glass-edge), 0 16px 40px -12px rgba(0, 0, 0, 0.6);
 }
 .glass-toast { border-radius: var(--radius-card); }
 .glass-sheet { animation: sheet-in 150ms ease-out; }
@@ -384,11 +404,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   .glass-backdrop > .glass-sheet { max-width: 100%; }
 }
 
-/* Gold-tinted flat panels: storefront landing, header and pills. */
+/* Violet-tinted panels: storefront landing, header and pills. */
 .glass-sand {
-  background: var(--bg-surface);
+  background: var(--glass-fill);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
+  box-shadow: var(--glass-edge), var(--glass-drop);
 }
 .pill-sand {
   background: var(--accent-muted);
@@ -411,14 +432,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   border: 1px solid var(--accent-primary);
   color: var(--accent-text);
 }
-.btn-sand:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-sand:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--accent-strong); border-color: var(--accent-strong); }
 .btn-sand-ghost {
   @apply btn;
   background: var(--accent-muted);
   border: 1px solid var(--gold-edge);
   color: var(--text-primary);
 }
-.btn-sand-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgba(217, 164, 65, 0.20); border-color: var(--gold-edge-bright); }
+.btn-sand-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgba(139, 92, 246, 0.20); border-color: var(--gold-edge-bright); }
 .btn-sand[aria-disabled="true"], .btn-sand-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
 }
 
@@ -446,18 +467,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   details[open]::details-content { block-size: auto; opacity: 1; }
 }
 
-/* Storefront scope: same gold system as the app; tokens kept for shared scopes. */
+/* Storefront scope: same violet system as the app; tokens kept for shared scopes. */
 [data-storefront] {
-  --sf-accent: #d9a441;
-  --sf-accent-strong: #e6b555;
-  --sf-border: rgba(217, 164, 65, 0.40);
-  --sf-border-strong: rgba(217, 164, 65, 0.55);
-  --sf-fill: rgba(217, 164, 65, 0.10);
-  --sf-fill-strong: rgba(217, 164, 65, 0.16);
-  --sf-ring: rgba(217, 164, 65, 0.30);
-  --sf-focus: rgba(230, 181, 85, 0.85);
+  --sf-accent: #8b5cf6;
+  --sf-accent-strong: #a78bfa;
+  --sf-border: rgba(139, 92, 246, 0.40);
+  --sf-border-strong: rgba(167, 139, 250, 0.75);
+  --sf-fill: rgba(139, 92, 246, 0.10);
+  --sf-fill-strong: rgba(139, 92, 246, 0.16);
+  --sf-ring: rgba(139, 92, 246, 0.30);
+  --sf-focus: rgba(167, 139, 250, 0.85);
 }
-/* secondary button: gold-tinted hairline */
+/* secondary button: violet-tinted hairline */
 [data-storefront] .btn-ghost {
   background: var(--sf-fill);
   border: 1px solid var(--sf-border);
@@ -466,26 +487,29 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 [data-storefront] .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sf-fill-strong); border-color: var(--sf-border-strong); }
 [data-storefront] .btn-ghost:disabled, [data-storefront] .btn-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
 [data-storefront] .btn-ghost:focus-visible { outline: 2px solid var(--sf-focus); outline-offset: 2px; }
-/* tabs: gold tint on hover and when active */
+/* tabs: violet tint on hover and when active */
 [data-storefront] .tab-pill:hover { background: var(--sf-fill); color: var(--accent-hover); }
 [data-storefront] .tab-pill[aria-selected="true"], [data-storefront] .tab-pill[aria-current="page"], [data-storefront] .tab-pill[data-active="true"] {
   background: var(--sf-fill-strong);
-  color: var(--accent-hover);
+  color: var(--accent-fg);
   box-shadow: inset 0 0 0 1px var(--sf-border);
 }
-/* fields: gold border and ring instead of white */
+/* fields: violet border and ring instead of white */
 [data-storefront] .input:focus { border-color: var(--sf-border-strong); box-shadow: 0 0 0 2px var(--sf-ring); }
 /* the colour is set on every element up front (outline-style stays none until focus), so a transitioning element never fades in from currentColor; explicit scoped and important outlines still win */
 [data-storefront] *, [data-storefront] :focus-visible { outline-color: var(--sf-focus); }
 [data-storefront] input[type="checkbox"], [data-storefront] input[type="radio"], [data-storefront] input[type="range"] { accent-color: var(--accent-primary); }
 [data-storefront] [data-slider-thumb] { background: var(--accent-primary); border-color: var(--sf-accent); box-shadow: 0 0 0 4px var(--sf-ring); }
-[data-storefront] * { scrollbar-color: rgba(217, 164, 65, 0.28) transparent; }
-[data-storefront] .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(217, 164, 65, 0.28); }
-[data-storefront] .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(217, 164, 65, 0.45); }
+[data-storefront] * { scrollbar-color: rgba(139, 92, 246, 0.28) transparent; }
+[data-storefront] .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.28); }
+[data-storefront] .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.45); }
 
 /* Reduced transparency: nothing is translucent-blurred any more; keep the dark panels opaque. */
 @media (prefers-reduced-transparency: reduce) {
   .glass-backdrop { background: rgba(0, 0, 0, 0.8); }
+  /* the glass fills are tokens, so solid fallbacks never out-rank a utility such as bg-bg-elevated */
+  :root { --glass-fill: var(--bg-surface); --glass-fill-elev: var(--bg-elevated); --inset-fill: var(--bg-inset); }
+  body::before { display: none; }
   .topup-glass-panel { background: var(--bg-surface); }
   .topup-glass-backdrop { background: rgba(0, 0, 0, 0.8); }
 }
@@ -498,7 +522,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 @media (prefers-reduced-motion: reduce) {
   .glass-backdrop, .glass-sheet, .toast-in, .modal-in, .fade-in, .stagger-in > *, .tab-pane[data-dir] { animation: none !important; }
   .glass-toast-bar { animation: none; transform: scaleX(0.5); }
-  .glass-toast, .glass-switch-thumb, .glass-hover, .pill-slide { transition: none; }
+  .glass-toast, .glass-switch-thumb, .glass-switch, .glass-hover, .pill-slide, a.card, button.card, [data-slider-thumb] { transition: none; }
   .route-bar > i, .route-bar[data-active="true"] > i { animation: none; width: 100%; opacity: 0.7; }
   details::details-content { transition: none; }
 }
@@ -507,7 +531,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 @layer components { .glass-panel {
   border-radius: var(--radius-card);
   border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  background: var(--glass-fill);
+  box-shadow: var(--glass-edge), var(--glass-drop);
 } }
 
 /* Role pills: neutral by default; amber only for Maintenance (warning-ish), the rest are neutral */
@@ -519,7 +544,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .role-pill[data-role="maintenance"] { --pill-bg: rgba(245, 158, 11, 0.12); --pill-border: rgba(245, 158, 11, 0.3); --pill-fg: var(--status-pending); }
 .role-pill[data-role="support"] { --pill-fg: var(--text-primary); }
 .role-pill[data-role="developer"] { --pill-fg: var(--text-primary); }
-.role-pill[data-role="admin"] { --pill-bg: var(--accent-muted); --pill-border: rgba(217, 164, 65, 0.4); --pill-fg: var(--accent-hover); }
+.role-pill[data-role="admin"] { --pill-bg: var(--accent-muted); --pill-border: rgba(139, 92, 246, 0.4); --pill-fg: var(--accent-fg); }
 
 /* Live status dot: tiny solid dot. Pulse is reserved for genuinely live (online/starting) things. */
 .live-dot { position: relative; display: inline-block; width: 0.375rem; height: 0.375rem; flex: none; border-radius: 9999px; background: var(--dot, #71717a); }
@@ -536,16 +561,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 
 /* Approved-service row: a brighter hairline when allowed, dimmed when denied */
 .service-card {
-  border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-surface);
+  border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--glass-fill);
   transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
 }
-.service-card[data-allowed="true"] { border-color: rgba(217, 164, 65, 0.45); background: var(--accent-muted); }
+.service-card[data-allowed="true"] { border-color: rgba(139, 92, 246, 0.45); background: var(--accent-muted); }
 .service-card[data-allowed="false"] { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .service-card { transition: none; } }
 
 /* ══ Motion layer ══
-   Rules: 120-180ms for hover / press / toggle feedback, 180-260ms for drawers, modals, menus and tabs, easing cubic-bezier(0.22, 1, 0.36, 1),
-   no springs. Keyframes move only transform and opacity. Hover feedback transitions may also fade colours (background-color, border-color, color);
+   Rules: 90ms squash on press, a springy release (--spring, 380-460ms, overshoot) for buttons, tabs, toggles, cards and the slider thumb,
+   180-260ms for drawers, modals, menus and tabs, easing cubic-bezier(0.22, 1, 0.36, 1) for entrances. Keyframes move only transform and opacity. Hover feedback transitions may also fade colours (background-color, border-color, color);
    layout properties (height, padding, margin, top, left...) are never animated, so there is no layout shift. The sliding rail / tool-tab pill
    (.pill-slide) also transitions width, and the panel resource bars transition width in their own classes. The two infinite loops (skeleton
    shimmer 1400ms, starting/pending dot 1800ms) are exempt from the duration range. Every keyframe and transition below sits inside prefers-reduced-motion: no-preference, so "reduce" gets the static UI.
@@ -579,18 +604,22 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
     .glass-sheet { animation: mo-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1); }
   }
 
-  /* sliding pill (rail, tool tabs): the same curve everywhere */
-  .pill-slide { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .glass-switch-thumb { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .glass-toast { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* squishy springs: press squashes fast, release overshoots. cubic-bezier fallback first, linear() where supported. */
+  :root { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root { --spring: linear(0, 0.18 4%, 0.62 10%, 1.0 17%, 1.14 23%, 1.15 28%, 1.05 37%, 0.97 46%, 0.99 58%, 1.01 72%, 1); }
+  }
+  @keyframes mo-morph { 0% { transform: scale(1.04, 0.9); } 100% { transform: none; } }
 
   /* hover and press feedback */
   .btn, .btn-primary, .btn-accent, .btn-ghost, .btn-danger, .btn-sand, .btn-sand-ghost, .tab-pill, .press, .lift {
     transition-property: background-color, border-color, color, opacity, transform;
-    transition-duration: 150ms;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-duration: 150ms, 150ms, 150ms, 150ms, 420ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), var(--spring);
   }
-  .lift { transition-duration: 180ms; }
+  /* interactive cards: lift springs back after a press */
+  a.card, button.card, .glass-hover { transition: transform 420ms var(--spring), border-color 150ms ease, background-color 150ms ease; }
   :where(a:not([class*="transition"])) { transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
   .data-table tbody tr { transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1); }
   @media (hover: hover) and (pointer: fine) {
@@ -600,11 +629,27 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
   }
   .btn:active:not(:disabled):not([aria-disabled="true"]), .btn-primary:active:not(:disabled):not([aria-disabled="true"]), .btn-accent:active:not(:disabled):not([aria-disabled="true"]),
   .btn-ghost:active:not(:disabled):not([aria-disabled="true"]), .btn-danger:active:not(:disabled):not([aria-disabled="true"]), .btn-sand:active:not(:disabled):not([aria-disabled="true"]),
-  .btn-sand-ghost:active:not(:disabled):not([aria-disabled="true"]), .tab-pill:active, .press:active:not(:disabled) { transform: scale(0.97); }
+  .btn-sand-ghost:active:not(:disabled):not([aria-disabled="true"]), .tab-pill:active, .press:active:not(:disabled) { transform: scale(0.95, 0.93); transition-duration: 150ms, 150ms, 150ms, 150ms, 90ms; transition-timing-function: ease-out; }
+  a.card:active, button.card:active, .glass-hover:active, .lift:active { transform: scale(0.975); transition-duration: 90ms; transition-timing-function: ease-out; }
+
+  /* active tab: the pill pops and morphs into place; the slider pill springs to its new slot */
+  .tab-pill[aria-selected="true"], .tab-pill[aria-current="page"], .tab-pill[data-active="true"] { animation: mo-morph 460ms var(--spring); }
+  .pill-slide { transition: transform 460ms var(--spring), width 460ms var(--spring); }
+  /* toggle: thumb springs across and stretches while held; the track squashes */
+  .glass-switch { transition: background-color 150ms ease, transform 420ms var(--spring); }
+  .glass-switch:active:not(:disabled) { transform: scale(0.94, 0.9); transition-duration: 150ms, 90ms; }
+  .glass-switch-thumb { transition: transform 420ms var(--spring), translate 420ms var(--spring), background-color 150ms ease; transform-origin: left center; }
+  .glass-switch[aria-checked="true"] .glass-switch-thumb { transform-origin: right center; }
+  .glass-switch:active:not(:disabled) .glass-switch-thumb { transform: scaleX(1.3); }
+  /* slider thumb: grows when grabbed, springs back on release */
+  [data-slider-thumb] { transition: transform 420ms var(--spring), translate 420ms var(--spring); }
+  [role="slider"]:active [data-slider-thumb] { transform: scale(1.3); transition-duration: 120ms; }
+  /* modals and toasts land with a small overshoot */
+  .glass-toast { transition: transform 420ms var(--spring), opacity 160ms ease; }
 
   /* skeleton: a gloss band slides across (transform only, no background repaint) */
   .skeleton:not(.absolute, .fixed, .sticky) { position: relative; overflow: hidden; animation: none; background: var(--bg-surface); }
-  .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(230, 181, 85, 0.07), transparent); transform: translateX(-100%); animation: mo-shimmer 1400ms cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+  .skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(167, 139, 250, 0.07), transparent); transform: translateX(-100%); animation: mo-shimmer 1400ms cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 
   /* status dot: a soft breath, only for things that are still starting / pending */
   .status-dot-pulse { animation: mo-dot 1800ms ease-in-out infinite; }
@@ -612,15 +657,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 
 /* ══ Liquid glass: light frosted chrome for floating surfaces only ══
    Headers, drawers, the mobile menu, palettes and toasts. Never on text-heavy content areas, never nested, never full-page. A translucent
-   #11151B, one 8-12px blur, a gold hairline highlight on the top edge and a faint gold sheen. The border itself stays whatever the element
+   #11151B, one 8-12px blur, a violet hairline highlight on the top edge and a faint violet sheen. The border itself stays whatever the element
    already has (so toast kinds keep their tint). Solid var(--bg-surface) wherever blur is unsupported or transparency is reduced. ══ */
 /* @lg-glass:start */
-.lg-surface, .lg-bar, .lg-pill { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14); }
-.lg-sheet { box-shadow: inset 0 1px 0 rgba(217, 164, 65, 0.14), 0 8px 24px rgba(0, 0, 0, 0.4); }
-.lg-surface { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
-.lg-bar { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
-.lg-sheet { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.88); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
-.lg-pill { background: linear-gradient(180deg, rgba(230, 181, 85, 0.06), rgba(230, 181, 85, 0) 55%), rgba(17, 21, 27, 0.72); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); }
+.lg-surface, .lg-bar, .lg-pill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(167, 139, 250, 0.07); }
+.lg-sheet { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(167, 139, 250, 0.07), 0 16px 40px -12px rgba(0, 0, 0, 0.6); }
+.lg-surface { background: linear-gradient(180deg, rgba(167, 139, 250, 0.12), rgba(167, 139, 250, 0) 60%), rgba(17, 21, 27, 0.66); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); }
+.lg-bar { background: linear-gradient(180deg, rgba(167, 139, 250, 0.12), rgba(167, 139, 250, 0) 60%), rgba(17, 21, 27, 0.66); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7); }
+.lg-sheet { background: linear-gradient(180deg, rgba(167, 139, 250, 0.12), rgba(167, 139, 250, 0) 60%), rgba(17, 21, 27, 0.93); -webkit-backdrop-filter: blur(28px) saturate(1.8); backdrop-filter: blur(28px) saturate(1.8); }
+.lg-pill { background: linear-gradient(180deg, rgba(167, 139, 250, 0.12), rgba(167, 139, 250, 0) 60%), rgba(17, 21, 27, 0.66); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lg-surface, .lg-bar, .lg-pill { background: var(--bg-surface); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   .lg-sheet, .lg-bar--elevated { background: var(--bg-elevated); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

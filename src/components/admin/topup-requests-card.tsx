@@ -39,7 +39,7 @@ export function TopupRequestsCard({ requests, currency }: { requests: PendingTop
   return (
     <section className="glass-panel card-pad mb-4 space-y-3" data-testid="topup-requests" aria-labelledby="topup-requests-title">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="topup-requests-title" className="flex items-center gap-2 font-semibold text-text-primary"><Landmark className="h-4 w-4 text-accent-primary" /> Pending top-up requests</h2>
+        <h2 id="topup-requests-title" className="flex items-center gap-2 font-semibold text-text-primary"><Landmark className="h-4 w-4 text-accent-fg" /> Pending top-up requests</h2>
         <span className="badge border border-border-subtle bg-bg-elevated text-text-secondary" data-testid="topup-pending-count">{requests.length}</span>
       </div>
       {requests.length === 0 ? (

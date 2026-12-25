@@ -48,7 +48,7 @@ export function PacksTab({ lang }: { lang: Lang }) {
         {DEMO_PACKS.map((p) => (
           <li key={p.id} className="card flex min-w-0 flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex min-w-0 items-center gap-2 font-semibold text-text-primary"><Package className="h-4 w-4 shrink-0 text-accent-primary" /><span className="truncate">{p.name}</span></h3>
+              <h3 className="flex min-w-0 items-center gap-2 font-semibold text-text-primary"><Package className="h-4 w-4 shrink-0 text-accent-fg" /><span className="truncate">{p.name}</span></h3>
               <SourceBadge source={p.source} />
             </div>
             <p className="line-clamp-2 text-sm leading-snug text-text-secondary">{tr(`demo.pack.${p.id}.d`)}</p>
@@ -109,7 +109,7 @@ export function MotdTab({ lang }: { lang: Lang }) {
       field.current?.setSelectionRange(r.caret, r.caret);
     });
   };
-  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9";
+  const swatch = "flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle text-[11px] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg lg:h-9 lg:w-9";
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="min-w-0 space-y-3">
@@ -178,7 +178,7 @@ export function ToolsTab({ lang }: { lang: Lang }) {
         <ol className="mt-3 space-y-1.5" data-testid="demo-restart-steps">
           {steps ? steps.map((s) => (
             <li key={s.at + s.kind} className="card-2 flex items-start gap-3 px-3 py-2 text-sm">
-              <span className="num shrink-0 text-accent-primary" dir="ltr">{s.at}</span>
+              <span className="num shrink-0 text-accent-fg" dir="ltr">{s.at}</span>
               <span className="min-w-0 text-text-secondary">{translate(lang, `demo.rs.step.${s.kind}`, { n: s.minutes })}</span>
             </li>
           )) : <li className="text-sm text-text-secondary">{translate(lang, "demo.rs.enter")}</li>}

@@ -57,7 +57,7 @@ export default async function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="Contact">
-        <p>Open a support ticket from your dashboard{s.discordInviteUrl ? <> or ask in our <a href={s.discordInviteUrl} className="text-brand hover:underline" target="_blank" rel="noreferrer">Discord</a></> : null}. We may update this page and will change the date above when we do.</p>
+        <p>Open a support ticket from your dashboard{s.discordInviteUrl ? <> or ask in our <a href={s.discordInviteUrl} className="text-accent-fg hover:underline" target="_blank" rel="noreferrer">Discord</a></> : null}. We may update this page and will change the date above when we do.</p>
       </PolicySection>
     </PolicyPage>
   );

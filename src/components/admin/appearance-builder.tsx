@@ -138,7 +138,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                 <p className="text-xs text-text-secondary">Drag sections to reorder, toggle the eye to hide, click a section to edit its content inline.</p>
                 <div className="flex shrink-0 rounded-lg border border-border-subtle p-0.5 text-xs" role="group" aria-label="Content language">
                   {(["en", "ar"] as const).map((l) => (
-                    <button key={l} className={cn("coarse:min-h-11 coarse:min-w-11 rounded-lg px-2 py-1", editLang === l ? "bg-brand text-accent-text" : "text-text-secondary")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
+                    <button key={l} className={cn("coarse:min-h-11 coarse:min-w-11 rounded-lg px-2 py-1", editLang === l ? "bg-accent-primary text-accent-text" : "text-text-secondary")} onClick={() => setEditLang(l)}>{l === "en" ? "EN" : "عربي"}</button>
                   ))}
                 </div>
               </div>
@@ -205,7 +205,7 @@ export function AppearanceBuilder({ data }: { data: StoreData }) {
                 ))}
               </div>
               <div className="flex flex-wrap gap-2">
-                {[["#22c55e", "#d9a441"], ["#8a1538", "#d4af37"], ["#f97316", "#0ea5e9"], ["#f59e0b", "#ec4899"], ["#06b6d4", "#facc15"]].map(([p, a]) => (
+                {[["#22c55e", "#8b5cf6"], ["#8a1538", "#d4af37"], ["#f97316", "#0ea5e9"], ["#f59e0b", "#ec4899"], ["#06b6d4", "#facc15"]].map(([p, a]) => (
                   <button key={p} onClick={() => setDraft((d) => ({ ...d, primaryColor: p, accentColor: a }))} className="flex overflow-hidden rounded-lg border border-border-subtle" title={`${p} / ${a}`}>
                     <span className="h-7 w-7" style={{ background: p }} /><span className="h-7 w-7" style={{ background: a }} />
                   </button>

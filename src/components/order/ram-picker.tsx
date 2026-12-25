@@ -82,7 +82,7 @@ export function RamSlider({
             onPointerMove={(e) => dragging.current && fromPointer(e)}
             onPointerUp={() => (dragging.current = false)}
             onPointerCancel={() => (dragging.current = false)}
-            className="group relative flex h-9 cursor-pointer touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="group relative flex h-9 cursor-pointer touch-none items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent-fg"
           >
             <div ref={track} className="relative h-2.5 w-full rounded-full bg-border-strong">
               <div className="absolute inset-y-0 start-0 rounded-full bg-accent-primary" style={{ width: `${pct}%` }} />
@@ -99,7 +99,7 @@ export function RamSlider({
                 tabIndex={-1}
                 aria-label={`${s} GB`}
                 data-testid={`ram-tick-${s}`}
-                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-accent-primary" : "text-text-secondary hover:text-text-primary")}
+                className={cn("absolute -translate-x-1/2 rounded px-1 text-xs tabular-nums transition", s === ram ? "font-semibold text-accent-fg" : "text-text-secondary hover:text-text-primary")}
                 style={{ left: `${hi === lo ? 100 : ((s - lo) / (hi - lo)) * 100}%` }}
               >
                 {s}
@@ -172,7 +172,7 @@ export function CapacityGuidanceLine({ ram, cfg, lang = "en", className }: { ram
       </div>
       <div className="min-w-0 flex-1 text-xs">
         <div className="eyebrow">{tr("cfg.gaugeTitle")}</div>
-        <div className="mt-1 font-semibold text-accent-primary">{tr(`cfg.band.${g.band}`)}</div>
+        <div className="mt-1 font-semibold text-accent-fg">{tr(`cfg.band.${g.band}`)}</div>
         <span className="mt-0.5 block min-w-0 break-words text-text-secondary">{lang === "ar" ? g.textAr : g.text}</span>
       </div>
     </div>
@@ -235,7 +235,7 @@ export function OrderSummaryCard({
       <ul className="space-y-2 text-sm">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center justify-between gap-3">
-            <span className="inline-flex min-w-0 items-center gap-2 text-text-secondary"><r.icon className="h-4 w-4 shrink-0 text-accent-primary" />{r.label}</span>
+            <span className="inline-flex min-w-0 items-center gap-2 text-text-secondary"><r.icon className="h-4 w-4 shrink-0 text-accent-fg" />{r.label}</span>
             <b className="num shrink-0 whitespace-nowrap text-end font-mono text-text-primary" data-testid={`summary-${r.id}`} dir="ltr">{r.value}</b>
           </li>
         ))}
@@ -252,7 +252,7 @@ export function OrderSummaryCard({
       {lines.length > 0 && (
         <ul className="space-y-1.5 border-t border-border-subtle pt-3 text-sm">
           {lines.map((l, i) => (
-            <li key={i} className={cn("flex justify-between gap-3", l.tone === "discount" && "text-accent-primary")}>
+            <li key={i} className={cn("flex justify-between gap-3", l.tone === "discount" && "text-accent-fg")}>
               <span className={cn("min-w-0", l.tone !== "discount" && "text-text-secondary")}>{l.label}</span>
               <span className="shrink-0 whitespace-nowrap text-end font-mono tabular-nums" dir="ltr">{l.tone === "discount" ? "−" : ""}{formatMoney(Math.abs(l.amount), currency)}</span>
             </li>

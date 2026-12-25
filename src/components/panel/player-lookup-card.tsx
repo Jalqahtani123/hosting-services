@@ -12,7 +12,7 @@ import { PanelCard } from "./tool-header";
 function Head({ uuid, name }: { uuid: string; name: string }) {
   const src = skinHeadUrl(uuid, 64) ?? "";
   const img = useImageOk(src);
-  if (!src || !img.ok) return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-bg-elevated text-xl font-semibold text-accent-primary">{name.slice(0, 1).toUpperCase()}</span>;
+  if (!src || !img.ok) return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-bg-elevated text-xl font-semibold text-accent-fg">{name.slice(0, 1).toUpperCase()}</span>;
   // eslint-disable-next-line @next/next/no-img-element
   return <img ref={img.ref} src={src} alt="" width={64} height={64} onError={img.onError} referrerPolicy="no-referrer" className="h-16 w-16 shrink-0 rounded-xl bg-bg-elevated [image-rendering:pixelated]" />;
 }

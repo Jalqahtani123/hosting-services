@@ -53,7 +53,7 @@ type Editor = { path: string; content: string; original: string; /** an uploaded
 
 /** Neutral highlight of a drop target, like the upload dropzone (not the accent colour). */
 const dropCls = "bg-accent-muted outline outline-2 -outline-offset-2 outline-accent-primary";
-const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9";
+const iconBtn = "flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg lg:h-9 lg:w-9";
 /** Custom drag type of a row being moved inside the manager: an OS file drop never carries it, and a row drag never carries "Files". */
 const ROW_DRAG = "application/x-demo-fm-paths";
 const isRowDrag = (dt: DataTransfer | null) => !!dt && Array.from(dt.types ?? []).includes(ROW_DRAG);
@@ -402,7 +402,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
           data-testid="demo-fm-filter"
         />
         {filter && (
-          <button type="button" onClick={(e) => { setFilter(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }} className="absolute end-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:h-9 lg:w-9" aria-label={tr("demo.fm.filter.clear")} data-testid="demo-fm-filter-clear"><X className="h-4 w-4" aria-hidden /></button>
+          <button type="button" onClick={(e) => { setFilter(""); e.currentTarget.parentElement?.querySelector("input")?.focus(); }} className="absolute end-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg lg:h-9 lg:w-9" aria-label={tr("demo.fm.filter.clear")} data-testid="demo-fm-filter-clear"><X className="h-4 w-4" aria-hidden /></button>
         )}
       </div>
 
@@ -443,7 +443,7 @@ function DemoFileManagerImpl({ jars, fs, setFs, request }: { jars: DemoFile[]; /
             {entries.map((e) => {
               const name = baseName(e.path);
               const editable = opensInEditor(e);
-              const label = e.kind === "dir" ? <Folder className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden /> : <FileIcon className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />;
+              const label = e.kind === "dir" ? <Folder className="h-4 w-4 shrink-0 text-accent-fg" aria-hidden /> : <FileIcon className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />;
               return (
                 <tr key={e.path} className={cn(sel.has(e.path) && "bg-bg-elevated", flash === e.path && "bg-bg-elevated outline outline-2 -outline-offset-2 outline-accent-primary", dropAt === e.path && dropCls)} data-flash={flash === e.path ? "true" : undefined} data-testid={`demo-fm-row-${name}`} {...(e.kind === "dir" ? dropProps(e.path) : {})}>
                   <td><input type="checkbox" className="h-5 w-5" checked={sel.has(e.path)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(e.path)) n.delete(e.path); else n.add(e.path); return n; })} aria-label={tr("demo.fm.select", { name })} disabled={guarded(e)} /></td>

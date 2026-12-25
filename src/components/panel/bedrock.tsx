@@ -33,7 +33,7 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
         )}
         {server.bedrockEnabled && server.numericIp && (
           <div className="rounded-xl border border-accent-primary/30 bg-accent-muted p-4">
-            <div className="mb-2 flex items-center gap-2 font-semibold text-accent-primary"><CheckCircle2 className="h-4 w-4" /> How Bedrock players join</div>
+            <div className="mb-2 flex items-center gap-2 font-semibold text-accent-fg"><CheckCircle2 className="h-4 w-4" /> How Bedrock players join</div>
             <ol className="list-decimal space-y-1 ps-5 text-sm text-text-secondary">
               <li>Open Minecraft → <b>Play</b> → <b>Servers</b> → <b>Add Server</b>.</li>
               <li>
@@ -53,7 +53,7 @@ export function BedrockTool({ server, canEdit }: { server: CtrlServer; canEdit: 
             { icon: <CheckCircle2 className="h-5 w-5" />, t: "Same world", d: "Everyone plays together" },
           ].map((x) => (
             <div key={x.t} className="rounded-xl border border-border-subtle p-3 text-sm">
-              <div className="mb-1 text-accent-primary">{x.icon}</div>
+              <div className="mb-1 text-accent-fg">{x.icon}</div>
               <div className="font-semibold text-text-primary">{x.t}</div>
               <div className="text-xs text-text-secondary">{x.d}</div>
             </div>

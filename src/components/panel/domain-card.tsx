@@ -71,7 +71,7 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
   return (
     <div className="card card-pad min-w-0 space-y-4" data-testid="domain-card">
       <h3 className="flex items-center gap-2 text-lg font-semibold text-text-primary">
-        <Globe className="h-5 w-5 text-accent-primary" /> Domain
+        <Globe className="h-5 w-5 text-accent-fg" /> Domain
         <HelpTip label="What is a custom domain?">A short name players can type instead of numbers, like <b>myserver.{domainSuffix}</b>. We create the DNS records for you; if you rename it, the old name stops working. You can change it {RENAME_LIMIT} times per day.</HelpTip>
       </h3>
       <div className="min-w-0 space-y-2">
@@ -117,7 +117,7 @@ export function DomainCard({ server, domainSuffix, canEdit, isStaff }: { server:
             {check.state === "idle" && <span className="text-text-secondary">{SUBDOMAIN_MIN}–{SUBDOMAIN_MAX} characters: a–z, 0–9 and dashes.</span>}
             {check.state === "checking" && <span className="inline-flex items-center gap-1 text-text-secondary"><Loader2 className="h-3 w-3 animate-spin" /> Checking…</span>}
             {check.state === "same" && <span className="text-text-secondary">This is your current domain.</span>}
-            {check.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-accent-primary"><CheckCircle2 className="h-3.5 w-3.5" /> {draft}.{domainSuffix} is available</span>}
+            {check.state === "ok" && <span className="inline-flex items-center gap-1 font-semibold text-accent-fg"><CheckCircle2 className="h-3.5 w-3.5" /> {draft}.{domainSuffix} is available</span>}
             {check.state === "bad" && <span className="inline-flex items-start gap-1 font-semibold text-status-offline"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> <span className="min-w-0 break-words">{check.reason ?? "Not available"}</span></span>}
           </div>
         </form>

@@ -42,7 +42,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
           onClick={() => run(() => setJavaVersion(server.id, null))}
           className={cn("flex w-full items-start gap-3 rounded-xl border p-3 text-start", isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")}
         >
-          <span className="mt-0.5 font-mono text-sm font-semibold text-accent-primary">AUTO</span>
+          <span className="mt-0.5 font-mono text-sm font-semibold text-accent-fg">AUTO</span>
           <span>
             <span className="block font-semibold text-text-primary">Automatic (recommended). Java {auto}</span>
             <span className="text-xs text-text-secondary">Always uses the right Java for your Minecraft version.</span>
@@ -57,7 +57,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
               className={cn("rounded-xl border p-3 text-start", server.javaVersion === v && !isAuto ? "border-accent-primary/50 bg-bg-elevated" : "border-border-subtle hover:bg-bg-elevated")}
             >
               <span className="block font-semibold text-text-primary">
-                Java {v} {v === auto && <span className="badge ms-1 bg-accent-muted text-accent-primary">best match</span>}
+                Java {v} {v === auto && <span className="badge ms-1 bg-accent-muted text-accent-fg">best match</span>}
               </span>
               <span className="text-xs text-text-secondary">{JAVA_INFO[v]}</span>
             </button>
@@ -68,7 +68,7 @@ export function JavaRuntimeTool({ server, canEdit }: { server: CtrlServer; canEd
             Your Velocity version needs Java {imageJava(proxyMin)}; it is raised automatically (Java {current} will be used).
           </p>
         )}
-        <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-accent-muted text-accent-primary" : "bg-status-pending/10 text-status-pending")}>
+        <p className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-sm", compat.ok ? "bg-accent-muted text-accent-fg" : "bg-status-pending/10 text-status-pending")}>
           {compat.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />} {compat.message}
         </p>
         {server.provisioner !== "DOCKER" && server.provisioner !== "MOCK" && (
