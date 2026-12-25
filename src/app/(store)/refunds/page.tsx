@@ -42,7 +42,7 @@ export default async function RefundsPage() {
       </PolicySection>
 
       <PolicySection title="Charged but no wallet credit">
-        <p>If money left your bank or card and your wallet did not change, open a Support Ticket with:</p>
+        <p>If money left your bank or card and your wallet did not change, open a support ticket with:</p>
         <ol className="list-decimal space-y-1.5 ps-5">
           {PAYMENT_PROOFS.map((p) => <li key={p}>{p}</li>)}
         </ol>
@@ -59,7 +59,7 @@ export default async function RefundsPage() {
       </PolicySection>
 
       <PolicySection title="How to ask">
-        <p>Open a Support Ticket from your dashboard under Billing, tell us what happened and include your payment reference. We reply there.</p>
+        <p>Open a support ticket from your dashboard under Billing, tell us what happened and include your payment reference. We reply there.</p>
       </PolicySection>
     </PolicyPage>
   );

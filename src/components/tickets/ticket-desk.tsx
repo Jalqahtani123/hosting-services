@@ -420,7 +420,7 @@ export function TicketDesk({
               <p className="mt-2 text-xs text-status-pending/70">Attach the screenshot below, or paste a link to it in your message. We can&apos;t credit you without all five.</p>
             </div>
           ) : (
-            <p className="text-xs text-text-muted">Need to add funds? Use Add Funds on the Wallet page. Your wallet updates by itself after you pay.</p>
+            <p className="text-xs text-text-muted">Need to add funds? Use Add funds on the Wallet page. Your wallet updates by itself after you pay.</p>
           )}
           <div>
             <span className="label">Screenshots</span>

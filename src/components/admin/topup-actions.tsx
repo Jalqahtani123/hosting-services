@@ -27,7 +27,7 @@ export function CreditButton({ paymentId, label, email }: { paymentId: string; l
   );
 }
 
-/** "Log Verified Manual Top-Up": only the last 4 card digits are accepted, never a full card number. */
+/** "Log verified manual top-up": only the last 4 card digits are accepted, never a full card number. */
 export function ManualTopupForm() {
   const { run, pending } = useAction();
   const [email, setEmail] = useState("");

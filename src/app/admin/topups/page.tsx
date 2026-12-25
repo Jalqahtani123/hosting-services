@@ -97,7 +97,7 @@ export default async function TopupsPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      <SectionCard title="Log Verified Manual Top-Up">
+      <SectionCard title="Log verified manual top-up">
         <p className="mb-3 text-xs text-text-secondary">Credits the wallet once for a payment you verified yourself. Enter only the last 4 card digits. Each reference can be used a single time.</p>
         <ManualTopupForm />
       </SectionCard>

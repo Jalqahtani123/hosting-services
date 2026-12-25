@@ -11,7 +11,7 @@ export function validateTopUpAmount(user: Pick<User, "walletBalance" | "maxOrder
   return onlineAmountError(amount, { min: settings.minTopUp, maxOrder: maxOrderAmount, maxWalletCap, balance: user.walletBalance, currency: settings.currency, format: formatMoney });
 }
 
-/** Props for the Add Funds modal (caps are the customer's effective limits). */
+/** Props for the Add funds modal (caps are the customer's effective limits). */
 export function topUpConfig(user: Pick<User, "walletBalance" | "maxOrderAmount" | "maxWalletCap">, settings: SiteSettings) {
   const limits = effectiveLimits(user, settings);
   return {
