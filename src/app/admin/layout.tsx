@@ -7,6 +7,7 @@ import { showCraftyTab } from "@/lib/admin-nav";
 import { craftyConfigured } from "@/lib/crafty";
 import { AppShell } from "@/components/app-shell";
 import type { NavItem } from "@/components/nav-links";
+import { I18nProvider } from "@/components/i18n-provider";
 
 /** Sidebar entry visible to ADMIN always, to STAFF when any listed permission is granted (empty = every staff member). */
 type Entry = NavItem & { anyOf?: PermissionKey[]; adminOnly?: boolean };
@@ -38,8 +39,11 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     .filter((e) => admin || (!e.adminOnly && (!e.anyOf || e.anyOf.some((k) => perms[k]))))
     .map(({ anyOf: _anyOf, adminOnly: _adminOnly, ...item }) => item);
   return (
-    <AppShell brand={s.brandName} logoUrl={s.logoUrl} nav={nav} user={user} badge={admin ? "OWNER" : (user.staffTitle ?? "STAFF")}>
-      {children}
-    </AppShell>
+    // Admin is English-only: it stays left-to-right even when the visitor's language cookie is Arabic.
+    <I18nProvider lang="en">
+      <AppShell brand={s.brandName} logoUrl={s.logoUrl} nav={nav} user={user} badge={admin ? "OWNER" : (user.staffTitle ?? "STAFF")} lang="en">
+        {children}
+      </AppShell>
+    </I18nProvider>
   );
 }

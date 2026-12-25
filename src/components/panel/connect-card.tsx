@@ -9,6 +9,7 @@ import type { CheckState, JoinabilityResult } from "@/lib/joinability";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "../server/types";
+import { useT } from "@/components/i18n-provider";
 
 const STATE_ICON: Record<CheckState, React.ReactNode> = {
   pass: <CheckCircle2 className="h-4 w-4 text-status-online" />,
@@ -20,6 +21,7 @@ const HEADLINE_TONE = { ok: "text-status-online", partial: "text-status-pending"
 
 /** One-click "Test connection" button + result checklist (calls the probeJoinability server action). */
 export function TestConnection({ serverId }: { serverId: string }) {
+  const { t } = useT();
   const toast = useToast();
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<JoinabilityResult | null>(null);
@@ -30,7 +32,7 @@ export function TestConnection({ serverId }: { serverId: string }) {
       if (res.ok && res.data) setResult(res.data);
       else if (!res.ok) toast("error", res.error);
     } catch {
-      toast("error", "Couldn't run the test, try again in a moment");
+      toast("error", t("panel.conn.fail"));
     } finally {
       setPending(false);
     }
@@ -38,17 +40,17 @@ export function TestConnection({ serverId }: { serverId: string }) {
   return (
     <div className="min-w-0 space-y-3" data-testid="test-connection">
       <button type="button" className="btn-ghost btn-sm w-full sm:w-auto" onClick={run} disabled={pending} data-testid="test-connection-button">
-        {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Radar className="h-3.5 w-3.5" />} {pending ? "Testing…" : result ? "Test again" : "Test connection"}
+        {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Radar className="h-3.5 w-3.5" />} {pending ? t("panel.conn.testing") : result ? t("panel.conn.again") : t("panel.conn.test")}
       </button>
       {pending && !result && (
         <ul className="space-y-1.5" aria-live="polite">
-          {["Server reachable", "Domain name", "Server list message", "Players", "Version"].map((l) => (
-            <li key={l} className="flex items-center gap-2 text-sm text-text-secondary"><CircleDashed className="h-4 w-4 animate-pulse motion-reduce:animate-none" /> {l}</li>
+          {["reach", "domain", "motd", "players", "version"].map((l) => (
+            <li key={l} className="flex items-center gap-2 text-sm text-text-secondary"><CircleDashed className="h-4 w-4 animate-pulse motion-reduce:animate-none" /> {t(`panel.conn.step.${l}`)}</li>
           ))}
         </ul>
       )}
       {result && (
-        <div className={cn("space-y-2 transition-opacity", pending && "opacity-60")} data-testid="test-connection-result" data-overall={result.overall} aria-live="polite">
+        <div dir="ltr" lang="en" className={cn("space-y-2 transition-opacity", pending && "opacity-60")} data-testid="test-connection-result" data-overall={result.overall} aria-live="polite">
           <p className={cn("text-sm font-semibold", HEADLINE_TONE[result.overall])}>{result.headline}</p>
           <ul className="space-y-1.5">
             {result.items.map((i) => (
@@ -69,18 +71,19 @@ export function TestConnection({ serverId }: { serverId: string }) {
 
 /** Domain + numeric IP:port with 1-click copy, optionally followed by the Test connection checklist. */
 export function ConnectAddresses({ server, domainSuffix, withTest = false }: { server: CtrlServer; domainSuffix: string; withTest?: boolean }) {
+  const { t } = useT();
   const a = connectAddresses(server, domainSuffix);
   return (
     <div className="min-w-0 space-y-3" data-testid="connect-addresses">
       <dl className="space-y-2 text-sm">
         <div className="min-w-0">
-          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">Domain</dt>
-          <dd className="min-w-0">{a.domain ? <CopyButton className="font-mono" value={a.domain} /> : <span className="text-xs text-text-secondary">No custom domain, choose one in Billing &amp; Domain</span>}</dd>
+          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">{t("panel.conn.domain")}</dt>
+          <dd className="min-w-0" dir="ltr">{a.domain ? <CopyButton className="font-mono" value={a.domain} /> : <span dir="auto" className="text-xs text-text-secondary">{t("panel.conn.noDomain")}</span>}</dd>
         </div>
         <div className="min-w-0">
-          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">IP : port</dt>
-          <dd className="min-w-0">
-            {a.numeric ? (a.masked ? <span className="num font-mono text-xs text-text-secondary" dir="ltr">{a.numeric}</span> : <CopyButton className="font-mono" value={a.numeric} />) : <span className="text-xs text-text-secondary">Appears once the server is installed</span>}
+          <dt className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">{t("panel.conn.ipPort")}</dt>
+          <dd className="min-w-0" dir="ltr">
+            {a.numeric ? (a.masked ? <span className="num font-mono text-xs text-text-secondary" dir="ltr">{a.numeric}</span> : <CopyButton className="font-mono" value={a.numeric} />) : <span dir="auto" className="text-xs text-text-secondary">{t("panel.addrPending")}</span>}
           </dd>
         </div>
       </dl>

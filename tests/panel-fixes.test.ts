@@ -53,7 +53,7 @@ describe("vCPU display", () => {
   it("3 vCPU yields a 300% ceiling and the label cites the vCPU count", () => {
     const src = read(`${PANEL}/header-summary.tsx`);
     expect(src).toContain("const cpuMax = limits.cpuCores * 100;");
-    expect(src).toContain("limitLabel={`of ${cpuMax}% (${limits.cpuCores} vCPU)`}");
+    expect(src).toContain('<bdi dir="ltr">{cpuMax}% ({limits.cpuCores} vCPU)</bdi>');
     expect(3 * 100).toBe(300);
   });
   it("the server page passes vcpuCount ?? cpuCores as cpuCores", () => {
@@ -197,7 +197,8 @@ describe("panel layout structure", () => {
   });
   it("resources.tsx has only the network metric, no Memory/Disk/TPS labels", () => {
     const src = read(`${PANEL}/resources.tsx`);
-    expect(src).toContain("Network traffic");
+    expect(src).toContain('t("panel.net.title")');
+    expect(read("src/lib/i18n-app-panel.ts")).toContain("Network traffic");
     expect(src).not.toMatch(/["'>](Memory|Disk|TPS)["'<]/);
   });
 });

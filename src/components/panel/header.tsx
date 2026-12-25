@@ -19,6 +19,8 @@ import { connectAddresses } from "@/lib/connect-address";
 import { AddressPill, ServerSummary } from "./header-summary";
 import { isProxy } from "@/lib/minecraft";
 import type { ToolId } from "./tools";
+import { useT } from "@/components/i18n-provider";
+import { localizeMessage } from "@/lib/error-i18n";
 
 /** Emerald only when the server is really up; everything else stays neutral, warm or cold. */
 const STATUS_DOT: Record<string, string> = {
@@ -29,23 +31,29 @@ const STATUS_DOT: Record<string, string> = {
   CRASHED: "bg-status-offline",
   SUSPENDED: "bg-status-pending",
 };
-const STATUS_LABEL: Record<string, string> = { RUNNING: "Running", STARTING: "Starting…", STOPPING: "Stopping…", STOPPED: "Offline", INSTALLING: "Installing…", CRASHED: "Crashed", SUSPENDED: "Suspended" };
+const STATUS_KEYS = ["RUNNING", "STARTING", "STOPPING", "STOPPED", "INSTALLING", "CRASHED", "SUSPENDED"];
 
 type Attention = { key: string; label: string; title: string; dot: string };
 
 /** Problems worth a glance on a phone, where the full badges live in the overflow menu: grace period and DNS trouble (a suspension already shows in the title row). */
-function attentionChips(server: CtrlServer, isStaff: boolean): Attention[] {
+function attentionChips(server: CtrlServer, isStaff: boolean, t: (key: string) => string, lang: "en" | "ar"): Attention[] {
   const out: Attention[] = [];
-  if (server.billingState === "GRACE_PERIOD") out.push({ key: "grace", label: "Grace", title: "Payment overdue, renew before the grace period ends", dot: "bg-status-offline" });
+  if (server.billingState === "GRACE_PERIOD") out.push({ key: "grace", label: t("panel.grace.chip"), title: t("badge.GRACE.title"), dot: "bg-status-offline" });
   if (server.subdomain) {
     const dns = dnsBadgeModel({ status: server.dnsStatus, error: server.dnsError, isStaff });
-    if (dns.tone === "error") out.push({ key: "dns", label: "DNS", title: dns.label, dot: "bg-status-offline" });
+    if (dns.tone === "error") out.push({ key: "dns", label: "DNS", title: localizeMessage(lang, dns.label), dot: "bg-status-offline" });
   }
   return out;
 }
 
-function fmtUptime(s: number) {
+function fmtUptime(s: number, lang: "en" | "ar") {
   if (s <= 0) return "-";
+  if (lang === "ar") {
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return d ? `${d}ي ${h}س ${m}د` : h ? `${h}س ${m}د` : `${m}د ${s % 60}ث`;
+  }
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -82,6 +90,7 @@ export function PanelHeader({
   onTool?: (id: ToolId) => void;
 }) {
   const router = useRouter();
+  const { t, lang } = useT();
   const [joinOpen, setJoinOpen] = useState(false);
   // Auto-open the join guide once per server after checkout (?welcome=1), never again on reloads.
   useEffect(() => {
@@ -140,8 +149,8 @@ export function PanelHeader({
       document.removeEventListener("keydown", key);
     };
   }, [menuOpen]);
-  const attention = attentionChips(server, isStaff);
-  const nodeLabel = server.nodeLabel ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? "Hosting node" : "External");
+  const attention = attentionChips(server, isStaff, t, lang);
+  const nodeLabel = server.nodeLabel ?? (server.provisioner === "CRAFTY" ? "Crafty" : server.provisioner === "MANAGED" ? t("panel.hostingNode") : t("dash.card.external"));
   const powerBtn = "press inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-9";
 
   return (
@@ -149,7 +158,7 @@ export function PanelHeader({
       <div data-testid="panel-header" className="lg-bar sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 rounded-none border-x-0 border-t-0 border-b border-border-subtle bg-bg-surface px-3 py-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:gap-x-4 lg:px-6 lg:py-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {onMenu && (
-            <button type="button" className="-ms-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:hidden" onClick={onMenu} aria-label="Open server menu">
+            <button type="button" className="-ms-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:hidden" onClick={onMenu} aria-label={t("panel.openMenu")}>
               <Menu className="h-5 w-5" />
             </button>
           )}
@@ -163,7 +172,7 @@ export function PanelHeader({
             <h1 className="display truncate text-base leading-tight lg:text-xl">{server.name}</h1>
             <div className="flex items-center gap-1.5 text-xs text-text-secondary">
               <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[status] ?? "bg-text-muted")} aria-hidden />
-              <span className="font-medium text-text-primary">{STATUS_LABEL[status] ?? status}</span>
+              <span className="font-medium text-text-primary">{STATUS_KEYS.includes(status) ? t(`panel.status.${status}`) : status}</span>
               <span className="hidden min-w-0 flex-wrap items-center gap-1.5 sm:inline-flex">
                 <span className="text-text-muted" data-contrast="keep" aria-hidden>·</span> {nodeLabel}
                 <DnsBadge server={server} isStaff={isStaff} />
@@ -179,13 +188,13 @@ export function PanelHeader({
             </span>
           ))}
           <div ref={menuBox} className="relative">
-            <button ref={menuBtn} type="button" className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:h-10 lg:w-10" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="More server actions" onClick={() => setMenuOpen((v) => !v)}>
+            <button ref={menuBtn} type="button" className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:h-10 lg:w-10" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={t("panel.moreActions")} onClick={() => setMenuOpen((v) => !v)}>
               <MoreVertical className="h-5 w-5" />
             </button>
             {menuOpen && (
               <div className="absolute end-0 top-full z-40 mt-1 w-64 glass-elevated rounded-xl p-1.5">
                 <div className="space-y-1.5 border-b border-border-subtle px-2.5 pb-2 pt-1.5 text-xs text-text-secondary">
-                  <div>Node: <span className="text-text-primary">{nodeLabel}</span></div>
+                  <div>{t("panel.node")} <span className="text-text-primary"><bdi>{nodeLabel}</bdi></span></div>
                   <ServerBadges source={{ billingState: server.billingState, status: server.status, dnsStatus: server.dnsStatus, subdomain: server.subdomain, port: server.port, provisioner: server.provisioner, isOwner, isStaffViewer: isStaff }} />
                 </div>
                 {server.isTrial && isOwner && (
@@ -193,9 +202,9 @@ export function PanelHeader({
                     <KeepTrialButton className="w-full" serverId={server.id} serverName={server.name} price={server.monthlyPrice} />
                   </div>
                 )}
-                <div role="menu" aria-label="Server actions" className="pt-1">
-                  <button role="menuitem" type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-text-primary hover:bg-bg-elevated" onClick={() => { closeMenu(false); setJoinOpen(true); }} title="Step-by-step: how players connect">
-                    <HelpCircle className="h-4 w-4 text-text-secondary" /> How to join
+                <div role="menu" aria-label={t("panel.serverActions")} className="pt-1">
+                  <button role="menuitem" type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2.5 text-start text-sm text-text-primary hover:bg-bg-elevated" onClick={() => { closeMenu(false); setJoinOpen(true); }} title={t("panel.joinTitle")}>
+                    <HelpCircle className="h-4 w-4 text-text-secondary" /> {t("panel.joinBtn")}
                   </button>
                   <button
                     role="menuitem"
@@ -204,11 +213,11 @@ export function PanelHeader({
                     disabled={!canKill || pending || status === "STOPPED" || status === "INSTALLING"}
                     onClick={async () => {
                       closeMenu(false);
-                      if (await confirm({ title: "Force stop the server?", body: "Use this only if Stop doesn't work, unsaved progress may be lost.", confirmLabel: "Force stop" })) go("kill");
+                      if (await confirm({ title: t("panel.kill.title"), body: t("panel.kill.body"), confirmLabel: t("panel.kill.btn") })) go("kill");
                     }}
-                    title="Force off without saving (last resort)"
+                    title={t("panel.kill.hint")}
                   >
-                    <Skull className="h-4 w-4" /> Force stop
+                    <Skull className="h-4 w-4" /> {t("panel.kill.btn")}
                   </button>
                 </div>
               </div>
@@ -217,19 +226,19 @@ export function PanelHeader({
         </div>
         <AddressPill address={conn} className="col-span-2 lg:col-span-1" />
         <div className="col-span-2 grid grid-cols-3 gap-2 lg:col-span-1 lg:flex">
-          <button className={cn(powerBtn, "bg-accent-primary text-accent-text hover:bg-accent-strong")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title="Turn the server on">
-            <Play className="h-4 w-4" /> Start
+          <button className={cn(powerBtn, "bg-accent-primary text-accent-text hover:bg-accent-strong")} disabled={!canPower || pending || locked || running} onClick={() => go("start")} title={t("panel.start.hint")}>
+            <Play className="h-4 w-4 rtl:-scale-x-100" /> {t("dash.card.start")}
           </button>
-          <button className={cn(powerBtn, "border border-border-strong bg-bg-elevated text-text-primary hover:border-accent-primary/60")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title="Save and restart, applies new settings">
-            <RotateCw className="h-4 w-4" /> Restart
+          <button className={cn(powerBtn, "border border-border-strong bg-bg-elevated text-text-primary hover:border-accent-primary/60")} disabled={!canPower || pending || locked || !running} onClick={() => go("restart")} title={t("panel.restart.hint")}>
+            <RotateCw className="h-4 w-4" /> {t("dash.card.restart")}
           </button>
-          <button className={cn(powerBtn, "border border-border-subtle bg-transparent text-text-primary hover:bg-bg-elevated")} disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title="Save the world and turn off">
-            <Square className="h-4 w-4" /> Stop
+          <button className={cn(powerBtn, "border border-border-subtle bg-transparent text-text-primary hover:bg-bg-elevated")} disabled={!canPower || pending || locked || status === "STOPPED"} onClick={() => go("stop")} title={t("panel.stop.hint")}>
+            <Square className="h-4 w-4" /> {t("panel.stop")}
           </button>
         </div>
       </div>
       <ServerSummary
-        uptimeLabel={fmtUptime(uptime)}
+        uptimeLabel={fmtUptime(uptime, lang)}
         running={running}
         latest={latest}
         limits={{ cpuCores: server.cpuCores, ramGb: server.ramGb, storageGb: server.storageGb }}

@@ -1,16 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useCallback, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import type { ToastLink } from "@/lib/action";
 import { translate } from "@/lib/i18n-dict";
+import { localizeMessage } from "@/lib/error-i18n";
+import { resolveUiLang } from "@/lib/page-lang";
+import type { Lang } from "@/lib/i18n-dict";
 
 type Kind = "success" | "error" | "info";
 type Toast = { id: number; kind: Kind; text: string; link?: ToastLink };
-type Push = (kind: Kind, text: string, link?: ToastLink) => void;
+/** `lang` overrides the language the toast is shown in (English-only islands pass "en"). */
+type Push = (kind: Kind, text: string, link?: ToastLink, lang?: Lang) => void;
 
-const ToastCtx = createContext<Push>(() => {});
+const ToastCtx = createContext<Push | null>(null);
+/** Stable fallback so a component outside any provider does not get a new function each render. */
+const NOOP: Push = () => {};
+
+/** Pure part of a toast: direction, dismiss label and localized text for a language. */
+export function toastPresentation(lang: Lang, text: string): { dir: "ltr" | "rtl"; dismissLabel: string; text: string } {
+  return { dir: lang === "ar" ? "rtl" : "ltr", dismissLabel: translate(lang, "toast.dismiss"), text: localizeMessage(lang, text) };
+}
 
 const STYLE: Record<Kind, string> = {
   success: "text-text-primary [&>svg]:text-status-online",
@@ -20,25 +31,43 @@ const STYLE: Record<Kind, string> = {
 const ICON = { success: CheckCircle2, error: AlertTriangle, info: Info };
 
 /** Stacked toasts (max 4) with optional action link; errors stay longer. */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export function ToastProvider({ children, lang: forced }: { children: ReactNode; lang?: Lang }) {
+  const outer = useContext(ToastCtx);
+  // An English island inside the app has no stack of its own (two fixed stacks would overlap): it forwards to the outer one in its language.
+  if (forced && outer) return <ToastForward outer={outer} lang={forced}>{children}</ToastForward>;
+  return <ToastRoot lang={forced}>{children}</ToastRoot>;
+}
+
+/** A push that hands every toast to `outer` in a fixed language. */
+export function forwardToast(outer: Push, lang: Lang): Push {
+  return (kind, text, link) => outer(kind, text, link, lang);
+}
+
+function ToastForward({ outer, lang, children }: { outer: Push; lang: Lang; children: ReactNode }) {
+  const push = useMemo(() => forwardToast(outer, lang), [outer, lang]);
+  return <ToastCtx.Provider value={push}>{children}</ToastCtx.Provider>;
+}
+
+function ToastRoot({ children, lang: forced }: { children: ReactNode; lang?: Lang }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  // The provider sits in the root layout (always LTR); storefront pages set their own direction, so follow the [data-storefront] wrapper when a toast fires.
+  // The root <html> carries the cookie language, but English-only areas (admin, auth) force their own wrapper; follow the nearest [data-lang] wrapper when a toast fires.
   const [dir, setDir] = useState<"ltr" | "rtl">("ltr");
   const [dismissLabel, setDismissLabel] = useState("Dismiss notification");
   const recent = useRef(new Map<string, number>());
-  const push = useCallback<Push>((kind, text, link) => {
+  const push = useCallback<Push>((kind, text, link, langOverride) => {
     // An identical notification fired twice in a row (double tap, duplicate refresh) is shown once.
     const key = `${kind}|${text}|${link?.href ?? ""}`;
     const now = Date.now();
     if (now - (recent.current.get(key) ?? 0) < 1500) return;
     recent.current.set(key, now);
-    const rtl = document.querySelector("[data-storefront]")?.getAttribute("dir") === "rtl";
-    setDir(rtl ? "rtl" : "ltr");
-    setDismissLabel(translate(rtl ? "ar" : "en", "toast.dismiss"));
+    const view = toastPresentation(langOverride ?? resolveUiLang(forced), text);
+    setDir(view.dir);
+    setDismissLabel(view.dismissLabel);
     const id = Date.now() + Math.random();
-    setToasts((t) => [...t.slice(-3), { id, kind, text, link }]);
+    const shown = view.text;
+    setToasts((t) => [...t.slice(-3), { id, kind, text: shown, link }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "error" ? 7000 : link ? 6500 : 4500);
-  }, []);
+  }, [forced]);
   return (
     <ToastCtx.Provider value={push}>
       {children}
@@ -92,6 +121,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useToast() {
-  return useContext(ToastCtx);
+export function useToast(): Push {
+  return useContext(ToastCtx) ?? NOOP;
 }

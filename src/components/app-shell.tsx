@@ -8,6 +8,7 @@ import { Breadcrumbs } from "./breadcrumbs";
 import { FadeScroller } from "./ui/fade-scroller";
 import { SkipLink } from "./skip-link";
 import { AppScopeProvider } from "./ui/app-scope";
+import { translate, type Lang } from "@/lib/i18n-dict";
 
 export function AppShell({
   brand,
@@ -17,6 +18,7 @@ export function AppShell({
   topRight,
   children,
   badge,
+  lang = "en",
 }: {
   brand: string;
   logoUrl: string | null;
@@ -25,16 +27,19 @@ export function AppShell({
   topRight?: ReactNode;
   children: ReactNode;
   badge?: string;
+  /** Page language; English-only areas (admin) keep the default. */
+  lang?: Lang;
 }) {
+  const tr = (key: string) => translate(lang, key);
   return (
     <AppScopeProvider>
-    <div className="flex min-h-screen" data-app="">
-      <SkipLink />
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col glass-surface rounded-none border-y-0 border-l-0 p-3 lg:flex">
+    <div className="flex min-h-screen" data-app="" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang}>
+      <SkipLink label={tr("nav.skip")} />
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col glass-surface rounded-none border-y-0 border-s-0 p-3 lg:flex">
         <div className="mb-5 flex items-center justify-between px-2 pt-1">
           <Brand name={brand} logoUrl={logoUrl} />
         </div>
-        {badge && <span className="eyebrow mb-3 ml-2 w-fit rounded-md border border-border-subtle px-2 py-0.5">{badge}</span>}
+        {badge && <span className="eyebrow mb-3 ms-2 w-fit rounded-md border border-border-subtle px-2 py-0.5">{badge}</span>}
         <NavLinks items={nav} />
         <div className="mt-auto border-t border-text-primary/[0.08] pt-3">
           <div className="flex items-center gap-3">
@@ -47,10 +52,10 @@ export function AppShell({
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-text-primary">{user.name ?? "Account"}</div>
+              <div className="truncate text-sm font-medium text-text-primary">{user.name ?? tr("shell.account")}</div>
               <div className="truncate text-xs text-text-secondary">{user.email}</div>
             </div>
-            <SignOutButton />
+            <SignOutButton lang={lang} />
           </div>
         </div>
       </aside>
@@ -60,7 +65,7 @@ export function AppShell({
             <Brand name={brand} logoUrl={logoUrl} />
           </div>
           <div className="hidden min-w-0 items-center gap-4 text-sm text-text-muted lg:flex">
-            <Link href="/" className="shrink-0 hover:text-text-secondary">← Storefront</Link>
+            <Link href="/" className="shrink-0 hover:text-text-secondary"><span className="rtl:hidden" aria-hidden>←</span><span className="hidden rtl:inline" aria-hidden>→</span> {tr("shell.storefront")}</Link>
             <Breadcrumbs />
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -68,10 +73,10 @@ export function AppShell({
             {topRight}
           </div>
         </header>
-        <nav aria-label="Sections" className="border-b border-border-subtle lg:hidden">
+        <nav aria-label={tr("shell.sections")} className="border-b border-border-subtle lg:hidden">
           <FadeScroller className="snap-tabs scroll-px-3 px-3 py-1.5">
             <NavLinks items={nav} horizontal />
-            <SignOutButton variant="tab" />
+            <SignOutButton variant="tab" lang={lang} />
           </FadeScroller>
         </nav>
         <main id="main" tabIndex={-1} className="page-in flex-1 scroll-mt-14 focus:outline-none! px-3 py-4 sm:px-4 sm:py-6 lg:px-8">{children}</main>

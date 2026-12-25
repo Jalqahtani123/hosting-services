@@ -9,8 +9,22 @@ import { SHORTCUT_ROWS, isTypingTarget, stepSequence, type SequenceState } from 
 import { Modal, useFocusTrap } from "@/components/ui/primitives";
 import { useRestorePaletteFocus } from "@/components/ui/restore-focus";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
 
 const KIND_ICON: Record<PaletteKind, typeof Search> = { page: FileText, server: Server, ticket: Ticket, mode: Network, user: User };
+/** Shortcut-sheet row label -> dictionary key. */
+const SHORTCUT_KEY: Record<string, string> = {
+  "Open the command palette": "sc.palette",
+  "Show this cheat-sheet": "sc.sheet",
+  "Go to Dashboard": "sc.dash",
+  "Go to Wallet": "sc.wallet",
+  "Go to Support": "sc.support",
+  "Go to Admin panel": "sc.admin",
+  "Close dialogs and menus": "sc.esc",
+  "Console: previous / next command": "sc.conPrev",
+  "Console: autocomplete player names": "sc.conTab",
+  "Console: send the command": "sc.conSend",
+};
 const RECENT_KEY = "cmdk:recent:v1";
 export const OPEN_PALETTE_EVENT = "open-command-palette";
 
@@ -76,6 +90,7 @@ export function GlobalChrome({ canAdmin, palette = true }: { canAdmin: boolean; 
 
 function PaletteDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const { t } = useT();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<PaletteItem[]>([]);
   const [recent, setRecent] = useState<PaletteItem[]>([]);
@@ -110,9 +125,9 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
 
   const groups = useMemo(() => {
     const g = groupItems(items);
-    if (!q.trim() && recent.length) return [{ kind: "recent" as const, label: "Recent", items: recent }, ...g];
+    if (!q.trim() && recent.length) return [{ kind: "recent" as const, label: t("palette.recent"), items: recent }, ...g];
     return g;
-  }, [items, recent, q]);
+  }, [items, recent, q, t]);
   const flat = useMemo(() => flattenGroups(groups), [groups]);
   useEffect(() => setI(0), [q, flat.length]);
 
@@ -132,17 +147,17 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   let n = -1;
   return (
     <div data-testid="command-palette" className="fixed inset-0 z-[70] flex items-start justify-center bg-bg-canvas/55 p-4 pt-[10vh]" onMouseDown={onClose}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label="Command palette" className="modal-in lg-sheet w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={t("palette.title")} className="modal-in lg-sheet w-full max-w-xl glass-elevated overflow-hidden" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border-subtle px-4">
           <Search className="h-4 w-4 text-text-muted" />
           <input
             ref={input}
             data-testid="command-input"
             className="w-full bg-transparent py-3 text-sm text-text-primary outline-none placeholder:text-text-muted"
-            placeholder="Search pages, servers, tickets…"
+            placeholder={t("palette.placeholder")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            aria-label="Search"
+            aria-label={t("palette.search")}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
@@ -162,7 +177,7 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
           {groups.map((g) => (
             <div key={g.kind} className="mb-1">
               <div className="flex items-center gap-1.5 px-3 pb-1 pt-2 text-[10px] font-medium uppercase tracking-wider text-text-secondary">
-                {g.kind === "recent" && <Clock className="h-3 w-3" />} {g.label}
+                {g.kind === "recent" && <Clock className="h-3 w-3" />} {g.kind === "recent" ? g.label : t(`palette.kind.${g.kind}`)}
               </div>
               {g.items.map((item) => {
                 n += 1;
@@ -189,13 +204,13 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
               })}
             </div>
           ))}
-          {!flat.length && <p className="px-3 py-8 text-center text-sm text-text-muted">{loading ? "Searching…" : q ? `Nothing matches “${q}”.` : "Start typing to search."}</p>}
+          {!flat.length && <p className="px-3 py-8 text-center text-sm text-text-muted">{loading ? t("palette.searching") : q ? t("palette.none", { q }) : t("palette.start")}</p>}
         </div>
         <div className="flex items-center gap-3 border-t border-border-subtle px-4 py-2 text-[11px] text-text-muted">
-          <span>↑↓ navigate</span>
-          <span>↵ open</span>
-          <span>esc close</span>
-          <span className="ms-auto">Press ? for all shortcuts</span>
+          <span>{t("palette.nav")}</span>
+          <span>{t("palette.open")}</span>
+          <span>{t("palette.close")}</span>
+          <span className="ms-auto">{t("palette.all")}</span>
         </div>
       </div>
     </div>
@@ -203,20 +218,21 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
 }
 
 function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: () => void; canAdmin: boolean }) {
+  const { t } = useT();
   const rows = SHORTCUT_ROWS.filter((r) => !r.adminOnly || canAdmin);
   return (
-    <Modal open={open} onClose={onClose} title="Keyboard shortcuts">
+    <Modal open={open} onClose={onClose} title={t("sc.title")}>
       <div data-testid="shortcut-sheet" className="space-y-5">
         {(["Global", "Console"] as const).map((group) => (
           <div key={group}>
-            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-text-secondary">{group}</div>
+            <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-text-secondary">{t(group === "Global" ? "sc.global" : "sc.console")}</div>
             <ul className="space-y-1.5">
               {rows.filter((r) => r.group === group).map((r) => (
                 <li key={r.label} className="flex items-center justify-between gap-3 text-sm text-text-secondary">
-                  <span>{r.label}</span>
+                  <span>{SHORTCUT_KEY[r.label] ? t(SHORTCUT_KEY[r.label]) : r.label}</span>
                   <span className="flex shrink-0 items-center gap-1">
                     {r.keys.map((k, idx) => (
-                      <kbd key={idx} className="rounded border border-text-primary/15 bg-text-primary/5 px-1.5 py-0.5 font-mono text-xs text-text-primary">{k}</kbd>
+                      <kbd key={idx} dir="ltr" className="rounded border border-text-primary/15 bg-text-primary/5 px-1.5 py-0.5 font-mono text-xs text-text-primary">{k}</kbd>
                     ))}
                   </span>
                 </li>
@@ -231,9 +247,10 @@ function ShortcutSheet({ open, onClose, canAdmin }: { open: boolean; onClose: ()
 
 /** Small header button that opens the palette on touch devices / for mouse users. */
 export function PaletteButton() {
+  const { t } = useT();
   return (
-    <button type="button" data-palette-trigger className="btn-ghost btn-sm max-sm:h-11 max-sm:w-11 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label="Search (Ctrl+K)">
-      <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">Search</span>
+    <button type="button" data-palette-trigger className="btn-ghost btn-sm max-sm:h-11 max-sm:w-11 max-sm:p-0!" onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))} aria-label={t("palette.btnAria")}>
+      <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> <span className="hidden sm:inline">{t("palette.search")}</span>
       <kbd className="hidden rounded border border-border-subtle px-1 text-[10px] text-text-secondary md:inline">Ctrl K</kbd>
     </button>
   );

@@ -121,7 +121,8 @@ describe("proxy container spec (itzg/mc-proxy)", () => {
   it("the proxy console hides the game quick commands and disables the input", () => {
     const src = readFileSync(join(__dirname, "../src/components/panel/console-pro.tsx"), "utf8");
     expect(src).toContain("isProxy ? (");
-    expect(src).toContain("Proxies do not accept remote console commands: use the Proxy tool and restart.");
+    expect(src).toContain('t("panel.con.proxyNote")');
+    expect(readFileSync(join(__dirname, "../src/lib/i18n-app-panel.ts"), "utf8")).toContain("Proxies do not accept remote console commands: use the Proxy tool and restart.");
     expect(src.indexOf("QUICK_COMMANDS.map")).toBeGreaterThan(src.indexOf("isProxy ? ("));
     expect(src).toMatch(/disabled=\{isProxy\}/);
     expect(readFileSync(join(__dirname, "../src/components/panel/server-panel.tsx"), "utf8")).toContain("isProxy={isProxy(server.software)}");

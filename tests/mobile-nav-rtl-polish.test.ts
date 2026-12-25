@@ -59,7 +59,7 @@ describe("language switch", () => {
     expect(i("document.cookie = `lang=${target}; path=/;")).toBeGreaterThan(-1);
     expect(i("document.cookie = `lang=${target}")).toBeLessThan(i("void converge()"));
     expect(i("router.refresh();")).toBeLessThan(i("window.location.reload()"));
-    expect(src).toContain('[data-storefront]")?.getAttribute("data-lang")');
+    expect(src).toContain('[data-storefront], [data-lang]")?.getAttribute("data-lang")');
     // no server action: its Set-Cookie could land after the reload fallback navigated with the old cookie
     expect(src).not.toMatch(/setLocale|useTransition|startTransition|disabled=|aria-busy|documentElement/);
     expect(read("src/app/(store)/layout.tsx")).not.toContain("setLocale");
@@ -173,7 +173,7 @@ describe("admin and wallet mobile layout", () => {
     expect(w).toContain('data-testid="ledger-cards"');
     expect(w).toContain("sm:hidden");
     expect(w).toContain("hidden sm:table");
-    expect(w).toMatch(/min-h-11 items-center[^>]*>Receipt/);
+    expect(w).toMatch(/min-h-11 items-center[^>]*>\{tr\("wallet.receipt"\)\}/);
   });
 });
 
@@ -198,10 +198,10 @@ describe("palette focus restore", () => {
     expect(g).toContain("useFocusTrap(true, box, onClose)");
     expect(g).toContain("useRestorePaletteFocus(true)");
     expect(g).toContain("data-palette-trigger");
-    expect(g).toContain('aria-modal="true" aria-label="Command palette"');
+    expect(g).toContain('aria-modal="true" aria-label={t("palette.title")}');
     expect(p).toContain("useFocusTrap(open, box, onClose)");
     expect(p).toContain("useRestorePaletteFocus(open,");
-    expect(p).toContain('aria-modal="true" aria-label="Search server tools"');
+    expect(p).toContain('aria-modal="true" aria-label={t("panel.palette.title")}');
     expect(read("src/components/panel/left-rail.tsx")).toContain("data-palette-trigger");
   });
 });

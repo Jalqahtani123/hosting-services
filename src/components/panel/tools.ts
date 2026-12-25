@@ -44,6 +44,14 @@ export function toolsFor(software: string): ToolDef[] {
 /** Tools that assume a playable world, server.properties, RCON players or a game loop: hidden (and locked) on proxies. */
 const PROXY_HIDDEN_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(["world", "properties", "motd", "players", "icon", "resourcepack", "profiler", "mctools"]);
 
+const ADDON_LABEL_KEY: Record<string, string> = { Plugins: "panel.tool.plugins", "Mods & Modpacks": "panel.tool.mods", "Plugins & Mods": "panel.tool.pluginsMods" };
+
+/** Display name of a tool in the viewer's language (the add-ons tab keeps its software-specific wording). */
+export function toolLabel(t: (key: string) => string, def: ToolDef): string {
+  if (def.id === "plugins") return t(ADDON_LABEL_KEY[def.label] ?? "panel.tool.plugins");
+  return t(`panel.tool.${def.id}`);
+}
+
 /** Returns null when the tool is usable, or a plain-English reason why it's locked. */
 export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): string | null {
   const hasFiles = server.provisioner === "MOCK" || server.provisioner === "DOCKER" || server.provisioner === "PTERODACTYL" || server.provisioner === "CRAFTY" || server.provisioner === "MANAGED";

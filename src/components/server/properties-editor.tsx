@@ -13,14 +13,17 @@ import { groupProperties, type PropertyCategory } from "@/lib/property-categorie
 import { cn } from "@/lib/utils";
 import type { CtrlServer } from "./types";
 import { RawPropertiesTab } from "./properties-raw";
+import { useT } from "@/components/i18n-provider";
+import { EnglishOnly } from "@/components/english-only";
 
 /** A card with one real control: the ON/OFF switch. A click anywhere else on the card forwards to it, and the help tip stays a separate sibling button (no nested interactive elements). */
 function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: { id: string; icon: React.ReactNode; title: string; text: string; on: boolean; warnWhenOff?: boolean; onChange: (v: boolean) => void; tip?: React.ReactNode }) {
+  const { t } = useT();
   return (
     <div onClick={() => onChange(!on)} className={cn("cursor-pointer rounded-2xl border p-4 transition", on ? "border-accent-primary/50 bg-bg-elevated" : warnWhenOff ? "border-status-pending/50 bg-status-pending/10" : "border-border-subtle bg-bg-elevated hover:border-border-strong")}>
       <div className="flex items-start justify-between gap-2">
         <span className={cn("rounded-xl p-2", on ? "bg-bg-elevated text-accent-fg" : warnWhenOff ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{icon}</span>
-        <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide", on ? "bg-bg-elevated text-text-primary" : "bg-bg-elevated text-text-secondary")}>{on ? "ON" : "OFF"}</button>
+        <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide", on ? "bg-bg-elevated text-text-primary" : "bg-bg-elevated text-text-secondary")}>{on ? t("panel.props.on") : t("panel.props.off")}</button>
       </div>
       <div className="mt-3 flex items-center gap-1 font-semibold text-text-primary">{title}{tip && <span className="relative" onClick={(e) => e.stopPropagation()}>{tip}</span>}</div>
       <p className="mt-0.5 text-xs text-text-secondary">{text}</p>
@@ -37,18 +40,19 @@ function ChoiceCard({ id, icon, title, options, value, onChange }: { id: string;
           <button key={o} type="button" role="radio" aria-checked={value === o} data-testid={`prop-choice-${id}-${o}`} onClick={() => onChange(o)} className={cn("rounded-lg border px-2 py-1.5 text-xs capitalize transition", value === o ? "border-accent-primary/50 bg-bg-elevated font-semibold text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>{o}</button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-text-secondary">{PROPERTY_HELP[id]}</p>
+      <p dir="ltr" lang="en" className="mt-2 text-xs text-text-secondary">{PROPERTY_HELP[id]}</p>
     </div>
   );
 }
 
 function Section({ id, label, changed, open, onToggle, children }: { id: string; label: string; changed: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const { t } = useT();
   return (
     <section className="min-w-0 rounded-2xl border border-border-subtle" data-testid={`prop-section-${id}`}>
       <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-start" aria-expanded={open} aria-controls={`prop-section-body-${id}`} onClick={onToggle}>
         <span className="font-semibold text-text-primary">{label}</span>
         <span className="flex items-center gap-2">
-          {changed > 0 && <span className="badge bg-bg-elevated text-accent-fg">{changed} changed</span>}
+          {changed > 0 && <span className="badge bg-bg-elevated text-accent-fg">{t("panel.props.changedN", { n: changed })}</span>}
           <ChevronDown className={cn("h-4 w-4 text-text-secondary transition-transform", open && "rotate-180")} />
         </span>
       </button>
@@ -58,10 +62,11 @@ function Section({ id, label, changed, open, onToggle, children }: { id: string;
 }
 
 type View = "settings" | "raw";
-const VIEWS: { id: View; label: string }[] = [{ id: "settings", label: "Settings" }, { id: "raw", label: "Raw file" }];
+const VIEWS: View[] = ["settings", "raw"];
 const GROUPS = groupProperties(EDITABLE_PROPERTIES.map((f) => f.key));
 
 export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { server: CtrlServer; onOpenMotd?: () => void; canRaw?: boolean }) {
+  const { t } = useT();
   const { run, pending } = useAction();
   const toast = useToast();
   const [props, setProps] = useState<Record<string, string> | null>(null);
@@ -91,7 +96,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
   const save = async () => {
     if (!props) return;
     // Saving here while the Raw tab has unsaved text would later be overwritten by that stale text.
-    if (rawDirty) return toast("error", "You have unsaved edits in the Raw file tab. Save them there first.");
+    if (rawDirty) return toast("error", t("panel.props.rawFirst"));
     const res = await run(() => saveServerProperties(server.id, Object.fromEntries(changed.map((k) => [k, props[k]]))), { refresh: false });
     if (res.ok) {
       setOriginal(props);
@@ -105,32 +110,32 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
 
   /** The tactile cards (switches, choices and the view-distance slider). */
   const cards: Record<string, () => ReactNode> = {
-    pvp: () => <ToggleCard key="pvp" id="pvp" icon={<Swords className="h-5 w-5" />} title="PvP" text="Players can damage each other." on={flag("pvp", true)} onChange={(b) => set("pvp", String(b))} />,
-    "allow-flight": () => <ToggleCard key="allow-flight" id="allow-flight" icon={<Plane className="h-5 w-5" />} title="Allow flight" text="Stops players being kicked for flying, needed by fly plugins and mods." on={flag("allow-flight")} onChange={(b) => set("allow-flight", String(b))} />,
-    "enable-command-block": () => <ToggleCard key="enable-command-block" id="enable-command-block" icon={<Box className="h-5 w-5" />} title="Command blocks" text="Lets map makers use command blocks." on={flag("enable-command-block")} onChange={(b) => set("enable-command-block", String(b))} />,
+    pvp: () => <ToggleCard key="pvp" id="pvp" icon={<Swords className="h-5 w-5" />} title="PvP" text={t("panel.props.pvp")} on={flag("pvp", true)} onChange={(b) => set("pvp", String(b))} />,
+    "allow-flight": () => <ToggleCard key="allow-flight" id="allow-flight" icon={<Plane className="h-5 w-5" />} title={t("panel.props.flight")} text={t("panel.props.flightText")} on={flag("allow-flight")} onChange={(b) => set("allow-flight", String(b))} />,
+    "enable-command-block": () => <ToggleCard key="enable-command-block" id="enable-command-block" icon={<Box className="h-5 w-5" />} title={t("panel.props.cmdBlocks")} text={t("panel.props.cmdBlocksText")} on={flag("enable-command-block")} onChange={(b) => set("enable-command-block", String(b))} />,
     "online-mode": () => (
       <ToggleCard
         key="online-mode"
         id="online-mode"
         icon={flag("online-mode", true) ? <ShieldCheck className="h-5 w-5" /> : <Skull className="h-5 w-5" />}
-        title="Online mode (cracked off)"
-        text={flag("online-mode", true) ? "Only real Minecraft accounts can join (safe)." : "Cracked accounts can join, anyone can use any name!"}
+        title={t("panel.props.online")}
+        text={flag("online-mode", true) ? t("panel.props.onlineOn") : t("panel.props.onlineOff")}
         on={flag("online-mode", true)}
         warnWhenOff
         onChange={(b) => set("online-mode", String(b))}
-        tip={<HelpTip label="What is online mode?">Online mode checks every player against Minecraft&apos;s account servers. Leave it ON so nobody can pretend to be someone else. Turn it OFF only for cracked / offline servers, and then add an auth plugin and a whitelist, otherwise anyone can join as an admin&apos;s name.</HelpTip>}
+        tip={<HelpTip label={t("panel.props.onlineQ")}>{t("panel.props.onlineHelp")}</HelpTip>}
       />
     ),
-    difficulty: () => <ChoiceCard key="difficulty" id="difficulty" icon={<Skull className="h-5 w-5" />} title="Difficulty" options={difficulties} value={props?.difficulty || "easy"} onChange={(v) => set("difficulty", v)} />,
-    gamemode: () => <ChoiceCard key="gamemode" id="gamemode" icon={<Gamepad2 className="h-5 w-5" />} title="Gamemode" options={gamemodes} value={props?.gamemode || "survival"} onChange={(v) => set("gamemode", v)} />,
+    difficulty: () => <ChoiceCard key="difficulty" id="difficulty" icon={<Skull className="h-5 w-5" />} title={t("panel.props.difficulty")} options={difficulties} value={props?.difficulty || "easy"} onChange={(v) => set("difficulty", v)} />,
+    gamemode: () => <ChoiceCard key="gamemode" id="gamemode" icon={<Gamepad2 className="h-5 w-5" />} title={t("panel.props.gamemode")} options={gamemodes} value={props?.gamemode || "survival"} onChange={(v) => set("gamemode", v)} />,
     "view-distance": () => (
       <div key="view-distance" className="rounded-2xl border border-border-subtle bg-bg-elevated p-4 sm:col-span-2 xl:col-span-3">
         <div className="mb-2 flex items-center gap-2 font-semibold text-text-primary">
-          <span className="rounded-xl bg-bg-elevated p-2 text-text-secondary"><Eye className="h-5 w-5" /></span> View distance
-          <HelpTip label="What is view distance?">How many chunks (16×16 blocks) around each player the server sends. Higher looks nicer but uses much more CPU and RAM, 8–10 is a good balance, drop to 6 if players feel lag.</HelpTip>
+          <span className="rounded-xl bg-bg-elevated p-2 text-text-secondary"><Eye className="h-5 w-5" /></span> {t("panel.props.view")}
+          <HelpTip label={t("panel.props.viewQ")}>{t("panel.props.viewHelp")}</HelpTip>
         </div>
-        <Slider label="Chunks" min={2} max={32} value={viewDistance} onChange={(n) => set("view-distance", String(n))} />
-        <p className="mt-1 text-xs text-text-secondary">{PROPERTY_HELP["view-distance"]}</p>
+        <Slider label={t("panel.props.chunks")} min={2} max={32} value={viewDistance} onChange={(n) => set("view-distance", String(n))} />
+        <p dir="ltr" lang="en" className="mt-1 text-xs text-text-secondary">{PROPERTY_HELP["view-distance"]}</p>
       </div>
     ),
   };
@@ -179,7 +184,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
             <span className="block text-sm text-text-primary">{f.label}</span>
             <span className="block text-xs text-text-secondary">{PROPERTY_HELP[f.key]}</span>
           </span>
-          <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onOpenMotd}><Palette className="h-3.5 w-3.5" /> Open MOTD Studio</button>
+          <button type="button" className="btn-ghost btn-sm shrink-0" onClick={onOpenMotd}><Palette className="h-3.5 w-3.5" /> {t("panel.props.openMotd")}</button>
         </div>
       );
     return (
@@ -195,29 +200,29 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
     <div>
       <div className="card card-pad">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-semibold text-text-primary">server.properties</h3>
-          {view === "settings" && rawDirty && <span className="w-full rounded-lg bg-status-pending/10 px-3 py-1.5 text-xs text-status-pending">Unsaved edits in the Raw file tab. Save them there before saving here.</span>}
+          <h3 className="text-lg font-semibold text-text-primary" dir="ltr">server.properties</h3>
+          {view === "settings" && rawDirty && <span className="w-full rounded-lg bg-status-pending/10 px-3 py-1.5 text-xs text-status-pending">{t("panel.props.rawDirty")}</span>}
           {view === "settings" && (
             <button className="btn-primary btn-sm" disabled={!props || pending || changed.length === 0} onClick={save}>
-              <Save className="h-3.5 w-3.5" /> Save {changed.length ? `(${changed.length})` : ""}
+              <Save className="h-3.5 w-3.5" /> {t("ui.save")} {changed.length ? `(${changed.length})` : ""}
             </button>
           )}
         </div>
         {canRaw && (
-          <div className="mb-4 inline-flex max-w-full rounded-xl border border-border-subtle bg-bg-elevated p-1" role="tablist" aria-label="Properties view">
-            {VIEWS.map((t) => (
+          <div className="mb-4 inline-flex max-w-full rounded-xl border border-border-subtle bg-bg-elevated p-1" role="tablist" aria-label={t("panel.props.view.aria")}>
+            {VIEWS.map((id) => (
               <button
-                key={t.id}
+                key={id}
                 role="tab"
-                aria-selected={view === t.id}
-                data-testid={`properties-tab-${t.id}`}
+                aria-selected={view === id}
+                data-testid={`properties-tab-${id}`}
                 onClick={() => {
-                  setView(t.id);
-                  if (t.id === "raw") setRawOpened(true);
+                  setView(id);
+                  if (id === "raw") setRawOpened(true);
                 }}
-                className={cn("min-h-11 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition sm:min-h-9", view === t.id ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated")}
+                className={cn("min-h-11 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition sm:min-h-9", view === id ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated")}
               >
-                {t.label}
+                {t(`panel.props.view.${id}`)}
               </button>
             ))}
           </div>
@@ -235,7 +240,7 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
                     <Section
                       key={g.id}
                       id={g.id}
-                      label={g.label}
+                      label={t(`panel.props.cat.${g.id}`)}
                       changed={g.keys.filter((k) => changed.includes(k)).length}
                       open={!closed.has(g.id)}
                       onToggle={() => setClosed((c) => { const n = new Set(c); if (n.has(g.id)) n.delete(g.id); else n.add(g.id); return n; })}
@@ -243,13 +248,13 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
                       {cardKeys.length > 0 && <div data-testid={`property-cards-${g.id}`} className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{cardKeys.map((k) => cards[k]())}</div>}
                       {(fieldKeys.length > 0 || g.id === "network") && (
                         <div className="grid gap-5 md:grid-cols-2">
-                          {fieldKeys.map(field)}
+                          <EnglishOnly className="contents">{fieldKeys.map(field)}</EnglishOnly>
                           {g.id === "network" && (
                             <div className="flex items-start gap-3 rounded-xl border border-border-subtle bg-bg-elevated px-3 py-2.5" data-testid="prop-locked-server-port">
                               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-text-secondary" />
                               <span>
-                                <span className="block text-sm text-text-primary">Server port</span>
-                                <span className="block text-xs text-text-secondary">Locked. Your port is assigned to you automatically and is always put back if it is edited.</span>
+                                <span className="block text-sm text-text-primary">{t("panel.props.port")}</span>
+                                <span className="block text-xs text-text-secondary">{t("panel.props.portLocked")}</span>
                               </span>
                             </div>
                           )}
@@ -261,18 +266,18 @@ export function PropertiesEditor({ server, onOpenMotd, canRaw = false }: { serve
               </div>
             )}
             {props?.["online-mode"] === "false" && (
-              <p className="mt-4 rounded-xl bg-status-pending/10 px-3 py-2 text-xs text-status-pending">Cracked mode is on: anyone can join with any username. Use an auth plugin and a whitelist.</p>
+              <p className="mt-4 rounded-xl bg-status-pending/10 px-3 py-2 text-xs text-status-pending">{t("panel.props.cracked")}</p>
             )}
-            <p className="mt-4 text-xs text-text-secondary">Changes are written to server.properties and take effect after a restart.</p>
+            <p className="mt-4 text-xs text-text-secondary">{t("panel.props.footer")}</p>
           </>
         )}
         {canRaw && rawOpened && (
           <div hidden={view !== "raw"}>
-            <RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} onDirtyChange={setRawDirty} />
+            <EnglishOnly><RawPropertiesTab serverId={server.id} blocked={changed.length > 0} refreshKey={rawKey} onSaved={() => void reload()} onDirtyChange={setRawDirty} /></EnglishOnly>
           </div>
         )}
       </div>
-      <StickySaveBar dirty={view === "settings" && changed.length > 0} saving={pending} onSave={save} onDiscard={() => setProps(original)} message={`${changed.length} unsaved ${changed.length === 1 ? "change" : "changes"} in server.properties`} />
+      <StickySaveBar dirty={view === "settings" && changed.length > 0} saving={pending} onSave={save} onDiscard={() => setProps(original)} message={t("panel.props.unsaved", { n: changed.length })} />
     </div>
   );
 }

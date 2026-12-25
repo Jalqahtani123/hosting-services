@@ -562,7 +562,7 @@ describe("panel wiring", () => {
     expect(src.match(/data-testid="console-diagnose"/g)).toHaveLength(1);
     expect(src).toContain("DiagnoseCard");
     expect(src).toContain('data-testid="console-pause"');
-    expect(src).toContain("Jump to latest");
+    expect(src).toContain('t("panel.con.jump")');
     expect(src).not.toMatch(/title="Auto-scroll"/);
   });
   it("the file manager has one pinned row, no leftover jump list, and a snapshot button", () => {

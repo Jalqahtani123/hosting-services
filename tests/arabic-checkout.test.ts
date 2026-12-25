@@ -71,7 +71,7 @@ function scannedKeys(): string[] {
   return [...keys].filter((k) => !k.startsWith("sw.") && !k.endsWith(".")); // sw.* keys are built per software and covered by tests/plan-software-keys.test.ts
 }
 
-const SAMPLE: Record<string, string | number> = { n: 12, gb: 8, min: 2, max: 16, price: "5 QAR", total: "30 QAR", unit: "GB", label: "vCPU", code: "SAVE10", addr: "1.2.3.4:25610", range: "25600-25699", proto: "TCP", hint: "TCP 25600+", reason: "x", id: 42, name: "Velocity", java: 17, need: 21, v: "1.20.4", used: 3, terms: "T", privacy: "P", refunds: "R", currency: "QAR", open: 1, brand: "B" };
+const SAMPLE: Record<string, string | number> = { n: 12, gb: 8, min: 2, max: 16, price: "5 QAR", total: "30 QAR", unit: "GB", label: "vCPU", code: "SAVE10", addr: "1.2.3.4:25610", range: "25600-25699", proto: "TCP", hint: "TCP 25600+", reason: "x", id: 42, name: "Velocity", java: 17, need: 21, v: "1.20.4", used: 3, terms: "T", privacy: "P", refunds: "R", currency: "QAR", open: 1, brand: "B", date: "1 Jan", file: "f", folder: "/", i: 1, p: "/x", q: "q", email: "a@b.c", amount: 5, os: "OS", browser: "B", device: "D", when: "now", version: "1.20", cores: 2, address: "1.2.3.4", phrase: "RESTORE", what: "x" };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe("Arabic checkout: dictionary coverage", () => {
@@ -274,8 +274,9 @@ describe("Arabic checkout: Modal props", () => {
   it("keeps the defaults for every other caller: English Close, no dir / lang attributes", () => {
     const out = html();
     expect(out).toContain('aria-label="Close"');
-    expect(out).not.toMatch(/^<div[^>]* dir=/);
-    expect(out).not.toMatch(/^<div[^>]* lang=/);
+    // the direction is always explicit now (ltr / en), so a portaled dialog never inherits another language from <html>
+    expect(out).toMatch(/^<div[^>]* dir="ltr"/);
+    expect(out).toMatch(/^<div[^>]* lang="en"/);
   });
   it("applies dir, lang and closeLabel only when given", () => {
     const out = html({ dir: "rtl", lang: "ar", closeLabel: "إغلاق" });
@@ -287,9 +288,10 @@ describe("Arabic checkout: Modal props", () => {
 });
 
 describe("Arabic checkout: toast direction", () => {
-  it("follows the storefront wrapper without making the root layout read cookies", () => {
+  it("follows the nearest [data-lang] wrapper (storefront, app shell, panel) and falls back to <html>; the root layout reads the language only through getLocale()", () => {
     const toast = read("src/components/ui/toast.tsx");
-    expect(toast).toContain('document.querySelector("[data-storefront]")');
+    expect(toast).toContain("resolveUiLang(forced)");
+    expect(read("src/lib/page-lang.ts")).toContain('doc.querySelector("[data-lang]") ?? doc.documentElement');
     expect(toast).toContain("dir={dir}");
     expect(read("src/app/layout.tsx")).not.toContain("cookies");
     // the dismiss label follows the same wrapper and defaults to English

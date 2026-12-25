@@ -1,6 +1,7 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import { useT } from "@/components/i18n-provider";
 import {
   KeyboardSensor,
   PointerSensor,
@@ -26,11 +27,12 @@ export function useDndSensors() {
 type HandleProps = { attributes: Record<string, unknown>; listeners: Record<string, unknown> | undefined };
 
 export function DragHandle({ attributes, listeners, className }: HandleProps & { className?: string }) {
+  const { t } = useT();
   return (
     <button
       type="button"
       className={cn("inline-flex items-center justify-center cursor-grab coarse:min-h-11 coarse:min-w-11 touch-none rounded-md p-1 text-text-muted hover:bg-text-primary/10 hover:text-text-primary active:cursor-grabbing", className)}
-      aria-label="Drag to reorder"
+      aria-label={t("dnd.drag")}
       {...attributes}
       {...listeners}
     >
@@ -168,17 +170,18 @@ export function MoveButtons({
   axis?: "vertical" | "horizontal";
   className?: string;
 }) {
+  const { t } = useT();
   const vertical = axis === "vertical";
   const Back = vertical ? ChevronUp : ChevronLeft;
   const Forward = vertical ? ChevronDown : ChevronRight;
   const btn = "flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border-subtle text-text-secondary hover:bg-text-primary/10 disabled:opacity-30";
   return (
     <span className={cn("inline-flex gap-1 sm:hidden", vertical && "flex-col", className)} data-testid="move-buttons">
-      <button type="button" className={btn} disabled={!canBack} onClick={onBack} aria-label={`Move ${label} ${vertical ? "up" : "left"}`}>
-        <Back className="h-4 w-4" />
+      <button type="button" className={btn} disabled={!canBack} onClick={onBack} aria-label={t(vertical ? "dnd.up" : "dnd.left", { label })}>
+        <Back className={cn("h-4 w-4", !vertical && "rtl:rotate-180")} />
       </button>
-      <button type="button" className={btn} disabled={!canForward} onClick={onForward} aria-label={`Move ${label} ${vertical ? "down" : "right"}`}>
-        <Forward className="h-4 w-4" />
+      <button type="button" className={btn} disabled={!canForward} onClick={onForward} aria-label={t(vertical ? "dnd.down" : "dnd.right", { label })}>
+        <Forward className={cn("h-4 w-4", !vertical && "rtl:rotate-180")} />
       </button>
     </span>
   );

@@ -213,7 +213,8 @@ describe("route deduplication", () => {
   });
   it("the dashboard nav has a single Deploy entry pointing at /configure", () => {
     const layout = src("src/app/dashboard/(main)/layout.tsx");
-    expect((layout.match(/label: "Deploy/g) ?? []).length).toBe(1);
+    expect((layout.match(/label: t\(lang, "nav\.deploy"\)/g) ?? []).length).toBe(1);
+    expect(translate("en", "nav.deploy")).toBe("Deploy server");
     expect((layout.match(/href: "\/configure"/g) ?? []).length).toBe(1);
     expect(layout).not.toContain('"/dashboard/deploy"');
     expect(layout).not.toContain('"/order"');
