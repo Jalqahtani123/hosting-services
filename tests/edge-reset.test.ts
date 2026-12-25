@@ -36,6 +36,7 @@ vi.mock("@/lib/rbac", () => ({}));
 vi.mock("@/lib/discord-dm", () => ({ sendDiscordDm: vi.fn(), discordDmConfigured: () => false }));
 
 import { requestPasswordReset, resetPassword } from "@/actions/auth";
+import { resetRateLimits } from "@/lib/rate-limit";
 import { adminResetPassword } from "@/actions/admin/users";
 
 const GENERIC = /If an account exists for that email, a reset link is on its way/;
@@ -50,6 +51,7 @@ function form(fields: Record<string, string>) {
 const activeUser = { id: "u1", name: "Sam", email: "sam@example.test", status: "ACTIVE", role: "CUSTOMER" };
 
 beforeEach(() => {
+  resetRateLimits();
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.spyOn(console, "info").mockImplementation(() => undefined);
