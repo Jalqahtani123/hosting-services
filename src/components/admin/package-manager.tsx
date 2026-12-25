@@ -34,7 +34,7 @@ const toInput = (d: Draft) => ({ name: d.name, nameAr: d.nameAr, description: d.
 function Spec({ icon: Icon, children, label }: { icon: typeof Cpu; children: React.ReactNode; label: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-lg border border-border-subtle px-2 py-1 text-xs text-text-secondary" title={label}>
-      <Icon className="h-3.5 w-3.5 text-accent-primary" aria-hidden />
+      <Icon className="h-3.5 w-3.5 text-accent-fg" aria-hidden />
       <span className="tabular-nums">{children}</span>
     </span>
   );

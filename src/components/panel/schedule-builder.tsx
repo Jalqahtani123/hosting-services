@@ -149,7 +149,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-bg-surface px-4 py-3">
         <div className="flex items-center gap-2 text-sm text-text-secondary">
-          <Clock className="h-4 w-4 text-accent-primary" /> Doha time now <span className="font-mono text-base font-semibold tabular-nums text-text-primary" data-testid="qatar-clock">{qatarNow}</span>
+          <Clock className="h-4 w-4 text-accent-fg" /> Doha time now <span className="font-mono text-base font-semibold tabular-nums text-text-primary" data-testid="qatar-clock">{qatarNow}</span>
         </div>
         {canEdit && (
           <button className="btn-primary btn-sm" onClick={() => setDraft(blank())} data-testid="new-schedule">
@@ -176,7 +176,7 @@ export function ScheduleBuilder({ serverId, tasks, canEdit }: { serverId: string
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                   {t.enabled ? (
-                    <span className="rounded-full bg-accent-muted px-2 py-0.5 text-accent-primary tabular-nums">Next in {countdown(next, now)}</span>
+                    <span className="rounded-full bg-accent-muted px-2 py-0.5 text-accent-fg tabular-nums">Next in {countdown(next, now)}</span>
                   ) : (
                     <span className="rounded-full bg-bg-elevated px-2 py-0.5 text-text-secondary">Paused</span>
                   )}

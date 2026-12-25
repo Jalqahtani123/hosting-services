@@ -167,7 +167,7 @@ export function BillingRulesCard({
 
       <div className="card card-pad">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><BellRing className="h-4 w-4 text-accent-primary" /> Waitlist</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary"><BellRing className="h-4 w-4 text-accent-fg" /> Waitlist</h2>
           {isAdmin && (
             <div className="flex flex-wrap items-center gap-1.5">
               <label className="sr-only" htmlFor="waitlist-notify-mode">Who to notify</label>

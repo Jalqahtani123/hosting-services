@@ -103,7 +103,7 @@ function Slot({
         onFocus={(e) => showTip(e.currentTarget)}
         onBlur={() => onTip(null)}
         className={cn(
-          "absolute inset-0 touch-none rounded-[4px] border border-border-strong bg-bg-elevated shadow-inner outline-none transition focus-visible:ring-2 focus-visible:ring-accent-primary",
+          "absolute inset-0 touch-none rounded-[4px] border border-border-strong bg-bg-elevated shadow-inner outline-none transition focus-visible:ring-2 focus-visible:ring-accent-fg",
           drop.isOver && "bg-accent-primary/30 ring-2 ring-accent-primary",
           drag.isDragging && "opacity-40",
           !item && !disabled && "hover:bg-bg-elevated",
@@ -171,7 +171,7 @@ function GiveItemModal({
           {customId && (
             <li>
               <button type="button" data-testid="item-custom" onClick={() => { setPicked(customId); setCount((c) => Math.min(c, maxStackSize(customId))); }} className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-bg-elevated", picked === customId && "bg-text-primary/[0.08]")}>
-                <span className="font-mono text-xs text-text-secondary">Use custom id</span> <span className="font-mono text-accent-primary">{customId}</span>
+                <span className="font-mono text-xs text-text-secondary">Use custom id</span> <span className="font-mono text-accent-fg">{customId}</span>
               </button>
             </li>
           )}

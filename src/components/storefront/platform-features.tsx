@@ -21,7 +21,7 @@ function Tile({ id, icon: Icon, title, text, className, children }: { id: string
   return (
     <article className={cn("flex min-w-0 flex-col rounded-xl border border-border-subtle bg-bg-surface p-5", className)} data-testid={`feature-${id}`}>
       <header className="mb-4">
-        <h3 className="flex items-center gap-2 font-medium leading-tight tracking-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-accent-primary" />{title}</h3>
+        <h3 className="flex items-center gap-2 font-medium leading-tight tracking-tight text-text-primary"><Icon className="h-4 w-4 shrink-0 text-accent-fg" />{title}</h3>
         <p className="mt-1 text-sm leading-snug text-text-secondary">{text}</p>
       </header>
       <div className="min-w-0">{children}</div>
@@ -55,7 +55,7 @@ function DemoCta({ lang, preview }: { lang: Lang; preview?: boolean }) {
       <ul className="grid gap-2.5 sm:grid-cols-3" data-testid="demo-cta-lines">
         {DEMO_LINES.map(({ icon: Icon, key }) => (
           <li key={key} className="flex min-w-0 items-start gap-3 rounded-lg border border-border-subtle bg-bg-inset p-3 text-sm leading-snug text-text-primary">
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent-primary" aria-hidden />
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-accent-fg" aria-hidden />
             <span className="min-w-0">{tr(key)}</span>
           </li>
         ))}
@@ -96,7 +96,7 @@ export function PlatformFeatures({ title = "Everything you need to manage your s
           const Icon = CHIP_ICONS[f.icon] ?? SquareTerminal;
           return (
             <li key={f.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-border-subtle bg-bg-surface p-4" data-testid={`feature-${f.id}`}>
-              <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent-primary" />
+              <Icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent-fg" />
               <div className="min-w-0">
                 <h3 className="text-sm font-medium text-text-primary">{tr(`pf.${f.id}.t`)}</h3>
                 <p className="mt-0.5 text-xs leading-snug text-text-secondary">{tr(`pf.${f.id}.d`)}</p>

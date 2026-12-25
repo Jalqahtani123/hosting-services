@@ -315,7 +315,7 @@ export function FileManager({ serverId, snapshotBlocked = null, backupsFull = fa
             {pins.map((p) => (
               <SortableItem key={p} id={`pin:${p}`} className="inline-flex">
                 {(h) => (
-                  <span className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-bg-elevated text-accent-primary" : "bg-bg-elevated text-text-secondary")}>
+                  <span className={cn("inline-flex min-h-11 items-center rounded-md sm:min-h-8", dir === p ? "bg-bg-elevated text-accent-fg" : "bg-bg-elevated text-text-secondary")}>
                     <DragHandle {...h} className="max-sm:hidden" />
                     <button onClick={() => setDir(p)} className="max-w-[9rem] truncate rounded-s-md px-2.5 py-1 font-mono hover:bg-bg-elevated" title={p}>{p}</button>
                     <button onClick={() => savePins(pins.filter((x) => x !== p))} className="rounded-e-md px-2 py-1 text-text-secondary hover:bg-bg-elevated hover:text-text-primary" aria-label={`Unpin ${p}`} title="Unpin"><X className="h-3 w-3" /></button>

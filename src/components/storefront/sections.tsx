@@ -93,9 +93,9 @@ function HeroPanelPreview({ ctx }: { ctx: Ctx }) {
         ))}
       </div>
       <pre className="num overflow-hidden whitespace-pre-wrap bg-bg-inset px-4 py-3 text-[11px] leading-relaxed text-text-secondary" dir="ltr">
-        <span className="text-accent-primary">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
-        <span className="text-accent-primary">[12:00:14]</span> Steve joined the game{"\n"}
-        <span className="text-accent-primary">[12:00:15]</span> <span className="text-text-primary">Players: 12 / 40</span>
+        <span className="text-accent-fg">[12:00:01]</span> Done (3.2s)! For help, type &quot;help&quot;{"\n"}
+        <span className="text-accent-fg">[12:00:14]</span> Steve joined the game{"\n"}
+        <span className="text-accent-fg">[12:00:15]</span> <span className="text-text-primary">Players: 12 / 40</span>
       </pre>
     </div>
   );
@@ -145,7 +145,7 @@ function HeroBanner({ s, ctx }: { s: HomepageSection; ctx: Ctx }) {
         <ul className="glass-sand mt-12 grid grid-cols-2 gap-px overflow-hidden bg-border-subtle! lg:grid-cols-4" data-testid="trust-badges">
           {TRUST_BADGES.map((b) => (
             <li key={b.key} className="flex min-w-0 items-center gap-3 bg-bg-surface px-4 py-4">
-              <b.icon className="h-5 w-5 shrink-0 text-accent-primary" />
+              <b.icon className="h-5 w-5 shrink-0 text-accent-fg" />
               <div className="min-w-0">
                 <div className="text-sm font-medium leading-tight text-text-primary">{tr(ctx, b.key)}</div>
                 {b.key === "trust.edge" ? <EdgeSubLines ctx={ctx} /> : <div className="text-xs text-text-secondary">{tr(ctx, `${b.key}.h`)}</div>}
@@ -174,7 +174,7 @@ function AnnouncementBar({ s }: { s: HomepageSection }) {
       className={cn(
         "px-4 py-2 text-center text-sm font-medium",
         tone === "success" && "border-b border-border-subtle bg-bg-surface text-text-primary",
-        tone === "warning" && "bg-status-pending text-accent-text",
+        tone === "warning" && "bg-status-pending text-bg-canvas",
         tone === "info" && "border-b border-border-subtle bg-bg-surface text-text-primary",
       )}
     >

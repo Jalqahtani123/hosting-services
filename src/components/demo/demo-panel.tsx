@@ -179,7 +179,7 @@ function Sim({ lang, initialTab, onReset }: { lang: Lang; initialTab: DemoTabId;
           <div className="space-y-4">
             <div className="overflow-hidden rounded-2xl border border-border-subtle bg-bg-inset">
               <div className="num h-64 overflow-y-auto bg-bg-inset px-3 py-2 font-mono text-[12px] leading-relaxed text-text-secondary" dir="ltr" role="log" aria-label={tr("demo.con.output")} data-testid="demo-console">
-                {lines.map((l, i) => <div key={i} className={cn("break-words", /ERROR|OutOfMemory/.test(l) && "text-status-offline", /WARN/.test(l) && "text-status-pending", l.startsWith(">") && "text-accent-primary")}>{l}</div>)}
+                {lines.map((l, i) => <div key={i} className={cn("break-words", /ERROR|OutOfMemory/.test(l) && "text-status-offline", /WARN/.test(l) && "text-status-pending", l.startsWith(">") && "text-accent-fg")}>{l}</div>)}
                 <div ref={logEnd} />
               </div>
               <form onSubmit={submit} className="flex gap-2 border-t border-border-subtle p-2">
@@ -231,7 +231,7 @@ function Sim({ lang, initialTab, onReset }: { lang: Lang; initialTab: DemoTabId;
       </div>
       <DemoSearch open={searchOpen} onOpen={() => setSearchOpen(true)} onClose={() => setSearchOpen(false)} items={searchItems} onSelect={selectResult} />
       <p className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3" role="status" aria-live="polite" data-testid="demo-sandbox-toast">
-        {notice && <span className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 py-2.5 text-sm text-text-primary"><Info className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden /> {notice}</span>}
+        {notice && <span className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border border-border-strong bg-bg-elevated px-4 py-2.5 text-sm text-text-primary"><Info className="h-4 w-4 shrink-0 text-accent-fg" aria-hidden /> {notice}</span>}
       </p>
     </DemoProvider>
   );
@@ -247,7 +247,7 @@ export function DemoPanel({ initialTab = "console", lang = "en" }: { initialTab?
         <div className="border-b border-border-subtle bg-bg-surface px-3 py-1.5 sm:px-6 sm:py-2" data-testid="demo-banner">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-semibold leading-snug text-accent-primary sm:text-sm">{tr("demo.banner")}</p>
+              <p className="text-xs font-semibold leading-snug text-accent-fg sm:text-sm">{tr("demo.banner")}</p>
               <p role="note" className="text-[11px] leading-snug text-text-secondary sm:mt-0.5 sm:text-xs" data-testid="demo-banner-note">{tr("demo.banner.note")}</p>
             </div>
             <div className="flex min-w-0 gap-2 sm:shrink-0">

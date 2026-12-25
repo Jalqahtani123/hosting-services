@@ -37,7 +37,7 @@ export function StatTile({ label, value, sub, tone = "neutral", className }: { l
   return (
     <div className={cn("min-w-0 p-3 sm:p-4", className)}>
       <div className="eyebrow truncate">{label}</div>
-      <div className={cn("num mt-1 break-words text-xl font-semibold sm:text-2xl", tone === "ice" ? "text-accent-primary" : tone === "warn" ? "text-status-pending" : tone === "alert" ? "text-status-offline" : "text-text-primary")}>{value}</div>
+      <div className={cn("num mt-1 break-words text-xl font-semibold sm:text-2xl", tone === "ice" ? "text-accent-fg" : tone === "warn" ? "text-status-pending" : tone === "alert" ? "text-status-offline" : "text-text-primary")}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-text-secondary">{sub}</div>}
     </div>
   );

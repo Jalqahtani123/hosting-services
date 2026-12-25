@@ -52,14 +52,14 @@ export function DiagnoseCard({
     <section className="banner-in border-b border-border-subtle bg-bg-inset px-3 py-3 sm:px-4" aria-label={dxUi(lang, "title")} data-testid="diagnose-card">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-          <Stethoscope className="h-4 w-4 text-accent-primary" /> {dxUi(lang, "title")}
+          <Stethoscope className="h-4 w-4 text-accent-fg" /> {dxUi(lang, "title")}
           <span className="text-xs font-normal text-text-secondary">{findings.length ? dxUi(lang, "found", { n: findings.length }) : dxUi(lang, "clear")}</span>
         </h3>
         <button className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary sm:h-8 sm:w-8" onClick={onClose} aria-label={dxUi(lang, "close")}><X className="h-4 w-4" /></button>
       </div>
       <div className="max-h-[min(22rem,50vh)] space-y-2 overflow-y-auto pe-0.5 scrollbar-thin">
         {findings.length === 0 && (
-          <p className="flex items-center gap-2 rounded-xl border border-accent-primary/30 bg-accent-muted px-3 py-2.5 text-sm text-accent-primary">
+          <p className="flex items-center gap-2 rounded-xl border border-accent-primary/30 bg-accent-muted px-3 py-2.5 text-sm text-accent-fg">
             <CheckCircle2 className="h-4 w-4 shrink-0" /> {dxUi(lang, "none")}
           </p>
         )}
@@ -84,7 +84,7 @@ export function DiagnoseCard({
                   title={locked ?? undefined}
                   onClick={() => void apply(d.fix!)}
                 >
-                  {pending && (d.fix.action === "acceptEula" || d.fix.action === "setJava") ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <CheckCircle2 className="h-3.5 w-3.5 text-accent-primary" /> : null}
+                  {pending && (d.fix.action === "acceptEula" || d.fix.action === "setJava") ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <CheckCircle2 className="h-3.5 w-3.5 text-accent-fg" /> : null}
                   {done ? dxText(lang, d.fix.action === "setJava" ? "dx.fix.javaDone" : "dx.fix.eulaDone", d.fix.action === "setJava" ? "Java switched, restart the server" : "Accepted, start the server") : dxFixLabel(lang, d.fix)}
                 </button>
               )}

@@ -43,7 +43,7 @@ export function TopUpModal({
   suggested?: number;
   /** Pre-fills the amount (whole QAR, e.g. the exact amount missing at checkout) every time the modal opens */
   initialAmount?: number;
-  /** Public order pages only: scopes the portaled modal to the storefront gold accent. The dashboard wallet leaves it off. */
+  /** Public order pages only: scopes the portaled modal to the storefront violet accent. The dashboard wallet leaves it off. */
   storefront?: boolean;
   /** Storefront language: titles the modal, flips it to RTL and translates the policy line. Defaults to English. */
   lang?: Lang;

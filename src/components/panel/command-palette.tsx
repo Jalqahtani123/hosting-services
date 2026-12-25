@@ -72,7 +72,7 @@ export function CommandPalette({ open, onClose, onPick, locks, tools = TOOLS }: 
                   onClick={() => pick(t.id)}
                   className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm", idx === i ? "bg-bg-elevated text-text-primary" : "text-text-secondary", lock && "opacity-50")}
                 >
-                  <Icon className="h-4 w-4 text-accent-primary" />
+                  <Icon className="h-4 w-4 text-accent-fg" />
                   <span className="flex-1">{t.label}</span>
                   {lock ? <Lock className="h-3.5 w-3.5" /> : <span className="text-[10px] uppercase text-text-secondary">{t.group}</span>}
                 </button>

@@ -28,7 +28,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-border-subtle bg-bg-surface">
         <button className="flex w-full items-center gap-3 p-4 text-start" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <ServerIcon className="h-5 w-5 text-accent-primary" />
+          <ServerIcon className="h-5 w-5 text-accent-fg" />
           <span className="flex-1">
             <span className="block font-semibold text-text-primary">SFTP connection details</span>
             <span className="text-xs text-text-secondary">Use FileZilla or WinSCP for big uploads and bulk edits.</span>
@@ -85,7 +85,7 @@ export function FilesExtras({ serverId, onImported }: { serverId: string; onImpo
           }
         }}
       >
-        <div className="flex items-center gap-2 font-semibold text-text-primary"><Link2 className="h-4 w-4 text-accent-primary" /> Import from direct URL</div>
+        <div className="flex items-center gap-2 font-semibold text-text-primary"><Link2 className="h-4 w-4 text-accent-fg" /> Import from direct URL</div>
         <p className="text-xs text-text-secondary">Paste a public https:// link to a .jar (plugin / mod) or .zip (world / modpack) and we&apos;ll download it straight to your server.</p>
         <input className="input font-mono text-xs" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://cdn.modrinth.com/…/plugin.jar" aria-label="Download URL" required />
         <div className="flex flex-wrap items-center gap-3">

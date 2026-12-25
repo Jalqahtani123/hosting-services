@@ -254,10 +254,9 @@ export function DashboardBoard(props: Props) {
           </Link>
         </div>
       </header>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="dashboard-summary">
+      <div className="grid grid-cols-2 gap-3" data-testid="dashboard-summary">
         {[
           { label: "Servers", value: String(props.servers.length), href: noServers ? null : "#your-servers" },
-          { label: "Wallet balance", value: formatMoney(props.balance, settings.currency), href: "/dashboard/wallet", money: true },
           // Only the 5 most recent tickets are loaded: the count is exact only while that list is not full.
           { label: ticketsComplete ? "Open tickets" : "Recent open tickets", value: String(props.tickets.filter((t) => t.status === "OPEN" || t.status === "PENDING").length), href: "/dashboard/support" },
         ].map((m) => {
@@ -265,7 +264,7 @@ export function DashboardBoard(props: Props) {
           const body = (
             <>
               <span className="eyebrow">{m.label}</span>
-              <span className="num truncate font-mono text-xl font-semibold text-text-primary" {...(m.money ? { dir: "ltr" } : {})}>{m.value}</span>
+              <span className="num truncate font-mono text-xl font-semibold text-text-primary">{m.value}</span>
             </>
           );
           return m.href ? (

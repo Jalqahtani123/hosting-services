@@ -36,7 +36,7 @@ export function DemoRail({ tab, state, onPick, onSearch }: { tab: DemoTabId; sta
           <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[state])} aria-hidden />
           {tr(`demo.status.${state}`)}
         </div>
-        <button type="button" onClick={onSearch} className="mt-3 flex min-h-9 coarse:min-h-11 w-full items-center gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3 text-sm text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary" aria-haspopup="dialog" data-testid="demo-search-open">
+        <button type="button" onClick={onSearch} className="mt-3 flex min-h-9 coarse:min-h-11 w-full items-center gap-2 rounded-lg border border-border-subtle bg-bg-inset px-3 text-sm text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg" aria-haspopup="dialog" data-testid="demo-search-open">
           <Search className="h-4 w-4 shrink-0 text-text-secondary" aria-hidden />
           <span className="min-w-0 flex-1 truncate text-start">{tr("demo.search.button")}</span>
         </button>
@@ -140,7 +140,7 @@ export function DemoHeader({ state, copied, onCopy, tab, onPick, onReset, onSear
             </div>
           </div>
         </div>
-        <button type="button" onClick={onSearch} className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-bg-inset text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary lg:hidden" aria-label={tr("demo.search.open")} aria-haspopup="dialog" data-testid="demo-search-open-m"><Search className="h-5 w-5" aria-hidden /></button>
+        <button type="button" onClick={onSearch} className="flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-bg-inset text-text-secondary hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg lg:hidden" aria-label={tr("demo.search.open")} aria-haspopup="dialog" data-testid="demo-search-open-m"><Search className="h-5 w-5" aria-hidden /></button>
         <div className="col-span-2 flex min-w-0 items-center lg:order-last lg:col-span-1" data-testid="header-address">
           <button type="button" onClick={onCopy} className="num font-mono inline-flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-border-subtle bg-bg-elevated px-2 text-[11px] text-text-primary hover:border-border-strong lg:min-h-9 lg:w-auto lg:text-xs" aria-label={tr("demo.copy.label", { addr: DEMO_ADDRESS })} data-testid="demo-copy-ip">
             <span className="truncate" dir="ltr">{DEMO_ADDRESS}</span>

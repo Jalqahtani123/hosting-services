@@ -24,9 +24,13 @@ const SVG_RAW = /\b(?:stroke|fill)=(?:"|\{?[`"'])(?:rgba?\(|#[0-9a-f]{3,8})/i;
 const SVG_EXEMPT = new Set(["src/components/admin/motd-studio.tsx", "src/components/panel/inventory-editor.tsx", "src/components/oauth-buttons.tsx" /* Google brand logo */]);
 const LEGACY_ALIAS = /(?<![\w-])(?:[a-z0-9\[\]:&>*_-]+:)*(?:bg|from|to|via)-(?:surface|canvas)(?:\/[\[\]0-9.%]+)?(?![\w-])/;
 
-// Purple family: only Minecraft colour names, the group default colour and the legacy-accent detector may mention it.
-const PURPLE = /rgba?\(168, ?85, ?247|purple|violet|indigo|fuchsia|magenta|#8b5cf6|#7c3aed|#6366f1|#a855f7|#c084fc|#9333ea/i;
-const PURPLE_ALLOWED = new Set(["src/lib/motd.ts", "src/lib/i18n-dict.ts", "src/actions/dashboard.ts", "src/lib/theme.ts"]);
+// The accent is violet and comes only from the tokens in globals.css (--accent-primary, --accent-fg, ...). Tailwind palette utilities for the purple family
+// (purple-500, violet-*, indigo-*, fuchsia-*) are never used, and raw accent hex/rgba values live in globals.css or the admin swatch lists only.
+const PURPLE_UTILITY = /(?<![\w-])(?:[a-z0-9\[\]:&>*_-]+:)*-?(?:bg|text|border|ring|divide|outline|fill|stroke|from|to|via|shadow|decoration|accent|caret)-(?:purple|violet|indigo|fuchsia|magenta)(?:-[0-9]+)?(?![\w-])/;
+const RAW_ACCENT = /#(?:8b5cf6|7c3aed|6d28d9|a78bfa|c4b5fd)\b|rgba?\((?:139, ?92, ?246|167, ?139, ?250)/i;
+const RAW_ACCENT_ALLOWED = new Set(["src/app/globals.css", "src/lib/network-modes.ts", "src/components/admin/appearance-builder.tsx"]);
+// The retired sand-gold accent must not creep back anywhere.
+const GOLD = /#d9a441|#e6b555|rgba?\((?:217, ?164, ?65|230, ?181, ?85)/i;
 
 describe("final token sweep", () => {
   it("scans a non-trivial tree", () => expect(FILES.length).toBeGreaterThan(200));
@@ -73,12 +77,22 @@ describe("final token sweep", () => {
     for (const r of rules) for (const sel of r[1].split(",")) expect(sel.trim(), sel).toMatch(/^\.lg-[a-z-]+$/);
   });
 
-  it("no purple family outside the allowed files", () => {
-    const bad = FILES.filter((f) => !PURPLE_ALLOWED.has(f.replaceAll("\\", "/")) && PURPLE.test(read(f)));
+  it("no Tailwind purple-family utilities anywhere", () => {
+    expect(FILES.filter((f) => PURPLE_UTILITY.test(read(f)))).toEqual([]);
+  });
+
+  it("raw violet accent values appear only in globals.css and the admin swatch lists", () => {
+    const bad = FILES.filter((f) => !RAW_ACCENT_ALLOWED.has(f.replaceAll("\\", "/")) && RAW_ACCENT.test(read(f)));
     expect(bad).toEqual([]);
   });
 
-  it("the allowed purple files only use it as Minecraft colour names, the group default or the legacy detector", () => {
-    for (const f of PURPLE_ALLOWED) expect(read(f), f).toMatch(PURPLE);
+  it("the retired sand-gold accent is gone", () => {
+    expect(FILES.filter((f) => GOLD.test(read(f)))).toEqual([]);
+  });
+
+  it("globals.css defines the accent through the tokens", () => {
+    const css = read("src/app/globals.css");
+    expect(css).toContain("--accent-primary: #7c3aed;");
+    expect(css).toContain("--accent-fg: #a78bfa;");
   });
 });

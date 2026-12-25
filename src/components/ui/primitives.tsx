@@ -155,7 +155,7 @@ export function useFocusTrap(open: boolean, box: React.RefObject<HTMLElement | n
 export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4";
 export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh] w-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 scrollbar-thin";
 
-/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site gold scope (the portal sits outside any page wrapper). `dir` / `lang` re-apply the page direction on the portaled root; `closeLabel` names the close button (default "Close"). */
+/** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site accent scope (the portal sits outside any page wrapper). `dir` / `lang` re-apply the page direction on the portaled root; `closeLabel` names the close button (default "Close"). */
 export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront, dir, lang, closeLabel = "Close" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean; dir?: "ltr" | "rtl"; lang?: string; closeLabel?: string }) {
   const [mounted, setMounted] = useState(false);
   const appScope = useAppScope() && !storefront;
@@ -267,7 +267,7 @@ export function CopyButton({ value, label, ariaLabel, title, className, messages
       <span className="truncate">{label ?? value}</span>
       <span className="relative h-3.5 w-3.5 shrink-0">
         <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition-opacity duration-150", done && "opacity-0")} />
-        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-accent-primary transition-opacity duration-150", done ? "opacity-100" : "opacity-0")} />
+        <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-accent-fg transition-opacity duration-150", done ? "opacity-100" : "opacity-0")} />
       </span>
     </button>
   );

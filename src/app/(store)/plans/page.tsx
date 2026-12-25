@@ -56,7 +56,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       )}
       {hasPlans && (
         <p className="mt-8 text-center text-sm text-text-secondary" data-testid="plans-custom-link">
-          {t(lang, "order.needDifferent")} <Link href="/configure" className="font-semibold text-text-primary underline underline-offset-2 hover:text-accent-primary coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "order.buildCustom")}</Link>
+          {t(lang, "order.needDifferent")} <Link href="/configure" className="font-semibold text-text-primary underline underline-offset-2 hover:text-accent-fg coarse:inline-flex coarse:min-h-11 coarse:items-center">{t(lang, "order.buildCustom")}</Link>
         </p>
       )}
     </div>

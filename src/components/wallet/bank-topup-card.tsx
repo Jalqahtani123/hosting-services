@@ -19,12 +19,12 @@ const STATUS_STYLE = {
   REJECTED: "border-status-offline bg-bg-inset text-status-offline",
 } as const;
 
-/** Gold primary button, dark text. Unlayered fallbacks in globals.css ([data-glass="gold"]) keep it solid for reduced transparency. */
-export const GOLD_GLASS_CLASS = "bg-accent-primary hover:bg-accent-hover text-accent-text border border-accent-primary transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
+/** Violet primary button, white text. It is a solid fill, so reduced transparency needs no fallback (the translucent card fills turn solid through the :root tokens in globals.css). */
+export const GOLD_GLASS_CLASS = "bg-accent-primary hover:bg-accent-strong text-accent-text border border-accent-primary transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 
-/** Soft gold focus for the top-up card only. Important (`!`) because the global :focus-visible outline is unlayered and `.input` sets a white ring/border; the outline keeps a visible indicator for keyboard users. */
-export const TOPUP_BUTTON_FOCUS_CLASS = "focus-visible:ring-2 focus-visible:ring-accent-primary focus-visible:outline-accent-primary!";
-export const TOPUP_FOCUS_CLASS = "focus:border-accent-primary! focus:ring-2 focus:ring-accent-primary! focus-visible:outline-accent-primary!";
+/** Soft violet focus for the top-up card only. Important (`!`) because the global :focus-visible outline is unlayered and `.input` sets a white ring/border; the outline keeps a visible indicator for keyboard users. */
+export const TOPUP_BUTTON_FOCUS_CLASS = "focus-visible:ring-2 focus-visible:ring-accent-fg focus-visible:outline-accent-fg!";
+export const TOPUP_FOCUS_CLASS = "focus:border-accent-primary! focus:ring-2 focus:ring-accent-fg! focus-visible:outline-accent-fg!";
 
 const websiteTicketButtonClass = (selected: boolean) => selected
   ? "w-full rounded-xl px-4 py-2.5 text-sm font-medium bg-accent-muted text-text-primary border border-accent-primary transition-[opacity,background-color,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-50"

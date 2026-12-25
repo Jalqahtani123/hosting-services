@@ -52,13 +52,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               data-kind={t.kind}
               style={{ "--toast-ms": `${t.kind === "error" ? 7000 : t.link ? 6500 : 4500}ms` } as CSSProperties}
               className={`toast-in glass-toast lg-sheet pointer-events-auto relative flex items-start gap-2 overflow-hidden rounded-xl border px-3 py-2.5 text-sm ${STYLE[t.kind]}`}
-              onTouchStart={(e) => (e.currentTarget.dataset.x0 = String(e.touches[0].clientX))}
+              onTouchStart={(e) => {
+                e.currentTarget.dataset.x0 = String(e.touches[0].clientX);
+                e.currentTarget.style.transition = "none"; // the spring would make the drag lag behind the finger
+              }}
               onTouchMove={(e) => {
                 const dx = e.touches[0].clientX - Number(e.currentTarget.dataset.x0 ?? 0);
                 e.currentTarget.style.transform = `translateX(${dx}px)`;
                 e.currentTarget.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 200));
               }}
               onTouchEnd={(e) => {
+                e.currentTarget.style.transition = "";
                 const dx = parseFloat(e.currentTarget.style.transform.replace(/[^-\d.]/g, "")) || 0;
                 if (Math.abs(dx) > 80) setToasts((x) => x.filter((y) => y.id !== t.id));
                 else {

@@ -65,7 +65,7 @@ export function AddonGrid({
     <div className="space-y-3" data-testid="addon-browse">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative min-w-0 flex-1">
-          {looksLikeLink(query) ? <Link2 className="absolute start-3 top-2.5 h-4 w-4 text-accent-primary" /> : <Search className="absolute start-3 top-2.5 h-4 w-4 text-text-secondary" />}
+          {looksLikeLink(query) ? <Link2 className="absolute start-3 top-2.5 h-4 w-4 text-accent-fg" /> : <Search className="absolute start-3 top-2.5 h-4 w-4 text-text-secondary" />}
           <input className="input ps-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={placeholder} aria-label="Search or paste a Modrinth or CurseForge link" data-testid="addon-search" autoComplete="off" spellCheck={false} />
         </div>
         <div className="inline-flex shrink-0 self-start rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs" role="tablist" aria-label="Source">

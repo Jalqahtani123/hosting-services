@@ -79,7 +79,7 @@ function SearchPanel({ items, onSelect }: { items: readonly SearchItem[]; onSele
                 onClick={() => onSelect(r)}
                 className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-text-secondary", i === idx && "bg-bg-elevated text-text-primary")}
               >
-                <Icon className={cn("h-4 w-4 shrink-0", r.kind === "folder" ? "text-accent-primary" : "text-text-secondary")} aria-hidden />
+                <Icon className={cn("h-4 w-4 shrink-0", r.kind === "folder" ? "text-accent-fg" : "text-text-secondary")} aria-hidden />
                 <span className="min-w-0 flex-1 truncate" dir={r.kind === "file" || r.kind === "folder" ? "ltr" : undefined}>
                   {r.label}
                   {r.hint && <span className="ms-2 text-xs text-text-secondary" dir="ltr">{r.hint}</span>}

@@ -19,7 +19,7 @@ function ToggleCard({ id, icon, title, text, on, warnWhenOff, onChange, tip }: {
   return (
     <div onClick={() => onChange(!on)} className={cn("cursor-pointer rounded-2xl border p-4 transition", on ? "border-accent-primary/50 bg-bg-elevated" : warnWhenOff ? "border-status-pending/50 bg-status-pending/10" : "border-border-subtle bg-bg-elevated hover:border-border-strong")}>
       <div className="flex items-start justify-between gap-2">
-        <span className={cn("rounded-xl p-2", on ? "bg-bg-elevated text-accent-primary" : warnWhenOff ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{icon}</span>
+        <span className={cn("rounded-xl p-2", on ? "bg-bg-elevated text-accent-fg" : warnWhenOff ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{icon}</span>
         <button type="button" data-testid={`prop-card-${id}`} role="switch" aria-checked={on} aria-label={title} className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide", on ? "bg-bg-elevated text-text-primary" : "bg-bg-elevated text-text-secondary")}>{on ? "ON" : "OFF"}</button>
       </div>
       <div className="mt-3 flex items-center gap-1 font-semibold text-text-primary">{title}{tip && <span className="relative" onClick={(e) => e.stopPropagation()}>{tip}</span>}</div>
@@ -48,7 +48,7 @@ function Section({ id, label, changed, open, onToggle, children }: { id: string;
       <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-start" aria-expanded={open} aria-controls={`prop-section-body-${id}`} onClick={onToggle}>
         <span className="font-semibold text-text-primary">{label}</span>
         <span className="flex items-center gap-2">
-          {changed > 0 && <span className="badge bg-bg-elevated text-accent-primary">{changed} changed</span>}
+          {changed > 0 && <span className="badge bg-bg-elevated text-accent-fg">{changed} changed</span>}
           <ChevronDown className={cn("h-4 w-4 text-text-secondary transition-transform", open && "rotate-180")} />
         </span>
       </button>

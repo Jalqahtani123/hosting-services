@@ -91,8 +91,8 @@ describe("demo and onboarding", () => {
     expect(DICT["demo.sandbox.power"].ar).toContain("يعمل بالفعل");
     expect(read("src/components/demo/demo-chrome.tsx")).toContain("title={why}");
   });
-  it("getting-started names the real gold Start button", () => {
-    expect(read("src/components/dashboard/getting-started.tsx")).toContain("gold Start button");
+  it("getting-started names the real Start button", () => {
+    expect(read("src/components/dashboard/getting-started.tsx")).toContain("Start button");
     expect(read("src/components/panel/header.tsx")).toContain("bg-accent-primary text-accent-text");
   });
   it("a recommended player range never exceeds the plan's slots", () => {

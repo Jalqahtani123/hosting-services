@@ -27,7 +27,7 @@ export function NetherConverter({ lang = "en", resultTestId = "demo-nether-out" 
             aria-selected={mode === v}
             onClick={() => setMode(v)}
             className={cn(
-              "min-h-11 rounded-md px-2 transition motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary sm:min-h-10",
+              "min-h-11 rounded-md px-2 transition motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg sm:min-h-10",
               mode === v ? "bg-accent-muted text-accent-hover" : "text-text-secondary hover:bg-accent-muted hover:text-text-primary",
             )}
           >
@@ -45,7 +45,7 @@ export function NetherConverter({ lang = "en", resultTestId = "demo-nether-out" 
       </div>
       <div className="card-2 flex items-center justify-between gap-3 px-3.5 py-3" role="status">
         <span className="eyebrow">{mode === "toNether" ? tr("demo.nether.nether") : tr("demo.nether.overworld")}</span>
-        <span className="num min-w-0 break-all text-lg font-semibold text-accent-primary" dir="ltr" data-testid={resultTestId}>{out ?? tr("demo.nether.invalid")}</span>
+        <span className="num min-w-0 break-all text-lg font-semibold text-accent-fg" dir="ltr" data-testid={resultTestId}>{out ?? tr("demo.nether.invalid")}</span>
       </div>
     </div>
   );
