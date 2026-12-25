@@ -52,7 +52,7 @@ function OpenDiscordTicketButton({ selected, label, onClick }: { selected: boole
   );
 }
 
-/** Manual top-up: bank transfer or a Discord ticket. Creating a request never adds money by itself. */
+/** Manual top-up: website ticket or a Discord ticket. Creating a request never adds money by itself. */
 export function BankTopupCard({
   currency,
   minTopUp,
@@ -116,7 +116,7 @@ export function BankTopupCard({
     const r = await run(() => createTopupRequestAction({ method, amountMajor: ask ? undefined : amount, askInTicket: ask }), { refresh: true });
     if (r.ok && r.data) {
       setCreated(r.data);
-      // Bank transfer: the ticket was opened in the same step, so show it straight away; null falls back to the button.
+      // Website ticket: the ticket was opened in the same step, so show it straight away; null falls back to the button.
       setDestination(r.data.method === "DISCORD_TICKET" ? "discord" : r.data.ticket ? "website" : null);
       setWebsite(r.data.method === "BANK_TRANSFER" ? r.data.ticket : null);
     }

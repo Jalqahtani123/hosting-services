@@ -26,7 +26,7 @@ export type TopUpConfig = {
 };
 
 /**
- * "Add funds" modal. Customers top up by bank transfer or a Discord ticket only; there is no online
+ * "Add funds" modal. Customers top up by website ticket or a Discord ticket only; there is no online
  * (Stripe / SkipCash) checkout and no sandbox banner here.
  */
 export function TopUpModal({

@@ -24,7 +24,7 @@ export default async function PrivacyPage() {
           <li><b className="text-text-primary">Security and logs:</b> the IP address and browser of each sign-in (shown to you under "Where you're signed in"), and audit records of account and server actions.</li>
           <li><b className="text-text-primary">Your servers:</b> the files, worlds and console output on servers you run with us, and basic resource use such as CPU and memory.</li>
         </ul>
-        <p>We never see or store your full card number. Bank transfers are confirmed by our staff; if an online payment provider is ever used, it gives us only a payment reference and the result.</p>
+        <p>We never see or store your full card number. Website-ticket and Discord-ticket top-ups are confirmed by our staff; if an online payment provider is ever used, it gives us only a payment reference and the result.</p>
       </PolicySection>
 
       <PolicySection title="Why we use it">

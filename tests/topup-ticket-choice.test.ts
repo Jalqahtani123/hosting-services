@@ -59,7 +59,7 @@ describe("website ticket content", () => {
     expect(c.subject).toBe("Top-up DP-7K3M");
     expect(c.body).toContain("Order Code: DP-7K3M");
     expect(c.body).toContain("Email: cust@example.com");
-    expect(c.body).toContain("Method: Bank transfer");
+    expect(c.body).toContain("Method: Website ticket");
     expect(c.body).toMatch(/Amount: .*50/);
     expect(c.body).toContain(DISCORD_VERIFICATION_NOTE);
   });
@@ -80,7 +80,7 @@ describe("openTopupWebsiteTicketAction", () => {
     const arg = m.createTicket.mock.calls[0][0];
     expect(arg).toMatchObject({ category: "BILLING", subject: "Top-up DP-7K3M" });
     expect(arg.body).toContain("DP-7K3M");
-    expect(arg.body).toContain("Bank transfer");
+    expect(arg.body).toContain("Website ticket");
     expect(m.prisma.walletTopupRequest.findFirst).toHaveBeenCalledWith({ where: { code: "DP-7K3M", userId: "u1" } });
   });
 
@@ -129,7 +129,7 @@ describe("request creation", () => {
     expect(m.prisma.walletTopupRequest.create.mock.calls[0][0].data.status).toBe("PENDING");
     expect(m.notifyTopupRequest).toHaveBeenCalledTimes(1);
   });
-  it("bank transfer: opens the BILLING website ticket in the same action and returns it", async () => {
+  it("website ticket: opens the BILLING website ticket in the same action and returns it", async () => {
     const r = await create();
     expect(r).toMatchObject({ ok: true, data: { ticket: { ticketId: 42, url: "/dashboard/support?ticket=42", existing: false } } });
     expect(m.createTicket).toHaveBeenCalledTimes(1);
@@ -200,9 +200,9 @@ const card = (overrides: Record<number, unknown> = {}) => {
 const DISCORD_STRINGS = [/Discord/i, /topup-copy/, /topup-verification-note/, /topup-open-discord-ticket/, /topup-ticket-link/];
 
 describe("top-up card flow rule (rendered)", () => {
-  it("pre-submit bank transfer: header, intro and hint never mention Discord; Website Ticket wording", () => {
+  it("pre-submit website ticket: header, intro and hint never mention Discord; Website Ticket wording", () => {
     const out = card();
-    expect(out).toContain("Bank transfer");
+    expect(out).toContain("Website ticket");
     expect(out).toContain("open a Website Ticket with your Order Code");
     expect(out).toContain("in your Website Ticket");
     // The method toggle legitimately offers the Discord choice; everything else must be Discord-free.
@@ -234,7 +234,7 @@ describe("top-up card flow rule (rendered)", () => {
     expect(out).toContain('href="/dashboard/support?ticket=42"');
     expect(out).toMatch(/data-testid="topup-code">DP-7K3M</);
     expect(out).toMatch(/class="num[^"]*"[^>]*data-testid="topup-code"/);
-    expect(out).toContain("Bank transfer");
+    expect(out).toContain("Website ticket");
     expect(out).toMatch(/data-testid="topup-amount">[^<]*50/);
     expect(out).toContain("Nothing has been added to your wallet yet.");
     expect(out).not.toContain("topup-open-website-ticket");
@@ -396,19 +396,18 @@ describe("Your recent requests", () => {
     expect(html).not.toContain("topup-recent-ticket-link");
     expect(html).not.toContain("View ticket");
   });
-  it("labels bank-transfer rows as bank transfer / website ticket, with no Discord text", () => {
+  it("labels website-ticket rows as website ticket, with no Discord text", () => {
     const withTicket = recentList(cardWithRecent([recentRow({ ticketId: 42 })]));
     const without = recentList(cardWithRecent([recentRow()]));
-    expect(withTicket).toContain("Bank transfer · Website ticket");
-    expect(without).toContain("Bank transfer");
+    expect(withTicket).toContain("Website ticket");
+    expect(without).toContain("Website ticket");
     expect(withTicket).not.toMatch(/Discord/i);
     expect(without).not.toMatch(/Discord/i);
   });
   it("still names a Discord-ticket request by its own method", () => {
     expect(recentList(cardWithRecent([recentRow({ method: "DISCORD_TICKET" })]))).toContain("Discord ticket");
-    expect(topupRowLabel("DISCORD_TICKET", false)).toBe("Discord ticket");
-    expect(topupRowLabel("BANK_TRANSFER", false)).toBe("Bank transfer");
-    expect(topupRowLabel("BANK_TRANSFER", true)).toBe("Bank transfer · Website ticket");
+    expect(topupRowLabel("DISCORD_TICKET")).toBe("Discord ticket");
+    expect(topupRowLabel("BANK_TRANSFER")).toBe("Website ticket");
   });
 });
 

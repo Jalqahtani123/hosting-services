@@ -51,7 +51,7 @@ describe("messages", () => {
     expect(t).toContain("Order Code: DP-7K3M");
     expect(t).toContain("Email: cust@example.com");
     expect(t).toContain("Amount: 50 QAR");
-    expect(t).toContain("Method: Bank transfer");
+    expect(t).toContain("Method: Website ticket");
   });
   it("an ask-in-ticket request says the amount is agreed there", () => {
     expect(discordTicketMessage({ ...base, amountMinor: null })).toContain("To be agreed in the ticket");

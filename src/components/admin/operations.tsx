@@ -284,7 +284,7 @@ function Nodes({ nodes, mode }: { nodes: NodeRow[]; mode: string }) {
 
 const HOOKS: { key: keyof Webhooks; label: string; hint: string }[] = [
   { key: "webhookSignups", label: "New signups", hint: "Every new account (email or OAuth)" },
-  { key: "webhookTopups", label: "Top-up requests", hint: "Bank-transfer and Discord-ticket top-up requests from customers" },
+  { key: "webhookTopups", label: "Top-up requests", hint: "Website-ticket and Discord-ticket top-up requests from customers" },
   { key: "webhookOrders", label: "Server orders", hint: "Every checkout, with resources & address" },
   { key: "webhookTickets", label: "Support tickets", hint: "New tickets and customer replies" },
   { key: "webhookBilling", label: "Billing alerts", hint: "Unpaid servers entering the grace period, deletions and world-backup hold requests (falls back to the tickets channel)" },

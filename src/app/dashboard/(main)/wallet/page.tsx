@@ -82,7 +82,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
           <div className="lg:border-s lg:border-border-subtle lg:ps-6">
             <h2 className="eyebrow mb-3">Payment methods</h2>
             <ul className="space-y-2 text-sm text-text-secondary" data-testid="wallet-methods">
-              <li><b className="text-text-primary">Bank transfer</b>, send a request and pay by transfer</li>
+              <li><b className="text-text-primary">Website ticket</b>, send a request and agree the payment in a ticket on the site</li>
               <li><b className="text-text-primary">Discord ticket</b>, agree the amount and payment with our team</li>
             </ul>
             <p className="mt-4 text-xs text-text-secondary">Your wallet is credited once we confirm your payment, and a receipt shows in the ledger below. We never ask for card details in chat or tickets.</p>

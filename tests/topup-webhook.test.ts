@@ -54,7 +54,7 @@ describe("notifyTopupRequest", () => {
     expect(f["Order Code"]).toBe("DP-7K3M");
     expect(f["Customer"]).toBe("Sam\ncust@example.com");
     expect(f["Requested Amount"]).toBe("50 QAR");
-    expect(f["Method"]).toBe("Bank transfer");
+    expect(f["Method"]).toBe("Website ticket");
     expect(f["Status"]).toBe("PENDING");
     expect(f["Review"]).toBe("https://panel.example.test/admin");
   });

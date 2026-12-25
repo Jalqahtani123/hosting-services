@@ -782,7 +782,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "policy.privacy": { en: "Privacy Policy", ar: "سياسة الخصوصية" },
   "policy.refunds": { en: "Refund Policy", ar: "سياسة الاسترداد" },
   "topup.title": { en: "Add funds to your wallet", ar: "أضف رصيداً إلى محفظتك" },
-  "topup.method.BANK_TRANSFER": { en: "Bank transfer", ar: "تحويل بنكي" },
+  "topup.method.BANK_TRANSFER": { en: "Website ticket", ar: "تذكرة الموقع" },
   "topup.method.DISCORD_TICKET": { en: "Discord ticket", ar: "تذكرة ديسكورد" },
   "topup.method": { en: "Method", ar: "الطريقة" },
   "topup.quick": { en: "Quick amounts", ar: "مبالغ سريعة" },
@@ -819,7 +819,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   "topup.discordNote": { en: "Discord ticket verification is still required either way before your wallet is credited.", ar: "لا يزال التحقق عبر تذكرة ديسكورد مطلوباً في الحالتين قبل إضافة الرصيد إلى محفظتك." },
   "topup.nothingAdded": { en: "Nothing has been added to your wallet yet.", ar: "لم يتم إضافة أي رصيد إلى محفظتك بعد." },
   "topup.recent": { en: "Your recent requests", ar: "طلباتك الأخيرة" },
-  "topup.row.bankTicket": { en: "Bank transfer · Website ticket", ar: "تحويل بنكي · تذكرة الموقع" },
+  "topup.row.bankTicket": { en: "Website ticket", ar: "تذكرة الموقع" },
   "topup.headroom.ok": { en: "You can add up to {headroom} before your wallet reaches its {cap} limit.", ar: "يمكنك إضافة حتى {headroom} قبل أن تبلغ محفظتك حدها البالغ {cap}." },
   "topup.headroom.over": { en: "That is more than your wallet can hold right now. You can add up to {headroom}.", ar: "هذا المبلغ أكبر مما تستوعبه محفظتك حالياً. يمكنك إضافة حتى {headroom}." },
   "topup.headroom.full": { en: "Your wallet is at its {cap} limit. Contact support to raise it.", ar: "وصلت محفظتك إلى حدها البالغ {cap}. تواصل مع الدعم لرفعه." },
@@ -888,7 +888,7 @@ export function localizeRegion(lang: Lang, region: string): string {
 export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   HeroBanner: {
     title: "استضافة ماينكرافت بدون لاق، مصممة للـ PvP.\u200F",
-    subtitle: "تخزين NVMe، تشغيل خلال ثوانٍ، باقات جاهزة بنقرة واحدة ولوحة تحكم كاملة. أضف رصيداً بالتحويل البنكي أو عبر تذكرة ديسكورد وابدأ.",
+    subtitle: "تخزين NVMe، تشغيل خلال ثوانٍ، باقات جاهزة بنقرة واحدة ولوحة تحكم كاملة. أضف رصيداً عبر تذكرة على الموقع أو تذكرة ديسكورد وابدأ.",
     ctaText: "اضبط سيرفرك",
     secondaryText: "جرّب العرض المباشر",
   },
@@ -902,7 +902,7 @@ export const DEFAULT_SECTION_AR: Record<string, Record<string, unknown>> = {
   FaqAccordion: {
     title: "الأسئلة الشائعة",
     items: [
-      { q: "كيف أدفع؟", a: "يتم تأكيد شحن المحفظة من فريقنا. اختر «أضف رصيداً» ثم ادفع بالتحويل البنكي (مع تذكرة على الموقع) أو عبر تذكرة ديسكورد، وتتم إضافة الرصيد بعد أن نؤكد دفعتك. إذا دفعت ولم يتغير رصيد DriftPVP، افتح تذكرة دعم وأرسل: 1) رقم المرجع أو العملية، 2) المبلغ بالريال القطري وتاريخ ووقت الدفع، 3) طريقة الدفع (تحويل بنكي أو تذكرة ديسكورد)، 4) لقطة شاشة لخصم البنك أو إيصال الدفع، 5) البريد الإلكتروني لحساب DriftPVP." },
+      { q: "كيف أدفع؟", a: "يتم تأكيد شحن المحفظة من فريقنا. اختر «أضف رصيداً» ثم ادفع عبر تذكرة على الموقع أو تذكرة ديسكورد، وتتم إضافة الرصيد بعد أن نؤكد دفعتك. إذا دفعت ولم يتغير رصيد DriftPVP، افتح تذكرة دعم وأرسل: 1) رقم المرجع أو العملية، 2) المبلغ بالريال القطري وتاريخ ووقت الدفع، 3) طريقة الدفع (تذكرة الموقع أو تذكرة ديسكورد)، 4) لقطة شاشة لخصم البنك أو إيصال الدفع، 5) البريد الإلكتروني لحساب DriftPVP." },
       { q: "هل يمكنني رفع إضافاتي وعوالمي؟", a: "نعم. اسحب ملفات ‎.jar والعوالم ‎.zip إلى مدير الملفات." },
       { q: "هل تدعمون السيرفرات المكركة؟", a: "يمكنك تفعيل أو إيقاف online-mode من محرر الإعدادات في أي وقت." },
     ],

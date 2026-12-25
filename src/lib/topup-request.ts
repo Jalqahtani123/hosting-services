@@ -1,10 +1,10 @@
 import { formatMoney } from "./money";
 
-/** Pure rules, codes and message builders for manual (bank transfer / Discord ticket) wallet top-ups. Unit-tested. */
+/** Pure rules, codes and message builders for manual (website ticket / Discord ticket) wallet top-ups. Unit-tested. */
 
 export const TOPUP_METHODS = ["BANK_TRANSFER", "DISCORD_TICKET"] as const;
 export type TopupMethodKey = (typeof TOPUP_METHODS)[number];
-export const TOPUP_METHOD_LABEL: Record<TopupMethodKey, string> = { BANK_TRANSFER: "Bank transfer", DISCORD_TICKET: "Discord ticket" };
+export const TOPUP_METHOD_LABEL: Record<TopupMethodKey, string> = { BANK_TRANSFER: "Website ticket", DISCORD_TICKET: "Discord ticket" };
 
 /** 32 look-alike-free characters (no I, O, 0, 1): 32^4 ≈ 1M codes, quoted by hand in a ticket. */
 export const TOPUP_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -29,7 +29,7 @@ export type TopupInput = { method: unknown; amountMajor?: unknown; askInTicket?:
 
 /** Shape check only (who may ask for how much is decided against the customer's limits in the action). */
 export function parseTopupInput(raw: TopupInput): { ok: true; method: TopupMethodKey; amountMinor: number | null } | { ok: false; error: string } {
-  if (typeof raw.method !== "string" || !(TOPUP_METHODS as readonly string[]).includes(raw.method)) return { ok: false, error: "Choose bank transfer or Discord ticket" };
+  if (typeof raw.method !== "string" || !(TOPUP_METHODS as readonly string[]).includes(raw.method)) return { ok: false, error: "Choose website ticket or Discord ticket" };
   const method = raw.method as TopupMethodKey;
   if (raw.askInTicket === true) return { ok: true, method, amountMinor: null };
   const n = typeof raw.amountMajor === "number" ? raw.amountMajor : typeof raw.amountMajor === "string" && raw.amountMajor.trim() !== "" ? Number(raw.amountMajor) : NaN;
@@ -53,9 +53,8 @@ export function discordTicketMessage(i: { code: string; email: string; amountMin
   ].join("\n");
 }
 
-/** Label for a row in "Your recent requests": each row is named by its own method, and a bank-transfer row never mentions Discord. */
-export const topupRowLabel = (method: TopupMethodKey, hasWebsiteTicket: boolean) =>
-  method === "BANK_TRANSFER" ? (hasWebsiteTicket ? "Bank transfer · Website ticket" : "Bank transfer") : TOPUP_METHOD_LABEL[method];
+/** Label for a row in "Your recent requests": each row is named by its own method, and a website-ticket row never mentions Discord. */
+export const topupRowLabel = (method: TopupMethodKey) => TOPUP_METHOD_LABEL[method];
 
 /** Shown wherever a request is confirmed: the website ticket does not replace the Discord check. */
 export const DISCORD_VERIFICATION_NOTE = "Discord ticket verification is still required either way before your wallet is credited.";

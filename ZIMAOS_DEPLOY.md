@@ -98,7 +98,7 @@ Every integration below is **optional**. When its variables are empty the featur
 | Feature | Variables | Section |
 | --- | --- | --- |
 | Automatic DNS (A + SRV per subdomain) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | 5 |
-| Instant Discord alert for manual (bank transfer / Discord ticket) top-up requests | `DISCORD_TOPUP_WEBHOOK_URL` (a Discord channel webhook URL; leave unset to skip) | - |
+| Instant Discord alert for manual (website ticket / Discord ticket) top-up requests | `DISCORD_TOPUP_WEBHOOK_URL` (a Discord channel webhook URL; leave unset to skip) | - |
 | Discord login + "Client" role | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_CLIENT_ROLE_ID` | 7, 13 |
 | Online wallet payments (cards via Stripe; NAPS / Visa / Mastercard via SkipCash) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SKIPCASH_CLIENT_ID`, `SKIPCASH_KEY_ID`, `SKIPCASH_KEY_SECRET`, `SKIPCASH_WEBHOOK_SECRET` | 11 |
 | Off-site backups to S3 / Cloudflare R2 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PREFIX` | 12 |
@@ -237,7 +237,7 @@ Buttons only appear when both variables of a provider are set.
 
 Staff-only servers (internal or test worlds) never use a customer spot. Toggle the eye icon in **Admin → Servers**, or use **Mark Staff Only** in the Crafty monitor.
 
-**Spend limits.** You can also cap the **max order amount** and the **max wallet balance**, either globally (Command center) or per customer (**Users & wallets → user → Spend limits**). Customer top-ups (gateway, bank transfer, Discord ticket approvals), manual top-up logging and customer-to-customer transfers that would exceed the cap are refused with a clear message. The ADMIN's free direct credits (**Add free credit** on the Admin page, the wallet page and the user drawer) bypass the cap, up to an absolute ceiling of 10,000,000 per wallet, and are logged with `overCap` in the audit log.
+**Spend limits.** You can also cap the **max order amount** and the **max wallet balance**, either globally (Command center) or per customer (**Users & wallets → user → Spend limits**). Customer top-ups (gateway, website ticket, Discord ticket approvals), manual top-up logging and customer-to-customer transfers that would exceed the cap are refused with a clear message. The ADMIN's free direct credits (**Add free credit** on the Admin page, the wallet page and the user drawer) bypass the cap, up to an absolute ceiling of 10,000,000 per wallet, and are logged with `overCap` in the audit log.
 
 **Unpaid servers: 5-day grace period.** When a server's paid month ends and the wallet can't renew it:
 
