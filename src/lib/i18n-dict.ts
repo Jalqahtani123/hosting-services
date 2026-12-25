@@ -2,11 +2,19 @@
 
 import { dedupeSingletonSections, defaultSectionProps, SECTION_TYPES, type FaqItem, type SectionType } from "./sections";
 import { DX_DICT } from "./i18n-dx";
+import { APP_SHELL_DICT } from "./i18n-app-shell";
+import { APP_DASH_DICT } from "./i18n-app-dash";
+import { APP_LEGAL_DICT } from "./i18n-app-legal";
+import { APP_PANEL_DICT } from "./i18n-app-panel";
 
 export type Lang = "en" | "ar";
 
 export const DICT: Record<string, { en: string; ar: string }> = {
   ...DX_DICT,
+  ...APP_SHELL_DICT,
+  ...APP_DASH_DICT,
+  ...APP_LEGAL_DICT,
+  ...APP_PANEL_DICT,
   "nav.home": { en: "Home", ar: "الرئيسية" },
   "nav.plansBuilder": { en: "Plans & Builder", ar: "الباقات والمنشئ" },
   "nav.network": { en: "Network", ar: "الشبكة" },

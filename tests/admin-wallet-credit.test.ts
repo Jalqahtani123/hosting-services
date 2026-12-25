@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { translate } from "@/lib/i18n-dict";
 
 const m = vi.hoisted(() => {
   const tx: Record<string, any> = { user: { findUniqueOrThrow: vi.fn() }, walletTransaction: { findFirst: vi.fn() } }; // eslint-disable-line @typescript-eslint/no-explicit-any -- mock surface
@@ -225,7 +226,8 @@ describe("wallet page for ADMIN", () => {
   });
 
   it("labels free admin credits in the ledger", () => {
-    expect(page).toContain("Admin credit (free)");
+    expect(page).toContain('tr("wallet.adminCredit")');
+    expect(translate("en", "wallet.adminCredit")).toBe("Admin credit (free)");
   });
 });
 

@@ -19,7 +19,7 @@ describe("coarse-pointer 44px targets", () => {
   it("other controls use coarse:min-h-11 or touch-target", () => {
     expect(read("src/components/wallet/bank-topup-card.tsx")).toContain("min-h-10 coarse:min-h-11");
     expect(read("src/components/dashboard/dashboard-board.tsx")).toContain("min-h-9 coarse:min-h-11");
-    expect(read("src/components/dashboard/dashboard-board.tsx")).toMatch(/coarse:min-h-11 coarse:min-w-11[^"]*"[^>]*aria-label="Rename group"/);
+    expect(read("src/components/dashboard/dashboard-board.tsx")).toMatch(/coarse:min-h-11 coarse:min-w-11[^"]*"[^>]*aria-label=\{t\("dash.board.renameGroup"\)\}/);
     expect(read("src/app/dashboard/(main)/wallet/page.tsx")).toContain("coarse:min-h-11");
     expect(read("src/components/admin/wallet-credit-card.tsx").match(/min-h-10 coarse:min-h-11/g)?.length).toBe(2);
     expect(read("src/components/admin/port-map.tsx")).toContain("coarse:min-h-11 text-start");
@@ -42,7 +42,7 @@ describe("server panel mobile drawer", () => {
     expect(panel).toContain("useFocusTrap(railOpen, railBox, () => setRailOpen(false));");
     expect(panel).toMatch(/onSearch=\{\(\) => \{\s*setRailOpen\(false\);\s*setPaletteOpen\(true\);/);
     expect(panel).toMatch(/e\.preventDefault\(\);\s*setRailOpen\(false\);\s*setPaletteOpen\(true\);/);
-    expect(panel).toContain('ref={railBox} role="dialog" aria-modal="true" aria-label="Server menu"');
+    expect(panel).toContain('ref={railBox} role="dialog" aria-modal="true" aria-label={t("panel.menu")}');
   });
 });
 

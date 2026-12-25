@@ -7,6 +7,7 @@ import { Check, Copy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAppScope } from "./app-scope";
 import { FadeScroller } from "./fade-scroller";
+import { useT } from "@/components/i18n-provider";
 
 /** A switch always needs an accessible name: pass a visible `label` (wired via aria-labelledby) and/or an `ariaLabel`. */
 export type ToggleName = { label: ReactNode; ariaLabel?: string } | { label?: ReactNode; ariaLabel: string };
@@ -25,7 +26,7 @@ export function Toggle({ checked, onChange, label, disabled, ariaLabel }: { chec
         onClick={() => onChange(!checked)}
         className={cn("glass-switch touch-target relative h-6 w-11 shrink-0 rounded-full transition-colors duration-150", checked ? "bg-accent-primary" : "bg-border-strong")}
       >
-        <span className={cn("glass-switch-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text" : "bg-text-primary/80")} />
+        <span className={cn("glass-switch-thumb absolute start-0.5 top-0.5 h-5 w-5 rounded-full", checked ? "translate-x-5 bg-accent-text rtl:-translate-x-5" : "bg-text-primary/80")} />
       </button>
       {label && <span id={labelId} className="text-sm text-text-primary">{label}</span>}
     </label>
@@ -156,15 +157,16 @@ export const MODAL_BACKDROP_CLASS = "glass-backdrop fixed inset-0 z-50 flex item
 export const MODAL_PANEL_CLASS = "glass-sheet max-h-[90dvh] w-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 scrollbar-thin";
 
 /** `backdropClassName` / `panelClassName` are merged after the defaults, so one caller can restyle its own modal only. `storefront` opts the portaled root into the public-site accent scope (the portal sits outside any page wrapper). `dir` / `lang` re-apply the page direction on the portaled root; `closeLabel` names the close button (default "Close"). */
-export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront, dir, lang, closeLabel = "Close" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean; dir?: "ltr" | "rtl"; lang?: string; closeLabel?: string }) {
+export function Modal({ open, onClose, title, children, wide, backdropClassName, panelClassName, storefront, dir, lang, closeLabel }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; backdropClassName?: string; panelClassName?: string; storefront?: boolean; dir?: "ltr" | "rtl"; lang?: string; closeLabel?: string }) {
   const [mounted, setMounted] = useState(false);
   const appScope = useAppScope() && !storefront;
+  const i18n = useT();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => setMounted(true), []);
   useFocusTrap(open, box, onClose);
   if (!open || !mounted) return null;
   return createPortal(
-    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} dir={dir} lang={lang} onMouseDown={(e) => {
+    <div className={cn(MODAL_BACKDROP_CLASS, backdropClassName)} data-storefront={storefront ? "" : undefined} data-app={appScope ? "" : undefined} dir={dir ?? i18n.dir} lang={lang ?? i18n.lang} onMouseDown={(e) => {
       // Only a press on the backdrop itself closes (the panel stops propagation, so a selection drag that starts inside never does). preventDefault stops the browser's default mousedown focus change to <body>, which would otherwise undo the trap's focus restore.
       if (e.target !== e.currentTarget) return;
       e.preventDefault();
@@ -180,7 +182,7 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="display min-w-0 text-lg">{title}</h2>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={closeLabel}>
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={closeLabel ?? i18n.t("ui.close")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -194,13 +196,14 @@ export function Modal({ open, onClose, title, children, wide, backdropClassName,
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
   const appScope = useAppScope();
+  const { t: tr, lang: uiLang, dir } = useT();
   const box = useRef<HTMLElement>(null);
   const titleId = useId();
   useEffect(() => setMounted(true), []);
   useFocusTrap(open, box, onClose);
   if (!mounted) return null;
   return createPortal(
-    <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")} data-app={appScope ? "" : undefined}>
+    <div className={cn("fixed inset-0 z-50 overflow-hidden", open ? "pointer-events-auto" : "pointer-events-none")} data-app={appScope ? "" : undefined} dir={dir} lang={uiLang}>
       <div className={cn("absolute inset-0 bg-bg-canvas/60 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", open ? "opacity-100" : "opacity-0")} onClick={onClose} />
       <aside
         ref={box}
@@ -209,13 +212,13 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
         aria-labelledby={titleId}
         aria-hidden={!open}
         className={cn(
-          "absolute right-0 top-0 flex h-full w-full max-w-xl flex-col glass-elevated lg-sheet rounded-none border-y-0 border-r-0 transition-[transform,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-          open ? "visible translate-x-0" : "invisible translate-x-full",
+          "absolute end-0 top-0 flex h-full w-full max-w-xl flex-col glass-elevated lg-sheet rounded-none border-y-0 border-e-0 transition-[transform,visibility] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+          open ? "visible translate-x-0" : "invisible translate-x-full rtl:-translate-x-full",
         )}
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3">
           <div id={titleId} className="display text-lg">{title}</div>
-          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label="Close">
+          <button onClick={onClose} className="flex h-10 w-10 items-center justify-center coarse:h-11 coarse:w-11 rounded-lg text-text-secondary hover:bg-text-primary/10 hover:text-text-primary" aria-label={tr("ui.close")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -247,24 +250,25 @@ export type CopyMessages = { ok: string; fail: string };
 export function CopyButton({ value, label, ariaLabel, title, className, messages }: { value: string; label?: string; ariaLabel?: string; title?: string; className?: string; messages?: CopyMessages }) {
   const [done, setDone] = useState(false);
   const toast = useToast();
+  const { t } = useT();
   return (
     <button
       type="button"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
-          toast("success", messages?.ok ?? `Copied ${label && label.length < 24 ? label.toLowerCase() : value.length > 40 ? "to clipboard" : value}`);
+          toast("success", messages?.ok ?? (label && label.length < 24 ? t("ui.copiedLabel", { what: label.toLowerCase() }) : value.length > 40 ? t("ui.copiedClipboard") : t("ui.copiedLabel", { what: value })));
         } catch {
-          toast("error", messages?.fail ?? "Couldn't copy, select the text and copy it manually");
+          toast("error", messages?.fail ?? t("ui.copyFail"));
         }
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}
       className={cn("inline-flex max-w-full items-center gap-1.5 num min-h-8 coarse:min-h-11 rounded-lg border border-border-strong bg-transparent px-2.5 py-1 text-xs text-text-primary transition-colors duration-150 hover:bg-bg-elevated", className)}
-      title={title ?? "Copy to clipboard"}
-      aria-label={ariaLabel ?? `Copy ${label ?? value}`}
+      title={title ?? t("ui.copyTitle")}
+      aria-label={ariaLabel ?? t("ui.copyAria", { what: label ?? value })}
     >
-      <span className="truncate">{label ?? value}</span>
+      <span className="truncate" dir={label ? undefined : "ltr"}>{label ?? value}</span>
       <span className="relative h-3.5 w-3.5 shrink-0">
         <Copy className={cn("absolute inset-0 h-3.5 w-3.5 opacity-60 transition-opacity duration-150", done && "opacity-0")} />
         <Check className={cn("absolute inset-0 h-3.5 w-3.5 text-accent-fg transition-opacity duration-150", done ? "opacity-100" : "opacity-0")} />

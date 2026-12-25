@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isTransferType, ledgerTotals } from "@/lib/wallet-transfer";
+import { translate } from "@/lib/i18n-dict";
 
 const tx = (type: string, amount: number) => ({ type, amount });
 
@@ -51,9 +52,10 @@ describe("wallet page wiring", () => {
   });
 
   it("still lists every row, transfers included, in the ledger and labels both transfer types", () => {
-    expect(page).toContain("{txs.map((t) => (");
-    expect(page).toMatch(/TRANSFER_OUT: "Transfer sent"/);
-    expect(page).toMatch(/TRANSFER_IN: "Transfer received"/);
+    expect(page).toContain("{txs.map((x) => (");
+    expect(page).toContain("\"TRANSFER_OUT\", \"TRANSFER_IN\"");
+    expect(translate("en", "wallet.type.TRANSFER_OUT")).toBe("Transfer sent");
+    expect(translate("en", "wallet.type.TRANSFER_IN")).toBe("Transfer received");
     // the ledger is not fed from a filtered copy
     expect(page).not.toMatch(/\.filter\([^)]*TRANSFER/);
   });

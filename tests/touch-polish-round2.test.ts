@@ -44,7 +44,7 @@ describe("round 2 coarse-pointer targets (classes only, desktop unchanged)", () 
   });
   it("each session sign-out button has a unique accessible label", () => {
     const s = read("src/components/account-security.tsx");
-    expect(s).toContain("aria-label={`Sign out session: ${device(s.userAgent)}, last active ${dateTime(s.lastSeenAt)}`}");
+    expect(s).toContain('aria-label={t("dash.sec.outSession", { device: device(s.userAgent, t), when: dateTime(s.lastSeenAt, lang) })}');
   });
   it("overlays sit above the app header", () => {
     expect(read("src/components/app-shell.tsx")).toContain("sticky top-0 z-30");

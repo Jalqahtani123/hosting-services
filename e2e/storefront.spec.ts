@@ -36,9 +36,14 @@ test("EN | عربي switch mirrors the storefront to RTL and back", async ({ pag
   await page.goto(BASE + "/");
   await page.getByTestId("lang-switch").click();
   await expect(page.locator('[data-lang="ar"][dir="rtl"]')).toBeVisible();
+  // the whole document follows the cookie too, not just the storefront wrapper
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByTestId("network-card-lifesteal")).toContainText("لايف ستيل");
   await page.getByTestId("lang-switch").click();
   await expect(page.locator('[data-lang="en"][dir="ltr"]')).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
 
 test("/servers shows the network showcase above the community directory; /deploy redirects to /order", async ({ page }) => {

@@ -20,7 +20,7 @@ describe("landmarks and headings", () => {
       const s = read(f);
       expect(s, f).not.toContain("<main");
       expect(count(s, /<h1\b/g), f).toBe(1);
-      expect(s, f).toContain("Page not found");
+      expect(s, f).toMatch(/Page not found|dash\.nf\.body/);
     }
   });
   it("plugin switch name is stable (does not flip with the checked state)", () => {
@@ -131,8 +131,8 @@ describe("unnamed controls", () => {
     expect(read("src/components/admin/preset-builder.tsx")).toContain('aria-label="Add property"');
     expect(read("src/components/server/subusers-panel.tsx")).toContain("aria-label={`Remove ${u.email}`}");
     const b = read("src/components/server/backups-panel.tsx");
-    expect(b).toContain("aria-label={`Restore ${b.name}`}");
-    expect(b).toContain("aria-label={`Delete ${b.name}`}");
+    expect(b).toContain('aria-label={`${t("panel.backups.restore")} ${b.name}`}');
+    expect(b).toContain('aria-label={`${t("panel.fm.delete")} ${b.name}`}');
   });
   it("admin plans sections are h2 (no h1 -> h3 skip) and the receipt has an h1", () => {
     const f = read("src/components/admin/plan-formula.tsx");

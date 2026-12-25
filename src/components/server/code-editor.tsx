@@ -17,7 +17,7 @@ export function CodeEditor({ value, onChange, filename, onKeyDown, className }: 
   const enabled = !!lang && value.length <= MAX_HIGHLIGHT;
   const tokens = useMemo(() => (enabled && lang ? tokenize(value, lang) : []), [enabled, lang, value]);
   return (
-    <div data-testid="code-editor" data-highlight={enabled ? lang : "off"} className={cn("relative h-[60vh] overflow-hidden rounded-xl border border-border-subtle bg-bg-canvas", className)}>
+    <div dir="ltr" data-testid="code-editor" data-highlight={enabled ? lang : "off"} className={cn("relative h-[60vh] overflow-hidden rounded-xl border border-border-subtle bg-bg-canvas", className)}>
       {enabled && (
         <pre ref={pre} aria-hidden className={cn(SHARED, "pointer-events-none absolute left-0 top-0 m-0 min-h-full min-w-full")}>
           {tokens.map((t, i) => (

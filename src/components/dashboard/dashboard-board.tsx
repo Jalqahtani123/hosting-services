@@ -18,6 +18,7 @@ import { useConsole, LEVEL_CLASS } from "@/components/server/hooks";
 import { createGroup, deleteGroup, saveDashboardLayout, saveServerBoard, updateGroup } from "@/actions/dashboard";
 import { formatMoney } from "@/lib/money";
 import { cn, dateTime } from "@/lib/utils";
+import { useT } from "@/components/i18n-provider";
 import { moveByOffset } from "@/lib/dnd-helpers";
 import { ServerCard } from "./server-card";
 import type { DashGroup, DashNotice, DashServer, DashTicket, DashTx } from "./types";
@@ -48,6 +49,7 @@ type Props = {
 
 export function DashboardBoard(props: Props) {
   const { settings } = props;
+  const { t, lang: uiLang } = useT();
   const sensors = useDndSensors();
   const [topUp, setTopUp] = useState(false);
   const toast = useToast();
@@ -126,7 +128,7 @@ export function DashboardBoard(props: Props) {
   }
 
   async function addGroup() {
-    const name = await prompt({ title: "New group", label: "Group name", defaultValue: "New group", confirmLabel: "Create group" });
+    const name = await prompt({ title: t("dash.board.newGroup"), label: t("dash.board.groupName"), defaultValue: t("dash.board.newGroup"), confirmLabel: t("dash.board.createGroup") });
     if (!name) return;
     const res = await run(() => createGroup(name), { refresh: false });
     if (res.ok && res.data) {
@@ -141,15 +143,15 @@ export function DashboardBoard(props: Props) {
   }
 
   async function rename(g: DashGroup) {
-    const name = await prompt({ title: "Rename group", label: "Group name", defaultValue: g.name, confirmLabel: "Rename" });
+    const name = await prompt({ title: t("dash.board.renameGroup"), label: t("dash.board.groupName"), defaultValue: g.name, confirmLabel: t("dash.board.rename") });
     if (!name) return;
     setGroups((gs) => gs.map((x) => (x.id === g.id ? { ...x, name } : x)));
-    await run(() => updateGroup(g.id, { name }), { refresh: false, success: "Group renamed" });
+    await run(() => updateGroup(g.id, { name }), { refresh: false, success: t("dash.board.renamed") });
   }
 
   async function remove(g: DashGroup) {
-    if (!(await confirm({ title: `Delete group “${g.name}”?`, body: "Its servers move to Ungrouped. No server is deleted.", confirmLabel: "Delete group" }))) return;
-    await run(() => deleteGroup(g.id), { refresh: false, success: "Group deleted" });
+    if (!(await confirm({ title: t("dash.board.deleteTitle", { name: g.name }), body: t("dash.board.deleteBody"), confirmLabel: t("dash.board.deleteGroup") }))) return;
+    await run(() => deleteGroup(g.id), { refresh: false, success: t("dash.board.deleted") });
     setGroups((gs) => gs.filter((x) => x.id !== g.id));
     setCols((c) => {
       const { [g.id]: moved, ...rest } = c;
@@ -165,10 +167,10 @@ export function DashboardBoard(props: Props) {
         <div className="flex items-center gap-2 py-2">
           {handle}
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
-          <button onClick={() => group && toggleCollapse(group)} className="flex min-h-9 coarse:min-h-11 flex-1 items-center gap-2 text-left text-sm font-medium tracking-tight text-text-primary">
+          <button onClick={() => group && toggleCollapse(group)} className="flex min-h-9 coarse:min-h-11 flex-1 items-center gap-2 text-start text-sm font-medium tracking-tight text-text-primary">
             {title}
             <span className="num text-xs font-normal text-text-muted">{ids.length}</span>
-            {group && <ChevronDown className={cn("h-4 w-4 text-text-muted", collapsed && "-rotate-90")} />}
+            {group && <ChevronDown className={cn("h-4 w-4 text-text-muted", collapsed && "-rotate-90 rtl:rotate-90")} />}
           </button>
           {group && (
             <>
@@ -181,10 +183,10 @@ export function DashboardBoard(props: Props) {
                 }}
                 onBlur={(e) => void updateGroup(group.id, { color: e.target.value })}
                 className="h-6 w-6 cursor-pointer rounded bg-transparent"
-                title="Group color"
+                title={t("dash.board.groupColor")} aria-label={t("dash.board.groupColor")}
               />
-              <button onClick={() => rename(group)} className="inline-flex coarse:min-h-11 coarse:min-w-11 items-center justify-center rounded p-1 text-text-muted hover:text-text-primary" aria-label="Rename group"><Pencil className="h-3.5 w-3.5" /></button>
-              <button onClick={() => remove(group)} className="inline-flex coarse:min-h-11 coarse:min-w-11 items-center justify-center rounded p-1 text-text-muted hover:text-status-offline" aria-label="Delete group"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button onClick={() => rename(group)} className="inline-flex coarse:min-h-11 coarse:min-w-11 items-center justify-center rounded p-1 text-text-muted hover:text-text-primary" aria-label={t("dash.board.renameGroup")}><Pencil className="h-3.5 w-3.5" /></button>
+              <button onClick={() => remove(group)} className="inline-flex coarse:min-h-11 coarse:min-w-11 items-center justify-center rounded p-1 text-text-muted hover:text-status-offline" aria-label={t("dash.board.deleteGroup")}><Trash2 className="h-3.5 w-3.5" /></button>
             </>
           )}
         </div>
@@ -213,7 +215,7 @@ export function DashboardBoard(props: Props) {
                 )}
               </div>
             </SortableContext>
-            {ids.length === 0 && <p className="py-4 text-center text-xs text-text-muted">Drop servers here</p>}
+            {ids.length === 0 && <p className="py-4 text-center text-xs text-text-muted">{t("dash.board.drop")}</p>}
           </Droppable>
         )}
       </div>
@@ -228,9 +230,9 @@ export function DashboardBoard(props: Props) {
     <EmptyState
       testId="empty-servers"
       icon={<Rocket className="h-8 w-8" />}
-      title="No servers yet"
+      title={t("dash.board.noServers")}
     >
-      Use <b>Deploy Server</b> above: pick your RAM, pay from your wallet, and your server boots with a ready-to-share address.
+      {t("dash.board.noServersBody")}
     </EmptyState>
   );
 
@@ -238,27 +240,27 @@ export function DashboardBoard(props: Props) {
     <div className="space-y-6 sm:space-y-8">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="display text-2xl">Overview</h1>
-          <p className="text-sm text-text-secondary">Drag widgets and servers to organise your dashboard, the layout is saved automatically.</p>
+          <h1 className="display text-2xl">{t("nav.overview")}</h1>
+          <p className="text-sm text-text-secondary">{t("dash.board.sub")}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <div className="flex min-h-11 flex-1 items-center gap-2 whitespace-nowrap rounded-lg border border-border-subtle bg-bg-inset ps-3 pe-1 sm:min-h-10 sm:flex-none" data-testid="wallet-pill">
             <Wallet className="h-4 w-4 shrink-0 text-text-muted" />
-            <Link href="/dashboard/wallet" className="num coarse:inline-flex coarse:min-h-11 coarse:items-center text-sm font-medium text-text-primary hover:underline" aria-label="Wallet balance">{formatMoney(props.balance, settings.currency)}</Link>
-            <button className="btn-ghost ms-auto min-h-11 shrink-0 whitespace-nowrap px-3 py-1 text-xs sm:min-h-9" onClick={() => setTopUp(true)} aria-label="Add funds">
-              <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Add funds</span>
+            <Link href="/dashboard/wallet" className="num coarse:inline-flex coarse:min-h-11 coarse:items-center text-sm font-medium text-text-primary hover:underline" aria-label={t("dash.walletBalance")}><bdi dir="ltr">{formatMoney(props.balance, settings.currency)}</bdi></Link>
+            <button className="btn-ghost ms-auto min-h-11 shrink-0 whitespace-nowrap px-3 py-1 text-xs sm:min-h-9" onClick={() => setTopUp(true)} aria-label={t("dash.addFunds")}>
+              <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{t("dash.addFunds")}</span>
             </button>
           </div>
           <Link href="/configure" className="btn-primary min-h-11 flex-1 sm:min-h-10 sm:flex-none" data-testid="deploy-server">
-            <Rocket className="h-4 w-4" /> Deploy Server
+            <Rocket className="h-4 w-4" /> {t("dash.deployServer")}
           </Link>
         </div>
       </header>
       <div className="grid grid-cols-2 gap-3" data-testid="dashboard-summary">
         {[
-          { label: "Servers", value: String(props.servers.length), href: noServers ? null : "#your-servers" },
+          { label: t("dash.board.servers"), value: String(props.servers.length), href: noServers ? null : "#your-servers" },
           // Only the 5 most recent tickets are loaded: the count is exact only while that list is not full.
-          { label: ticketsComplete ? "Open tickets" : "Recent open tickets", value: String(props.tickets.filter((t) => t.status === "OPEN" || t.status === "PENDING").length), href: "/dashboard/support" },
+          { label: ticketsComplete ? t("dash.board.openTickets") : t("dash.board.recentOpenTickets"), value: String(props.tickets.filter((t) => t.status === "OPEN" || t.status === "PENDING").length), href: "/dashboard/support" },
         ].map((m) => {
           const tile = "coarse:min-h-11 flex min-w-0 flex-col gap-1 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3";
           const body = (
@@ -274,7 +276,7 @@ export function DashboardBoard(props: Props) {
           );
         })}
       </div>
-      <TopUpModal open={topUp} onClose={() => setTopUp(false)} config={settings.topUp} />
+      <TopUpModal open={topUp} onClose={() => setTopUp(false)} config={settings.topUp} lang={uiLang} />
 
       <GettingStarted hasServers={!noServers} />
       {props.notices.length > 0 && <NoticeList notices={props.notices} />}
@@ -295,9 +297,9 @@ export function DashboardBoard(props: Props) {
 
       {!noServers && <section id="your-servers" className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="display text-lg">Your servers</h2>
+          <h2 className="display text-lg">{t("dash.board.yourServers")}</h2>
           <button className="btn-ghost btn-sm" onClick={addGroup}>
-            <FolderPlus className="h-4 w-4" /> New group
+            <FolderPlus className="h-4 w-4" /> {t("dash.board.newGroup")}
           </button>
         </div>
         {props.servers.length === 0 ? emptyCard : (
@@ -311,7 +313,7 @@ export function DashboardBoard(props: Props) {
                 ))}
               </div>
             </SortableContext>
-            {renderColumn(UNGROUPED, "Ungrouped", "#71717a", false)}
+            {renderColumn(UNGROUPED, t("dash.board.ungrouped"), "#71717a", false)}
             <DragOverlay>{activeServer && byId[activeServer] ? <ServerCard server={byId[activeServer]} domainSuffix={settings.domainSuffix} quick={false} /> : null}</DragOverlay>
           </DndContext>
         )}
@@ -319,7 +321,7 @@ export function DashboardBoard(props: Props) {
         {props.shared.length > 0 && (
           <div className="border-t border-border-subtle pt-3">
             <div className="mb-3 flex items-center gap-2 font-medium tracking-tight text-text-primary">
-              <Users className="h-4 w-4 text-text-muted" /> Shared with me
+              <Users className="h-4 w-4 text-text-muted" /> {t("dash.board.shared")}
             </div>
             <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {props.shared.map((s) => (
@@ -349,27 +351,28 @@ function WidgetFrame({ title, icon, handle, action, children }: { title: string;
 
 function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactNode }) {
   const { settings } = p;
+  const { t, lang } = useT();
   switch (id) {
     case "wallet":
       return (
-        <WidgetFrame title="Recent transactions" icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-text-secondary hover:text-text-primary hover:underline">Full ledger</Link>}>
+        <WidgetFrame title={t("dash.board.recentTx")} icon={<Wallet className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/wallet" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-text-secondary hover:text-text-primary hover:underline">{t("dash.board.fullLedger")}</Link>}>
           <ul className="divide-y divide-border-subtle text-sm">
-            {p.transactions.slice(0, 5).map((t) => (
-              <li key={t.id} className="flex items-center justify-between gap-3 py-2">
+            {p.transactions.slice(0, 5).map((tx) => (
+              <li key={tx.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
-                  <span className="block truncate text-text-primary">{t.note ?? t.type}</span>
-                  <span className="num text-xs text-text-secondary">{dateTime(t.createdAt)}</span>
+                  <span className="block truncate text-text-primary">{tx.note ?? tx.type}</span>
+                  <span className="num text-xs text-text-secondary">{dateTime(tx.createdAt, lang)}</span>
                 </span>
-                <span className={cn("num shrink-0", t.amount >= 0 ? "text-text-primary" : "text-text-secondary")}>
-                  {t.amount >= 0 ? "+" : ""}
-                  {formatMoney(t.amount, settings.currency)}
+                <span dir="ltr" className={cn("num shrink-0", tx.amount >= 0 ? "text-text-primary" : "text-text-secondary")}>
+                  {tx.amount >= 0 ? "+" : ""}
+                  {formatMoney(tx.amount, settings.currency)}
                 </span>
               </li>
             ))}
           </ul>
           {p.transactions.length === 0 && (
             <div data-testid="empty-transactions">
-              <EmptyState icon={<Wallet className="h-6 w-6" />} title="No transactions yet">Add funds to deploy or renew a server. Charges and credits show up here.</EmptyState>
+              <EmptyState icon={<Wallet className="h-6 w-6" />} title={t("dash.board.noTx")}>{t("dash.board.noTxBody")}</EmptyState>
             </div>
           )}
         </WidgetFrame>
@@ -380,23 +383,23 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       const running = all.filter((s) => s.status === "RUNNING").length;
       const nextExpiry = all.filter((s) => s.expiresAt).sort((a, b) => a.expiresAt!.localeCompare(b.expiresAt!))[0];
       return (
-        <WidgetFrame title="Resource summary" icon={<Gauge className="h-4 w-4" />} handle={handle}>
+        <WidgetFrame title={t("dash.board.resources")} icon={<Gauge className="h-4 w-4" />} handle={handle}>
           <dl className="num grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-border-subtle bg-bg-elevated text-sm sm:grid-cols-6" data-testid="resource-strip">
             {[
-              { label: "Servers", value: all.length },
-              { label: "Running", value: `${running}/${all.length}` },
+              { label: t("dash.board.servers"), value: all.length },
+              { label: t("dash.board.running"), value: `${running}/${all.length}` },
               { label: "RAM", value: `${ram} GB` },
               { label: "vCPU", value: all.reduce((s, x) => s + x.cpuCores, 0) },
-              { label: "Storage", value: `${all.reduce((s, x) => s + x.storageGb, 0)} GB` },
-              { label: "Shared", value: p.shared.length },
+              { label: t("dash.board.storage"), value: `${all.reduce((s, x) => s + x.storageGb, 0)} GB` },
+              { label: t("dash.board.sharedShort"), value: p.shared.length },
             ].map((m) => (
               <div key={m.label} className="flex min-w-0 flex-col bg-bg-surface px-3 py-2">
-                <dd className="font-mono font-medium text-text-primary">{m.value}</dd>
+                <dd className="font-mono font-medium text-text-primary" dir="ltr">{m.value}</dd>
                 <dt className="eyebrow font-sans">{m.label}</dt>
               </div>
             ))}
           </dl>
-          {nextExpiry && <p className="mt-3 text-xs text-text-secondary">Next renewal: <span className="text-text-primary">{nextExpiry.name}</span> on <span className="num">{dateTime(nextExpiry.expiresAt)}</span></p>}
+          {nextExpiry && <p className="mt-3 text-xs text-text-secondary">{t("dash.board.nextRenewal")} <span className="text-text-primary">{nextExpiry.name}</span> {t("dash.board.on")} <span className="num">{dateTime(nextExpiry.expiresAt, lang)}</span></p>}
         </WidgetFrame>
       );
     }
@@ -404,7 +407,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
       return <QuickConsole handle={handle} servers={[...p.servers, ...p.shared].filter((s) => !s.isExternal && s.status !== "SUSPENDED" && s.status !== "INSTALLING")} />;
     case "tickets":
       return (
-        <WidgetFrame title="Recent tickets" icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-text-secondary hover:text-text-primary hover:underline">Support desk</Link>}>
+        <WidgetFrame title={t("dash.board.recentTickets")} icon={<Ticket className="h-4 w-4" />} handle={handle} action={<Link href="/dashboard/support" className="coarse:inline-flex coarse:min-h-11 coarse:items-center text-xs text-text-secondary hover:text-text-primary hover:underline">{t("dash.board.supportDesk")}</Link>}>
           <ul className="divide-y divide-border-subtle text-sm">
             {p.tickets.map((t) => (
               <li key={t.id}>
@@ -420,7 +423,7 @@ function Widget({ id, handle, ...p }: Props & { id: string; handle: React.ReactN
           </ul>
           {p.tickets.length === 0 && (
             <div data-testid="empty-tickets" className="mt-2">
-              <EmptyState icon={<Ticket className="h-6 w-6" />} title="No tickets yet" action={<Link href="/dashboard/support" className="btn-ghost btn-sm">Open the support desk</Link>}>Questions about billing or your server? Our team replies here.</EmptyState>
+              <EmptyState icon={<Ticket className="h-6 w-6" />} title={t("dash.board.noTickets")} action={<Link href="/dashboard/support" className="btn-ghost btn-sm">{t("dash.board.openDesk")}</Link>}>{t("dash.board.noTicketsBody")}</EmptyState>
             </div>
           )}
         </WidgetFrame>
@@ -435,14 +438,15 @@ function QuickConsole({ servers, handle }: { servers: DashServer[]; handle: Reac
   const { lines, error, send } = useConsole(serverId, 2000, 60);
   const [cmd, setCmd] = useState("");
   const toast = useToast();
+  const { t } = useT();
   return (
     <WidgetFrame
-      title="Quick console"
+      title={t("dash.board.quickConsole")}
       icon={<Terminal className="h-4 w-4" />}
       handle={handle}
       action={
         servers.length > 0 && (
-          <select className="input !w-auto min-w-0 max-w-[45%] !py-1 text-xs" value={serverId ?? ""} onChange={(e) => setServerId(e.target.value)} aria-label="Server">
+          <select className="input !w-auto min-w-0 max-w-[45%] !py-1 text-xs" value={serverId ?? ""} onChange={(e) => setServerId(e.target.value)} aria-label={t("dash.board.server")}>
             {servers.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
@@ -451,7 +455,7 @@ function QuickConsole({ servers, handle }: { servers: DashServer[]; handle: Reac
       }
     >
       {servers.length === 0 ? (
-        <p className="text-sm text-text-muted">Deploy a server to use the console.</p>
+        <p className="text-sm text-text-muted">{t("dash.board.deployToUse")}</p>
       ) : (
         <>
           <div className="h-40 overflow-y-auto rounded-lg border border-border-subtle bg-bg-inset p-3 font-mono text-[11px] leading-relaxed scrollbar-thin">
@@ -459,7 +463,7 @@ function QuickConsole({ servers, handle }: { servers: DashServer[]; handle: Reac
               <div key={`${l.ts}-${i}`} className={LEVEL_CLASS[l.level]}>{l.text}</div>
             ))}
             {error && <div className="text-status-offline">{error}</div>}
-            {!lines.length && !error && <div className="text-text-muted">Waiting for output…</div>}
+            {!lines.length && !error && <div className="text-text-muted">{t("dash.board.waiting")}</div>}
           </div>
           <form
             className="mt-2 flex gap-2"
@@ -467,12 +471,12 @@ function QuickConsole({ servers, handle }: { servers: DashServer[]; handle: Reac
               e.preventDefault();
               if (!cmd.trim()) return;
               const r = await send(cmd);
-              if (!r.ok) toast("error", r.error ?? "Failed");
+              if (!r.ok) toast("error", r.error ?? t("err.failed"));
               setCmd("");
             }}
           >
-            <input className="input font-mono text-xs" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="say Hello!" aria-label="Command" />
-            <button className="btn-primary btn-sm" aria-label="Send"><Send className="h-3.5 w-3.5" /></button>
+            <input className="input font-mono text-xs" value={cmd} onChange={(e) => setCmd(e.target.value)} placeholder="say Hello!" aria-label={t("dash.board.command")} dir="ltr" />
+            <button className="btn-primary btn-sm" aria-label={t("dash.board.send")}><Send className="h-3.5 w-3.5 rtl:-scale-x-100" /></button>
           </form>
         </>
       )}

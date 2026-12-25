@@ -357,8 +357,8 @@ describe("add-on UI and actions: structure", () => {
     expect(src).toContain("formatUpdated");
     expect(src).toMatch(/<select/);
     expect(src).toContain("Install");
-    expect(src).toContain("Uninstall");
-    expect(src).toMatch(/Installed/);
+    expect(src).toContain('t("panel.addons.uninstall")');
+    expect(src).toContain('t("panel.addons.installed")');
     expect(src).toMatch(/data-testid="[^"]*(icon|fallback)[^"]*"/);
   });
   it("plugins page uses AddonCard with a preview sheet, and no longer offers customer presets", () => {

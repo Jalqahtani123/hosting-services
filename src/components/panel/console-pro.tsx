@@ -11,6 +11,7 @@ import { LEVEL_CLASS, useConsole } from "../server/hooks";
 import { VirtualList, type VirtualListHandle } from "@/components/ui/virtual-list";
 import { DiagnoseCard } from "./diagnose-card";
 import type { ToolId } from "./tools";
+import { useT } from "@/components/i18n-provider";
 
 const groupKey = (g: { key: string }) => g.key;
 
@@ -33,6 +34,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
 }
 
 export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], onTool, locks, isProxy = false }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[]; onTool: (tool: ToolId) => void; locks?: Partial<Record<ToolId, string | null>>; isProxy?: boolean }) {
+  const { t, lang } = useT();
   const { lines, error, send } = useConsole(serverId, 1500, 10_000);
   const toast = useToast();
   const [mode, setMode] = useState<"terminal" | "lite">("lite");
@@ -93,7 +95,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
     const c = command.trim();
     if (!c || isProxy) return;
     const r = await send(c);
-    if (!r.ok) toast("error", r.error ?? "Command failed");
+    if (!r.ok) toast("error", r.error ?? t("panel.con.cmdFail"));
     setHistory((h) => [c, ...h.filter((x) => x !== c)].slice(0, 50));
     setHIndex(-1);
     setCmd("");
@@ -111,12 +113,12 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-inset", full && "fixed inset-3 z-50 shadow-2xl")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
-        <span className="font-mono text-xs font-semibold tracking-wider text-text-primary">&gt;_ LIVE CONSOLE</span>
+        <span className="font-mono text-xs font-semibold tracking-wider text-text-primary"><bdi dir="ltr">&gt;_</bdi> {t("panel.con.live")}</span>
         <span className={cn("badge border", running ? "border-status-online/30 bg-status-online/10 text-status-online" : "border-border-subtle bg-text-muted/10 text-text-secondary")}>
-          <span className={"h-1.5 w-1.5 rounded-full bg-current"} /> {running ? "Live" : "Offline"}
+          <span className={"h-1.5 w-1.5 rounded-full bg-current"} /> {running ? t("panel.con.liveOn") : t("panel.status.STOPPED")}
         </span>
-        <span className="badge border border-border-subtle bg-bg-elevated tabular-nums text-text-primary" title="Ticks per second, 20 is perfect, below 15 players feel lag">
-          <Zap className="h-3 w-3 text-status-pending" /> TPS: {tps != null ? tps.toFixed(1) : "--"}
+        <span className="badge border border-border-subtle bg-bg-elevated tabular-nums text-text-primary" title={t("panel.con.tpsHint")}>
+          <Zap className="h-3 w-3 text-status-pending" /> <bdi dir="ltr">TPS: {tps != null ? tps.toFixed(1) : "--"}</bdi>
         </span>
         <div className="flex w-full flex-wrap items-center justify-between gap-1 sm:ms-auto sm:w-auto sm:justify-end">
           <button
@@ -124,47 +126,47 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             onClick={() => setDiagOpen((v) => !v)}
             aria-pressed={diagOpen}
             data-testid="console-diagnose"
-            title="Read the recent output and explain what is wrong"
+            title={t("panel.con.diagnoseHint")}
           >
-            <Stethoscope className="h-4 w-4" /> Diagnose log
+            <Stethoscope className="h-4 w-4" /> {t("panel.con.diagnose")}
           </button>
           <div className="me-1 inline-flex rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:text-text-primary")} title={m === "lite" ? "Clean view: hides timestamps and folds stack traces" : "Raw server output"} aria-pressed={mode === m}>
-                {m === "lite" ? "Lite" : "Terminal"}
+              <button key={m} onClick={() => setMode(m)} className={cn("min-h-11 sm:min-h-8 rounded-md px-3 py-1 font-medium transition", mode === m ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:text-text-primary")} title={m === "lite" ? t("panel.con.liteHint") : t("panel.con.terminalHint")} aria-pressed={mode === m}>
+                {m === "lite" ? t("panel.con.lite") : t("panel.con.terminal")}
               </button>
             ))}
           </div>
-          <button className={cn(iconBtn, showFilters && "text-accent-fg")} onClick={() => setShowFilters((v) => !v)} title="Search & filters" aria-label="Search & filters"><Filter className="h-4 w-4" /></button>
-          <button className={cn(iconBtn, paused && "text-status-pending")} onClick={togglePause} aria-pressed={paused} aria-label="Pause auto-scroll" data-testid="console-pause" title={paused ? "Resume auto-scroll" : "Pause auto-scroll, new lines keep arriving"}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
-          <button className={cn(iconBtn, rawSystem && "text-accent-fg")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} aria-label="Raw system logs" data-testid="console-raw-toggle" title={rawSystem ? "Hide raw system logs" : "Show raw system logs"}><Terminal className="h-4 w-4" /></button>
-          <button className={iconBtn} onClick={download} title="Download visible log" aria-label="Download visible log"><Download className="h-4 w-4" /></button>
-          <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title="Clear the view (the log file is kept)" aria-label="Clear the view"><Trash2 className="h-4 w-4" /></button>
-          <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? "Exit full screen" : "Full screen"} aria-label={full ? "Exit full screen" : "Full screen"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+          <button className={cn(iconBtn, showFilters && "text-accent-fg")} onClick={() => setShowFilters((v) => !v)} title={t("panel.con.filters")} aria-label={t("panel.con.filters")}><Filter className="h-4 w-4" /></button>
+          <button className={cn(iconBtn, paused && "text-status-pending")} onClick={togglePause} aria-pressed={paused} aria-label={t("panel.con.pause")} data-testid="console-pause" title={paused ? t("panel.con.resume") : t("panel.con.pauseHint")}>{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
+          <button className={cn(iconBtn, rawSystem && "text-accent-fg")} onClick={() => setRawSystem((v) => !v)} aria-pressed={rawSystem} aria-label={t("panel.con.raw")} data-testid="console-raw-toggle" title={rawSystem ? t("panel.con.rawHide") : t("panel.con.rawShow")}><Terminal className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={download} title={t("panel.con.download")} aria-label={t("panel.con.download")}><Download className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={() => setCleared(lines[lines.length - 1]?.ts ?? Date.now())} title={t("panel.con.clearHint")} aria-label={t("panel.con.clear")}><Trash2 className="h-4 w-4" /></button>
+          <button className={iconBtn} onClick={() => setFull((f) => !f)} title={full ? t("panel.con.exitFull") : t("panel.con.full")} aria-label={full ? t("panel.con.exitFull") : t("panel.con.full")}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
         </div>
       </div>
-      {diagOpen && <DiagnoseCard serverId={serverId} lines={diagLines} locks={locks} onTool={onTool} onClose={() => setDiagOpen(false)} />}
+      {diagOpen && <DiagnoseCard serverId={serverId} lines={diagLines} locks={locks} onTool={onTool} onClose={() => setDiagOpen(false)} lang={lang} />}
       {oomSeen && !diagOpen && (
         <div role="status" className="banner-in border-b border-status-pending/30 bg-status-pending/10 px-4 py-2 text-xs text-status-pending">
-          ⚠️ Out of memory detected. Java ran out of RAM. The watchdog restarts the server automatically; see the Lag Profiler for ways to prevent it.
+          ⚠️ {t("panel.con.oom")}
         </div>
       )}
       {showFilters && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
           <div className="relative w-full sm:min-w-48 sm:flex-1">
             <Search className="pointer-events-none absolute start-3 top-2.5 h-4 w-4 text-text-secondary" />
-            <input className="input !py-1.5 ps-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search console output…" aria-label="Search console output" />
+            <input className="input !py-1.5 ps-9 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("panel.con.searchPh")} aria-label={t("panel.con.searchAria")} />
           </div>
-          {CONSOLE_FILTERS.map(({ id, label }) => (
+          {CONSOLE_FILTERS.map(({ id }) => (
             <button key={id} data-testid={`console-filter-${id}`} aria-pressed={filter === id} onClick={() => setFilter(id)} className={cn("min-h-8 coarse:min-h-11 coarse:min-w-11 rounded-lg border px-2.5 py-1 text-xs", filter === id ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary hover:text-text-primary")}>
-              {label}{" "}
+              {t(`panel.con.f.${id}`)}{" "}
               {id !== "all" && counts[id] > 0 && (
                 <span className={cn("ms-1 rounded px-1 tabular-nums", id === "errors" ? "bg-status-offline/20 text-status-offline" : id === "warnings" ? "bg-status-pending/20 text-status-pending" : "bg-bg-elevated text-text-secondary")}>{counts[id]}</span>
               )}
             </button>
           ))}
-          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary")} title="Show the time of each line (Qatar time)">
-            <Clock className="h-3 w-3" /> Time
+          <button onClick={() => setShowTime((v) => !v)} className={cn("inline-flex min-h-11 sm:min-h-8 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs", showTime ? "border-accent-primary/50 bg-bg-elevated text-text-primary" : "border-border-subtle text-text-secondary")} title={t("panel.con.timeHint")}>
+            <Clock className="h-3 w-3" /> {t("panel.con.time")}
           </button>
         </div>
       )}
@@ -184,14 +186,14 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
           className={cn("overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed scrollbar-thin", full ? "flex-1" : "h-[26rem]", mode === "terminal" ? "bg-bg-inset" : "bg-bg-surface")}
           onClick={() => input.current?.focus()}
           empty={
-            error ? <div className="text-status-offline">[panel] {error}</div> : <div className="text-text-secondary">{lines.length ? "No lines match your search or filter." : "No output yet, start the server to see its console here."}</div>
+            error ? <div className="text-status-offline" dir="auto">[panel] {error}</div> : <div className="text-text-secondary">{lines.length ? t("panel.con.noMatch") : t("panel.con.noOutput")}</div>
           }
           render={(g) => {
             const lite = mode === "lite";
             const head = lite ? g.head.text.replace(PREFIX, "") : g.head.text;
             const expanded = !lite || open.has(g.key);
             return (
-              <div className={cn(lite && g.level === "error" && "border-s-2 border-status-offline/60 ps-2", lite && g.level === "warn" && "border-s-2 border-status-pending/60 ps-2")}>
+              <div dir="ltr" className={cn(lite && g.level === "error" && "border-s-2 border-status-offline/60 ps-2", lite && g.level === "warn" && "border-s-2 border-status-pending/60 ps-2")}>
                 <div className={cn("whitespace-pre-wrap break-all", LEVEL_CLASS[g.head.level])}>
                   {showTime && <span className="me-2 text-text-secondary">{hhmmss(g.head.ts)}</span>}
                   <Highlight text={head} q={query} />
@@ -205,7 +207,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
                     ))
                   ) : (
                     <button className="ps-4 text-text-secondary hover:text-text-primary" onClick={(e) => { e.stopPropagation(); setOpen((s) => new Set(s).add(g.key)); }}>
-                      ▸ {g.rest.length} stack-trace line{g.rest.length > 1 ? "s" : ""} hidden, click to show
+                      ▸ {t("panel.con.stack", { n: g.rest.length })}
                     </button>
                   ))}
               </div>
@@ -214,14 +216,14 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         />
         {stopLen !== null && (
           <button
-            className="absolute bottom-3 left-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 items-center gap-1.5 rounded-full border border-border-subtle bg-bg-elevated px-4 text-xs font-medium text-text-primary shadow-lg hover:bg-bg-elevated sm:min-h-8 sm:px-3"
+            className="absolute bottom-3 start-1/2 z-10 inline-flex min-h-11 -translate-x-1/2 rtl:translate-x-1/2 items-center gap-1.5 rounded-full border border-border-subtle bg-bg-elevated px-4 text-xs font-medium text-text-primary shadow-lg hover:bg-bg-elevated sm:min-h-8 sm:px-3"
             onClick={() => {
               resume();
               list.current?.scrollToBottom();
             }}
             data-testid="console-jump-latest"
           >
-            <ArrowDownToLine className="h-3.5 w-3.5" /> Jump to latest{visible.length > stopLen ? ` · ${visible.length - stopLen} new` : ""}
+            <ArrowDownToLine className="h-3.5 w-3.5" /> {t("panel.con.jump")}{visible.length > stopLen ? ` · ${t("panel.con.newLines", { n: visible.length - stopLen })}` : ""}
           </button>
         )}
       </div>
@@ -229,10 +231,10 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
       {canSend && (
         <div className="space-y-2.5 border-t border-border-subtle px-3 py-3 sm:px-4">
           {isProxy ? (
-            <p className="text-xs text-status-pending" data-testid="console-proxy-note">Proxies do not accept remote console commands: use the Proxy tool and restart.</p>
+            <p className="text-xs text-status-pending" data-testid="console-proxy-note">{t("panel.con.proxyNote")}</p>
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="me-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary">⚡ Quick</span>
+              <span className="me-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary">⚡ {t("panel.con.quick")}</span>
               {QUICK_COMMANDS.map((q) => (
                 <button
                   key={q.label}
@@ -244,7 +246,7 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
                     } else void submit(q.cmd);
                   }}
                 >
-                  {q.label}
+                  <bdi dir="ltr">{q.label}</bdi>
                 </button>
               ))}
             </div>
@@ -256,11 +258,12 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
               void submit(cmd);
             }}
           >
-            <span className="flex items-center font-mono text-accent-fg">&gt;</span>
+            <span className="flex items-center font-mono text-accent-fg" dir="ltr">&gt;</span>
             <input
               ref={input}
               disabled={isProxy}
               className="input min-w-0 flex-1 font-mono"
+              dir="ltr"
               value={cmd}
               onChange={(e) => setCmd(e.target.value)}
               onKeyDown={(e) => {
@@ -289,11 +292,11 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
                   setCmd(i >= 0 ? history[i] : "");
                 }
               }}
-              placeholder={isProxy ? "Proxies do not accept console commands" : running ? "Type a command, e.g. say Hello everyone (↑ history, Tab names)" : "Start the server to send commands"}
-              aria-label="Console command"
+              placeholder={isProxy ? t("panel.con.phProxy") : running ? t("panel.con.phRun") : t("panel.con.phStop")}
+              aria-label={t("panel.con.cmdAria")}
               autoComplete="off"
             />
-            <button className="btn-primary" aria-label="Send command" disabled={isProxy}><Send className="h-4 w-4" /></button>
+            <button className="btn-primary" aria-label={t("panel.con.sendAria")} disabled={isProxy}><Send className="h-4 w-4 rtl:-scale-x-100" /></button>
           </form>
         </div>
       )}

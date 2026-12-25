@@ -61,12 +61,20 @@ export function trialDaysLeft(trialEndsAt: Date | string | null, now: number = D
   return Math.max(0, Math.ceil(ms / 86_400_000));
 }
 
-/** Compact badge text, e.g. "Free Trial: 5 days left". */
-export function trialBadgeText(trialEndsAt: Date | string | null, now: number = Date.now()): string {
+/** What the badge says, language-free: no end date, ended, or N days left. */
+export type TrialBadgeParts = { kind: "open" } | { kind: "ended" } | { kind: "days"; n: number };
+export function trialBadgeParts(trialEndsAt: Date | string | null, now: number = Date.now()): TrialBadgeParts {
   const d = trialDaysLeft(trialEndsAt, now);
-  if (d === null) return "Free Trial";
-  if (d === 0) return "Free Trial ended";
-  return `Free Trial: ${d} ${d === 1 ? "day" : "days"} left`;
+  if (d === null) return { kind: "open" };
+  return d === 0 ? { kind: "ended" } : { kind: "days", n: d };
+}
+
+/** Compact English badge text, e.g. "Free Trial: 5 days left". */
+export function trialBadgeText(trialEndsAt: Date | string | null, now: number = Date.now()): string {
+  const p = trialBadgeParts(trialEndsAt, now);
+  if (p.kind === "open") return "Free Trial";
+  if (p.kind === "ended") return "Free Trial ended";
+  return `Free Trial: ${p.n} ${p.n === 1 ? "day" : "days"} left`;
 }
 
 /** Only these trial fields ever reach a customer-facing DTO; the internal admin label is deliberately absent. */
