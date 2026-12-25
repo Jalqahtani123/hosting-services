@@ -58,7 +58,7 @@ export function RegisterForm() {
       </label>
       <label className="block">
         <span className="label">Discord username (optional)</span>
-        <input className="input min-h-11" name="discord" placeholder="for support tickets" />
+        <input className="input min-h-11" name="discord" autoComplete="off" placeholder="for support tickets" />
       </label>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
@@ -82,7 +82,7 @@ export function ForgotForm() {
     <form onSubmit={keep(action)} className="space-y-4">
       <label className="block">
         <span className="label">Email</span>
-        <input className="input min-h-11" name="email" type="email" required />
+        <input className="input min-h-11" name="email" type="email" autoComplete="email" required />
       </label>
       <Result state={state} />
       <button className="btn-primary min-h-11 w-full" disabled={pending}>{pending ? "Sending…" : "Send reset link"}</button>
