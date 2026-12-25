@@ -83,6 +83,7 @@ export async function extractZipToStore(
   dir: string,
   zip: Buffer,
   transform?: (relPath: string, data: Buffer) => Buffer,
+  skip?: (relPath: string, isDir: boolean) => boolean,
 ): Promise<number> {
   const entries = planExtraction(zip);
   const made = new Set<string>();
@@ -99,6 +100,7 @@ export async function extractZipToStore(
   let files = 0;
   for (const e of entries) {
     const rel = safeRelativePath(e.name)!;
+    if (skip?.(e.dir ? `${rel}/` : rel, e.dir)) continue;
     if (e.dir) {
       await ensureDir(rel);
       continue;

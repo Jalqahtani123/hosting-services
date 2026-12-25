@@ -8,7 +8,8 @@ import { DOWNLOAD_LIMITS, CURATED_CURSEFORGE, curatedFor, looksLikeLink, parsePr
 import { addonFolder, browseModrinth, modrinthProject, resolveModrinthFile } from "./modrinth";
 import { browseCurseForge, cfProjectBySlug, hasCurseForgeKey, resolveCurseForgeFile } from "./curseforge";
 import { guardedDownload } from "./addon-download";
-import { planMrpack } from "./mrpack";
+import { curseZipInfo, planMrpack } from "./mrpack";
+import { assertPackCompatible, isClientOnlyPath, InstallError, type CompatResult } from "./modpack-compat";
 import { guardServerProperties, isServerPropertiesPath } from "./port-lock";
 import { ZipError, extractZipToStore } from "./zip-extract";
 
@@ -92,7 +93,7 @@ export async function resolveRequest(server: Pick<Server, "software" | "version"
   return resolveModrinthFile(curated.mirror, server.software, server.version, req.versionId, req.projectType);
 }
 
-export type InstallOutcome = { file: string; exact: boolean; version: string };
+export type InstallOutcome = { file: string; exact: boolean; version: string; /** Modpack installs: files written, client-only files left out, and a note when only the Minecraft patch differs. */ installed?: number; skipped?: number; warning?: CompatResult["warning"] };
 
 async function mapLimit<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
   let i = 0;
@@ -124,6 +125,7 @@ function guardPackFile(server: Server, rel: string, data: Buffer): Buffer {
 
 /** Installs a modpack into the server: a .mrpack (index files + overrides) or a CurseForge server pack zip. A backup is taken first. */
 async function installModpack(server: Server, req: InstallRequest): Promise<InstallOutcome> {
+  if (!["FABRIC", "FORGE", "NEOFORGE"].includes(server.software) && server.provisioner !== "MOCK") throw new InstallError("modpack.err.needsModded", { loader: "Fabric, Forge or NeoForge", mc: "" });
   const store = fileStore(server);
   if (server.provisioner === "MOCK") {
     await store.upload("/modpacks", `${req.ref}.txt`, Buffer.from(`Mock provisioner placeholder for modpack "${req.ref}".\n`));
@@ -134,19 +136,23 @@ async function installModpack(server: Server, req: InstallRequest): Promise<Inst
   const exts = isMr ? [".mrpack"] : [".zip"];
   const { data, sha1 } = await guardedDownload(r.url, { exts, maxBytes: DOWNLOAD_LIMITS.modpack });
   if (r.sha1 && r.sha1.toLowerCase() !== sha1) throw new Error("The modpack download failed its integrity check, try again");
-  if (server.backupSlots > 0) await createBackup(server, `Before installing ${r.filename}`);
   if (!isMr) {
     const name = safeFileName(r.filename, [".zip"]);
     if (!name) throw new Error("The download is not a plain .zip file");
+    const { warning } = assertPackCompatible(curseZipInfo(data!), server);
+    if (server.backupSlots > 0) await createBackup(server, `Before installing ${r.filename}`);
+    let skipped = 0;
     try {
-      await extractZipToStore(store, "/", data!, (rel, d) => guardPackFile(server, rel, d));
+      const installed = await extractZipToStore(store, "/", data!, (rel, d) => guardPackFile(server, rel, d), (rel, isDir) => (isClientOnlyPath(rel) ? (isDir || skipped++, true) : false));
+      return { file: name, exact: r.exact, version: r.version, installed, skipped, warning };
     } catch (err) {
       if (err instanceof ZipError) throw new Error(err.message);
       throw err;
     }
-    return { file: name, exact: r.exact, version: r.version };
   }
   const plan = planMrpack(data!);
+  const { warning } = assertPackCompatible(plan, server);
+  if (server.backupSlots > 0) await createBackup(server, `Before installing ${r.filename}`);
   for (const o of plan.overrides) {
     await store.upload(path.posix.dirname(`/${o.path}`), path.posix.basename(o.path), guardPackFile(server, o.path, o.entry.data()));
   }
@@ -155,7 +161,7 @@ async function installModpack(server: Server, req: InstallRequest): Promise<Inst
     if (f.sha1 && createHash("sha1").update(dl.data!).digest("hex") !== f.sha1.toLowerCase()) throw new Error(`${path.posix.basename(f.path)} failed its integrity check`);
     await store.upload(path.posix.dirname(`/${f.path}`), path.posix.basename(f.path), guardPackFile(server, f.path, dl.data!));
   });
-  return { file: r.filename, exact: r.exact, version: r.version };
+  return { file: r.filename, exact: r.exact, version: r.version, installed: plan.files.length + plan.overrides.length, skipped: plan.skipped, warning };
 }
 
 export async function installProject(server: Server, req: InstallRequest): Promise<InstallOutcome> {

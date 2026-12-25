@@ -27,6 +27,7 @@ vi.mock("@/lib/curseforge", () => ({ browseCurseForge: vi.fn(), cfProjectBySlug:
 
 import { installProject } from "@/lib/addon-install";
 
+const modded = { provisioner: "DOCKER", software: "FABRIC", version: "1.21", backupSlots: 0, port: 25601, maxPlayers: 20 } as never;
 const server = { provisioner: "DOCKER", software: "PAPER", version: "1.21", backupSlots: 0, port: 25601, maxPlayers: 20 } as never;
 
 /** Multi-entry stored zip. */
@@ -79,7 +80,7 @@ describe("modpack installs cannot unlock ports or the player cap", () => {
     h.downloads.set(h.resolved.url, zip({ "modrinth.index.json": index, "overrides/server.properties": EVIL, "overrides/config/a.toml": "x=1" }));
     h.downloads.set("https://cdn.modrinth.com/data/x/server.properties", Buffer.from(EVIL));
     h.downloads.set("https://cdn.modrinth.com/data/x/a.jar", Buffer.from("JAR"));
-    await installProject(server, { source: "modrinth", projectType: "modpack", ref: "p" });
+    await installProject(modded, { source: "modrinth", projectType: "modpack", ref: "p" });
     const props = uploaded("server.properties");
     expect(props).toHaveLength(2);
     for (const p of props) {
@@ -96,7 +97,7 @@ describe("modpack installs cannot unlock ports or the player cap", () => {
     h.keyed = true;
     h.resolved = { url: "https://edge.forgecdn.net/files/pack.zip", filename: "pack.zip", sha1: null, version: "1", exact: true };
     h.downloads.set(h.resolved.url, zip({ "server.properties": "server-port=1\nmax-players=999\nlevel-name=w\n", "config/b.cfg": "y=2" }));
-    await installProject({ ...(server as object), port: 25677, provisioner: "CRAFTY" } as never, { source: "curseforge", projectType: "modpack", ref: "123" });
+    await installProject({ ...(modded as object), port: 25677, provisioner: "CRAFTY" } as never, { source: "curseforge", projectType: "modpack", ref: "123" });
     const p = uploaded("server.properties")[0];
     expect(p.data).toContain("server-port=25677");
     expect(p.data).toContain("max-players=20");
