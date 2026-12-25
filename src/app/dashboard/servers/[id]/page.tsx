@@ -11,6 +11,7 @@ import { scheduleOffset } from "@/lib/scheduler";
 import { openHoldTicket } from "@/lib/lifecycle";
 import { customerNodeLabel, viewerProvisioner } from "@/lib/customer-safe";
 import { cloudflareConfigured } from "@/lib/dns";
+import { getLocale } from "@/lib/i18n";
 import { ServerPanel } from "@/components/panel/server-panel";
 
 export const metadata: Metadata = { title: "Server control" };
@@ -44,6 +45,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
   const maskOwner = staffView && user.role !== "ADMIN";
   return (
     <ServerPanel
+      lang={await getLocale()}
       backHref={staffView ? "/admin/servers" : "/dashboard"}
       backLabel={staffView ? "Back to Admin servers" : "Back to My Services"}
       server={{

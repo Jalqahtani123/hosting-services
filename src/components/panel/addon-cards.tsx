@@ -8,10 +8,11 @@ import { envBadge, formatDownloads, formatUpdated, type AddonProject } from "@/l
 import type { AddonVersion } from "@/lib/modrinth";
 import { listAddonVersionsAction, toggleAddon } from "@/actions/tools";
 import type { SourceProject } from "@/lib/addon-sources";
+import { translate, type Lang } from "@/lib/i18n-dict";
 
 /** A rich project card: icon, title + author, compatibility and installed pills, two-line description, stats and the action footer. */
 export function AddonCard({
-  serverId, project, loader, mcVersion, installed, busy, onInstall, onUninstall, kind, installedFile, onToggled, installLabel = "Install",
+  serverId, project, loader, mcVersion, installed, busy, onInstall, onUninstall, kind, installedFile, onToggled, installLabel = "Install", lang = "en",
 }: {
   serverId: string;
   project: AddonProject | SourceProject;
@@ -26,6 +27,7 @@ export function AddonCard({
   installedFile?: { path: string; enabled: boolean };
   onToggled?: () => void;
   installLabel?: string;
+  lang?: Lang;
 }) {
   const source = "source" in project ? project.source : null;
   const projectType = "projectType" in project ? project.projectType : null;
@@ -98,11 +100,12 @@ export function AddonCard({
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Uninstall
           </button>
         ) : (
-          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" ? "A backup is taken before the modpack is installed" : undefined}>
-            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {installLabel}
+          <button className="btn-sm ms-auto inline-flex items-center gap-1.5 rounded-lg bg-accent-primary px-3 font-semibold text-accent-text transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60" disabled={busy} onClick={() => onInstall(versionId || undefined)} data-testid="addon-install" title={projectType === "modpack" && !busy ? translate(lang, "modpack.tip") : undefined}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {busy && projectType === "modpack" ? translate(lang, "modpack.installing") + "…" : installLabel}
           </button>
         )}
       </div>
+      {busy && projectType === "modpack" && <p className="text-xs text-accent-fg" role="status" data-testid="modpack-busy">{translate(lang, "modpack.busy")}</p>}
       {preview && (
         <AddonPreview
           project={project}

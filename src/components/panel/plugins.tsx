@@ -16,11 +16,12 @@ import { addonTabLabel, type SourceProject } from "@/lib/addon-sources";
 import { uploadWithProgress } from "@/lib/upload-client";
 import { formatBytes } from "@/lib/utils";
 import { AddonCard } from "./addon-cards";
+import type { Lang } from "@/lib/i18n-dict";
 import { AddonGrid } from "./addon-grid";
 import { DropZone, ProgressBar } from "./drop-zone";
 import { PanelCard, ToolHeader } from "./tool-header";
 
-export function PluginsTool({ serverId, software, version }: { serverId: string; software: string; version: string }) {
+export function PluginsTool({ serverId, software, version, lang = "en" }: { serverId: string; software: string; version: string; lang?: Lang }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
   const toast = useToast();
@@ -93,6 +94,7 @@ export function PluginsTool({ serverId, software, version }: { serverId: string;
         kind={modded ? "mod" : "plugin"}
         installed={!!file}
         installedFile={file}
+        lang={lang}
         onToggled={() => void load()}
         busy={installing === p.slug}
         onInstall={(v) => void install(p, v)}

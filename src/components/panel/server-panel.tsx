@@ -31,6 +31,7 @@ import { MotdStudioTool } from "./motd-studio";
 import { PlayerManagerTool } from "./player-manager";
 import { ServerIconTool } from "./server-icon";
 import { PluginsTool } from "./plugins";
+import type { Lang } from "@/lib/i18n-dict";
 import { ResourcePackTool } from "./resource-pack";
 import { BedrockTool } from "./bedrock";
 import { ToolHeader } from "./tool-header";
@@ -44,7 +45,7 @@ import { useFocusTrap } from "../ui/primitives";
 import { AppScopeProvider } from "../ui/app-scope";
 import { SkipLink } from "../skip-link";
 
-type Props = CtrlProps & { backHref: string; backLabel: string };
+type Props = CtrlProps & { backHref: string; backLabel: string; lang?: Lang };
 
 function Panel(props: Props) {
   const { server, perms } = props;
@@ -215,7 +216,7 @@ function Panel(props: Props) {
                 {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
                 {tool === "icon" && <ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
                 {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} />}
-                {tool === "plugins" && <PluginsTool serverId={server.id} software={server.software} version={server.version} />}
+                {tool === "plugins" && <PluginsTool lang={props.lang} serverId={server.id} software={server.software} version={server.version} />}
                 {tool === "bedrock" && <BedrockTool server={server} canEdit={perms.properties} />}
                 {tool === "backups" && (
                   <>
