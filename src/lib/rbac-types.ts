@@ -14,7 +14,7 @@ export interface StaffPermissionSet {
   canViewCustomerEmail: boolean;
   canViewWalletBalances: boolean;
   canViewServerIpAndSftp: boolean;
-  // Group 2: Support & Top-Up Desk
+  // Group 2: Support & top-up desk
   canViewTickets: boolean;
   canReplyTickets: boolean;
   /** Open new tickets from their own account (legacy stored staff without the key inherit true) */

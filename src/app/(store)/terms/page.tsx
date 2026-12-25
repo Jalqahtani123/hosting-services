@@ -26,7 +26,7 @@ export default async function TermsPage() {
       <PolicySection title="2. Wallet and payments">
         <p>Prices are in {s.currency} (QAR). You add money to your {name} wallet by opening a website ticket or a Discord ticket, and your balance is credited once our staff confirm the payment. We never see or store your full card number.</p>
         <p>Wallet balance is store credit for {name} services. It is not a bank account, it earns nothing, and it cannot be transferred to another customer or withdrawn as cash except as described in the <a href="/refunds" className="text-brand hover:underline">Refund Policy</a>.</p>
-        <p>If you were charged but your balance did not change, open a Support Ticket with your payment reference, the exact amount and time, the payment method, a screenshot of the receipt and your account email. We check every claim against the payment provider before crediting it.</p>
+        <p>If you were charged but your balance did not change, open a support ticket with your payment reference, the exact amount and time, the payment method, a screenshot of the receipt and your account email. We check every claim against the payment provider before crediting it.</p>
       </PolicySection>
 
       <PolicySection title="3. Servers and billing">
@@ -64,7 +64,7 @@ export default async function TermsPage() {
       </PolicySection>
 
       <PolicySection title="9. Law and contact">
-        <p>These terms are governed by the laws of the State of Qatar. For any question, open a Support Ticket from your dashboard{s.discordInviteUrl ? <> or ask in our <a href={s.discordInviteUrl} className="text-brand hover:underline" target="_blank" rel="noreferrer">Discord</a></> : null}.</p>
+        <p>These terms are governed by the laws of the State of Qatar. For any question, open a support ticket from your dashboard{s.discordInviteUrl ? <> or ask in our <a href={s.discordInviteUrl} className="text-brand hover:underline" target="_blank" rel="noreferrer">Discord</a></> : null}.</p>
         <p>{name} is not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang AB.</p>
       </PolicySection>
     </PolicyPage>

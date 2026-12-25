@@ -9,7 +9,7 @@ export function WalletTopUpButton({ config, initialAmount }: { config: TopUpConf
   return (
     <>
       <button className="btn-primary min-h-11 w-full sm:w-auto" onClick={() => setOpen(true)}>
-        <Plus className="h-4 w-4" /> Add Funds / Top Up
+        <Plus className="h-4 w-4" /> Add funds / Top up
       </button>
       <TopUpModal open={open} onClose={() => setOpen(false)} config={config} initialAmount={initialAmount} />
     </>

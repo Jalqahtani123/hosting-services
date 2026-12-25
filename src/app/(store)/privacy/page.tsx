@@ -52,12 +52,12 @@ export default async function PrivacyPage() {
       </PolicySection>
 
       <PolicySection title="Your choices">
-        <p>You can see and change your details in your account page, revoke signed-in devices, turn on two-factor sign-in, and ask us to delete your account. For anything else, such as a copy of your data, open a Support Ticket.</p>
+        <p>You can see and change your details in your account page, revoke signed-in devices, turn on two-factor sign-in, and ask us to delete your account. For anything else, such as a copy of your data, open a support ticket.</p>
         <p>We use cookies only to keep you signed in and remember your language. There are no advertising trackers.</p>
       </PolicySection>
 
       <PolicySection title="Contact">
-        <p>Open a Support Ticket from your dashboard{s.discordInviteUrl ? <> or ask in our <a href={s.discordInviteUrl} className="text-brand hover:underline" target="_blank" rel="noreferrer">Discord</a></> : null}. We may update this page and will change the date above when we do.</p>
+        <p>Open a support ticket from your dashboard{s.discordInviteUrl ? <> or ask in our <a href={s.discordInviteUrl} className="text-brand hover:underline" target="_blank" rel="noreferrer">Discord</a></> : null}. We may update this page and will change the date above when we do.</p>
       </PolicySection>
     </PolicyPage>
   );

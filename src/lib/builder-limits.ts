@@ -1,5 +1,5 @@
 /**
- * Custom Server Builder limits and quotes (pure, client-safe). Shared by the storefront, the admin preview and checkout.
+ * Custom server builder limits and quotes (pure, client-safe). Shared by the storefront, the admin preview and checkout.
  *
  * RAM is the billed base (pricePerGbQar). vCPU, NVMe, player slots and backups follow RAM and are included unless the
  * formula prices an extra unit. Extras (extra vCPU, disk, ports, backups, databases, player slots) are optional: each has a

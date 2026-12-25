@@ -200,11 +200,11 @@ const card = (overrides: Record<number, unknown> = {}) => {
 const DISCORD_STRINGS = [/Discord/i, /topup-copy/, /topup-verification-note/, /topup-open-discord-ticket/, /topup-ticket-link/];
 
 describe("top-up card flow rule (rendered)", () => {
-  it("pre-submit website ticket: header, intro and hint never mention Discord; Website Ticket wording", () => {
+  it("pre-submit website ticket: header, intro and hint never mention Discord; website ticket wording", () => {
     const out = card();
     expect(out).toContain("Website ticket");
-    expect(out).toContain("open a Website Ticket with your Order Code");
-    expect(out).toContain("in your Website Ticket");
+    expect(out).toContain("open a website ticket with your Order Code");
+    expect(out).toContain("in your website ticket");
     // The method toggle legitimately offers the Discord choice; everything else must be Discord-free.
     expect(out.replace(/<button[^>]*topup-method-DISCORD_TICKET[^>]*>.*?<\/button>/, "")).not.toMatch(/Discord/i);
   });
@@ -243,9 +243,9 @@ describe("top-up card flow rule (rendered)", () => {
   it("post-submit intro with an open ticket has no Order Code instruction and no Discord wording; ticket-null fallback keeps the old wording", () => {
     const open = card({ 3: { ...created("BANK_TRANSFER"), ticket: TICKET42 }, 5: "website", 6: TICKET42 });
     expect(open).toContain("Your request is sent and your ticket is open.");
-    expect(open).not.toContain("then open a Website Ticket with your Order Code");
+    expect(open).not.toContain("then open a website ticket with your Order Code");
     expect(open).not.toMatch(/Discord/i);
-    expect(card({ 3: created("BANK_TRANSFER") })).toContain("open a Website Ticket with your Order Code");
+    expect(card({ 3: created("BANK_TRANSFER") })).toContain("open a website ticket with your Order Code");
   });
   it("fallback (ticket null) still offers the Open Website Ticket button", () => {
     const out = card({ 3: created("BANK_TRANSFER") });
