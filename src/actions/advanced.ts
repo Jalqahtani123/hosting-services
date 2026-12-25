@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireStaff, requireUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { requirePermission } from "@/lib/rbac";
 import { assertServerPerm, getServerAccess } from "@/lib/access";
 import { assertServerInScope } from "@/lib/staff-scope";

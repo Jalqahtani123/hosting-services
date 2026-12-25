@@ -36,7 +36,7 @@ export function RamSlider({
   const track = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const every = Math.max(1, Math.ceil(stops.length / 9));
-  const labelled = stops.filter((s, i) => i % every === 0 || i === stops.length - 1);
+  const labelled = stops.filter((_, i) => i % every === 0 || i === stops.length - 1);
 
   const set = (gb: number) => !disabled && onChange(clampRam(gb, cfg, available));
   const fromPointer = (e: PointerEvent) => {

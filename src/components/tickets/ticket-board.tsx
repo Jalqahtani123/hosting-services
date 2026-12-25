@@ -102,7 +102,7 @@ export function TicketBoard({ tickets, currency, canReply, basePath }: { tickets
   );
 }
 
-function CardBody({ t, currency, basePath }: { t: DeskTicket; currency: string; basePath: string }) {
+function CardBody({ t, basePath }: { t: DeskTicket; currency: string; basePath: string }) {
   return (
     <Link href={`${basePath}?ticket=${t.id}`} className="block min-w-0 rounded-lg border border-text-primary/[0.08] bg-text-primary/[0.04] p-2.5 transition-colors duration-150 hover:bg-text-primary/[0.07]" data-testid={`ticket-card-${t.id}`}>
       <div className="flex items-center gap-1.5 text-sm font-medium text-text-primary">

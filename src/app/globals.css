@@ -298,9 +298,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
 .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-.prose-panel p { margin: 0.4rem 0; }
-.prose-panel strong { color: var(--text-primary); }
-
 /* ── Motion: opacity-led, short, respecting reduced motion ── */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tab-in-fwd { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -421,11 +418,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-primary
 }
 .btn-sand-ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: rgba(217, 164, 65, 0.20); border-color: var(--gold-edge-bright); }
 .btn-sand[aria-disabled="true"], .btn-sand-ghost[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
-}
-
-.glass-pill {
-  border-radius: var(--radius-control);
-  background: var(--bg-elevated);
 }
 
 /* Subtle hover: border brightens, nothing moves */

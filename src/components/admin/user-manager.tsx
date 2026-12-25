@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Crown, Eye, EyeOff, KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck, Trash2 } from "lucide-react";
+import { Crown, Eye, EyeOff, KeyRound, Loader2, Minus, Plus, Search, ShieldCheck, UserX, UserCheck } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
-import { useConfirm, usePrompt } from "@/components/ui/confirm-dialog";
-import { DELETION_REASON_MIN } from "@/lib/account-deletion";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Drawer, Field, Tabs, CopyButton } from "@/components/ui/primitives";
 import { StatusBadge } from "@/components/ui/status";
 import { AccountDeletionCard } from "./account-deletion-card";
-import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, deleteUserPermanentlyAction, type UserDetail } from "@/actions/admin/users";
+import { adminAdjustWallet, adminResetPassword, adminUpdateProfile, getUserDetail, setUserLimits, updateUserRoleAction, setUserStatus, setStaffActiveAction, updateStaffPermissionsAction, type UserDetail } from "@/actions/admin/users";
 import { OptimisticToggle } from "@/components/ui/optimistic-toggle";
 import { PermissionMatrix } from "@/components/admin/permission-matrix";
 import { CreateStaffButton } from "@/components/admin/staff-create";
@@ -112,7 +111,6 @@ export function UserManager({ isAdmin, viewerId, canInspect, currency, users, to
 function UserDrawer({ userId, isAdmin, canInspect, isSelf, currency, onDeleted }: { userId: string; isAdmin: boolean; canInspect: boolean; isSelf: boolean; currency: string; onDeleted: () => void }) {
   const { run, pending } = useAction();
   const confirm = useConfirm();
-  const prompt = usePrompt();
   const [u, setU] = useState<UserDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"wallet" | "account" | "profile">("wallet");

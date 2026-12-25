@@ -8,7 +8,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { BASE, prisma } from "./fixtures";
 import { test } from "./fixtures";
 import { postSkipCashWebhook, postStripeWebhook } from "./harness/webhooks";
-import { CF_URL, DOCKER_URL, expectNoOverflow, expectNoOverlap, fakeContainers, fakeRecords, fakeStripeSessions, serverDir, slp, SERVERS_DIR } from "./qa-helpers";
+import { expectNoOverflow, expectNoOverlap, fakeContainers, fakeRecords, fakeStripeSessions, serverDir, slp, SERVERS_DIR } from "./qa-helpers";
 
 void base;
 test.describe.configure({ mode: "serial" });

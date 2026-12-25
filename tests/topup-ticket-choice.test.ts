@@ -301,7 +301,6 @@ const contrast = (a: Rgb, b: Rgb) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const TEXT = rgb("#f5f5f7");
 
 describe("gold button contrast", () => {
   const card0 = rgb("#11151b");
