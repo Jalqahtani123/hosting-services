@@ -33,6 +33,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
     prisma.server.findMany({
       where: {
         status: { notIn: ["TERMINATED", "ARCHIVED"] },
+        billingState: { not: "DELETED" },
         OR: [{ ownerId: user.id }, { subUsers: { some: { OR: [{ userId: user.id }, { email: user.email }] } } }, ...(isStaff(user) ? [{ id }] : [])],
       },
       select: { id: true, name: true, status: true },

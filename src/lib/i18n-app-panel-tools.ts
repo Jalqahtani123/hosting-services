@@ -803,4 +803,9 @@ export const APP_PANEL_TOOLS_DICT: Record<string, Entry> = {
   "msg.tools.restartIn": { en: "Restarting in {n} seconds, players are being warned in game", ar: "إعادة التشغيل بعد {n} ث، ويُحذَّر اللاعبون داخل اللعبة" },
   "msg.tools.imported": { en: "Imported {name}", ar: "تم استيراد {name}" },
   "msg.tools.importedExtracted": { en: "Imported {name} and extracted it", ar: "تم استيراد {name} وفك ضغطه" },
+  // add-on cards
+  "panel.tools.addons.builtFor": { en: "Built for this server's software and Minecraft version", ar: "مبني لبرنامج هذا السيرفر ونسخة ماينكرافت" },
+  "panel.tools.addons.latestFor": { en: "Latest for {mcVersion}", ar: "الأحدث لنسخة {mcVersion}" },
+  "panel.tools.addons.loadingVersions": { en: "Loading versions…", ar: "جارٍ تحميل الإصدارات…" },
+  "panel.tools.addons.versionOf": { en: "Version of {title}", ar: "إصدار {title}" },
 };
