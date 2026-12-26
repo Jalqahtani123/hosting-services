@@ -970,6 +970,7 @@ describe("console error explainer: version mismatch, corrupt chunks, port echo, 
     const nasty = ["Mod '" + "a".repeat(1500), "requires version " + "1".repeat(1900), "Mod " + " ".repeat(1900) + "requires minecraft", "requires version 1 " + "1 ".repeat(900), "Plugin " + "a ".repeat(900) + "is not compatible", "[a] ".repeat(480), "password\"".repeat(250), "\"".repeat(1990), "a-".repeat(990) + "=", "Bearer ".repeat(280), "token".repeat(380), "x-api-key".repeat(200), "file:".repeat(380), "eyJ" + "a.".repeat(900), "A".repeat(26) + "." + "B".repeat(6) + "." + "C".repeat(26) + "-".repeat(1500), "Failed to load chunk" + "-x".repeat(900), "Could not load '" + "/a".repeat(900), "r." + "1.".repeat(900) + "mca", ":" + "1".repeat(1900)];
     const t = Date.now();
     diagnoseLog(Array.from({ length: 300 }, (_, i) => nasty[i % nasty.length]));
-    expect(Date.now() - t).toBeLessThan(2000);
+    // generous ceiling for slow CI runners; a quadratic matcher takes many seconds here
+    expect(Date.now() - t).toBeLessThan(5000);
   });
 });

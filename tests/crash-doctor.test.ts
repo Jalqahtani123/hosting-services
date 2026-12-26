@@ -14,6 +14,32 @@ import { DiagnoseCard } from "@/components/panel/diagnose-card";
 vi.mock("@/actions/tools", () => ({ acceptEula: async () => ({ ok: true }), setJavaVersion: async () => ({ ok: true }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 
+/**
+ * Timing checks must not fail on a slow or noisy CI runner, but must still catch a quadratic pattern (the original bugs took 5 to 90 s).
+ * So: warm up, take the best of 3 runs, and (1) compare the same input at 500 and 2000 characters per line, where linear work grows about 4x
+ * and quadratic about 16x (the small time has a 50 ms floor so a tiny baseline can't make the ratio noisy), and (2) keep a generous absolute
+ * ceiling that is still far below the old pathological times.
+ */
+const CEILING_MS = 5000;
+const bestMs = (run: () => void, runs = 3): number => {
+  run();
+  let best = Infinity;
+  for (let i = 0; i < runs; i++) {
+    const t = performance.now();
+    run();
+    best = Math.min(best, performance.now() - t);
+  }
+  return best;
+};
+function expectLinearInLineLength(label: string, lineOf: (chars: number) => string, run: (lines: string[]) => void, count = 1000): void {
+  const small = Array.from({ length: count }, () => lineOf(500));
+  const big = Array.from({ length: count }, () => lineOf(2000));
+  const tSmall = bestMs(() => run(small));
+  const tBig = bestMs(() => run(big));
+  expect(tBig, `${label}: ${tBig.toFixed(0)} ms`).toBeLessThan(CEILING_MS);
+  expect(tBig / Math.max(tSmall, 50), `${label}: ${tSmall.toFixed(0)} ms -> ${tBig.toFixed(0)} ms for 4x longer lines`).toBeLessThan(10);
+}
+
 const DIR = "tests/fixtures/logs";
 const fixture = (name: string) => readFileSync(`${DIR}/${name}.txt`, "utf8").split("\n");
 const ids = (d: Diagnosis[]) => d.map((x) => x.id);
@@ -213,7 +239,7 @@ describe("crash doctor: customer safety and robustness", () => {
     const lines = Array.from({ length: 4000 }, (_, i) => evil[i % evil.length]);
     const t = performance.now();
     const found = diagnoseLog(lines);
-    expect(performance.now() - t).toBeLessThan(4000);
+    expect(performance.now() - t).toBeLessThan(CEILING_MS);
     expect(Array.isArray(found)).toBe(true);
     expectNoLeak(found);
     expect(() => diagnoseLog([null as unknown as string, undefined as unknown as string, 5 as unknown as string])).not.toThrow();
@@ -391,36 +417,28 @@ describe("crash doctor: adversarial performance (no quadratic patterns)", () => 
         for (const l of lines) cleanLine(l);
         buildCrashDetail(lines, lines[0]);
         const ms = performance.now() - t;
-        if (ms > 200) slow.push(`${JSON.stringify(p)} x ${JSON.stringify(f)}: ${ms.toFixed(0)}ms`);
+        // generous: a quadratic case takes seconds here, a slow CI runner only a few times longer than a laptop
+        if (ms > 2000) slow.push(`${JSON.stringify(p)} x ${JSON.stringify(f)}: ${ms.toFixed(0)}ms`);
       }
     }
     expect(slow).toEqual([]);
   }, 120_000);
 
-  it("regression: config and lag prefixes with 'a-a.' x 3000 lines (was 90 s)", () => {
+  it("regression: config and lag prefixes with 'a-a.' are linear in line length (was 90 s per 3000 lines)", () => {
     for (const p of ["[ERROR] Failed to load config ", "Cannot load plugins/a/config.yml ", "YAMLException ", "Can't keep up! Is the server overloaded? Running "]) {
-      const lines = Array.from({ length: 3000 }, () => lineOf(p, "a-a."));
-      const t = performance.now();
-      diagnoseLog(lines);
-      buildCrashDetail(lines, null);
-      expect(performance.now() - t, p).toBeLessThan(1000);
+      expectLinearInLineLength(p, (n) => lineOf(p, "a-a.").slice(0, n), (lines) => {
+        diagnoseLog(lines);
+        buildCrashDetail(lines, null);
+      });
     }
   });
 
-  it("regression: 'requires' + 300 spaces x 3000 lines (was ~5 s)", () => {
-    const lines = Array.from({ length: 3000 }, () => `requires${" ".repeat(300)}`);
-    let t = performance.now();
-    diagnoseLog(lines);
-    expect(performance.now() - t).toBeLessThan(500);
-    t = performance.now();
-    buildCrashDetail(lines, null);
-    expect(performance.now() - t).toBeLessThan(500);
+  it("regression: 'requires' + spaces is linear in line length (was ~5 s per 3000 lines)", () => {
+    expectLinearInLineLength("requires", (n) => `requires${" ".repeat(n - 8)}`, (lines) => void diagnoseLog(lines));
+    expectLinearInLineLength("requires/buildCrashDetail", (n) => `requires${" ".repeat(n - 8)}`, (lines) => void buildCrashDetail(lines, null));
   });
-  it("regression: repeated Mod ID quote is not quadratic", () => {
-    const lines = Array.from({ length: 3000 }, () => lineOf("Mod ID: '", "REP"));
-    const t = performance.now();
-    diagnoseLog(lines);
-    expect(performance.now() - t).toBeLessThan(800);
+  it("regression: repeated Mod ID quote is linear in line length", () => {
+    expectLinearInLineLength("Mod ID: '", (n) => lineOf("Mod ID: '", "REP").slice(0, n), (lines) => void diagnoseLog(lines));
   });
 });
 
@@ -643,9 +661,6 @@ describe("crash doctor: EULA on Forge, NeoForge and Fabric layouts", () => {
     ]) expect(diagnoseLog([l]), l).toEqual([]);
   });
   it("the logger-tag strip stays linear on hostile lines", () => {
-    const lines = Array.from({ length: 3000 }, () => `[12:00:00] [Server thread/INFO]${" [a]".repeat(480)}`);
-    const t = performance.now();
-    diagnoseLog(lines);
-    expect(performance.now() - t).toBeLessThan(500);
+    expectLinearInLineLength("logger tags", (n) => `[12:00:00] [Server thread/INFO]${" [a]".repeat(Math.floor((n - 30) / 4))}`, (lines) => void diagnoseLog(lines));
   });
 });
