@@ -60,7 +60,7 @@ export function AddonCard({
             {source && (
               <span className="badge border border-border-subtle bg-bg-elevated text-text-primary" data-testid="addon-source">{source === "modrinth" ? "Modrinth" : "CurseForge"}</span>
             )}
-            <span className="badge border border-border-subtle bg-bg-elevated text-accent-fg" title="Built for this server's software and Minecraft version">{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
+            <span className="badge border border-border-subtle bg-bg-elevated text-accent-fg" title={t("panel.tools.addons.builtFor")}>{projectType === "resourcepack" ? `Minecraft ${mcVersion}` : `${loader} · ${mcVersion}`}</span>
             {env && (
               <span className={`badge border ${env.tone === "server" ? "border-accent-primary/30 bg-accent-muted text-accent-fg" : "border-border-strong bg-bg-elevated text-text-secondary"}`} title={env.hint} data-testid="addon-env">{env.label}</span>
             )}
@@ -77,15 +77,15 @@ export function AddonCard({
         {!installed && versionsOk && (
           <select
             className="input !w-auto min-w-0 max-w-full flex-1 !py-1.5 text-sm"
-            aria-label={`Version of ${project.title}`}
+            aria-label={t("panel.tools.addons.versionOf", { title: project.title })}
             value={versionId}
             disabled={busy}
             onFocus={() => void loadVersions()}
             onMouseDown={() => void loadVersions()}
             onChange={(e) => setVersionId(e.target.value)}
           >
-            <option value="">Latest for {mcVersion}</option>
-            {loading && <option disabled>Loading versions…</option>}
+            <option value="">{t("panel.tools.addons.latestFor", { mcVersion })}</option>
+            {loading && <option disabled>{t("panel.tools.addons.loadingVersions")}</option>}
             {versions?.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
           </select>
         )}

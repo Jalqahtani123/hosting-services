@@ -1,3 +1,4 @@
+import { normalizeSearch } from "./search-normalize";
 import type { PermissionKey, StaffPermissionSet } from "./rbac-types";
 
 /** Pure helpers behind the global Ctrl+K palette (ranking, grouping, role-filtered navigation, recents). */
@@ -8,10 +9,10 @@ export type PaletteItem = { id: string; kind: PaletteKind; label: string; sub?: 
 export const KIND_LABEL: Record<PaletteKind, string> = { page: "Pages", server: "Servers", ticket: "Tickets", mode: "Network modes", user: "Users" };
 export const KIND_ORDER: PaletteKind[] = ["page", "server", "ticket", "mode", "user"];
 
-/** 0 = no match. Higher is better: exact > prefix > word-prefix > substring > in-order subsequence. */
+/** 0 = no match. Higher is better: exact > prefix > word-prefix > substring > in-order subsequence. Both sides are folded first (case, diacritics, alef/hamza, teh marbuta, Arabic-Indic digits). */
 export function fuzzyScore(query: string, text: string): number {
-  const q = query.trim().toLowerCase();
-  const t = text.toLowerCase();
+  const q = normalizeSearch(query);
+  const t = normalizeSearch(text);
   if (!q) return 1;
   if (!t) return 0;
   if (t === q) return 100;
@@ -72,11 +73,11 @@ export function pushRecent(list: PaletteItem[], item: PaletteItem, max = 6): Pal
 export type NavEntry = { href: string; label: string; keywords: string; anyOf?: PermissionKey[]; adminOnly?: boolean };
 
 export const DASHBOARD_PAGES: NavEntry[] = [
-  { href: "/dashboard", label: "Overview", keywords: "dashboard home my servers" },
-  { href: "/configure", label: "Deploy server", keywords: "new order buy create" },
-  { href: "/dashboard/wallet", label: "Wallet", keywords: "balance top up credit referral transactions" },
-  { href: "/dashboard/support", label: "Support", keywords: "tickets help contact" },
-  { href: "/dashboard/account", label: "Account", keywords: "profile password security 2fa settings" },
+  { href: "/dashboard", label: "Overview", keywords: "dashboard home my servers الرئيسية لوحة التحكم سيرفراتي" },
+  { href: "/configure", label: "Deploy server", keywords: "new order buy create شراء طلب جديد انشاء سيرفر" },
+  { href: "/dashboard/wallet", label: "Wallet", keywords: "balance top up credit referral transactions المحفظة رصيد شحن معاملات" },
+  { href: "/dashboard/support", label: "Support", keywords: "tickets help contact الدعم تذاكر مساعدة تواصل" },
+  { href: "/dashboard/account", label: "Account", keywords: "profile password security 2fa settings الحساب الملف الشخصي كلمة المرور الامان الاعدادات" },
 ];
 
 /** Mirrors the admin sidebar rules in src/app/admin/layout.tsx: ADMIN sees all, STAFF sees entries whose `anyOf` permission is granted (no `anyOf` = every staff member), adminOnly entries are ADMIN only. */

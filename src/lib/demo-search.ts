@@ -2,6 +2,7 @@
  * Pure search model for the /demo command palette and the file-manager filter. No clock, no random source, no storage:
  * the same inputs always give the same ordered result. Matching ignores case and diacritics (Arabic marks included).
  */
+import { normalizeText } from "./search-normalize";
 import { ROOT, baseName, parentOf, type DemoFs } from "./demo-fs";
 
 export type SearchKind = "tab" | "action" | "folder" | "file";
@@ -23,17 +24,7 @@ export type SearchItem = {
 
 export const MAX_SEARCH_RESULTS = 8;
 
-/** Lower case, no combining marks, no Arabic tatweel, one alef form and one yeh form (heh / teh marbuta are left as typed), single spaces. */
-export function normalizeText(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u0640]/g, "")
-    .replace(/[\u0622\u0623\u0625]/g, "\u0627")
-    .replace(/\u0649/g, "\u064a")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { normalizeText };
 
 const words = (s: string) => s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 

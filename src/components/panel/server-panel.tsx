@@ -161,6 +161,10 @@ function Panel(props: Props) {
             isOwner={perms.owner}
             welcome={params.get("welcome") === "1"}
             onMenu={() => setRailOpen(true)}
+            onSearch={() => {
+              setRailOpen(false);
+              setPaletteOpen(true);
+            }}
             onTool={locks.bedrock ? undefined : pick}
           />
           <ToolTabs tool={tool} locks={locks} onPick={pick} tools={tools} />
@@ -255,7 +259,7 @@ function Panel(props: Props) {
         </div>
       </div>
       <GlobalChrome canAdmin={perms.staff} palette={false} />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} tools={tools} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onPick={pick} locks={locks} tools={tools} serverId={server.id} status={status} canPower={perms.power && !locks.console} servers={props.servers} />
     </div>
     </AppScopeProvider>
   );
