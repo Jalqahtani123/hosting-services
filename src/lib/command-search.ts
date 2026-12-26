@@ -132,7 +132,7 @@ const SEGMENT_LABEL: Record<string, string> = {
 };
 export const TOOL_CRUMB: Record<string, string> = {
   console: "Console", files: "Files", versions: "Versions", world: "World", properties: "Properties", motd: "MOTD", players: "Players",
-  icon: "Icon", plugins: "Plugins", bedrock: "Bedrock", backups: "Backups", java: "Java", schedules: "Schedules", profiler: "Profiler", activity: "Activity", users: "Sub-users", billing: "Billing",
+  icon: "Icon", plugins: "Plugins", bedrock: "Bedrock", backups: "Backups", java: "Java", schedules: "Schedules", resources: "Resources", profiler: "Profiler", activity: "Activity", users: "Sub-users", billing: "Billing",
 };
 /** Keys of the built-in crumb labels (each has a `crumb.*` dictionary entry). */
 export const SEGMENT_LABEL_KEYS = Object.keys(SEGMENT_LABEL);

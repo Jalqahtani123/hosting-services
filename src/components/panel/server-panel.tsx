@@ -23,6 +23,8 @@ import { GraceBanner } from "./grace-banner";
 import { isProxy } from "@/lib/minecraft";
 import { ConsolePro } from "./console-pro";
 import { LiveResources } from "./resources";
+import { ResourceGraphs } from "./resource-graphs";
+import { LagWarning } from "./lag-warning";
 import { VersionsTool } from "./versions";
 import { ProxySetupTool } from "./proxy-setup";
 import { JavaRuntimeTool } from "./java-runtime";
@@ -66,6 +68,7 @@ function Panel(props: Props) {
   const status = server.status === "SUSPENDED" ? "SUSPENDED" : latest?.status ?? server.status;
   const live = { ...server, status };
 
+  const lagLimits = useMemo(() => ({ cpuCores: server.cpuCores, ramMb: server.ramGb * 1024, diskMb: server.storageGb * 1024 }), [server.cpuCores, server.ramGb, server.storageGb]);
   const tools = useMemo(() => toolsFor(server.software), [server.software]);
   const locks = useMemo(() => Object.fromEntries(TOOLS.map((t) => [t.id, toolLock(t.id, live, perms)])) as Record<ToolId, string | null>, [live, perms]);
   const requested = params.get("tool") as ToolId | null;
@@ -183,6 +186,9 @@ function Panel(props: Props) {
                 <AlertTriangle className="h-4 w-4" /> {t("panel.suspended")}{server.suspendedReason ? <>: <bdi>{server.suspendedReason}</bdi></> : ""}. {t("panel.contactSupport")}
               </p>
             )}
+            {tool !== "profiler" && (
+              <LagWarning key={server.id} serverId={server.id} history={history} limits={lagLimits} onProfiler={locks.profiler ? undefined : () => pick("profiler")} />
+            )}
             {server.startupDirty && status !== "SUSPENDED" && status !== "STOPPED" && (
               <p className="rounded-xl border border-status-pending/30 bg-status-pending/10 px-4 py-2 text-sm text-status-pending">{t("panel.dirty")}</p>
             )}
@@ -194,7 +200,7 @@ function Panel(props: Props) {
                   <>
                     {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
                     <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} onTool={pick} locks={locks} isProxy={isProxy(server.software)} />
-                    <LiveResources history={history} />
+                    <LiveResources history={history} onOpen={locks.resources ? undefined : () => pick("resources")} />
                   </>
                 )}
                 {tool === "files" && (
@@ -233,6 +239,7 @@ function Panel(props: Props) {
                     <ScheduleBuilder serverId={server.id} tasks={props.tasks} canEdit={perms.schedules && status !== "SUSPENDED"} />
                   </>
                 )}
+                {tool === "resources" && <ResourceGraphs server={server} history={history} running={status === "RUNNING"} liveError={error} />}
                 {tool === "profiler" && <LagProfilerTool server={server} history={history} onTool={(t) => pick(t as ToolId)} running={status === "RUNNING"} />}
                 {tool === "activity" && <ActivityFeedTool serverId={server.id} />}
                 {tool === "users" && (

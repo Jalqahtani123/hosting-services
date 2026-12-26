@@ -6,6 +6,7 @@ import { serverFolderName } from "./server-paths";
 import { moveFolderToArchive } from "./server-archive";
 import { craftyConfigured, deleteCraftyServer } from "./crafty";
 import { removeServerDns } from "./dns";
+import { clearTelemetryHistory } from "./telemetry-history";
 import { getProvisioner, usesLocalFiles, type ServerWithNode } from "./provisioner";
 
 export type RemovalReport = { serverId: string; name: string; deleted: boolean; errors: string[]; /** Where the data folder was parked (null when the server had none). */ archivedPath: string | null };
@@ -61,6 +62,7 @@ export async function removeServerForDeletion(server: Server): Promise<RemovalRe
   }
 
   try {
+    clearTelemetryHistory(server.id);
     await prisma.server.delete({ where: { id: server.id } });
     return { serverId: server.id, name: server.name, deleted: true, errors, archivedPath };
   } catch (err) {

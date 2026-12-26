@@ -7,6 +7,7 @@ import { notifyUser } from "./notify";
 import { notifyDiscord } from "./discord";
 import { audit } from "./audit";
 import type { Telemetry } from "./provisioner/types";
+import { recordTelemetry } from "./telemetry-history";
 
 const MAX_RESTARTS = 3;
 const WINDOW_MS = 10 * 60_000;
@@ -30,6 +31,7 @@ export async function runWatchdog(now = new Date()): Promise<Map<string, Telemet
       continue;
     }
     seen.set(s.id, t);
+    recordTelemetry(s.id, t);
     const justStarted = s.lastStartedAt && now.getTime() - s.lastStartedAt.getTime() < 90_000;
     const crashed = t.status === "CRASHED" || (t.status === "STOPPED" && !justStarted);
     if (!crashed) continue;

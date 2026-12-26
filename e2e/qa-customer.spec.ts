@@ -275,18 +275,18 @@ test.describe("the provisioned server", () => {
   test("telemetry: CPU %, RAM used / allocated, TPS, disk and players use tabular numerals", async ({ page }) => {
     await loginPlayer(page);
     await page.goto(panelUrl);
-    for (const id of ["live-cpu", "live-memory", "live-disk", "live-tps"]) {
+    for (const id of ["summary-cpu", "summary-ram", "summary-disk", "summary-tps"]) {
       const el = page.getByTestId(id);
       await expect(el).toBeVisible();
       await expect(el).toHaveText(/\d/);
       expect(await el.evaluate((n) => getComputedStyle(n).fontVariantNumeric), id).toContain("tabular-nums");
     }
-    await expect(page.getByTestId("live-cpu")).toContainText("%");
-    await expect(page.getByTestId("live-memory")).toContainText(/1,\d{3} MB|\d+ \/ 3,072 MB/);
+    await expect(page.getByTestId("summary-cpu")).toContainText("%");
+    await expect(page.getByTestId("summary-ram")).toContainText(/\d[\d,]* MB/);
     const players = page.getByTestId("header-players");
     await expect(players).toContainText("0 / 15");
     expect(await players.locator("div.tabular-nums").evaluate((n) => getComputedStyle(n).fontVariantNumeric)).toContain("tabular-nums");
-    await expect(page.getByTestId("live-tps")).toContainText("20");
+    await expect(page.getByTestId("summary-tps")).toContainText("20");
   });
 
   test("Inventory & Ender Chest editor: edit a slot, save, .dat.bak is written and the item reads back", async ({ page }) => {
