@@ -23,7 +23,7 @@ describe("the demo panel mirrors the real panel's tool list", () => {
   it("every real tool of a Paper server has a demo tab, in the same order, and nothing else", () => {
     expect(DEMO_SOFTWARE).toBe("PAPER");
     expect(DEMO_TAB_IDS).toEqual(real.map((t) => t.id));
-    expect(DEMO_TAB_IDS).toHaveLength(19);
+    expect(DEMO_TAB_IDS).toHaveLength(20);
     expect(DEMO_TAB_IDS).not.toContain("proxy"); // proxy-only tool
     for (const t of TOOLS) if (t.id !== "proxy") expect(DEMO_TAB_IDS, t.id).toContain(t.id);
   });

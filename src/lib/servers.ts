@@ -18,6 +18,7 @@ import { removeServerDns } from "./dns";
 import { validateSubdomain } from "./subdomain-rules";
 import { craftyConfigured } from "./crafty";
 import { notifyUser } from "./notify";
+import { clearTelemetryHistory, recordTelemetry } from "./telemetry-history";
 import { emptyTelemetry, getProvisioner, usesLocalFiles, type PowerAction, type ServerWithNode, type Telemetry } from "./provisioner";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -228,7 +229,9 @@ export async function serverTelemetry(serverId: string): Promise<Telemetry> {
   if (server.status !== "SUSPENDED" && t.status !== server.status && server.provisioner !== "EXTERNAL") {
     await prisma.server.update({ where: { id: serverId }, data: { status: t.status } });
   }
-  return server.status === "SUSPENDED" ? { ...t, status: "SUSPENDED" } : t;
+  const shown: Telemetry = server.status === "SUSPENDED" ? { ...t, status: "SUSPENDED" } : t;
+  recordTelemetry(serverId, shown);
+  return shown;
 }
 
 export async function sendCommand(serverId: string, command: string) {
@@ -268,6 +271,7 @@ export async function unsuspendServer(serverId: string) {
 /** Destroys the runtime, deletes local files and releases the port / subdomain. */
 export async function terminateServer(serverId: string) {
   const server = await loadServer(serverId);
+  clearTelemetryHistory(serverId);
   try {
     await getProvisioner(server.provisioner).destroy(server);
   } catch (err) {
@@ -294,6 +298,7 @@ export async function terminateServer(serverId: string) {
       dnsStatus: null,
     },
   });
+  clearTelemetryHistory(serverId); // again: a read that was in flight during the teardown must not leave history behind
   void syncDiscordRole(server.ownerId);
 }
 

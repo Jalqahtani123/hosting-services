@@ -144,6 +144,11 @@ describe("panel palette model", () => {
     expect(ids("qqqqq")).toEqual([]);
     expect(ids("")).toHaveLength(TOOLS.length);
   });
+  it("finds the Resources tool by English and Arabic words, and ranks its own name first", () => {
+    for (const q of ["graphs", "cpu", "memory", "ذاكرة", "موارد", "رسوم", "معالج", "تخزين"]) expect(ids(q), q).toContain("resources");
+    expect(ids("resour")[0]).toBe("resources");
+    expect(ids("graphs")[0]).toBe("resources");
+  });
   it("has Arabic aliases for every tool", () => {
     for (const id of TOOL_IDS) expect(TOOL_KEYWORDS_AR[id].trim(), id).not.toBe("");
   });

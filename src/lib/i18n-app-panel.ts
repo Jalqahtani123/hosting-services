@@ -44,7 +44,7 @@ export const APP_PANEL_DICT: Record<string, Entry> = {
   "panel.status.SUSPENDED": { en: "Suspended", ar: "موقوف" },
   // summary strip
   "panel.sum.players": { en: "Players", ar: "اللاعبون" },
-  "panel.sum.tpsHint": { en: "Ticks per second. 20 is perfect, below 15 players feel lag.", ar: "عدد الدورات في الثانية. 20 مثالي، وأقل من 15 يشعر اللاعبون بالتأخر." },
+  "panel.sum.tpsHint": { en: "Ticks per second. 20 is perfect, below 17 players feel lag.", ar: "عدد الدورات في الثانية. 20 مثالي، وأقل من 17 يشعر اللاعبون بالتأخر." },
   "panel.sum.tpsNote": { en: "20 = no lag", ar: "20 = بدون تأخر" },
   "panel.sum.of": { en: "of", ar: "من" },
   "panel.sum.uptime": { en: "Uptime", ar: "مدة التشغيل" },
@@ -120,7 +120,6 @@ export const APP_PANEL_DICT: Record<string, Entry> = {
   "panel.crash.dismiss": { en: "Dismiss crash notice", ar: "إخفاء تنبيه التعطل" },
   // network card
   "panel.net.title": { en: "Network traffic", ar: "حركة الشبكة" },
-  "panel.net.label": { en: "Network", ar: "الشبكة" },
   "panel.net.sub": { en: "in + out, live", ar: "الوارد + الصادر، مباشر" },
   // how to join
   "panel.join.title": { en: "How to join your server", ar: "كيف تنضم إلى سيرفرك" },

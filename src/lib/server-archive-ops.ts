@@ -1,5 +1,7 @@
 import "server-only";
 import { prisma } from "./prisma";
+
+import { clearTelemetryHistory } from "./telemetry-history";
 import { serversRoot } from "./paths";
 import { serverFolderName } from "./server-paths";
 import { PAYMENT_OVERDUE_REASON, moveFolderToArchive, planRestoreBilling, purgeArchivedFolder, restoreFolderFromArchive, type RestoreBillingChoice } from "./server-archive";
@@ -43,6 +45,7 @@ export async function archiveServer(serverId: string): Promise<ArchiveResult> {
   }
 
   await removeServerDns(server).catch((err) => warnings.push(`dns: ${err instanceof Error ? err.message : "failed"}`));
+  clearTelemetryHistory(serverId);
 
   await prisma.server.update({
     where: { id: serverId },
@@ -63,6 +66,7 @@ export async function archiveServer(serverId: string): Promise<ArchiveResult> {
       dnsError: null,
     },
   });
+  clearTelemetryHistory(serverId);
   return { archivedPath, warnings };
 }
 
@@ -138,6 +142,7 @@ export async function purgeArchivedServer(serverId: string): Promise<{ folderRem
   if (server.status !== "ARCHIVED") throw new Error("Only archived servers can be purged");
   let folderRemoved = false;
   if (server.archivedPath) folderRemoved = await purgeArchivedFolder(serversRoot(), server.archivedPath);
+  clearTelemetryHistory(serverId);
   await prisma.server.delete({ where: { id: serverId } });
   return { folderRemoved };
 }

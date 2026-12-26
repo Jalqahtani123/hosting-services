@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LogLine, Telemetry } from "@/lib/provisioner/types";
+import { createPoller } from "@/lib/telemetry-poller";
+import { appendSample, type HistoryRange, type HistoryResponse } from "@/lib/graph-math";
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
@@ -23,36 +25,101 @@ function sanitize(t: Telemetry): Telemetry {
   };
 }
 
-/** Polls telemetry and keeps a rolling history for the charts. */
-export function useTelemetry(serverId: string | null, intervalMs = 3000, keep = 40) {
-  const [history, setHistory] = useState<Telemetry[]>([]);
+const NO_SAMPLES: Telemetry[] = [];
+
+/** Samples kept in the browser: 200 at 3 s is the last 10 minutes. */
+export const LIVE_KEEP = 200;
+
+/**
+ * Polls telemetry and keeps a rolling window for the charts. One request at a time, paused while the tab is hidden
+ * (with an immediate refresh on return), and slower after failures (3 s, 6 s, 12 s ... up to 30 s).
+ */
+export function useTelemetry(serverId: string | null, intervalMs = 3000, keep = LIVE_KEEP) {
+  const [state, setState] = useState<{ id: string | null; list: Telemetry[] }>({ id: null, list: [] });
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!serverId) return;
-    setHistory([]);
-    let alive = true;
-    const tick = async () => {
-      try {
-        const res = await fetch(`/api/servers/${serverId}/telemetry`, { cache: "no-store" });
-        const json = await res.json();
-        if (!alive) return;
-        if (!res.ok) setError(json.error ?? "Live stats unavailable");
-        else {
+    setState({ id: serverId, list: [] });
+    const poller = createPoller({
+      baseMs: intervalMs,
+      isHidden: () => document.hidden,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      run: async () => {
+        try {
+          const res = await fetch(`/api/servers/${serverId}/telemetry`, { cache: "no-store" });
+          const json = await res.json();
+          if (!poller.isAlive()) return true;
+          if (!res.ok) {
+            setError(json.error ?? "Live stats unavailable");
+            return false;
+          }
           setError(null);
-          setHistory((h) => [...h.slice(-(keep - 1)), sanitize(json as Telemetry)]);
+          setState((s) => (s.id === serverId ? { id: serverId, list: appendSample(s.list, sanitize(json as Telemetry), keep) } : s));
+          return true;
+        } catch {
+          if (poller.isAlive()) setError("Connection lost, retrying…");
+          return false;
         }
-      } catch {
-        if (alive) setError("Connection lost, retrying…");
-      }
-    };
-    void tick();
-    const t = setInterval(tick, intervalMs);
+      },
+    });
+    const onVisibility = () => poller.onVisibilityChange();
+    document.addEventListener("visibilitychange", onVisibility);
+    void poller.start();
     return () => {
-      alive = false;
-      clearInterval(t);
+      poller.stop();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [serverId, intervalMs, keep]);
+  // Readings of another server (the render right after navigating between servers) are never shown for this one.
+  const history = state.id === serverId ? state.list : NO_SAMPLES;
   return { history, latest: history[history.length - 1] ?? null, error };
+}
+
+/**
+ * Loads the server-side history for a range (5m / 1h / 24h) every 30 s while the tab is visible, waiting longer after failures.
+ * A failed refresh keeps the data already on screen and only raises `error`. Pass null for no fetching (Live view).
+ */
+export function useHistory(serverId: string | null, range: HistoryRange | null) {
+  const [data, setData] = useState<{ key: string; res: HistoryResponse } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const key = serverId && range ? `${serverId}:${range}` : null;
+  useEffect(() => {
+    if (!serverId || !range) return;
+    const mine = `${serverId}:${range}`;
+    const poller = createPoller({
+      baseMs: 30_000,
+      capMs: 240_000,
+      isHidden: () => document.hidden,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      run: async () => {
+        try {
+          const res = await fetch(`/api/servers/${serverId}/telemetry/history?range=${range}`, { cache: "no-store" });
+          const json = await res.json();
+          if (!poller.isAlive()) return true;
+          if (!res.ok) {
+            setFailed(mine);
+            return false;
+          }
+          setFailed(null);
+          setData({ key: mine, res: json as HistoryResponse });
+          return true;
+        } catch {
+          if (poller.isAlive()) setFailed(mine);
+          return false;
+        }
+      },
+    });
+    const onVisibility = () => poller.onVisibilityChange();
+    document.addEventListener("visibilitychange", onVisibility);
+    void poller.start();
+    return () => {
+      poller.stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [serverId, range]);
+  return { data: data && data.key === key ? data.res : null, error: failed !== null && failed === key };
 }
 
 /** Polls the console log stream (incremental via `since`) and sends commands. */

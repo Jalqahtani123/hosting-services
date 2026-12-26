@@ -1,26 +1,29 @@
 "use client";
 
-import { LineChart } from "@/components/charts";
+import { Activity } from "lucide-react";
 import type { Telemetry } from "@/lib/provisioner/types";
 import { netRate } from "../server/hooks";
 import { useT } from "@/components/i18n-provider";
 
 /**
- * Compact live network chart for the Console tab. CPU, memory, disk and TPS already sit in the summary strip at the top of
- * the page, so they are deliberately not repeated here.
+ * Compact network line for the Console tab. CPU, memory, disk and TPS sit in the summary strip at the top of the page and
+ * the graphs live in the Resources tool, so neither is repeated here.
  */
-export function LiveResources({ history }: { history: Telemetry[] }) {
+export function LiveResources({ history, onOpen }: { history: Telemetry[]; onOpen?: () => void }) {
   const { t } = useT();
-  const net = history.map((h, i) => netRate(history[i - 1], h));
-  const rate = net[net.length - 1] ?? 0;
+  const rate = netRate(history[history.length - 2], history[history.length - 1]);
   return (
-    <div className="rounded-xl border border-border-subtle bg-bg-surface p-4" data-testid="live-network-card">
-      <div className="flex items-baseline justify-between text-xs">
-        <span className="font-semibold text-text-primary">{t("panel.net.title")}</span>
-        <span className="font-mono text-sm tabular-nums text-text-primary" dir="ltr" data-testid="live-network">{rate.toFixed(1)} KB/s</span>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-bg-surface px-4 py-3" data-testid="live-network-card">
+      <div className="min-w-0">
+        <div className="text-xs font-semibold text-text-primary">{t("panel.net.title")}</div>
+        <div className="text-[10px] text-text-secondary">{t("panel.net.sub")}</div>
       </div>
-      <LineChart values={net.length ? net : [0]} max={undefined} color="var(--status-info)" label={t("panel.net.label")} height={48} />
-      <div className="text-[10px] tabular-nums text-text-secondary">{t("panel.net.sub")}</div>
+      <span className="font-mono text-sm tabular-nums text-text-primary" dir="ltr" data-testid="live-network">{rate.toFixed(1)} {t("panel.graphs.unit.kbps")}</span>
+      {onOpen && (
+        <button type="button" className="btn-ghost btn-sm min-h-11" onClick={onOpen} data-testid="open-resources">
+          <Activity className="h-3.5 w-3.5" /> {t("panel.graphs.compact.link")}
+        </button>
+      )}
     </div>
   );
 }
