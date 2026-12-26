@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import authConfig from "./auth.config";
 import { getRequestOrigin } from "./lib/origin";
+import { PATHNAME_HEADER, withRequestHeader } from "./lib/html-lang";
 import { applySecurityHeaders, requestIsHttps } from "./lib/security-headers";
 
 const { auth } = NextAuth(authConfig);
@@ -55,7 +56,9 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
   const gated = GATED.some((p) => req.nextUrl.pathname === p || req.nextUrl.pathname.startsWith(`${p}/`));
   const res = gated ? await (authGate as unknown as MiddlewareFn)(req, event) : NextResponse.next();
   // One place for every return path (next, redirects) of the auth gate and of public pages/API routes.
-  return applySecurityHeaders(res ?? NextResponse.next(), requestIsHttps(req.headers, req.nextUrl));
+  // The root layout needs the pathname to pick <html lang dir> (admin is always English, left-to-right).
+  const withPath = withRequestHeader(res ?? NextResponse.next(), req.headers, PATHNAME_HEADER, req.nextUrl.pathname);
+  return applySecurityHeaders(withPath, requestIsHttps(req.headers, req.nextUrl));
 }
 
 // The gated prefixes (explicit entries, so dotted ids like /admin/users/a.b/view stay gated) plus every page and API

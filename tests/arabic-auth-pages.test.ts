@@ -55,7 +55,7 @@ describe("auth pages follow the language cookie", () => {
     expect(read("src/app/not-found.tsx")).toContain("getLocale()");
     expect(read("src/app/error.tsx")).toContain("useT()");
     const g = read("src/app/global-error.tsx");
-    expect(g).toMatch(/<html lang=\{lang\} dir=\{lang === "ar" \? "rtl" : "ltr"\}>[\s\S]*<body[\s\S]*<main[\s\S]*<h1[\s\S]*<\/main>[\s\S]*<\/body>[\s\S]*<\/html>/);
+    expect(g).toMatch(/<html lang=\{lang\} dir=\{dir\}>[\s\S]*<body[\s\S]*<main[\s\S]*<h1[\s\S]*<\/main>[\s\S]*<\/body>[\s\S]*<\/html>/);
     expect(g).toContain("langFromCookie(document.cookie)");
     expect(g).toMatch(/\{error\.digest && <p/);
     for (const k of ["auth.error.title", "auth.error.retry", "auth.error.ref"]) expect(g).toContain(k);
