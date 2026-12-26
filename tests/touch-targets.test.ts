@@ -36,11 +36,11 @@ describe("offenders carry coarse-only tap-size classes", () => {
   it("brand link", () => expect(read("src/components/brand.tsx")).toMatch(COARSE_ROW));
   it("auth links", () => {
     expect(read("src/components/auth-forms.tsx")).toContain("coarse:inline-flex coarse:min-h-11 coarse:items-center normal-case");
-    expect(read("src/components/auth-forms.tsx")).toMatch(/coarse:min-h-11[^>]*>Forgot\?/);
+    expect(read("src/components/auth-forms.tsx")).toMatch(/coarse:min-h-11[^>]*>\{t\("auth.forgot"\)\}/);
     expect(read("src/components/auth-forms.tsx")).not.toMatch(/touch-target[^>]*>Forgot/);
-    expect(read("src/app/(auth)/register/page.tsx")).toMatch(/coarse:min-h-11[^>]*>Sign in/);
-    expect(read("src/app/(auth)/login/page.tsx")).toMatch(/coarse:min-h-11[^>]*>Create an account/);
-    expect(read("src/app/(auth)/forgot-password/page.tsx")).toMatch(/coarse:min-h-11[^>]*>Back to sign in/);
+    expect(read("src/app/(auth)/register/page.tsx")).toMatch(/coarse:min-h-11[^>]*>\{t\(lang, "auth.signIn"\)\}/);
+    expect(read("src/app/(auth)/login/page.tsx")).toMatch(/coarse:min-h-11[^>]*>\{t\(lang, "auth.login.create"\)\}/);
+    expect(read("src/app/(auth)/forgot-password/page.tsx")).toMatch(/coarse:min-h-11[^>]*>\{t\(lang, "auth.forgot.back"\)\}/);
   });
   it("404 link", () => expect(read("src/app/not-found.tsx")).toMatch(/btn-sand coarse:min-h-11/));
   it("RAM ticks keep their pinned classes and gain a hit area", () => {

@@ -81,6 +81,7 @@ vi.mock("@/lib/account-deletion", () => ({ isReservedAccountEmail: () => false }
 import { loginWithCredentials, register, requestPasswordReset, resetPassword } from "@/actions/auth";
 import "@/auth";
 import { resetRateLimits } from "@/lib/rate-limit";
+import { translate } from "@/lib/i18n-dict";
 
 const BLOCKED_EN = "Too many attempts. Please wait 15 minutes and try again.";
 const hash = bcrypt.hashSync("right-password", 4);
@@ -246,5 +247,28 @@ describe("resetPassword (reset-submit scope)", () => {
     // 4 failures are still booked (not 5): the success did not push the IP into a block, and one more failure is still allowed.
     expect(errorOf(await submit("x0"))).toMatch(/invalid or has expired/);
     expect(errorOf(await submit("x1"))).toBe(BLOCKED_EN);
+  });
+});
+
+describe("action messages follow the language cookie", () => {
+  const AR = /[\u0600-\u06FF]/;
+
+  it("English output is unchanged", async () => {
+    expect(errorOf(await requestPasswordReset(null, form({ email: "nope" })))).toBe("Enter a valid email address.");
+    expect(errorOf(await register(null, form({ name: "Al", email: "a@x.test", password: "longenough1", confirm: "other-pass-1" })))).toBe("Passwords do not match.");
+    expect(errorOf(await register(null, form({ name: "A", email: "a@x.test", password: "longenough1", confirm: "longenough1" })))).toBe("Name is too short");
+    expect(errorOf(await register(null, form({ name: "Alex", email: "a@x.test", password: "short", confirm: "short" })))).toBe("Password must be at least 8 characters");
+    expect(errorOf(await resetPassword(null, form({ token: "t", password: "longenough1", confirm: "longenough1" })))).toBe("This reset link is invalid or has expired.");
+  });
+
+  it("Arabic visitors get Arabic for sign-in, sign-up and reset results", async () => {
+    m.lang = "ar";
+    expect(errorOf(await login("a@x.test"))).toBe(translate("ar", "err.auth.invalid"));
+    expect(errorOf(await requestPasswordReset(null, form({ email: "nope" })))).toBe(translate("ar", "err.auth.emailDot"));
+    expect(errorOf(await register(null, form({ name: "Alex", email: "a@x.test", password: "longenough1", confirm: "other-pass-1" })))).toBe(translate("ar", "err.passwords"));
+    expect(errorOf(await register(null, form({ name: "A", email: "a@x.test", password: "longenough1", confirm: "longenough1" })))).toMatch(AR);
+    expect(errorOf(await resetPassword(null, form({ token: "t", password: "longenough1", confirm: "longenough1" })))).toBe(translate("ar", "err.auth.resetInvalid"));
+    const sent = await requestPasswordReset(null, form({ email: "a@x.test" }));
+    expect(sent).toMatchObject({ ok: true, message: translate("ar", "msg.auth.resetSent") });
   });
 });

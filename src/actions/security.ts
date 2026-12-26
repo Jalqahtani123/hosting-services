@@ -12,6 +12,7 @@ import { audit } from "@/lib/audit";
 import { checkSecondFactor, decryptSecret, encryptSecret } from "@/lib/totp";
 import { generateBackupCodes, generateSecret, hashBackupCode, otpauthUrl, verifyTotp } from "@/lib/totp-core";
 import { fail, ok, safe, type ActionResult } from "@/lib/action";
+import { getLocale, t } from "@/lib/i18n";
 
 function safeCallback(url: unknown): string {
   const s = typeof url === "string" ? url : "";
@@ -24,10 +25,11 @@ export async function verifySecondFactor(_: ActionResult | null, form: FormData)
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   if (!session.user.mfaPending) redirect(safeCallback(form.get("callbackUrl")));
+  const lang = await getLocale();
   const code = String(form.get("code") ?? "").trim().slice(0, 20);
-  if (!code) return fail("Enter the 6-digit code from your authenticator app");
+  if (!code) return fail(t(lang, "err.2faCode"));
   const next = await unstable_update({ totpCode: code } as never);
-  if (next?.user?.mfaPending !== false) return fail("That code didn't work. Check your phone's clock, or use a backup code. After 5 wrong codes you must wait 10 minutes.");
+  if (next?.user?.mfaPending !== false) return fail(t(lang, "err.auth.codeWrong"));
   await prisma.auditLog.create({ data: { actorId: session.user.id, action: "user.update", targetType: "user", targetId: session.user.id, details: { twoFactor: "login" } } }).catch(() => undefined);
   redirect(safeCallback(form.get("callbackUrl")));
 }
