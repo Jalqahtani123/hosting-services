@@ -221,7 +221,7 @@ function Panel(props: Props) {
                     <PropertiesEditor server={server} onOpenMotd={() => pick("motd")} canRaw={perms.files} />
                   </>
                 )}
-                {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} />}
+                {tool === "motd" && <MotdStudioTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} players={latest?.players ?? 0} maxPlayers={latest?.maxPlayers ?? 20} edition={server.edition} bedrockEnabled={server.bedrockEnabled} />}
                 {tool === "players" && <PlayerManagerTool serverId={server.id} online={latest?.playerNames ?? []} running={status === "RUNNING"} canManage={perms.players} canOp={perms.op} />}
                 {tool === "icon" && <ServerIconTool serverId={server.id} serverName={server.name} iconUrl={iconUrl} onChanged={() => setIconVersion((v) => v + 1)} />}
                 {tool === "resourcepack" && <ResourcePackTool serverId={server.id} canEdit={perms.properties} mcVersion={server.version} />}
@@ -233,7 +233,7 @@ function Panel(props: Props) {
                     <BackupsPanel server={server} backups={props.backups} canBackups={perms.backups} />
                   </>
                 )}
-                {tool === "mctools" && <MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} />}
+                {tool === "mctools" && <MinecraftToolsTool serverId={server.id} bedrock={server.edition === "BEDROCK"} proxy={isProxy(server.software)} version={server.version} running={status === "RUNNING"} canLookup={perms.consoleView} canRestart={perms.power} canConsole={perms.console} />}
                 {tool === "java" && <JavaRuntimeTool server={server} canEdit={perms.properties} />}
                 {tool === "schedules" && (
                   <>

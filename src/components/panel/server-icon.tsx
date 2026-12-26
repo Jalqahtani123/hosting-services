@@ -4,27 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { ImageIcon, Trash2, Upload } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { deleteFiles } from "@/actions/server";
-import { containFit } from "@/lib/dnd-helpers";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n-provider";
 import { localizeMessage } from "@/lib/error-i18n";
 import { ToolHeader } from "./tool-header";
+import { IconCropper } from "./icon-cropper";
 import { useImageOk } from "./use-image-ok";
-
-/** Resizes any image to the 64×64 PNG Minecraft requires, in the browser (whole image visible, transparent padding). */
-async function toServerIcon(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const fit = containFit(bitmap.width, bitmap.height, 64);
-  if (!fit) throw new Error("That image is too large or empty");
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d")!;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, fit.dx, fit.dy, fit.dw, fit.dh);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not convert image"))), "image/png"));
-}
 
 /** One row of the Minecraft multiplayer list, so the customer sees what the icon will look like. */
 function ListRow({ label, name, motd, src }: { label: string; name: string; motd: string; src: string | null }) {
@@ -59,18 +44,15 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
   const [removed, setRemoved] = useState(false);
   const [over, setOver] = useState(false);
   const [pending, setPending] = useState<{ blob: Blob; url: string } | null>(null);
+  const [cropping, setCropping] = useState<File | null>(null);
   const missing = removed || !icon.ok;
 
   useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.url); }, [pending]);
 
-  async function prepare(file: File) {
+  function prepare(file: File) {
     if (!file.type.startsWith("image/")) return toast("error", t("panel.tools.icon.dropImage"));
-    try {
-      const blob = await toServerIcon(file);
-      setPending({ blob, url: URL.createObjectURL(blob) });
-    } catch (err) {
-      toast("error", err instanceof Error ? localizeMessage(lang, err.message) : t("panel.tools.icon.readFail"));
-    }
+    setPending(null);
+    setCropping(file);
   }
 
   async function apply() {
@@ -113,7 +95,7 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
           e.preventDefault();
           setOver(false);
           const f = Array.from(e.dataTransfer.files).find((x) => x.type.startsWith("image/")) ?? e.dataTransfer.files[0];
-          if (f) void prepare(f);
+          if (f) prepare(f);
         }}
       >
         <div className="flex flex-wrap items-center gap-6">
@@ -126,10 +108,10 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
             )}
           </div>
           <div className="space-y-2">
-            <button className="btn-primary" disabled={busy} onClick={() => input.current?.click()}>
+            <button className="btn-primary" disabled={busy || !!cropping} onClick={() => input.current?.click()}>
               <Upload className="h-4 w-4" /> {t("panel.tools.icon.choose")}
             </button>
-            <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void prepare(f); e.target.value = ""; }} />
+            <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) prepare(f); e.target.value = ""; }} />
             {!missing && (
               <button
                 className="btn-ghost block"
@@ -148,14 +130,17 @@ export function ServerIconTool({ serverId, iconUrl, onChanged, serverName = "My 
             <p className="text-xs text-text-secondary">{t("panel.tools.icon.hint")}</p>
           </div>
         </div>
+        {cropping && (
+          <IconCropper file={cropping} onCancel={() => setCropping(null)} onDone={(blob) => { setPending({ blob, url: URL.createObjectURL(blob) }); setCropping(null); }} />
+        )}
         <div className={cn("grid gap-3", pending && "md:grid-cols-2")}>
           <ListRow label={pending ? t("panel.tools.icon.now") : t("panel.tools.icon.how")} name={serverName} motd={motd} src={missing ? null : iconUrl} />
           {pending && (
             <div className="space-y-2">
               <ListRow label={t("panel.tools.icon.new")} name={serverName} motd={motd} src={pending.url} />
               <div className="flex gap-2">
-                <button className="btn-primary btn-sm" disabled={busy} onClick={() => void apply()}>{busy ? t("panel.tools.icon.applying") : t("panel.tools.icon.apply")}</button>
-                <button className="btn-ghost btn-sm" disabled={busy} onClick={() => setPending(null)}>{t("panel.tools.world.cancel")}</button>
+                <button className="btn-primary btn-sm min-h-11 min-w-11" disabled={busy} onClick={() => void apply()}>{busy ? t("panel.tools.icon.applying") : t("panel.tools.icon.apply")}</button>
+                <button className="btn-ghost btn-sm min-h-11 min-w-11" disabled={busy} onClick={() => setPending(null)}>{t("panel.tools.world.cancel")}</button>
               </div>
             </div>
           )}

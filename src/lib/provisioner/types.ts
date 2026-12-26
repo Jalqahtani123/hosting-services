@@ -51,7 +51,8 @@ export interface ProvisionerAdapter {
   telemetry(server: ServerWithNode): Promise<Telemetry>;
   /** Log lines with ts > since (ms epoch). */
   logs(server: ServerWithNode, since: number): Promise<LogLine[]>;
-  command(server: ServerWithNode, command: string): Promise<void>;
+  /** Runs a console command. Adapters that can see the command's own output (RCON) return it; the others resolve with nothing and the reply only appears in the log. */
+  command(server: ServerWithNode, command: string): Promise<string | void>;
   /** Re-create the runtime so new RAM / JVM / version settings take effect (data is kept). */
   applyStartup(server: ServerWithNode): Promise<InstallResult | void>;
   destroy(server: ServerWithNode): Promise<void>;

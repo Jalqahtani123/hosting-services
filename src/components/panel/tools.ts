@@ -53,6 +53,9 @@ export function toolLabel(t: (key: string) => string, def: ToolDef): string {
   return t(`panel.tool.${def.id}`);
 }
 
+/** Shown when the server icon tool is locked: the icon is a file, so it follows the Files permission. */
+export const ICON_LOCK_REASON = "Changing the server icon needs the Files permission, ask the server owner to grant it.";
+
 /** Returns null when the tool is usable, or a plain-English reason why it's locked. */
 export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): string | null {
   const hasFiles = server.provisioner === "MOCK" || server.provisioner === "DOCKER" || server.provisioner === "PTERODACTYL" || server.provisioner === "CRAFTY" || server.provisioner === "MANAGED";
@@ -73,7 +76,8 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     properties: { perm: perms.properties, files: true },
     motd: { perm: perms.properties, files: true },
     players: { perm: perms.players || perms.op, files: true },
-    icon: { perm: perms.properties, files: true },
+    // uploading server-icon.png goes through the file API (and removing it through file delete), so it needs the Files permission, not Properties
+    icon: { perm: perms.files, files: true },
     resourcepack: { perm: perms.properties, files: true },
     plugins: { perm: perms.files, files: true },
     bedrock: { perm: perms.properties, files: true },
@@ -87,7 +91,7 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
   if (id === "proxy" && !isProxy(server.software)) return "Only for proxy servers.";
   if (id === "resourcepack" && server.edition === "BEDROCK") return "Resource packs from a link are for Java servers.";
   const n = need[id];
-  if (!n.perm) return "You don't have permission for this, ask the server owner.";
+  if (!n.perm) return id === "icon" ? ICON_LOCK_REASON : "You don't have permission for this, ask the server owner.";
   if (n.files && !hasFiles) return "Not available for externally managed servers.";
   if (suspended && !n.allowSuspended) return grace ? "Locked while payment is overdue, renew to unlock." : "Unavailable while the server is suspended.";
   return null;

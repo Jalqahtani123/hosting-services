@@ -2,6 +2,7 @@ import type { ServerStatus } from "@prisma/client";
 import { prisma } from "../prisma";
 import { folderSizeMb } from "../disk";
 import { serverDataDir } from "../server-paths";
+import { mockGamerule } from "./mock-gamerules";
 import { classifyLine, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
 type MockState = {
@@ -16,6 +17,8 @@ type MockState = {
   rx: number;
   tx: number;
   timers: NodeJS.Timeout[];
+  /** Game rule values by catalogue id (Minecraft defaults until set). */
+  rules: Map<string, boolean | number>;
 };
 
 const g = globalThis as unknown as { __mockServers?: Map<string, MockState> };
@@ -39,6 +42,7 @@ function state(server: ServerWithNode): MockState {
       rx: 0,
       tx: 0,
       timers: [],
+      rules: new Map(),
     };
     store.set(server.id, s);
     if (running) push(s, "[panel] Attached to running server (mock provisioner).");
@@ -224,6 +228,7 @@ export const mockAdapter: ProvisionerAdapter = {
       push(s, "[panel] Server is not running, command was not delivered.");
       return;
     }
+    if (/^gamerule(\s|$)/.test(command)) return mockGamerule(s.rules, server.version, command);
     const [cmd, ...args] = command.split(/\s+/);
     switch (cmd) {
       case "list":

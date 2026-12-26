@@ -405,6 +405,7 @@ export const dockerAdapter: ProvisionerAdapter = {
     }
     const out = await exec(id, ["rcon-cli", "--port", "25575", "--password", rconPassword(server.id), cmd]);
     if (/connection refused|dial tcp/i.test(out)) throw new ProvisionerError("RCON not ready yet, wait for the server to finish starting.");
+    return out;
   },
 
   async applyStartup(server) {
