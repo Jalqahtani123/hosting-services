@@ -1,0 +1,5 @@
+[22:00:01] [main/INFO] (FabricLoader) Loading 42 mods: fabric-api 0.97.0, lithium 0.12.1, sodium 0.5.8
+[22:00:02] [main/WARN] (FabricLoader) Mod lithium uses the deprecated `fabric.mod.json` field
+[22:00:03] [main/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric
+[22:00:04] [Server thread/WARN]: Configuration file config/lithium.properties is not correct. Correcting
+[22:00:09] [Server thread/INFO]: Done (6.1s)! For help, type "help"

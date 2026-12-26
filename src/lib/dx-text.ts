@@ -39,6 +39,8 @@ export function dxFixKey(fix: DiagnosisFix): string {
   if (fix.action === "acceptEula") return "dx.fix.eula";
   if (fix.action === "openBilling") return "dx.fix.billing";
   if (fix.action === "openPlugins") return "dx.fix.plugins";
+  if (fix.action === "openFiles") return "dx.fix.files";
+  if (fix.action === "openProperties") return "dx.fix.properties";
   return fix.tool === "backups" ? "dx.fix.backups" : "dx.fix.profiler";
 }
 export const dxFixLabel = (lang: Lang, fix: DiagnosisFix): string => dxText(lang, dxFixKey(fix), fix.label, { value: fix.value ?? "" });

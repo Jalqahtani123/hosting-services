@@ -1,4 +1,5 @@
 import type { Group } from "./console-groups";
+import { CHAT_RE } from "./player-text";
 
 /** Pure console helpers: filter pills and Tab-autocomplete of online player names (unit-tested). */
 
@@ -36,8 +37,6 @@ export function isSystemNoise(text: string): boolean {
 }
 
 const JOIN_RE = /(joined|left) the game/i;
-// vanilla/Paper chat: "<Name> message" (optionally prefixed by the log header) or "[Not Secure] <Name> …"
-const CHAT_RE = /(^|\]:?\s|\] )(\[Not Secure\] )?<[^<>\s]{1,32}> /;
 
 export function isJoinLine(text: string): boolean {
   return JOIN_RE.test(text);

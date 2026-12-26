@@ -1,0 +1,2 @@
+[16:32:08] [Server thread/INFO]: [BetterShop] Note: some optional features require Java 21 and are skipped on older versions.
+[16:32:09] [Server thread/INFO]: Done (12.1s)! For help, type "help"

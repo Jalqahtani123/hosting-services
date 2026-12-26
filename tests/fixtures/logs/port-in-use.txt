@@ -1,0 +1,4 @@
+[18:00:00] [Server thread/INFO]: Starting Minecraft server on *:25610
+[18:00:00] [Server thread/ERROR]: **** FAILED TO BIND TO PORT!
+[18:00:00] [Server thread/ERROR]: The exception was: java.net.BindException: Address already in use
+[18:00:00] [Server thread/ERROR]: Perhaps a server is already running on that port?

@@ -1,0 +1,1 @@
+Unsupported Java detected (52.0). This version of Minecraft requires at least Java 17. Check your Java version with the command 'java -version'.

@@ -1,0 +1,9 @@
+[13:05:12] [Server thread/ERROR]: Cannot load /srv/mc/data/7f3a-91c2/plugins/Essentials/config.yml
+org.bukkit.configuration.InvalidConfigurationException: while parsing a block mapping
+ in 'reader', line 12, column 3:
+      economy:
+      ^
+expected <block end>, but found '<block mapping start>'
+ in 'reader', line 14, column 5:
+        starting-balance: 100
+        ^

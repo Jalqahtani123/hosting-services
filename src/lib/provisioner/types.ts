@@ -22,6 +22,8 @@ export type Telemetry = {
   netRxBytes: number | null;
   netTxBytes: number | null;
   at: number;
+  /** The runtime stopped the server for using more memory than it is allowed (Docker OOMKilled); only set while it is stopped */
+  oomKilled?: boolean;
 };
 
 export function emptyTelemetry(status: Telemetry["status"], ramGb: number): Telemetry {

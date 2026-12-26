@@ -1,0 +1,5 @@
+[11:40:05] [Server thread/ERROR]: Could not load 'plugins/QuestWorld-2.3.jar' in folder 'plugins'
+org.bukkit.plugin.InvalidPluginException: java.lang.ClassNotFoundException: net.kyori.adventure.text.Component
+	at org.bukkit.plugin.java.JavaPluginLoader.loadPlugin(JavaPluginLoader.java:134)
+Caused by: java.lang.ClassNotFoundException: net.kyori.adventure.text.Component
+	at org.bukkit.plugin.java.PluginClassLoader.loadClass(PluginClassLoader.java:152)

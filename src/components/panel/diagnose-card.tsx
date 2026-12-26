@@ -35,6 +35,8 @@ export function DiagnoseCard({
   const findings = useMemo(() => diagnoseLog(lines), [lines]);
 
   async function apply(fix: DiagnosisFix) {
+    // locked tools (no permission, external server, suspended) never run or open anything, whatever the button state
+    if (locks?.[fix.tool]) return;
     if (fix.action === "acceptEula") {
       const r = await run(() => acceptEula(serverId), { refresh: false });
       if (r.ok) setAccepted(true);
@@ -78,15 +80,18 @@ export function DiagnoseCard({
                 <DiagnosisSteps d={d} lang={lang} />
               </div>
               {d.fix && (
+                <div className="flex shrink-0 flex-col items-stretch gap-1 sm:items-end">
                 <button
                   className="btn-ghost btn-sm min-h-11 w-full shrink-0 justify-center border border-border-subtle sm:min-h-8 sm:w-auto"
                   disabled={pending || !!locked || done}
-                  title={locked ?? undefined}
+                  aria-describedby={locked ? `diagnosis-lock-${d.id}` : undefined}
                   onClick={() => void apply(d.fix!)}
                 >
                   {pending && (d.fix.action === "acceptEula" || d.fix.action === "setJava") ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : done ? <CheckCircle2 className="h-3.5 w-3.5 text-accent-fg" /> : null}
                   {done ? dxText(lang, d.fix.action === "setJava" ? "dx.fix.javaDone" : "dx.fix.eulaDone", d.fix.action === "setJava" ? "Java switched, restart the server" : "Accepted, start the server") : dxFixLabel(lang, d.fix)}
                 </button>
+                {locked && <p id={`diagnosis-lock-${d.id}`} className="max-w-56 text-[11px] text-status-pending sm:text-end" data-testid={`diagnosis-lock-${d.id}`}>{dxUi(lang, "noPerm")}</p>}
+                </div>
               )}
             </article>
           );

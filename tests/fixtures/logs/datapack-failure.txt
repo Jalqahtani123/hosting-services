@@ -1,0 +1,3 @@
+[21:10:09] [Server thread/ERROR]: Couldn't parse data file mypack:recipes/magic_sword from mypack:recipes/magic_sword.json
+com.google.gson.JsonSyntaxException: com.google.gson.stream.MalformedJsonException: Unterminated object at line 12 column 3
+[21:10:09] [Server thread/ERROR]: Failed to load datapack file/mypack.zip, can't proceed with server load.

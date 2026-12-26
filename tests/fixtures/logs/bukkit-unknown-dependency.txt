@@ -1,0 +1,3 @@
+[10:15:30] [Server thread/ERROR]: Could not load 'plugins/ShopGUIPlus-1.98.jar' in folder 'plugins'
+org.bukkit.plugin.UnknownDependencyException: Unknown/missing dependency plugins: [Vault]. Please download and install these plugins to run 'ShopGUIPlus'.
+	at org.bukkit.plugin.SimplePluginManager.loadPlugins(SimplePluginManager.java:319)

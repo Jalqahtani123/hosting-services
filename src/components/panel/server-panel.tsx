@@ -37,7 +37,6 @@ import { ResourcePackTool } from "./resource-pack";
 import { BedrockTool } from "./bedrock";
 import { ToolHeader } from "./tool-header";
 import { TOOL_ICONS } from "./icons";
-import { CrashBanner } from "./crash-banner";
 import { FilesExtras } from "./files-extras";
 import { MinecraftToolsTool } from "./mc-tools";
 import { ServerCrumbs } from "./server-crumbs";
@@ -202,8 +201,7 @@ function Panel(props: Props) {
                 <div key={tool} data-dir={paneNav.dir || undefined} className="tab-pane min-w-0 space-y-5" data-testid="tab-pane">
                 {tool === "console" && (
                   <>
-                    {props.crash && <CrashBanner crash={props.crash} onTool={(t) => pick(t as ToolId)} />}
-                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} playerNames={latest?.playerNames ?? []} onTool={pick} locks={locks} isProxy={isProxy(server.software)} />
+                    <ConsolePro serverId={server.id} canSend={perms.console} tps={latest?.tps ?? null} running={status === "RUNNING"} status={status} crash={props.crash} playerNames={latest?.playerNames ?? []} onTool={pick} locks={locks} isProxy={isProxy(server.software)} />
                     <LiveResources history={history} onOpen={locks.resources ? undefined : () => pick("resources")} />
                   </>
                 )}

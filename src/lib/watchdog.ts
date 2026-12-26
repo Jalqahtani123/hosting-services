@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { getProvisioner } from "./provisioner";
 import { loadServer, powerServer } from "./servers";
 import { detectOom } from "./crash-diagnosis";
+import { buildCrashDetail, OOM_KILLED_LINE } from "./crash-detail";
 import { notifyUser } from "./notify";
 import { notifyDiscord } from "./discord";
 import { audit } from "./audit";
@@ -38,12 +39,17 @@ export async function runWatchdog(now = new Date()): Promise<Map<string, Telemet
 
     const full = await loadServer(s.id);
     const logs = await getProvisioner(full.provisioner).logs(full, now.getTime() - WINDOW_MS).catch(() => []);
-    const kind = detectOom(logs.map((l) => l.text)) ? "OOM" : "CRASH";
+    const texts = logs.map((l) => l.text);
+    // the runtime can report an out-of-memory kill that never reaches the console
+    if (t.oomKilled) texts.push(OOM_KILLED_LINE);
+    const errorLine = [...logs].reverse().find((l) => l.level === "error")?.text ?? null;
+    // the stored detail is redacted and tagged with the diagnoser's best finding (see crash-detail.ts); nothing raw is stored
+    const { detail, best } = buildCrashDetail(texts, errorLine);
+    const kind = detectOom(texts) || t.oomKilled || (best?.id === "oom-killed" && best.severity === "bad") ? "OOM" : "CRASH";
     const recent = await prisma.crashEvent.count({ where: { serverId: s.id, restarted: true, createdAt: { gte: new Date(now.getTime() - WINDOW_MS) } } });
-    const errorLine = [...logs].reverse().find((l) => l.level === "error")?.text.slice(0, 300) ?? null;
 
     if (recent >= MAX_RESTARTS) {
-      await prisma.crashEvent.create({ data: { serverId: s.id, kind, detail: errorLine, restarted: false } });
+      await prisma.crashEvent.create({ data: { serverId: s.id, kind, detail, restarted: false } });
       await prisma.server.update({ where: { id: s.id }, data: { desiredRunning: false, status: "CRASHED" } });
       await notifyUser(s.ownerId, {
         title: `🛑 ${s.name} keeps crashing, auto-restart paused`,
@@ -55,7 +61,7 @@ export async function runWatchdog(now = new Date()): Promise<Map<string, Telemet
       void notifyDiscord("billing", "🛑 Crash loop", `**${s.name}** crashed ${MAX_RESTARTS + 1}× in 10 min (${kind}). Auto-restart paused.`);
       continue;
     }
-    await prisma.crashEvent.create({ data: { serverId: s.id, kind, detail: errorLine, restarted: true } });
+    await prisma.crashEvent.create({ data: { serverId: s.id, kind, detail, restarted: true } });
     try {
       await powerServer(s.id, "start");
       await audit(null, "server.tool", { type: "server", id: s.id }, { watchdog: "restart", kind });

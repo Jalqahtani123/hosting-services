@@ -1,0 +1,5 @@
+[11:40:05] [Server thread/ERROR]: Error occurred while enabling QuestWorld v2.3 (Is it up to date?)
+java.lang.NoClassDefFoundError: net/kyori/adventure/text/Component
+	at com.example.questworld.Main.onEnable(Main.java:41)
+Caused by: java.lang.ClassNotFoundException: net.kyori.adventure.text.Component
+	at org.bukkit.plugin.java.PluginClassLoader.loadClass(PluginClassLoader.java:152)

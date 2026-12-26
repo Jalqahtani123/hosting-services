@@ -1,0 +1,6 @@
+[13:05:11] [Server thread/INFO]: Connecting to database at 10.20.30.40:3306 with password=hunter2topsecret token=ghp_abcdefghijklmnopqrstuvwxyz0123456789 owner admin@example.com
+[13:05:12] [Server thread/ERROR]: Cannot load C:\Users\root\mc\node-07\plugins\Essentials\config.yml
+org.bukkit.configuration.InvalidConfigurationException: while parsing a block mapping in /home/mc/volumes/7f3a91c2/plugins/Essentials/config.yml
+[13:05:13] [Server thread/ERROR]: Could not load '/data/pterodactyl/volumes/abc-123/plugins/Shop.jar' in folder '/data/pterodactyl/volumes/abc-123/plugins'
+org.bukkit.plugin.UnknownDependencyException: Unknown/missing dependency plugins: [Vault]. Please download and install these plugins to run 'Shop'.
+[13:05:14] [Server thread/ERROR]: ./start.sh: line 14:    42 Killed   java -Xmx12G -jar /srv/mc/server.jar --password hunter2

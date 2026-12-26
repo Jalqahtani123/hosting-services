@@ -1,0 +1,3 @@
+[08:10:22] [Server thread/INFO]: Preparing spawn area: 92%
+./start.sh: line 14:    42 Killed                  java -Xms1G -Xmx12G -jar server.jar nogui
+Killed
