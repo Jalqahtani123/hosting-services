@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { join } from "node:path";
-import { DICT } from "@/lib/i18n-dict";
+import { DICT, translate } from "@/lib/i18n-dict";
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
@@ -39,7 +39,8 @@ describe("landmarks and headings", () => {
     const s = read("src/app/not-found.tsx");
     expect(s).toContain("<h1");
     expect(s).toContain("<main");
-    expect(s).toContain("Page not found");
+    expect(s).toContain("dash.nf.title");
+    expect(translate("en", "dash.nf.title")).toBe("Page not found");
   });
   it("/servers title is an h1", () => {
     const s = read("src/app/(store)/servers/page.tsx");

@@ -113,11 +113,14 @@ describe("Arabic dashboard: html lang / dir follow the language cookie", () => {
     expect(read("src/components/storefront/lang-switch.tsx")).toContain('[data-storefront], [data-lang]');
     expect(read("src/app/(store)/layout.tsx")).toContain("data-lang={lang} data-storefront");
   });
-  it("admin and the sign-in pages stay English and left-to-right", () => {
+  it("admin stays English and left-to-right; the sign-in pages follow the language cookie", () => {
     const admin = read("src/app/admin/layout.tsx");
     expect(admin).toContain('<I18nProvider lang="en">');
     expect(admin).toContain('lang="en"');
-    expect(read("src/app/(auth)/layout.tsx")).toContain('dir="ltr" lang="en" data-lang="en"');
+    const auth = read("src/app/(auth)/layout.tsx");
+    expect(auth).toContain("<I18nProvider lang={lang}>");
+    expect(auth).toContain('dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-lang={lang}');
+    expect(auth).not.toContain('lang="en"');
   });
   it("the EN | AR switch is mounted in the dashboard chrome and keeps an accessible name in both languages", () => {
     expect(read("src/app/dashboard/(main)/layout.tsx")).toContain('<LangSwitch lang={lang} variant="app" />');
