@@ -85,7 +85,7 @@ export function LagProfilerTool({ server, history, onTool, running }: { server: 
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-text-primary">{t(`panel.tools.lag.${f.key}.t`, f.vars)}</div>
                     <div className="text-sm text-text-secondary">{t(`panel.tools.lag.${f.key}.d`, f.vars)}</div>
-                    {f.fix && <div className="mt-1 text-sm text-text-secondary">💡 {t(`panel.tools.lag.${f.key}.f`, f.vars)}</div>}
+                    {f.fix && <div className="mt-1 text-sm text-text-secondary"><span aria-hidden="true">💡</span> {t(`panel.tools.lag.${f.key}.f`, f.vars)}</div>}
                   </div>
                   {f.tool && f.severity !== "good" && <button className="btn-ghost btn-sm shrink-0" onClick={() => onTool(f.tool!)}>{t("panel.tools.lag.fixIt")} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span></button>}
                 </div>

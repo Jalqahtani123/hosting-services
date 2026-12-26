@@ -125,6 +125,9 @@ export const READONLY_TABS: Partial<Record<DemoTabId, RoTab>> = {
     ],
     actions: [r("act.apply")],
   },
+  resources: {
+    sections: [{ kind: "kv", title: r("sec.usage"), rows: [{ label: r("k.cpu"), value: "38%" }, { label: r("k.ram"), value: "2.1 GB / 4 GB" }, { label: r("k.disk"), value: "7.4 GB / 25 GB" }, { label: r("k.tps"), value: "19.9" }] }],
+  },
   profiler: {
     sections: [
       { kind: "kv", title: r("sec.report"), rows: [{ label: r("k.tps"), value: "19.9" }, { label: r("k.mspt"), value: "24 ms" }, { label: r("k.chunks"), value: "1,204" }, { label: r("k.entities"), value: "812" }] },

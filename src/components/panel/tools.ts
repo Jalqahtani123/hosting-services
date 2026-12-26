@@ -4,7 +4,7 @@ import { addonTabLabel } from "@/lib/addon-sources";
 import { isProxy } from "@/lib/minecraft";
 
 export const TOOL_IDS = [
-  "console", "files", "proxy", "versions", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "profiler", "mctools",
+  "console", "files", "proxy", "versions", "world", "properties", "motd", "players", "icon", "resourcepack", "plugins", "bedrock", "backups", "java", "resources", "profiler", "mctools",
   "schedules", "users", "activity", "billing",
 ] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
@@ -26,6 +26,7 @@ export const TOOLS: ToolDef[] = [
   { id: "bedrock", label: "Enable Bedrock / PE", icon: "Smartphone", group: "SERVER", keywords: "bedrock pocket edition mobile geyser floodgate console xbox" },
   { id: "backups", label: "Backups", icon: "Archive", group: "SERVER", keywords: "backup restore snapshot" },
   { id: "java", label: "Java Runtime", icon: "Coffee", group: "SERVER", keywords: "java runtime jvm flags aikar zgc" },
+  { id: "resources", label: "Resources", icon: "Activity", group: "SERVER", keywords: "resources graphs cpu ram memory disk storage tps usage live history chart" },
   { id: "profiler", label: "Lag Profiler", icon: "Gauge", group: "SERVER", keywords: "lag tps profiler performance ram slow spark" },
   { id: "mctools", label: "Minecraft Tools", icon: "Calculator", group: "SERVER", keywords: "minecraft tools nether overworld coordinates calculator portal player lookup uuid skin smart restart countdown warn players" },
   { id: "schedules", label: "Schedules", icon: "CalendarClock", group: "MANAGEMENT", keywords: "schedule restart cron automatic tasks" },
@@ -64,6 +65,7 @@ export function toolLock(id: ToolId, server: CtrlServer, perms: ServerPerms): st
     world: { perm: perms.files, files: true, allowSuspended: grace },
     proxy: { perm: perms.properties, files: true },
     versions: { perm: perms.properties, files: true },
+    resources: { perm: perms.consoleView && !external, files: false },
     profiler: { perm: perms.console && !external, files: false },
     // calculator and lookup are read-only; each card inside checks its own permission (console view for lookup, power for restart)
     mctools: { perm: (perms.consoleView || perms.power) && !external, files: false },

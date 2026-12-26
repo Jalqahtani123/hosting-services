@@ -5,6 +5,9 @@ import { CopyButton } from "@/components/ui/primitives";
 import type { Telemetry } from "@/lib/provisioner/types";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n-provider";
+import { tpsTone } from "@/lib/lag";
+
+const TPS_TONE_CLASS = { none: "text-text-secondary", good: "text-text-primary", warn: "text-status-pending", bad: "text-status-offline" } as const;
 
 export type SummaryAddress = { domain: string | null; numeric: string | null; masked: boolean };
 
@@ -83,7 +86,7 @@ export function ServerSummary({
       </Chip>
       {showTps && (
       <Chip label="TPS">
-        <div className={cn("num text-sm font-semibold", tps === null ? "text-text-secondary" : tps >= 18 ? "text-text-primary" : tps >= 15 ? "text-status-pending" : "text-status-offline")} data-testid="summary-tps" title={t("panel.sum.tpsHint")}>
+        <div className={cn("num text-sm font-semibold", TPS_TONE_CLASS[tpsTone(tps)])} data-testid="summary-tps" title={t("panel.sum.tpsHint")}>
           {tps === null ? "-" : tps.toFixed(1)}
         </div>
         <div className="mt-0.5 text-[10px] text-text-secondary">{t("panel.sum.tpsNote")}</div>
