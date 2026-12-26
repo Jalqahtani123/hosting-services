@@ -97,10 +97,11 @@ describe("Arabic dashboard: html lang / dir follow the language cookie", () => {
   it("the root layout reads the locale through getLocale() (never cookies() itself) and sets <html lang dir>", () => {
     expect(layout).toContain('import { getLocale } from "@/lib/i18n"');
     expect(layout).toContain("getLocale()");
-    expect(layout).toContain('<html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}');
+    expect(layout).toContain("<html lang={lang} dir={dir}");
     expect(layout).not.toContain("cookies");
     expect(layout).not.toContain('lang="en" dir="ltr"');
-    expect(layout).toMatch(/<I18nProvider lang=\{lang\}>/);
+    expect(layout).toContain("<RootI18n cookieLang={cookieLang}>");
+    expect(read("src/components/root-i18n.tsx")).toContain("<I18nProvider lang={lang}>");
   });
   it("getLocale maps the cookie to ar or en", () => {
     const src = read("src/lib/i18n.ts");

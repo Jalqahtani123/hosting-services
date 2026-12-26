@@ -9,8 +9,10 @@ import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { ClientBoot } from "@/components/pwa";
 import { configuredOrigin } from "@/lib/origin";
 import { siteDescription } from "@/lib/seo";
+import { headers } from "next/headers";
 import { getLocale } from "@/lib/i18n";
-import { I18nProvider } from "@/components/i18n-provider";
+import { PATHNAME_HEADER, resolveHtmlLangDir } from "@/lib/html-lang";
+import { RootI18n } from "@/components/root-i18n";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const plexArabic = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600", "700"], variable: "--font-plex-arabic", display: "swap" });
@@ -54,15 +56,17 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [s, lang] = await Promise.all([getSettings(), getLocale()]);
+  const [s, cookieLang, h] = await Promise.all([getSettings(), getLocale(), headers()]);
+  // Admin is English-only: the initial <html lang dir> must not follow the Arabic cookie there. <RootI18n> keeps <html> and the root provider in step after soft navigations.
+  const { lang, dir } = resolveHtmlLangDir(h.get(PATHNAME_HEADER), cookieLang);
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={`${inter.variable} ${plexArabic.variable} ${jetbrainsMono.variable}`}>
+    <html lang={lang} dir={dir} className={`${inter.variable} ${plexArabic.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen font-sans antialiased" style={themeVars(s.primaryColor, s.accentColor) as CSSProperties}>
-        <I18nProvider lang={lang}>
+        <RootI18n cookieLang={cookieLang}>
           <ToastProvider>
             <ConfirmProvider>{children}</ConfirmProvider>
           </ToastProvider>
-        </I18nProvider>
+        </RootI18n>
         <ClientBoot />
       </body>
     </html>
