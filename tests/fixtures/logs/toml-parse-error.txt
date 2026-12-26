@@ -1,0 +1,3 @@
+[17:22:40] [main/ERROR] [co.electronwill.nightconfig.core.io.ParsingException/]: Not enough data available
+[17:22:41] [main/ERROR] [net.minecraftforge.fml.loading.FMLConfig/CORE]: Failed to load config config/ftbchunks-server.toml
+com.electronwill.nightconfig.core.io.ParsingException: Not enough data available

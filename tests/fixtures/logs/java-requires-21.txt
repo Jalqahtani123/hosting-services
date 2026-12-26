@@ -1,0 +1,2 @@
+[16:32:08] [Server thread/ERROR]: [BetterShop] This plugin requires Java 21 or newer. You are running Java 17.
+[16:32:08] [Server thread/ERROR]: [BetterShop] Disabling BetterShop v4.2.0

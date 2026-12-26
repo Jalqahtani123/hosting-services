@@ -1,0 +1,3 @@
+[20:11:03] [main/ERROR] [net.minecraftforge.fml.config.ConfigTracker/CONFIG]: Failed to load config config/ftbessentials-server.toml
+com.electronwill.nightconfig.core.io.ParsingException: Not enough data available
+	at com.electronwill.nightconfig.core.io.ParsingException.notEnoughData(ParsingException.java:30)

@@ -1,0 +1,4 @@
+[09:00:01] [Server thread/INFO]: Starting minecraft server version 1.21.4
+[09:00:19] [Server thread/INFO]: Done (17.2s)! For help, type "help"
+[09:44:52] [Server thread/INFO]: [Essentials] Autosaving
+Container exited with code 137

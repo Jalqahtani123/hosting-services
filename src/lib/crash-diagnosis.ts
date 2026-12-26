@@ -1,9 +1,11 @@
+import { isPlayerText } from "./player-text";
+
 /** Plain-English crash explanations (pure — used by the watchdog and the console banner). */
 
 export type CrashKindName = "CRASH" | "OOM";
 
 export function detectOom(lines: string[]): boolean {
-  return lines.some((l) => /java\.lang\.OutOfMemoryError|OutOfMemoryError: (Java heap space|GC overhead|Metaspace)|Cannot allocate memory/i.test(l));
+  return lines.some((l) => !isPlayerText(l) && /java\.lang\.OutOfMemoryError|OutOfMemoryError: (Java heap space|GC overhead|Metaspace)|Cannot allocate memory/i.test(l));
 }
 
 export function diagnose(kind: CrashKindName, restarted: boolean, loopStopped: boolean): { title: string; body: string; tips: string[] } {

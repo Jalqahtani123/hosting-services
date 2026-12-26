@@ -11,6 +11,7 @@ import { scheduleOffset } from "@/lib/scheduler";
 import { openHoldTicket } from "@/lib/lifecycle";
 import { customerNodeLabel, viewerProvisioner } from "@/lib/customer-safe";
 import { cloudflareConfigured } from "@/lib/dns";
+import { redactCrashDetail } from "@/lib/crash-detail";
 import { ServerPanel } from "@/components/panel/server-panel";
 import { getLocale, t } from "@/lib/i18n";
 
@@ -113,7 +114,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
       walletBalance={access.perms.owner || user.role === "ADMIN" || (staffView && viewerPerms.canViewWalletBalances) ? server.owner.walletBalance : 0}
       servers={mine.map((s) => ({ id: s.id, name: s.name, status: s.status }))}
       holdTicketId={hold?.id ?? null}
-      crash={crash ? { kind: crash.kind, restarted: crash.restarted, createdAt: crash.createdAt.toISOString(), detail: crash.detail } : null}
+      crash={crash ? { kind: crash.kind, restarted: crash.restarted, createdAt: crash.createdAt.toISOString(), detail: redactCrashDetail(crash.detail) } : null}
     />
   );
 }

@@ -1,0 +1,2 @@
+[07:30:00] [Server thread/INFO]: Preparing level "survival_world"
+[07:30:00] [Server thread/ERROR]: Could not find level.dat in the world folder 'survival_world'

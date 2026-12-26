@@ -10,6 +10,7 @@ import { folderSizeMb } from "../disk";
 import { dockerJvmFlags, heapSizing } from "../jvm";
 import { resolveServerPaths, serverContainerName, serverDataDir } from "../server-paths";
 import { prisma } from "../prisma";
+import { mapPowerState, mapState, oomKilledWhileStopped, type DockerState } from "./docker-state";
 import { classifyLine, emptyTelemetry, ProvisionerError, type LogLine, type ProvisionerAdapter, type ServerWithNode, type Telemetry } from "./types";
 
 /* ───────────── Docker Engine API client (unix socket or tcp) ───────────── */
@@ -250,24 +251,7 @@ async function createContainer(server: ServerWithNode): Promise<string> {
   return created.Id;
 }
 
-type Inspect = { State: { Status: string; Running: boolean; StartedAt: string; ExitCode: number; OOMKilled: boolean } };
-
-function mapState(st: Inspect["State"]): ServerStatus {
-  switch (st.Status) {
-    case "running":
-      return "RUNNING";
-    case "restarting":
-      // restart policy kicked in: a non-zero exit means the server is crash-looping
-      return st.ExitCode !== 0 ? "CRASHED" : "STARTING";
-    case "created":
-    case "exited":
-      return st.ExitCode !== 0 && st.ExitCode !== 143 && st.ExitCode !== 137 ? "CRASHED" : "STOPPED";
-    case "dead":
-      return "CRASHED";
-    default:
-      return "STOPPED";
-  }
-}
+type Inspect = { State: DockerState };
 
 function idOf(server: ServerWithNode): string {
   if (!server.containerId) throw new ProvisionerError("Server has no container yet, reinstall it from the admin panel.");
@@ -315,8 +299,9 @@ export const dockerAdapter: ProvisionerAdapter = {
     }
     if (res.status >= 400 && res.status !== 304) throw new ProvisionerError(`Docker ${action} failed: ${res.body.toString().slice(0, 200)}`);
     const inspect = await dockerJson<Inspect>("GET", `/containers/${id}/json`);
-    if (action === "start" || action === "restart") return inspect.State.Running ? "STARTING" : mapState(inspect.State);
-    return mapState(inspect.State);
+    // the user's own start / stop / kill is never reported as a memory crash
+    if (action === "start" || action === "restart") return inspect.State.Running ? "STARTING" : mapPowerState(inspect.State);
+    return mapPowerState(inspect.State);
   },
 
   async telemetry(server): Promise<Telemetry> {
@@ -341,6 +326,7 @@ export const dockerAdapter: ProvisionerAdapter = {
       netRxBytes: null,
       netTxBytes: null,
       at: Date.now(),
+      ...(oomKilledWhileStopped(inspect.State) ? { oomKilled: true } : {}),
     };
     if (!inspect.State.Running) return base;
     type Stats = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, Clock, Download, Filter, Maximize2, Minimize2, Pause, Play, Search, Send, Stethoscope, Terminal, Trash2, Zap } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -9,7 +9,11 @@ import { groupLines, LINE_PREFIX as PREFIX } from "@/lib/console-groups";
 import { CONSOLE_FILTERS, QUICK_COMMANDS, completePlayer, filterCounts, matchesFilter, type ConsoleFilter } from "@/lib/console-filter";
 import { LEVEL_CLASS, useConsole } from "../server/hooks";
 import { VirtualList, type VirtualListHandle } from "@/components/ui/virtual-list";
+import { diagnoseLog } from "@/lib/log-diagnosis";
+import { dxTitle, dxUi } from "@/lib/dx-text";
+import { CrashBanner, type CrashInfo } from "./crash-banner";
 import { DiagnoseCard } from "./diagnose-card";
+import { DxText } from "./diagnosis-view";
 import type { ToolId } from "./tools";
 import { useT } from "@/components/i18n-provider";
 
@@ -33,7 +37,7 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
-export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], onTool, locks, isProxy = false }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; playerNames?: string[]; onTool: (tool: ToolId) => void; locks?: Partial<Record<ToolId, string | null>>; isProxy?: boolean }) {
+export function ConsolePro({ serverId, canSend, tps, running, status, crash = null, playerNames = [], onTool, locks, isProxy = false }: { serverId: string; canSend: boolean; tps: number | null; running: boolean; status?: string; crash?: CrashInfo | null; playerNames?: string[]; onTool: (tool: ToolId) => void; locks?: Partial<Record<ToolId, string | null>>; isProxy?: boolean }) {
   const { t, lang } = useT();
   const { lines, error, send } = useConsole(serverId, 1500, 10_000);
   const toast = useToast();
@@ -70,6 +74,15 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
 
   const following = follow && !paused;
   const diagLines = useMemo(() => (diagOpen ? lines.filter((l) => l.ts > cleared).map((l) => l.text) : []), [diagOpen, lines, cleared]);
+  // Background diagnosis for the Diagnose badge and the out-of-memory strip: only when something went wrong (a crash, a crashed / stopped
+  // server, or an out-of-memory line) and only when new lines arrive, on a deferred copy so typing and scrolling never wait for it.
+  const slowLines = useDeferredValue(lines);
+  const needDiag = !!crash || status === "CRASHED" || status === "STOPPED" || oomSeen;
+  const attention = useMemo(
+    () => (needDiag ? diagnoseLog(slowLines.filter((l) => l.ts > cleared).map((l) => l.text)).filter((d) => d.severity !== "info") : []),
+    [needDiag, slowLines, cleared],
+  );
+  const oomFinding = attention.find((d) => d.id === "oom" || d.id === "oom-killed");
 
   useEffect(() => {
     if (!following) return;
@@ -111,6 +124,8 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
 
   const iconBtn = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-fg sm:h-8 sm:w-8";
   return (
+    <>
+    {crash && <CrashBanner crash={crash} onTool={onTool} onDiagnose={() => setDiagOpen(true)} locks={locks} />}
     <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-inset", full && "fixed inset-3 z-50 shadow-2xl")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border-subtle px-3 py-2.5 sm:px-4">
         <span className="font-mono text-xs font-semibold tracking-wider text-text-primary"><bdi dir="ltr">&gt;_</bdi> {t("panel.con.live")}</span>
@@ -129,6 +144,12 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
             title={t("panel.con.diagnoseHint")}
           >
             <Stethoscope className="h-4 w-4" /> {t("panel.con.diagnose")}
+            {attention.length > 0 && !diagOpen && (
+              <>
+                <span aria-hidden="true" data-testid="console-diagnose-badge" className={cn("inline-flex min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums text-bg-canvas", attention[0].severity === "bad" ? "bg-status-offline" : "bg-status-pending")}>{attention.length}</span>
+                <span className="sr-only">{dxUi(lang, "found", { n: attention.length })}</span>
+              </>
+            )}
           </button>
           <div className="me-1 inline-flex rounded-lg border border-border-subtle bg-bg-inset shadow-[inset_0_1px_0_var(--glass-highlight)] p-0.5 text-xs">
             {(["terminal", "lite"] as const).map((m) => (
@@ -146,9 +167,10 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         </div>
       </div>
       {diagOpen && <DiagnoseCard serverId={serverId} lines={diagLines} locks={locks} onTool={onTool} onClose={() => setDiagOpen(false)} lang={lang} />}
-      {oomSeen && !diagOpen && (
-        <div role="status" className="banner-in border-b border-status-pending/30 bg-status-pending/10 px-4 py-2 text-xs text-status-pending">
-          ⚠️ {t("panel.con.oom")}
+      {oomFinding && !diagOpen && crash?.kind !== "OOM" && (
+        <div role="status" className="banner-in flex flex-wrap items-center gap-2 border-b border-status-pending/30 bg-status-pending/10 px-4 py-2 text-xs text-status-pending" data-testid="console-oom-strip">
+          <span className="min-w-0 flex-1 break-words">⚠️ <DxText parts={dxTitle(lang, oomFinding)} /></span>
+          <button className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium hover:bg-bg-elevated hover:text-text-primary sm:min-h-8" onClick={() => setDiagOpen(true)}>{t("panel.crash.diagnose")}</button>
         </div>
       )}
       {showFilters && (
@@ -301,5 +323,6 @@ export function ConsolePro({ serverId, canSend, tps, running, playerNames = [], 
         </div>
       )}
     </div>
+    </>
   );
 }

@@ -1,0 +1,2 @@
+[18:20:11] [main/ERROR]: Failed to load config config/lithium.json
+com.google.gson.JsonSyntaxException: com.google.gson.stream.MalformedJsonException: Expected name at line 5 column 3 path $.

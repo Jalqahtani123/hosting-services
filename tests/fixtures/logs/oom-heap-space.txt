@@ -1,0 +1,7 @@
+[14:02:11] [Server thread/INFO]: Done (18.402s)! For help, type "help"
+[14:20:41] [Server thread/WARN]: Can't keep up! Is the server overloaded? Running 2210ms or 44 ticks behind
+[14:21:03] [Server thread/ERROR]: Encountered an unexpected exception
+java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3512)
+	at net.minecraft.world.level.chunk.storage.RegionFile.<init>(RegionFile.java:88)
+[14:21:04] [Server thread/ERROR]: This crash report has been saved to: /srv/mc/data/7f3a-91c2/crash-reports/crash-2026-12-26_14.21.04-server.txt

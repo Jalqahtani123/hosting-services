@@ -1,4 +1,5 @@
 import { detectOom } from "./crash-diagnosis";
+import { isPlayerText, isRuntimeLine, trustedLine } from "./player-text";
 import { JAVA_VERSIONS } from "./java";
 
 /**
@@ -56,8 +57,11 @@ function identifierLike(m: string): boolean {
 }
 
 /** A log line made safe to paste into a support request: one line, no backticks or control characters, secrets masked. */
-function cleanLine(raw: string): string {
+export function cleanLine(raw: string): string {
   return raw
+    .slice(0, 1000)
+    // ANSI colour codes, with or without the ESC byte left in front
+    .replace(/\u001b?\[[0-9;]{0,12}m/g, "")
     // lone surrogates, then every control / format / bidi / invisible character (Unicode Cc and Cf, line and paragraph separators)
     .replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, (m) => (m.length === 2 ? m : " "))
     .replace(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, " ")
@@ -65,6 +69,8 @@ function cleanLine(raw: string): string {
     .replace(/\\\\\?\\/g, " ")
     .replace(/(?:jar:)?file:\/{1,3}(?=[A-Za-z]:[\\/])/gi, " ")
     .replace(/(?:jar:)?file:/gi, " ")
+    // links (panel, node or node-agent addresses) are never shown, whatever the scheme
+    .replace(/\b(?!(?:jar|file):)[a-z][a-z0-9+.-]{1,10}:\/\/\S{1,300}/gi, "[url]")
     // credentials inside URLs and webhook tokens
     .replace(/\/\/[^\s/@]{1,100}@/g, "//***@")
     .replace(/(?:\/webhooks?\/|hooks\.slack\.com\/services\/)\S*/gi, "/webhooks/***")
@@ -84,6 +90,12 @@ function cleanLine(raw: string): string {
     .replace(/\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 ***")
     .replace(/\b([Bb]asic)\s+(?=[a-z+/]*[A-Z0-9])[A-Za-z0-9+/]{12,}={0,2}/g, "$1 ***")
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, "[ip]")
+    // IPv6 (needs "::" or all eight groups, so a 12:34:56 timestamp is left alone), with an optional zone like %eth0
+    .replace(/(?<![\w:.])\[?(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?|::[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})(?:%[A-Za-z0-9]{1,15})?(?:\]|(?![\w:]))/gi, "[ip]")
+    // host names with two or more dots and a real-looking suffix (node-3.internal.example.com:3084); Java class names don't end in one
+    .replace(/(?<![\w.-])(?:[a-z0-9][a-z0-9-]{0,40}\.){2,6}(?:com|net|org|dev|app|cloud|gg|xyz|info|local|internal|lan|home|corp|qa|uk|fr)\b(?::\d{2,5})?/gi, "[host]")
+    // suffixes that are also common in mod package names (a.b.c.io) are only a host when a port follows
+    .replace(/(?<![\w.-])(?:[a-z0-9][a-z0-9-]{0,40}\.){2,6}(?:io|me|co|de|sa|ae):\d{2,5}\b/gi, "[host]")
     .replace(/[^\s@]{1,64}@[^\s@]{1,64}\.[^\s@]{1,20}/g, "[email]")
     // nothing a shell or markup could act on survives in a pasted excerpt
     .replace(/[`$;|&<>{}\\]/g, " ")
@@ -122,6 +134,26 @@ function unique(list: string[]): string[] {
   return [...new Set(list)];
 }
 
+
+/** Log levels that mean "just information": a message at one of these is never reported as a problem on its own. */
+const RE_QUIET = /\b(?:INFO|DEBUG|TRACE)\]/;
+const RE_LOUD = /\b(?:INFO|WARN|ERROR|DEBUG|SEVERE|TRACE|FATAL)\]/;
+const quiet = (l: string): boolean => RE_QUIET.test(l);
+
+/** Files that live inside a plugin or mod jar: not something a customer can edit, so never named as "your config file". */
+const RE_JAR_DESCRIPTOR = /\b(?:paper-plugin|plugin|bungee)\.yml\b|fabric\.mod\.json|quilt\.mod\.json|mods\.toml|pack\.mcmeta/i;
+const RE_CONFIG_FILE = /(?:^|[\s'"([:=])((?:[A-Za-z0-9][A-Za-z0-9_.-]{0,39}\/){0,4}[A-Za-z0-9][A-Za-z0-9_.-]{0,39}\.(?:ya?ml|toml|json5?|properties|conf|cfg|ini))(?![A-Za-z0-9_.-])/gi;
+
+/** A config file name from a log line, as a safe relative path (plugins/Foo/config.yml), or null. Host paths shrink to the bare file name first. */
+function configFileIn(raw: string): string | null {
+  for (const m of cleanLine(raw).matchAll(RE_CONFIG_FILE)) {
+    const f = m[1];
+    if (f.includes("..") || RE_JAR_DESCRIPTOR.test(f)) continue;
+    return f;
+  }
+  return null;
+}
+
 /** `skip` holds the line numbers another detector already explained (a version mismatch), so one line never makes two findings. */
 function missingDependencies(lines: string[], skip: ReadonlySet<number>): { names: string[]; seen: boolean } {
   const names: string[] = [];
@@ -145,18 +177,38 @@ function missingDependencies(lines: string[], skip: ReadonlySet<number>): { name
       seen = true;
       m[1].split(",").forEach(add);
     }
-    // Fabric: "Mod 'X' requires any version of fabric-api, which is missing!"
-    if ((m = line.match(/requires (?:any version of|version \S+(?: or later)? of|mod)\s+['"]?([A-Za-z0-9_.-]+)['"]?,?\s+which is missing/i))) {
+    // Fabric / Quilt: "Mod 'X' requires any version of fabric-api, which is missing!" (the id may be followed by "(id)")
+    if ((m = line.match(/requires (?:any version of|version \S+(?: or later)? of|mod)\s+(?:mod\s+)?['"]?([A-Za-z0-9_.-]+)['"]?(?:\s*\([^)]{0,40}\))?,?\s+which is missing/i))) {
+      seen = true;
+      add(m[1]);
+    }
+    // Fabric's suggested fix line: "- Install fabric-api, any version." / "- Install sodium, version 0.5 or later."
+    if ((m = line.match(/(?:^|\s)-\s*Install\s+(?:mod\s+)?['"]?([A-Za-z0-9_.-]{1,40})['"]?,\s*(?:any|version)\b/i))) {
+      seen = true;
+      add(m[1]);
+    }
+    // older Fabric / generic loaders: "Could not find required mod: fabric-api"
+    if ((m = line.match(/Could not find required (?:mod|dependency)s?\s{0,3}[:-]?\s{0,3}['"]?([A-Za-z0-9_.-]{1,40})/i))) {
+      seen = true;
+      add(m[1]);
+    }
+    // Bukkit plugins that check for their own dependency and disable themselves
+    if ((m = line.match(/Disabling(?: plugin)? (?:due to|because of) missing (?:dependency|plugin)\s+['"]?([A-Za-z0-9_.-]{1,40})/i)) || (m = line.match(/Could not (?:find|load) (?:the )?(?:required )?dependency\s+['"]?([A-Za-z0-9_.-]{1,40})/i))) {
+      seen = true;
+      add(m[1]);
+    }
+    // NeoForge / Forge: "Mod foo requires bar 1.0 or above" then "Currently, bar is not installed"
+    if ((m = line.match(/\bCurrently,?\s+['"]?([A-Za-z0-9_.-]{1,40})['"]?\s+is not installed/i))) {
       seen = true;
       add(m[1]);
     }
     // "X requires Y but Y is not installed"
-    if ((m = line.match(/requires\s+(?:mod\s+|plugin\s+)?['"]?([A-Za-z0-9_. -]{1,40}?)['"]?,?\s+but\s+.{1,80}?\s+(?:is|are) not installed/i))) {
+    if ((m = line.match(/requires\s{1,3}(?:mod\s{1,3}|plugin\s{1,3})?['"]?([A-Za-z0-9_.-]{1,40})['"]?,?\s{1,3}but\s{1,3}.{1,80}?\s{1,3}(?:is|are) not installed/i))) {
       seen = true;
       add(m[1]);
     }
     // Forge: "Mod ID: 'x', Requested by: 'y', Expected range: '[1,)', Actual version: '[MISSING]'"
-    if ((m = line.match(/Mod ID:\s*'([^']+)'.*Actual version:\s*'\[MISSING\]'/i))) {
+    if ((m = line.match(/Mod ID:\s{0,3}'([^']{1,60})'.{0,200}?Actual version:\s{0,3}'\[MISSING\]'/i))) {
       seen = true;
       add(m[1]);
     }
@@ -259,15 +311,117 @@ function corruptChunks(text: string[]): { files: string[]; hard: boolean; line: 
 }
 
 /** The customer-range port a bind failure mentions (on its own line or right next to it), or null. */
-function bindPort(text: string[], isBind: (l: string) => boolean): number | null {
+function bindPort(text: string[], isBind: (l: string) => boolean, trigger: string[] = text): number | null {
   const re = /(?::|\bport\s+)(\d{4,5})\b/gi;
   const ports = (l: string) => [...l.matchAll(re)].map((m) => Number(m[1])).filter(customerPort);
   for (const [i, l] of text.entries()) {
-    if (!isBind(l)) continue;
+    if (!isBind(trigger[i])) continue;
     for (let j = Math.max(0, i - 3); j <= Math.min(text.length - 1, i + 1); j++) {
       const p = ports(text[j])[0];
       if (p) return p;
     }
+  }
+  return null;
+}
+
+const RE_JAVA_REQ_A = /\b(?:requires?|needs?|required)(?:\s+(?:at\s+least|running\s+(?:the\s+server\s+)?with|a\s+minimum\s+of)){0,2}\s+Java(?:\s+(?:version|runtime|JRE|JDK))?\s+v?(\d{1,2})\b/i;
+const RE_JAVA_REQ_B = /\bJava\s+v?(\d{1,2})(?:\.\d{1,3}){0,2}\+?\s+(?:or\s+(?:newer|higher|above|later|greater)|and\s+(?:above|newer))\b.{0,40}?\b(?:required|needed|necessary)\b/i;
+
+/** The Java release a log line says is required in words ("requires Java 21", "Java 17 or newer is required"), or 0. */
+function javaRequirement(line: string): number {
+  const n = Number((line.match(RE_JAVA_REQ_A) ?? line.match(RE_JAVA_REQ_B))?.[1] ?? 0);
+  return n >= 8 && n <= 40 ? n : 0;
+}
+
+const RE_KILLED_BARE = /^\s*(?:\[[^\]\n]{1,40}\]\s{0,3}){0,3}Killed\s*$/;
+const RE_KILLED_SHELL = /\bline \d{1,5}:\s+\d{1,8}\s+Killed\b/;
+const RE_OOM_KILL = /Out of memory: Kill(?:ed)? process \d{1,8}|\boom[-_]kill|OOMKilled(?!\W{0,3}false)|\bkilled (?:because|due to|by) .{0,40}\b(?:out of memory|OOM|memory limit)/i;
+const RE_EXIT_137 = /\bexit(?:ed)?(?:\s+(?:with|status|code)){0,3}\W{0,3}137\b/i;
+
+const RE_CNFE = /java\.lang\.ClassNotFoundException:\s*([^\s:]{1,160})/;
+const RE_LOAD_FAILED = /Could not (?:load|enable|pass event)|Error occurred while enabling|Error enabling|Failed to (?:load|enable)|Unable to (?:load|enable)|Exception in thread|Encountered an unexpected exception|Failed loading|Error loading/i;
+const RE_LIBRARY_CLASS = /^(?:kotlin|kotlinx|scala|groovy|org\.(?:apache|jetbrains|yaml|slf4j|sqlite|mariadb|postgresql|xerial|hibernate|json|jooq|checkerframework|intellij|spongepowered\.configurate|objectweb\.asm)|com\.(?:google|zaxxer|mysql|mongodb|fasterxml|squareup|h2database|j256)|net\.(?:kyori|md_5)|io\.(?:netty|papermc\.lib)|me\.lucko|javax|jakarta)\./;
+const RE_MOD_HINT = /\bmods[\\/][A-Za-z0-9]|Mod ID:|net\.fabricmc|net\.minecraftforge|net\.neoforged|cpw\.mods|org\.quiltmc|\bfabric(?:loader)?\b|\bneoforge\b/i;
+const RE_PLUGIN_HINT = /\bplugins[\\/][A-Za-z0-9]|Error occurred while enabling|org\.bukkit\.plugin|\[Server thread\/[A-Z]+\]: \[[A-Za-z0-9_.-]{1,40}\]/;
+
+/**
+ * Config errors are read from real server output only: a line at INFO / DEBUG (which includes a `say` broadcast echoed as "[Server] ..." and
+ * player chat) is skipped, while the unleveled stack-trace lines of a real error are read. A shell-wrapper "Killed" has no "[Server]" prefix, so it still counts.
+ */
+const RE_YAML = /YAMLException|InvalidConfigurationException|while parsing a (?:block|flow) (?:mapping|sequence)|while scanning (?:a|an|for)\b|found character\b.{0,16}?\bthat cannot start any token|mapping values are not allowed here|could not find expected ':'|found unexpected end of stream|found undefined alias|found a tab character|expected <block end>|Cannot load\b.{0,120}\.ya?ml|Could not load\b.{0,120}\.ya?ml/i;
+const RE_TOML = /TomlParseError|TomlException|ParsingException: Not enough data|nightconfig.{0,40}Exception|Failed to (?:load|parse|read) (?:the )?(?:mod )?config(?:uration)?(?: file)?\b|Could not (?:load|parse) (?:the )?config(?:uration)?\b.{0,80}\.toml|Failed to (?:load|parse) .{0,80}\.toml/i;
+const RE_JSON = /JsonSyntaxException|MalformedJsonException|JsonParseException|Expected (?:a )?(?:name|value) at line \d{1,6}|Unexpected character \(.{1,10}\) at line \d{1,6}|Failed to (?:load|parse) .{0,80}\.json5?\b|Could not (?:load|parse) .{0,80}\.json5?\b/i;
+const RE_DATAPACK = /Failed to load (?:data ?pack|datapack)|Couldn't parse data file|Parsing error loading (?:recipe|built-in advancement|advancement|loot table)|Failed to (?:parse|read) (?:data ?pack|pack\.mcmeta)|Invalid (?:data ?pack|pack\.mcmeta)|Failed to (?:initialize|reload) data ?packs?/i;
+const RE_WORLD_MISSING = /Could not find level|Unable to find (?:the )?(?:world|level)\b|level\.dat (?:is |was )?(?:missing|not found|does not exist)|(?:missing|no|cannot find|can't find|could not find|couldn't find) level\.dat|Level (?:folder|data) (?:not found|is missing)/i;
+const RE_PROPS = /Failed to load properties from file|Unknown level type|Invalid level[- ]type|Unknown (?:generator|world preset)\b|Failed to parse\b.{0,60}\b(?:propert|setting|server\.properties|level-type|server-port)|Invalid (?:value for )?(?:property|setting) ['"]?[\w.-]{1,40}|server-port.{0,60}\b(?:invalid|must be|out of range|not a number)|\b(?:invalid|bad|illegal) server-port/i;
+const RE_PROPS_CONTEXT = /DedicatedServerProperties|PropertyManager|server\.properties|getIntProperty|Settings/;
+const RE_PROP_KEY = /\b(level-type|server-port|query\.port|rcon\.port|difficulty|gamemode|max-players|view-distance|simulation-distance|level-name|level-seed|generator-settings|max-world-size|spawn-protection|network-compression-threshold|op-permission-level|function-permission-level|max-tick-time)\b/;
+const RE_START_FAILED = /Failed to start the minecraft server|Failed to start server|Server failed to start|Failed to initialize server/i;
+const PORT_KEYS = new Set(["server-port", "query.port", "rcon.port"]);
+
+type ConfigHit = { format: "yaml" | "toml" | "json"; file: string | null; line: string };
+
+/** Syntax errors in a plugin / mod / server config file, with the file name when one is named close by. Describes one finding (the first). */
+function configProblem(text: string[]): ConfigHit | null {
+  let first: { format: ConfigHit["format"]; line: string } | null = null;
+  let file: string | null = null;
+  // each line is cleaned at most once, only when a hit is near it, and only a handful of hits are examined
+  const memo = new Map<number, string | null>();
+  const fileAt = (j: number): string | null => {
+    if (j < 0 || j >= text.length) return null;
+    if (!memo.has(j)) memo.set(j, text[j] ? configFileIn(text[j].slice(0, 400)) : null);
+    return memo.get(j) ?? null;
+  };
+  let hits = 0;
+  for (const [i, l] of text.entries()) {
+    if (quiet(l)) continue;
+    const format = RE_YAML.test(l) ? "yaml" : RE_TOML.test(l) ? "toml" : RE_JSON.test(l) ? "json" : null;
+    if (!format || RE_JAR_DESCRIPTOR.test(l)) continue;
+    const around = text.slice(Math.max(0, i - 3), i + 1);
+    // a broken plugin.yml or a datapack file is not a config the customer edits
+    if (around.some((a) => RE_LOAD_JAR.test(a) || /InvalidDescriptionException|InvalidPluginException/.test(a) || (format === "json" && RE_DATAPACK.test(a)))) continue;
+    first ??= { format, line: l };
+    if (!file) for (const j of [i, i - 1, i - 2, i - 3, i + 1, i + 2, i + 3]) if ((file = fileAt(j))) break;
+    if (file || ++hits >= 12) break;
+  }
+  if (!first) return null;
+  // the file's own extension is the best hint for its format ("Failed to load config" is worded the same for all three)
+  const ext = file?.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase();
+  const format = ext === "json" || ext === "json5" ? "json" : ext === "toml" ? "toml" : ext === "yml" || ext === "yaml" ? "yaml" : first.format;
+  return { format, file, line: first.line };
+}
+
+type ClassMissing = { classes: string[]; kind: "plugin" | "mod" | "library"; line: string };
+
+/** ClassNotFoundException that sits next to a failed plugin / mod load (a stray one on its own is usually harmless and is ignored). */
+function classNotFound(text: string[]): ClassMissing | null {
+  const classes: string[] = [];
+  let line: string | null = null;
+  let lib = false;
+  let mod = false;
+  let plugin = false;
+  let seen = 0;
+  for (const [i, l] of text.entries()) {
+    const m = l.match(RE_CNFE);
+    if (!m || quiet(l) || ++seen > 60) continue;
+    const c = cleanClass(m[1]);
+    const near = text.slice(Math.max(0, i - 30), i + 4);
+    // a NoClassDefFoundError just above is the same stack and already has its own finding
+    if (!c || near.slice(0, 31).some((n) => /NoClassDefFoundError/.test(n)) || !near.some((n) => RE_LOAD_FAILED.test(n) && !quiet(n))) continue;
+    classes.push(c);
+    line ??= l;
+    lib ||= RE_LIBRARY_CLASS.test(c);
+    mod ||= near.some((n) => RE_MOD_HINT.test(n));
+    plugin ||= near.some((n) => RE_PLUGIN_HINT.test(n));
+  }
+  return line ? { classes: unique(classes), kind: lib ? "library" : mod && !plugin ? "mod" : "plugin", line } : null;
+}
+
+/** A safe property name next to a settings error (never a value), or null. */
+function propertyKey(text: string[], i: number): string | null {
+  for (const j of [i, i - 1, i + 1, i - 2, i + 2]) {
+    const k = text[j]?.match(RE_PROP_KEY)?.[1];
+    if (k) return k;
   }
   return null;
 }
@@ -277,8 +431,15 @@ function bindPort(text: string[], isBind: (l: string) => boolean): number | null
  * Looks at the newest 3000 lines.
  */
 export function diagnoseLog(lines: string[]): Diagnosis[] {
-  const text = lines.slice(-MAX_LINES).map((l) => String(l ?? "").slice(0, MAX_LINE_LENGTH));
+  // long whitespace runs carry no meaning and are what makes lazy patterns slow, so they are squeezed before any matching
+  // player text (chat, commands, kick reasons, say echoes, death messages) is blanked once here, so no detector can read it
+  const text = lines.slice(-MAX_LINES).map((l) => {
+    const t = String(l ?? "").slice(0, MAX_LINE_LENGTH).replace(/\s{4,}/g, "   ");
+    return isPlayerText(t) ? "" : t;
+  });
   const out: Diagnosis[] = [];
+  // keyword detectors skip INFO-level lines (a player can make those say anything) unless they are the server's own known sentence
+  const weak = text.map(trustedLine);
 
   if (detectOom(text)) {
     const oomLine = text.find((l) => detectOom([l]));
@@ -299,19 +460,61 @@ export function diagnoseLog(lines: string[]): Diagnosis[] {
     });
   }
 
+  // Killed by the system (shell "Killed", kernel OOM killer, Docker OOMKilled) or force-stopped with exit code 137
+  if (!out.some((d) => d.id === "oom")) {
+    let killed: string | undefined;
+    let exit137: string | undefined;
+    for (const line of text) {
+      // weak, easy-to-type signals count only on runtime / kernel / wrapper shaped lines or ERROR-level server lines
+      if (!isRuntimeLine(line)) continue;
+      if (RE_OOM_KILL.test(line) || RE_KILLED_SHELL.test(line) || (RE_KILLED_BARE.test(line) && !RE_LOUD.test(line))) killed ??= line;
+      else if (RE_EXIT_137.test(line)) exit137 ??= line;
+    }
+    if (killed || exit137) {
+      out.push({
+        id: "oom-killed",
+        severity: killed ? "bad" : "warn",
+        title: "The server was killed, most likely for using too much memory",
+        detail: killed
+          ? "The system stopped the server because it used more memory than it is allowed. Lowering view-distance, removing plugins you don't use, or adding RAM fixes it."
+          : "The server ended with exit code 137, which means it was force-stopped. If you did not press Kill yourself, it most likely used more memory than it is allowed. Lowering view-distance, removing plugins you don't use, or adding RAM fixes it.",
+        fix: { label: "Add more RAM", tool: "billing", action: "openBilling" },
+        tk: "dx.oom-killed.t",
+        dk: killed ? "dx.oom-killed.d" : "dx.oom-killed.d137",
+        steps: [
+          step("view", "Lower view-distance in server.properties (try 8) and restart"),
+          step("plugins", "Remove plugins you don't use in Plugins & Mods"),
+          step("flags", "Make sure no custom Java memory setting (-Xmx) is higher than your plan's RAM, or set the Java runtime back to Automatic"),
+          step("billing", "Open Billing to compare RAM sizes (RAM changes are billed, nothing is applied for you)"),
+          step("report", "If it keeps happening, copy this note for support", supportNote("Server was killed, most likely out of memory (exit code 137).", killed ?? exit137)),
+        ],
+      });
+    }
+  }
+
   // Wrong Java: UnsupportedClassVersionError / "Unsupported major.minor version 52.0"
   let javaSeen = false;
   let javaLine: string | undefined;
   let requiredClass = 0;
-  for (const line of text) {
-    if (!/UnsupportedClassVersionError|Unsupported major\.minor version|compiled by a more recent version of the Java Runtime/i.test(line)) continue;
+  let requiredText = 0;
+  for (const line of weak) {
+    if (!/UnsupportedClassVersionError|Unsupported major\.minor version|compiled by a more recent version of the Java Runtime/i.test(line)) {
+      // "requires Java 21" in words: only when the line is not plain information
+      const n = quiet(line) ? 0 : javaRequirement(line);
+      if (n) {
+        javaSeen = true;
+        javaLine ??= line;
+        requiredText = Math.max(requiredText, n);
+      }
+      continue;
+    }
     javaSeen = true;
     javaLine ??= line;
     const m = line.match(/class file version (\d+)(?:\.\d+)?/i) ?? line.match(/Unsupported major\.minor version (\d+)/i);
     if (m) requiredClass = Math.max(requiredClass, Number(m[1]));
   }
   if (javaSeen) {
-    const required = javaForClassVersion(requiredClass);
+    const required = Math.max(javaForClassVersion(requiredClass) ?? 0, requiredText) || null;
     const offered = required ? offeredJavaFor(required) : null;
     const javaDetail = (kind: "same" | "near" | "none" | "unknown", d: string) => ({ dk: `dx.java-version.d.${kind}`, detail: d });
     const d =
@@ -339,8 +542,8 @@ export function diagnoseLog(lines: string[]): Diagnosis[] {
   }
 
   const isBind = (l: string) => /Address already in use|FAILED TO BIND TO PORT|Perhaps a server is already running on that port|java\.net\.BindException/i.test(l);
-  if (text.some(isBind)) {
-    const port = bindPort(text, isBind);
+  if (weak.some(isBind)) {
+    const port = bindPort(text, isBind, weak);
     out.push({
       id: "port-in-use",
       severity: "bad",
@@ -357,7 +560,7 @@ export function diagnoseLog(lines: string[]): Diagnosis[] {
     });
   }
 
-  if (text.some((l) => /agree to the EULA|Failed to (?:load|save) eula\.txt|eula=false/i.test(l))) {
+  if (weak.some((l) => /agree to the EULA|Failed to (?:load|save) eula\.txt|eula=false/i.test(l))) {
     out.push({
       id: "eula",
       severity: "bad",
@@ -374,7 +577,7 @@ export function diagnoseLog(lines: string[]): Diagnosis[] {
   }
 
   const mismatch = versionMismatch(text);
-  const deps = missingDependencies(text, mismatch?.claimed ?? new Set());
+  const deps = missingDependencies(weak, mismatch?.claimed ?? new Set());
   if (deps.seen) {
     const depLine = text.find((l, i) => !mismatch?.claimed.has(i) && /dependenc|requires|Missing (?:or unsupported )?mods?|Mod ID:/i.test(l));
     const lv = listVars(deps.names, 5);
@@ -458,7 +661,8 @@ export function diagnoseLog(lines: string[]): Diagnosis[] {
   let lastLevelDat = -100;
   let corrupt = false;
   let corruptLine: string | undefined;
-  text.forEach((l, i) => {
+  weak.forEach((l, i) => {
+    if (RE_WORLD_MISSING.test(l)) return; // a missing world is its own finding, not damage
     if (/level\.dat/i.test(l)) {
       lastLevelDat = i;
       if (/corrupt|failed|exception|could not|cannot|unable|not in gzip|unexpected end|invalid/i.test(l)) {
@@ -508,6 +712,152 @@ export function diagnoseLog(lines: string[]): Diagnosis[] {
           "Or ask support to remove only the damaged region file",
           supportNote(`Corrupt region file${chunks.files.length > 1 ? "s" : ""} ${chunks.files.slice(0, 3).join(", ") || "in my world"}: please restore a backup or remove the damaged region file.`, chunks.line),
         ),
+      ],
+    });
+  }
+
+  const cnf = classNotFound(text);
+  if (cnf) {
+    const lv = listVars(cnf.classes, 3);
+    out.push({
+      id: "class-not-found",
+      severity: "bad",
+      title: "A plugin or mod could not find code it needs",
+      detail:
+        cnf.kind === "mod"
+          ? `A mod looked for code that is not there (${lv.names}). It is usually built for a different Minecraft version or loader, or another mod it needs is missing. Update it, install what it needs, or remove it.`
+          : cnf.kind === "library"
+            ? `A plugin looked for a library that is not there (${lv.names}). Install the plugin that provides that library, or use a version of the plugin that includes it, then restart.`
+            : `A plugin looked for code that is not there (${lv.names}). It is usually built for a different Minecraft version, or another plugin it needs is missing. Update it, install what it needs, or remove it.`,
+      fix: { label: "Open Plugins & Mods", tool: "plugins", action: "openPlugins" },
+      tk: "dx.class-not-found.t",
+      dk: `dx.class-not-found.d.${cnf.kind}`,
+      vars: { names: lv.names },
+      steps: [
+        step("update", "Update the plugin or mod that failed, in Plugins & Mods"),
+        step("deps", "Install any library, plugin or mod it needs"),
+        step("remove", "If it still fails, remove it and restart"),
+        step("report", "Need help? Copy the error for support", supportNote("A plugin or mod could not find a class it needs (ClassNotFoundException).", cnf.line)),
+      ],
+    });
+  }
+
+  const cfg = configProblem(text);
+  if (cfg) {
+    out.push({
+      id: "config-invalid",
+      severity: "bad",
+      title: cfg.file ? `${cfg.file} has a mistake in it` : "A config file has a mistake in it",
+      detail:
+        cfg.format === "yaml"
+          ? "A config file could not be read because of a formatting mistake (usually a missing quote or colon, a tab instead of spaces, or wrong indentation). Fix the line the error names, or restore a backup of the file, then restart."
+          : cfg.format === "toml"
+            ? "A mod config file could not be read because of a formatting mistake (usually a missing quote, bracket or equals sign). Fix the line the error names, or restore a backup of the file, then restart."
+            : "A config file could not be read because of a formatting mistake (usually a missing comma, quote or bracket). Fix the line the error names, or restore a backup of the file, then restart.",
+      fix: { label: "Open Files", tool: "files", action: "openFiles" },
+      tk: cfg.file ? "dx.config-invalid.t1" : "dx.config-invalid.t0",
+      dk: `dx.config-invalid.d.${cfg.format}`,
+      vars: cfg.file ? { file: cfg.file } : undefined,
+      steps: [
+        step("open", "Open the file in Files and fix the line the error names", cfg.file ?? undefined),
+        step("restore", "Or restore the file from a backup in Backups (never delete your world)"),
+        step("restart", "Restart the server"),
+        step("report", "Need help? Copy the error for support", supportNote("A config file could not be read (formatting error).", cfg.line)),
+      ],
+    });
+  }
+
+  // server.properties values the server rejected
+  const propHit = text.findIndex((l) => !quiet(l) && RE_PROPS.test(l));
+  let propLine: string | undefined;
+  let prop: string | null = null;
+  if (propHit >= 0) {
+    propLine = text[propHit];
+    prop = propertyKey(text, propHit);
+  } else {
+    const nf = text.findIndex((l, i) => /NumberFormatException: For input string/.test(l) && text.slice(Math.max(0, i - 8), i).some((b) => RE_PROPS_CONTEXT.test(b)));
+    if (nf >= 0) {
+      propLine = text[nf];
+      prop = propertyKey(text, nf);
+    }
+  }
+  if (propLine) {
+    const portKey = !!prop && PORT_KEYS.has(prop);
+    out.push({
+      id: "server-properties-invalid",
+      severity: "bad",
+      title: prop ? `The ${prop} setting is not valid` : "A server.properties value is not valid",
+      detail: portKey
+        ? "The server rejected a port setting. Ports are assigned to you and can't be changed here, so please open a support ticket and mention that the port setting is invalid."
+        : "The server rejected a value in server.properties, so it could not start with these settings. Open Server Properties, set the value the error names back to a normal one (for level-type use minecraft:normal), save and restart.",
+      fix: portKey ? undefined : { label: "Open Server Properties", tool: "properties", action: "openProperties" },
+      tk: prop ? "dx.server-properties-invalid.t1" : "dx.server-properties-invalid.t0",
+      dk: portKey ? "dx.server-properties-invalid.dport" : "dx.server-properties-invalid.d",
+      vars: prop ? { property: prop } : undefined,
+      steps: portKey
+        ? [step("report", "Still failing? Copy this note for support", supportNote("A port setting in server.properties is invalid. Please check my server's port."))]
+        : [
+            step("open", "Open Server Properties and fix the value the error names"),
+            step("restart", "Save and restart the server"),
+            step("report", "Still failing? Copy this note for support", supportNote("A server.properties value is not valid.", propLine)),
+          ],
+    });
+  }
+
+  const dpIdx = text.findIndex((l) => !quiet(l) && RE_DATAPACK.test(l));
+  if (dpIdx >= 0) {
+    const near = text.slice(Math.max(0, dpIdx - 2), dpIdx + 3);
+    const nm = near.map((l) => l.match(/\bfile\/([A-Za-z0-9][A-Za-z0-9_. -]{0,39}?)(?=['"\s,:\]]|$)/)?.[1] ?? l.match(/data file\s+([a-z0-9_.-]{1,40}):/)?.[1]).find((v) => v);
+    const pack = nm ? cleanName(nm) : null;
+    out.push({
+      id: "datapack-failed",
+      severity: "bad",
+      title: pack ? `The datapack ${pack} could not be loaded` : "A datapack could not be loaded",
+      detail: "A datapack is broken or was made for a different Minecraft version, so the server could not load it. Remove it (or install the version made for your server), then restart. Your world is not affected.",
+      fix: { label: "Open Files", tool: "files", action: "openFiles" },
+      tk: pack ? "dx.datapack-failed.t1" : "dx.datapack-failed.t0",
+      dk: "dx.datapack-failed.d",
+      vars: pack ? { name: pack } : undefined,
+      steps: [
+        step("remove", "In Files, open your world folder, then datapacks, and move the broken pack out (download a copy first)"),
+        step("version", "Check the pack was made for your Minecraft version before adding it back"),
+        step("report", "Need help? Copy the error for support", supportNote("A datapack could not be loaded.", text[dpIdx])),
+      ],
+    });
+  }
+
+  const wmIdx = weak.findIndex((l) => !quiet(l) && RE_WORLD_MISSING.test(l));
+  if (wmIdx >= 0) {
+    out.push({
+      id: "world-missing",
+      severity: "bad",
+      title: "The server could not find its world",
+      detail: "The world files (level.dat) were not found where the server looked. Check that level-name in Server Properties matches your world folder exactly, or restore a backup. Don't delete anything: with an empty folder the server would create a brand-new world.",
+      fix: { label: "Open Server Properties", tool: "properties", action: "openProperties" },
+      tk: "dx.world-missing.t",
+      dk: "dx.world-missing.d",
+      steps: [
+        step("name", "Open Server Properties and check level-name matches your world folder exactly"),
+        step("restore", "Or open Backups and restore the most recent good backup"),
+        step("report", "Need help? Copy this note for support", supportNote("The server could not find my world (level.dat).", text[wmIdx])),
+      ],
+    });
+  }
+
+  // a startup failure with no known cause above: point at the first real error
+  const failIdx = out.some((d) => d.severity === "bad") ? -1 : text.findIndex((l) => !quiet(l) && RE_START_FAILED.test(l));
+  if (failIdx >= 0) {
+    out.push({
+      id: "startup-failed",
+      severity: "warn",
+      title: "The server failed to start",
+      detail: "The server stopped while starting up. The real cause is the first red error line above this message in the console, it names the plugin, mod or setting that failed.",
+      tk: "dx.startup-failed.t",
+      dk: "dx.startup-failed.d",
+      steps: [
+        step("scroll", "Scroll up in the console to the first red error line before this message"),
+        step("errors", "Or press the Errors filter in the console to see only the problems"),
+        step("report", "Can't find it? Copy this note for support", supportNote("The server failed to start and I can't find the cause.", text[failIdx])),
       ],
     });
   }

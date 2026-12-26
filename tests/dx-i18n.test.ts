@@ -46,12 +46,33 @@ const SCENARIOS: string[][] = [
   ["Can't keep up! Is the server overloaded?"],
   ...[0, 1].map((w) => Array.from({ length: 4 }, () => `Can't keep up! Is the server overloaded?${w ? " Running 2100ms behind" : ""}`)),
   ["Can't keep up! Is the server overloaded? Running 2100ms behind", "Can't keep up! Is the server overloaded?"],
+  // crash doctor: killed, textual Java requirement, class not found, config / properties / datapack / world / startup
+  ["./start.sh: line 14:    42 Killed   java -Xmx12G -jar server.jar"],
+  ["[panel] Container exited with code 137"],
+  ["[ERROR]: This plugin requires Java 21 or newer"],
+  ["[ERROR]: Could not load 'plugins/QW.jar' in folder 'plugins'", "java.lang.ClassNotFoundException: net.kyori.adventure.text.Component"],
+  ["[ERROR]: Could not load 'plugins/QW.jar' in folder 'plugins'", "java.lang.ClassNotFoundException: com.example.quest.Main"],
+  ["[ERROR]: Failed to load mod mods/a-1.0.jar", "java.lang.ClassNotFoundException: com.example.citadel.Citadel", "at net.fabricmc.loader.impl.Foo"],
+  ["org.yaml.snakeyaml.error.YAMLException: found character that cannot start any token"],
+  ["[ERROR]: Cannot load plugins/Essentials/config.yml", "org.bukkit.configuration.InvalidConfigurationException: while parsing a block mapping"],
+  ["[ERROR]: Failed to load config config/ftbchunks-server.toml", "com.electronwill.nightconfig.core.io.ParsingException: Not enough data available"],
+  ["[ERROR]: com.moandjiezana.toml.TomlParseError"],
+  ["[ERROR]: Failed to parse ops.json", "com.google.gson.JsonSyntaxException: Expected name at line 3"],
+  ["[ERROR]: com.google.gson.stream.MalformedJsonException: Expected name at line 1"],
+  ["[ERROR]: Failed to load properties from file: server.properties"],
+  ["[ERROR]: Failed to parse property level-type: Unknown level type 'SUPERFLATT'"],
+  ["[ERROR]: server-port is invalid: must be between 1 and 65535"],
+  ["[ERROR]: Couldn't parse data file mypack:recipes/x from mypack:recipes/x.json"],
+  ["[ERROR]: Failed to load datapack file/mypack.zip, can't proceed with server load."],
+  ["[ERROR]: Failed to load datapacks, can't proceed with server load."],
+  ["[ERROR]: Could not find level.dat in the world folder"],
+  ["[ERROR]: Failed to start the minecraft server"],
 ];
 const FINDINGS = [...new Map(SCENARIOS.flatMap((s) => diagnoseLog(s)).map((d) => [`${d.id}|${d.tk}|${d.dk}`, d] as const)).values()];
 
 describe("dx.* dictionary vs the diagnoser (no drift)", () => {
   it("covers every finding id", () => {
-    expect([...new Set(FINDINGS.map((d) => d.id))].sort()).toEqual(["corrupt-chunk", "eula", "java-version", "missing-dependency", "no-class-def", "oom", "plugin-version-mismatch", "port-in-use", "tick-lag", "world-corrupt"]);
+    expect([...new Set(FINDINGS.map((d) => d.id))].sort()).toEqual(["class-not-found", "config-invalid", "corrupt-chunk", "datapack-failed", "eula", "java-version", "missing-dependency", "no-class-def", "oom", "oom-killed", "plugin-version-mismatch", "port-in-use", "server-properties-invalid", "startup-failed", "tick-lag", "world-corrupt", "world-missing"]);
     expect(FINDINGS.length).toBeGreaterThan(25);
   });
   it("EN dictionary text equals the diagnoser's title, detail and step text, wording variant by variant", () => {
@@ -69,7 +90,7 @@ describe("dx.* dictionary vs the diagnoser (no drift)", () => {
   });
   it("every dx key has non-empty EN and Arabic that differs from EN, contains Arabic and keeps the same placeholders", () => {
     const keys = Object.keys(DX_DICT);
-    expect(keys.length).toBeGreaterThan(90);
+    expect(keys.length).toBeGreaterThan(140);
     for (const k of keys) {
       const { en, ar } = DICT[k];
       expect(en.trim(), k).not.toBe("");
@@ -88,7 +109,7 @@ describe("dx.* dictionary vs the diagnoser (no drift)", () => {
       if (d.fix) used.add(dxFixKey(d.fix));
     }
     for (const k of Object.keys(DX_DICT)) if (!k.startsWith("dx.ui.") && !k.startsWith("dx.fix.")) expect(used.has(k), k).toBe(true);
-    for (const k of ["dx.fix.billing", "dx.fix.setJava", "dx.fix.java", "dx.fix.eula", "dx.fix.plugins", "dx.fix.backups", "dx.fix.profiler"]) expect(used.has(k) || k === "dx.fix.profiler" || k === "dx.fix.java", k).toBe(true);
+    for (const k of ["dx.fix.billing", "dx.fix.setJava", "dx.fix.java", "dx.fix.eula", "dx.fix.plugins", "dx.fix.backups", "dx.fix.profiler", "dx.fix.files", "dx.fix.properties"]) expect(used.has(k) || k === "dx.fix.profiler" || k === "dx.fix.java", k).toBe(true);
   });
   it("the old demo.dx duplicates are gone", () => {
     expect(Object.keys(DICT).filter((k) => k.startsWith("demo.dx."))).toEqual([]);
