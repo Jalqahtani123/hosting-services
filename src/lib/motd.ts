@@ -117,17 +117,55 @@ export function gradientText(text: string, from: string, to: string, bold = fals
   return out;
 }
 
+/** Escapes one value for a .properties file: backslash, § and every non-ASCII character become \\uXXXX (safe for any server file encoding). */
+function escapeProp(s: string): string {
+  let out = "";
+  const text = s.replace(/&([0-9a-fk-or])/gi, "§$1");
+  // Properties.load drops leading whitespace of a value, so the padding of a centred line (and trailing spaces) is written as \u0020.
+  const lead = text.length - text.trimStart().length;
+  const trail = text.length - text.trimEnd().length;
+  let i = 0;
+  for (const ch of text) {
+    const c = ch.charCodeAt(0);
+    const edge = ch === " " && (i < lead || i >= text.length - trail);
+    i += ch.length;
+    if (edge) out += "\\u0020";
+    else if (ch === "\\") out += "\\\\";
+    else if (c > 0x7e || c < 0x20) out += ch.split("").map((u) => `\\u${u.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}`).join("");
+    else out += ch;
+  }
+  return out;
+}
+
 /** "&aLine 1" + "&eLine 2" → value for server.properties (escaped § and \n). */
 export function toPropertiesMotd(line1: string, line2: string): string {
-  const esc = (s: string) => s.replace(/&([0-9a-fk-or])/gi, "\\u00A7$1").replace(/§/g, "\\u00A7");
-  return line2.trim() ? `${esc(line1)}\\n${esc(line2)}` : esc(line1);
+  return line2.trim() ? `${escapeProp(line1)}\\n${escapeProp(line2)}` : escapeProp(line1);
 }
 
 /** server.properties motd value → two editable lines using & codes. */
 export function fromPropertiesMotd(value: string): [string, string] {
-  const decoded = value.replace(/\\u00a7/gi, "&").replace(/§/g, "&");
-  const [a, b = ""] = decoded.split(/\\n|\n/);
-  return [a, b];
+  const lines: string[] = [""];
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch !== "\\") {
+      lines[lines.length - 1] += ch === "\n" ? "" : ch;
+      if (ch === "\n") lines.push("");
+      continue;
+    }
+    const next = value[i + 1];
+    if (next === "u" && /^[0-9a-fA-F]{4}$/.test(value.slice(i + 2, i + 6))) {
+      lines[lines.length - 1] += String.fromCharCode(parseInt(value.slice(i + 2, i + 6), 16));
+      i += 5;
+    } else if (next === "n") {
+      lines.push("");
+      i++;
+    } else if (next !== undefined) {
+      lines[lines.length - 1] += next;
+      i++;
+    }
+  }
+  const clean = (l: string) => l.replace(/§/g, "&");
+  return [clean(lines[0]), clean(lines[1] ?? "")];
 }
 
 /**
@@ -138,4 +176,123 @@ export function insertCode(value: string, code: string, start: number | null, en
   const a = start === null ? 0 : Math.min(Math.max(0, start), value.length);
   const b = end === null ? a : Math.min(Math.max(a, end), value.length);
   return { value: value.slice(0, a) + code + value.slice(b), caret: a + code.length };
+}
+
+/* ───────────── limits, validation, Bedrock, templates, undo ───────────── */
+
+/** Visible characters one MOTD line may hold. The same number is enforced by the server action and shown by the counter. */
+export const MOTD_LINE_MAX = 59;
+/** Both lines together (the multiplayer list shows two lines); it follows from the per-line limit and is only shown as a summary. */
+export const MOTD_TOTAL_MAX = MOTD_LINE_MAX * 2;
+/** From this many characters the counter turns amber ("close to the limit"). */
+export const MOTD_LINE_WARN = 52;
+/** A Bedrock server-name is one line; kept to the same length as a Java line. */
+export const BEDROCK_NAME_MAX = MOTD_LINE_MAX;
+
+/** Characters a player sees: formatting codes removed, counted by code point (an emoji or a letter outside the BMP is one). */
+export function motdVisibleLength(line: string): number {
+  return Array.from(stripMotd(line)).length;
+}
+
+export type MotdProblem = { kind: "line"; line: 1 | 2; over: number } | { kind: "name"; over: number };
+
+/** Checks each line against its limit; empty array means valid. Used by the studio and by the save action. */
+export function validateMotd(line1: string, line2: string, edition: "JAVA" | "BEDROCK" = "JAVA"): MotdProblem[] {
+  const a = motdVisibleLength(line1);
+  const b = motdVisibleLength(line2);
+  if (edition === "BEDROCK") return a > BEDROCK_NAME_MAX ? [{ kind: "name", over: a - BEDROCK_NAME_MAX }] : [];
+  const out: MotdProblem[] = [];
+  if (a > MOTD_LINE_MAX) out.push({ kind: "line", line: 1, over: a - MOTD_LINE_MAX });
+  if (b > MOTD_LINE_MAX) out.push({ kind: "line", line: 2, over: b - MOTD_LINE_MAX });
+  return out;
+}
+
+/** One English sentence for the first problem (server action result). */
+export function motdProblemMessage(p: MotdProblem): string {
+  if (p.kind === "line") return `MOTD line ${p.line} is ${p.over} character${p.over === 1 ? "" : "s"} over the ${MOTD_LINE_MAX} visible character limit`;
+  return `The server name is ${p.over} character${p.over === 1 ? "" : "s"} over the ${BEDROCK_NAME_MAX} character limit`;
+}
+
+/** Bedrock keeps its title in `server-name` (one line, no motd key, no semicolon): plain visible text of the first line. */
+export function toBedrockServerName(line1: string): string {
+  return Array.from(stripMotd(line1).replace(/[;\r\n]/g, " ").replace(/\s+/g, " ").trim()).slice(0, BEDROCK_NAME_MAX).join("").trim();
+}
+
+/** The editable first line for a Bedrock server (the second line does not exist there). */
+export function fromBedrockServerName(value: string): [string, string] {
+  return [value.replace(/[&§]/g, ""), ""];
+}
+
+/** Pads a line with leading spaces so its visible text sits in the middle of the list entry (vanilla draws MOTDs left-aligned). */
+export function centerLine(line: string, width = MOTD_LINE_MAX): string {
+  const bare = line.replace(/^ +/, "");
+  const pad = Math.max(0, Math.floor((width - motdVisibleLength(bare)) / 2));
+  return " ".repeat(pad) + bare;
+}
+
+export type MotdTemplate = { id: string; lines: [string, string] };
+
+/** Ready-made MOTDs on the 16 classic colours. `{name}` is replaced by the server name. Names live in the dictionary as panel.tools.motd.tpl.<id>. */
+export const MOTD_TEMPLATES: MotdTemplate[] = [
+  { id: "survival", lines: ["&a&l{name} &8| &7Survival", "&7Friendly community &8• &eJoin now"] },
+  { id: "pvp", lines: ["&c&l{name} &8| &4PvP Arena", "&7Kits &8• &6Ranked &8• &eEvents"] },
+  { id: "lobby", lines: ["&b&l{name}", "&dMinigames &8• &aParkour &8• &eBedWars"] },
+  { id: "creative", lines: ["&d&l{name} &8| &fCreative", "&7Plots &8• &bBuild contests"] },
+  { id: "event", lines: ["&6&l★ {name} ★", "&eSpecial event is live &8• &fJoin!"] },
+  { id: "maintenance", lines: ["&c&l{name} &8| &7Maintenance", "&eBack soon &8• &7Thanks for waiting"] },
+];
+
+/** Fills a template for a server name, clipping the name so both lines stay inside the limit. */
+export function fillTemplate(t: MotdTemplate, serverName: string): [string, string] {
+  const fill = (l: string) => {
+    const base = motdVisibleLength(l.replace("{name}", ""));
+    const room = Math.max(1, MOTD_LINE_MAX - base);
+    return l.replace("{name}", Array.from(serverName.replace(/[&§\r\n]/g, "")).slice(0, room).join(""));
+  };
+  return [fill(t.lines[0]), fill(t.lines[1])];
+}
+
+export type MotdLines = [string, string];
+export type MotdHistory = { past: MotdLines[]; present: MotdLines; future: MotdLines[]; typing: boolean };
+
+const HISTORY_MAX = 100;
+const same = (a: MotdLines, b: MotdLines) => a[0] === b[0] && a[1] === b[1];
+
+export function historyInit(present: MotdLines): MotdHistory {
+  return { past: [], present, future: [], typing: false };
+}
+
+/** New state after an edit. Consecutive keystrokes (`typing`) collapse into one undo step; any other edit starts a new step. */
+export function historyPush(h: MotdHistory, next: MotdLines, typing = false): MotdHistory {
+  if (same(h.present, next)) return h;
+  if (typing && h.typing) return { ...h, present: next, future: [] };
+  return { past: [...h.past, h.present].slice(-HISTORY_MAX), present: next, future: [], typing };
+}
+
+/** Ends the current typing run so the next keystroke is a separate undo step (call on blur). */
+export function historySeal(h: MotdHistory): MotdHistory {
+  return h.typing ? { ...h, typing: false } : h;
+}
+
+export function historyUndo(h: MotdHistory): MotdHistory {
+  if (!h.past.length) return h;
+  return { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future], typing: false };
+}
+
+export function historyRedo(h: MotdHistory): MotdHistory {
+  if (!h.future.length) return h;
+  return { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1), typing: false };
+}
+
+export type PreviewEdition = "java" | "bedrock";
+
+/**
+ * What a list entry shows for the two lines. Java: both lines, every format. Bedrock clients joining through a bridge show the
+ * first line as the title and the second as a sub line, with colours but without the obfuscated effect.
+ */
+export function motdPreviewModel(lines: MotdLines, edition: PreviewEdition): { segments: MotdSegment[]; line: number }[] {
+  return lines.map((l, i) => ({
+    line: i,
+    segments: parseMotd(l).map((s) => (edition === "bedrock" ? { ...s, obfuscated: false } : s)),
+  }));
 }

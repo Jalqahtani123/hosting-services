@@ -7,6 +7,7 @@ import { APP_DASH_DICT } from "./i18n-app-dash";
 import { APP_LEGAL_DICT } from "./i18n-app-legal";
 import { APP_PANEL_DICT } from "./i18n-app-panel";
 import { APP_PANEL_TOOLS_DICT } from "./i18n-app-panel-tools";
+import { APP_PANEL_MOTD_DICT } from "./i18n-app-panel-motd";
 import { APP_AUTH_DICT } from "./i18n-app-auth";
 import { APP_PANEL_GRAPHS_DICT } from "./i18n-app-panel-graphs";
 
@@ -19,6 +20,7 @@ export const DICT: Record<string, { en: string; ar: string }> = {
   ...APP_LEGAL_DICT,
   ...APP_PANEL_DICT,
   ...APP_PANEL_TOOLS_DICT,
+  ...APP_PANEL_MOTD_DICT,
   ...APP_AUTH_DICT,
   ...APP_PANEL_GRAPHS_DICT,
   "nav.home": { en: "Home", ar: "الرئيسية" },

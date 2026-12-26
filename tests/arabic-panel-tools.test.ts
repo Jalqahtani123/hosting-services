@@ -25,7 +25,7 @@ const TRANSLATED_FILES = [
   "src/components/panel/player-manager.tsx", "src/components/panel/lag-profiler.tsx", "src/components/panel/files-extras.tsx", "src/components/server/properties-raw.tsx",
   "src/components/panel/motd-studio.tsx", "src/components/panel/coords-card.tsx", "src/components/panel/proxy-setup.tsx", "src/components/panel/versions.tsx",
   "src/components/panel/server-icon.tsx", "src/components/panel/smart-restart-card.tsx", "src/components/panel/player-lookup-card.tsx", "src/components/panel/mc-tools.tsx",
-  "src/components/panel/domain-card.tsx", "src/components/panel/upgrade-wizard.tsx", "src/components/server/billing-panel.tsx", "src/components/server/properties-editor.tsx",
+  "src/components/panel/domain-card.tsx", "src/components/panel/upgrade-wizard.tsx", "src/components/panel/motd-preview.tsx", "src/components/panel/icon-cropper.tsx", "src/components/panel/gamerules-card.tsx", "src/components/server/billing-panel.tsx", "src/components/server/properties-editor.tsx",
 ];
 /** Text that is deliberately Latin: code, product names, example values. */
 const LATIN_OK = new Set(["UUID", "ReturnType", "https://example.com/my-pack.zip", "-Dfile.encoding=UTF-8", "friend@example.com", "https://cdn.modrinth.com/…/plugin.jar", "server.properties", "PvP", "myserver", "0 5 * * *", "0"]);

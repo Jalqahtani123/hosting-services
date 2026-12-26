@@ -21,6 +21,8 @@ const PATTERNS: [RegExp, string, string[]][] = [
   [/^Only (\d+) GB more RAM is free on this host right now\.$/, "err.tools.up.freeRam", ["n"]],
   [/^This change costs (.+), above the (.+) limit\.$/, "err.tools.up.limit", ["amount", "max"]],
   [/^Your wallet needs (.+) for this change, top up first\.$/, "err.tools.up.wallet", ["amount"]],
+  [/^MOTD line (\d) is (\d+) characters? over the (\d+) visible character limit$/, "err.tools.motdLine", ["n", "over", "max"]],
+  [/^The server name is (\d+) characters? over the (\d+) character limit$/, "err.tools.motdName", ["over", "max"]],
   [/^Upload failed \(HTTP (\d+)\)$/, "msg.tools.upHttp", ["n"]],
   [/^Upload at most (\d+) files at once$/, "msg.tools.upMax", ["n"]],
   [/^This upload exceeds the (\d+) MB limit$/, "msg.tools.upLimit", ["n"]],

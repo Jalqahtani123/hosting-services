@@ -234,11 +234,13 @@ export async function serverTelemetry(serverId: string): Promise<Telemetry> {
   return shown;
 }
 
-export async function sendCommand(serverId: string, command: string) {
+/** Sends a console command. Resolves with the command's own output when the runtime returns it (RCON), otherwise undefined. */
+export async function sendCommand(serverId: string, command: string): Promise<string | undefined> {
   const server = await loadServer(serverId);
-  await getProvisioner(server.provisioner).command(server, command);
+  const output = await getProvisioner(server.provisioner).command(server, command);
   // "/stop" from the console is the owner turning the server off — not a crash for the watchdog.
   if (/^\/?(stop|end)\s*$/i.test(command.trim())) await prisma.server.update({ where: { id: serverId }, data: { desiredRunning: false } });
+  return typeof output === "string" ? output : undefined;
 }
 
 /**

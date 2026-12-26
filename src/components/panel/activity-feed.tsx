@@ -15,6 +15,7 @@ const KNOWN = new Set([
   "power.restart",
   "power.kill",
   "console.command",
+  "gamerule.set",
   "server.rename",
   "server.subdomain",
   "file.write",

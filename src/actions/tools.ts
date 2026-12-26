@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/session";
 import { assertServerPerm, DESTRUCTIVE_STAFF_MESSAGE, powerPermission } from "@/lib/access";
 import { fileStore, type FileEntry } from "@/lib/files";
 import { parseProperties, updateProperties, DEFAULT_PROPERTIES } from "@/lib/properties";
-import { toPropertiesMotd, stripMotd } from "@/lib/motd";
+import { toPropertiesMotd, toBedrockServerName, validateMotd, motdProblemMessage } from "@/lib/motd";
 import { resetWorld, worldInfo } from "@/lib/world";
 import { readPlayerLists, lookupUuid, editListOffline, type PlayerLists } from "@/lib/players";
 import { addonFolder, installModrinth, listAddonVersions, type AddonVersion } from "@/lib/modrinth";
@@ -67,10 +67,14 @@ export async function saveMotd(serverId: string, line1: string, line2: string): 
   return safe(async () => {
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "properties");
-    if (stripMotd(line1).length > 59 || stripMotd(line2).length > 59) return fail("Each MOTD line fits about 59 characters in the server list");
+    const bedrock = server.edition === "BEDROCK";
+    const problem = validateMotd(line1, line2, bedrock ? "BEDROCK" : "JAVA")[0];
+    if (problem) return fail(motdProblemMessage(problem));
     const store = fileStore(server);
     const text = await store.read("/server.properties").catch(() => DEFAULT_PROPERTIES);
-    await store.write("/server.properties", updateProperties(text, { motd: toPropertiesMotd(line1.replace(/[\r\n]/g, ""), line2.replace(/[\r\n]/g, "")) }));
+    // Bedrock Dedicated Server has no motd key: its list title is server-name (one line, plain text).
+    const updates: Record<string, string> = bedrock ? { "server-name": toBedrockServerName(line1) } : { motd: toPropertiesMotd(line1.replace(/[\r\n]/g, ""), line2.replace(/[\r\n]/g, "")) };
+    await store.write("/server.properties", updateProperties(text, updates));
     return ok(undefined, "MOTD saved, restart the server to show it in the server list");
   });
 }
@@ -80,7 +84,8 @@ export async function readMotd(serverId: string): Promise<ActionResult<string>> 
     const user = await requireUser();
     const { server } = await assertServerPerm(serverId, user, "properties");
     const text = await fileStore(server).read("/server.properties").catch(() => DEFAULT_PROPERTIES);
-    return ok(parseProperties(text).motd ?? "");
+    const props = parseProperties(text);
+    return ok((server.edition === "BEDROCK" ? props["server-name"] : props.motd) ?? "");
   });
 }
 
