@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { HelpCircle, Menu, MoreVertical, Play, RotateCw, Skull, Square } from "lucide-react";
+import { HelpCircle, Menu, MoreVertical, Play, RotateCw, Search, Skull, Square } from "lucide-react";
 import { useAction } from "@/components/ui/use-action";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ServerBadges } from "@/components/ui/badges";
@@ -72,6 +72,7 @@ export function PanelHeader({
   isOwner,
   welcome,
   onMenu,
+  onSearch,
   onTool,
 }: {
   server: CtrlServer;
@@ -87,6 +88,8 @@ export function PanelHeader({
   isOwner: boolean;
   welcome: boolean;
   onMenu?: () => void;
+  /** Opens the Ctrl+K palette; shown below `lg`, where the rail search button is behind the menu. */
+  onSearch?: () => void;
   onTool?: (id: ToolId) => void;
 }) {
   const router = useRouter();
@@ -187,6 +190,11 @@ export function PanelHeader({
               <span className={cn("h-1.5 w-1.5 rounded-full", a.dot)} aria-hidden /> {a.label}
             </span>
           ))}
+          {onSearch && (
+            <button type="button" data-palette-trigger data-testid="panel-search-button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:hidden" onClick={onSearch} aria-label={t("palette.btnAria")} aria-haspopup="dialog">
+              <Search className="h-5 w-5" aria-hidden />
+            </button>
+          )}
           <div ref={menuBox} className="relative">
             <button ref={menuBtn} type="button" className="flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary hover:bg-bg-elevated hover:text-text-primary lg:h-10 lg:w-10" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={t("panel.moreActions")} onClick={() => setMenuOpen((v) => !v)}>
               <MoreVertical className="h-5 w-5" />

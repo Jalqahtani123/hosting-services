@@ -188,8 +188,8 @@ describe("palette focus restore", () => {
     expect(pickRestoreTarget([el({ disabled: true })])).toBeNull();
   });
   it("Enter is default-prevented and the focus restore is deferred past the key event", () => {
-    expect(read("src/components/panel/command-palette.tsx")).toMatch(/e\.key === "Enter" && results\[i\]\) \{\s*e\.preventDefault\(\);\s*pick\(/);
-    expect(read("src/components/global-chrome.tsx")).toMatch(/e\.key === "Enter" && flat\[i\]\) \{\s*e\.preventDefault\(\);\s*go\(/);
+    expect(read("src/components/panel/command-palette.tsx")).toMatch(/action === "select"\) \{\s*if \(flat\[idx\]\) \{\s*e\.preventDefault\(\);\s*activate\(/);
+    expect(read("src/components/global-chrome.tsx")).toMatch(/action === "select"\) \{\s*if \(flat\[idx\]\) \{\s*e\.preventDefault\(\);\s*go\(/);
     expect(read("src/components/ui/restore-focus.ts")).toMatch(/setTimeout\(\(\) => \{[\s\S]*?\.focus\(\);\s*\}, 0\)/);
   });
   it("both palettes trap focus, are aria-modal and restore focus", () => {
